@@ -1,7 +1,117 @@
 # Contributing
 
-Build and run tests using the documented presets. Keep changes focused and explain design trade-offs in pull requests. Add tests for behavior and failure paths; update documentation and capability status with each change.
+## Workflow
 
-Use PascalCase for types, snake_case for namespaces, functions, variables and files, trailing underscores for private members, and uppercase prefixed macros. Use four spaces, attached braces and a 100-column limit where practical. Prefer RAII, explicit ownership, composition and standard-library facilities. Comments should explain contracts and non-obvious constraints.
+- Use trunk-based development with short-lived branches and pull requests against `main`. Follow
+  Semantic Versioning and Conventional Commits. Write code, comments, documentation, and commit
+  messages in English.
+- Preserve existing user changes. Keep each change focused and incremental, and explain design
+  trade-offs in the pull request. Get foundational architecture changes reviewed before
+  implementation and record accepted decisions in an ADR.
+- Use risk-based testing and enforce the required checks in CI. The current matrix covers Debug
+  and Release on Windows and Ubuntu. Expand cross-platform validation as support grows.
+- Give each new dependency a concrete rationale and review its license and maintenance implications.
+  Use the vcpkg manifest when a dependency is accepted. Review security-sensitive changes against
+  the [threat model](docs/security/threat-model.md).
+- Obtain explicit authorization before committing, pushing, or publishing on the user's behalf.
 
-Use short-lived branches and pull requests against main. Avoid speculative abstractions, placeholder features and unmeasured performance claims. New dependencies need a rationale and license review. Security-sensitive changes need a threat assessment.
+## Engineering standards
+
+Seek broad capability coverage with simple implementations and low CPU, memory, and storage usage.
+Prioritize correctness, security, clarity, maintainability, portability, testability,
+interoperability, and reproducibility. Protect correctness, security, and readability when tuning
+performance. Follow the [architecture guidance on performance](docs/architecture/overview.md#performance).
+
+Apply KISS, YAGNI, RAII, composition over inheritance, and pay-for-what-you-use design. Introduce
+generic abstractions for demonstrable needs. Avoid speculative abstractions, unnecessary
+inheritance, excessive indirection, redundant wrappers, duplication, and premature optimization.
+Add directories and dependencies only when required by concrete work. Ship working features with
+clear limits and keep future features in the [roadmap](ROADMAP.md). Omit placeholder implementations.
+
+## C++ conventions
+
+Preserve the repository's formatting and configuration. Document any necessary correction.
+
+| Element | Convention |
+| --- | --- |
+| Namespaces | `snake_case` |
+| Classes, structs, enums, and concepts | `PascalCase` |
+| Functions, variables, constants, and enum values | `snake_case` |
+| Private data members | `snake_case` with a trailing underscore |
+| Macros | `UPPER_SNAKE_CASE` with a `UNIVERSAL_` prefix |
+| C++ filenames | `snake_case` with `.hpp` for headers and `.cpp` for sources |
+| Indentation, line length, and braces | Four spaces, 100 columns preferred, K&R attached braces |
+
+Make ownership and lifetime explicit. Use `std::expected` for expected failures and contain
+exceptions at appropriate boundaries. Document public API contracts, invariants, error behavior,
+thread-safety requirements, and decisions that are hard to infer from the code. Keep comments
+focused on information that the code alone cannot convey.
+
+## Documentation
+
+Update documentation in the same change as the implementation. Use Markdown for guides,
+Doxygen-compatible comments for API documentation, and ADRs for architectural decisions. Keep
+claims factual and synchronized with tested behavior.
+
+As features land, cover installation and usage, development and contribution, architecture and
+design, public APIs, configuration, security and threat models, protocols and data formats,
+extension development, deployment and operations, performance and benchmarking, troubleshooting,
+and feature and platform compatibility. Update the [capability catalog](docs/capabilities.md)
+when support changes.
+
+### Visual and interactive documentation
+
+Write comprehensive, professional, accessible public documentation in English. Use visuals and
+interactive content where they clarify precise technical explanations.
+
+- Diagram architecture, dependencies, data flows, and component interactions. Use sequence
+  diagrams for protocols and interactions, and state diagrams for lifecycles and state machines.
+  Show security boundaries and authorization decisions where relevant.
+- Use measured charts for performance and screenshots or technical illustrations where they aid
+  understanding. Label conceptual or planned content. Keep visuals synchronized with the
+  implementation and omit decorative, inaccurate, or redundant graphics.
+- Prefer Mermaid for Markdown diagrams and SVG for suitable vector illustrations. Prefer
+  version-controlled diagram sources and retain editable files for generated visuals where
+  practical. Keep published assets reasonably sized and provide accessible text alternatives.
+- On the future website, use interactive examples, simulations, searchable references, and
+  compatibility matrices where useful. Consider static and printable alternatives for important
+  interactive content. Keep documentation tooling independent of the engine runtime and its
+  dependencies. Website technology remains undecided.
+
+## Local checks
+
+Run the relevant checks from the repository root. Start in an x64 MSVC developer shell on Windows.
+For changes that require both configurations, use the commands below.
+
+```sh
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug --output-on-failure
+
+cmake --preset release
+cmake --build --preset release
+ctest --preset release --output-on-failure
+
+git diff --check
+```
+
+The shared `.clangd` configuration reads `build/debug/compile_commands.json` from the standard
+Ninja Debug preset directory. From the repository root, generate it with the usual Debug build
+prerequisites installed. On Windows, use an x64 MSVC developer shell.
+
+```sh
+cmake --preset debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+```
+
+The preset leaves compilation database export disabled by default. Configuration generates the
+file before any build. The shared path points to Debug flags and assumes the standard build
+directory. A different build directory needs an explicit clangd database location. Keep generated
+compilation databases in the ignored build directory.
+
+## Definition of done
+
+- The feature works through its intended interfaces, handles errors, and manages resources correctly.
+- Security and permission requirements are addressed, and platform limitations are documented.
+- Relevant unit and integration tests cover behavior and failure paths. Required builds and tests pass.
+- Documentation and capability status reflect actual behavior. Incomplete work is marked accurately.
+- Performance impact is considered, and any added dependencies are justified.

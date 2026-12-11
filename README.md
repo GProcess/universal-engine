@@ -1,18 +1,31 @@
 # Universal Engine
 
-Universal Engine is an open-source project for extensible computing and orchestration across devices, applications and services. Its long-term scope is open-ended; the current release is a repository bootstrap, not a working daemon.
+Universal Engine is an Apache-2.0 open-source project for individuals, professionals, and
+enterprises. It is a general-purpose computing, integration, and orchestration engine with a
+portable C++23 core. The public GitHub project uses the repository name `universal-engine`.
+
+The engine aims to support an open-ended range of computing domains, software, devices, protocols,
+and capabilities. It will add native capabilities and integrate existing software, services, and
+hardware where they meet the need, within platform, permission, licensing, and hardware limits.
+
+The current bootstrap provides a library version API and a CLI with help and version commands.
+See the [capability catalog](docs/capabilities.md) for status and the [roadmap](ROADMAP.md) for
+development priorities.
 
 ## Build and test
 
-Requirements: CMake 3.25 or newer, Ninja, and a C++23 compiler with `std::expected` support. On Windows, use an x64 MSVC developer shell.
+Use CMake 3.25 or newer, Ninja, and a C++23 compiler with `std::expected` support. On Windows,
+use an x64 MSVC developer shell.
 
 ```sh
 cmake --preset debug
 cmake --build --preset debug
-ctest --preset debug
+ctest --preset debug --output-on-failure
 ```
 
-Run `build/debug/universal --version` (on Windows, `build/debug/universal.exe --version`). Use the `release` preset for an optimized build. There are no third-party runtime dependencies at this stage. The vcpkg manifest is reserved for future dependencies; no toolchain file is required yet.
+Run `build/debug/universal --version` (on Windows, `build/debug/universal.exe --version`). Use the
+`release` preset for an optimized build. The bootstrap has zero third-party dependencies and builds
+without the vcpkg toolchain. See the [contribution guide](CONTRIBUTING.md) for development checks.
 
 ## Documentation
 
@@ -20,7 +33,8 @@ Run `build/debug/universal --version` (on Windows, `build/debug/universal.exe --
 - [Architecture decisions](docs/decisions/0001-foundations.md)
 - [Threat model](docs/security/threat-model.md)
 - [Capability catalog](docs/capabilities.md)
-- [Contributing](CONTRIBUTING.md)
+- [Contributing and development standards](CONTRIBUTING.md)
+- [Development agent instructions](AGENTS.md)
 - [Roadmap](ROADMAP.md)
 
 Licensed under [Apache-2.0](LICENSE).

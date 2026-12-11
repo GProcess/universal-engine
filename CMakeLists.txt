@@ -32,4 +32,10 @@ if(BUILD_TESTING)
     set_tests_properties(cli_version PROPERTIES PASS_REGULAR_EXPRESSION "Universal Engine 0\\.0\\.1")
     add_test(NAME cli_invalid COMMAND universal --invalid)
     set_tests_properties(cli_invalid PROPERTIES WILL_FAIL TRUE)
+    add_test(NAME cli_help
+        COMMAND "${CMAKE_COMMAND}" "-DCLI=$<TARGET_FILE:universal>" -DCLI_ARGUMENT=--help
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_cli_usage.cmake")
+    add_test(NAME cli_no_args
+        COMMAND "${CMAKE_COMMAND}" "-DCLI=$<TARGET_FILE:universal>"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_cli_usage.cmake")
 endif()
