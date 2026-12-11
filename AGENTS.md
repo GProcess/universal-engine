@@ -3,9 +3,9 @@
 - Write source code, comments, documentation, and commit messages in English.
 - Read the [contribution standards](CONTRIBUTING.md) and check Git status before editing. Preserve
   existing user changes and keep the diff focused on the assigned task.
-- Check the [architecture overview](docs/architecture/overview.md) and
-  [foundations ADR](docs/decisions/0001-foundations.md) before changing contracts or introducing a
-  dependency. Get foundational architecture changes reviewed before implementation.
+- Check the [architecture overview](docs/architecture/overview.md) and its linked ADRs and
+  specifications before changing contracts or introducing a dependency. Get foundational changes
+  and decisions on listed open questions reviewed before implementation.
 - Keep the C++23 core portable. Follow the repository's naming, formatting, ownership, and error
   handling conventions. Implement concrete use cases with the simplest design that meets their
   requirements.
