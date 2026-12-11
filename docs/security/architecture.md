@@ -11,9 +11,11 @@ product equivalence, certification, or compliance require verification in the ap
 
 Obtain local caller identity from trusted operating system mechanisms associated with the local
 transport. Start with OS user identity. It cannot distinguish every application running under
-that user. Add stronger application identity when a use case needs it. Define native transport,
-framing, authentication enforcement, and endpoint ownership verification before exposing the
-local interface. Design mutual cryptographic remote authentication with distributed networking.
+that user. Add stronger application identity when a use case needs it. The
+[local IPC specification](../architecture/ipc.md#transport-and-trust) defines the accepted transport
+families, local endpoint protections, and server verification requirements. Resolve the native
+identity and ownership verification details before exposing the interface. Design mutual
+cryptographic remote authentication with distributed networking.
 
 ## Authorization and discovery
 
@@ -26,8 +28,8 @@ local interface. Design mutual cryptographic remote authentication with distribu
 - Restrict and audit permission administration. Filter discovery when capability metadata or
   availability would disclose restricted information. Add stronger authorization or confirmation
   for sensitive operations when justified.
-- Bound connections, requests, inputs, and workloads. Review the trust model and controls before
-  enabling a network listener by default.
+- Bound connections, requests, inputs, and workloads. The first release uses strictly local IPC.
+  Review the trust model and controls before enabling a future network listener by default.
 
 **Target capability invocation.** The engine establishes identity and authorizes the requested
 effects before executing an operation. A denied or uncertain request ends at the engine. A
@@ -56,22 +58,27 @@ sequenceDiagram
 
 Keep the daemon unprivileged by default. Place any privileged helper in a separate, minimal,
 optional component that exposes only explicit operations. Require explicit installation and
-appropriate administrator consent for privileged components. Follow platform signing rules and
-use restricted interfaces, strict input validation, and specialized testing. Preserve native OS
-protections.
+appropriate administrator consent for privileged components. Require independent uninstallation
+from the engine where feasible. Follow platform signing rules and use restricted interfaces,
+strict input validation, and specialized testing. Preserve native OS protections.
+
+A privileged helper must authenticate applicable callers and enforce its own restricted
+authorization policy before performing an operation. Apply both checks to daemon requests.
+Daemon origin alone confers no authority. The exact helper policy and verification mechanisms
+remain open.
 
 Consider user-mode system extensions when justified. Specialized kernel components remain an
 optional future direction only where safer alternatives are insufficient. Apply the same explicit
 installation, consent, signing, interface, and testing requirements to privileged extensions.
 
-**Target privilege separation.** Ordinary capability work stays in the unprivileged domain. An
-authorized operation that truly needs elevated access may cross a separate helper boundary through
-an explicitly allowed operation. The helper is an optional deployment choice.
+**Target privilege separation.** Ordinary work stays in the unprivileged domain. A request for
+elevated access crosses a separate boundary, where the optional helper verifies the caller and
+applies its own policy before accessing the protected resource.
 
 ```mermaid
 flowchart LR
     accTitle: Target privilege separation
-    accDescr: An unprivileged engine handles ordinary operations. A separate optional helper can perform explicitly allowed privileged operations.
+    accDescr: The unprivileged engine authorizes its operations. A separate helper authenticates callers and applies its own policy even for daemon requests.
     caller["Authenticated local client"]
     subgraph normal ["Unprivileged domain"]
         daemon["Engine authorization boundary"]
@@ -79,25 +86,29 @@ flowchart LR
         daemon -->|Authorized| ordinary
     end
     subgraph privileged ["Separate optional privileged domain"]
-        helper["Minimal privileged helper"]
+        helper["Minimal helper authenticates and authorizes"]
         resource["Protected OS resource"]
-        helper -->|Explicit operation| resource
+        denied["Deny at helper boundary"]
+        helper -->|Allowed by helper policy| resource
+        helper -->|Denied or uncertain| denied
     end
     caller --> daemon
-    daemon -->|Authorized privileged operation| helper
+    daemon -->|Request allowed by engine| helper
 ```
 
 ## Extension trust, secrets, and audit
 
 Require explicit least-privilege grants for every extension. A permission declaration describes
 requested access. An authorization decision applies actual grants to an operation. Enforced
-isolation restricts code through a process boundary or suitable sandbox. Admit native extensions
-in process only when explicitly trusted. Document their actual access because their code can use
-the privileges of the host process. The grant and enforcement mechanisms remain open.
+isolation requires enforceable restrictions appropriate to the execution boundary. Admit native
+extensions in process only when explicitly trusted. Document their actual access because their
+code can use the privileges of the host process. See the [extension specification](../architecture/extensions.md#execution-and-isolation)
+for boundary requirements. The grant and enforcement mechanisms remain open.
 
 Use established secret storage mechanisms. Keep secrets out of ordinary logs and redact them
 from audit records. Keep security audit events independent of ordinary logging thresholds,
-including `off`. Retain the opt-in telemetry policy from [ADR 0001](../decisions/0001-foundations.md).
+including `off`. Audit persistence, protection, and failure policy remain open. Retain the opt-in
+telemetry policy from [ADR 0001](../decisions/0001-foundations.md).
 
 ## Integrity and assurance
 

@@ -10,13 +10,16 @@
 GitHub Actions runs [3](https://github.com/GProcess/universal-engine/actions/runs/48867607907) and
 [4](https://github.com/GProcess/universal-engine/actions/runs/48868484250) passed all five bootstrap
 tests, including `cli_invalid`, in Debug and Release on both `windows-latest` and `ubuntu-latest`.
-This evidence applies to the bootstrap on those runners.
+[Post-merge CI for PR #2](https://github.com/GProcess/universal-engine/actions/runs/48889190756)
+also succeeded on all four combinations at commit `7ca1763624c3e6dfe74f16b27821292aed35d785`.
+This evidence applies to the bootstrap. See the [platform matrix](architecture/platforms.md#support-and-validation)
+for planned targets and current verification scope.
 
 ## Planned foundation capabilities
 
 The System Provider is the first planned provider. The runtime owns the two controls below.
-Identifiers are proposed and may change during contract design. Platform availability and test
-coverage will be recorded as implementations are verified.
+These are proposed [v0.1.0](releases/v0.1.0.md) identifiers and may change during contract design.
+Platform availability and test coverage will be recorded as implementations are verified.
 
 | Proposed identifier | Planned operation | Responsible component | Status |
 | --- | --- | --- | --- |
@@ -34,22 +37,10 @@ for the relationship between this catalog and runtime discovery.
 
 ## Domain taxonomy
 
-Use the following domain families to organize the catalog. A family can contain capabilities at
-different stages of development. Extend the taxonomy for new and user-defined domains.
-
-| Family | Example scope |
-| --- | --- |
-| Systems and devices | Operating systems, hardware, firmware, processes, services, applications |
-| Storage and data movement | Files, storage, backup, synchronization, recovery |
-| Connectivity and remote operation | Networking, telecommunications, cloud, remote access, device control |
-| Development and infrastructure | Software development, infrastructure, virtualization, containers |
-| Automation and orchestration | Workflows, scheduling, events, integration |
-| Security and privacy | Security, identity, privacy, observability |
-| Media, entertainment, and creative work | Gaming, entertainment, audio, video, multimedia, creative tools, digital content |
-| Collaboration and personal work | Communication, collaboration, productivity, knowledge management |
-| AI, data, and technical computing | Artificial intelligence, data processing, analytics, mathematics, science, engineering |
-| Connected and physical systems | Robotics, IoT, embedded systems, home automation, energy management |
-| Sector integrations | Education, commerce, finance, healthcare, industrial systems |
+Use the [Universal Capability Atlas](vision/capability-atlas.md) for prospective domains and
+integration opportunities. This catalog records concrete contracts, status, and verified support.
+The Runtime Registry reports the capabilities available from a running instance, subject to
+availability and authorization.
 
 ## Status and expansion policy
 

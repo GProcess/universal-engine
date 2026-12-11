@@ -46,8 +46,11 @@ verification establishes before making protection claims.
 
 | Threat | Planned evidence |
 | --- | --- |
-| Endpoint impersonation, unauthorized invocation, or replay | Verify endpoint ownership for the chosen transport and test denied, uncertain, and inappropriate repeated requests. Check that authorization failures never reach providers or runtime controls. |
-| Privilege escalation and malicious extensions | Test helper operation restrictions, aggregate effects, extension grants, and isolation where introduced. |
+| Endpoint impersonation, unauthorized invocation, or replay | Verify endpoint ownership for each native transport. Test denied, uncertain, and inappropriate repeated requests. Check that authorization failures never reach providers or runtime controls. |
+| Privilege escalation and malicious extensions | Test independent helper caller authentication and authorization, including requests from the daemon. Verify independent uninstallation where feasible. Test aggregate effects, grants, and isolation where introduced. |
 | Path traversal, invalid inputs, and resource exhaustion | Test trust boundary validation, documented data and workload limits, and overload behavior. |
 | Credential or capability information disclosure | Review discovery filtering and diagnostic redaction. Verify security audit events remain active at every ordinary logging threshold. |
 | Dependency, component, or update compromise | Review provenance and integrity policies and test rejection or isolation on verification failure as those controls are introduced. |
+
+These are verification priorities for planned components. Record the platform, version, tests,
+and limitations before claiming a protection has been verified.

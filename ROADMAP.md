@@ -1,28 +1,65 @@
 # Roadmap
 
-## Current milestone
+## Current state and release milestone
 
-The repository bootstrap provides the build and test setup, the library version API, CLI help and
-version commands, and initial documentation.
+The repository bootstrap provides the build and test setup, library version API, CLI help and
+version commands, and foundation documentation. The first usable release is
+[Universal Engine v0.1.0](docs/releases/v0.1.0.md), targeting Windows x64 and Linux x64.
+The System Provider, foreground daemon, and runtime controls are planned.
 
-## Planned sequence
+## Implementation phases
 
-1. **Foundation.** Use the accepted [System Provider scope](docs/decisions/0002-initial-functional-scope.md)
-   to drive the first invocation path. Resolve the [open design questions](docs/architecture/overview.md#open-design-questions)
-   needed for that path before implementing the error and lifecycle contracts and their tests.
-   Introduce reusable abstractions only when demonstrated requirements justify them.
-2. **First usable engine.** Add a foreground daemon for the current OS user, local IPC, on-demand
-   system information, and the logging level and shutdown controls. Authenticate local callers,
-   deny by default, and test that unauthorized operations never reach a provider or runtime control.
-   The [runtime specification](docs/architecture/runtime.md#first-usable-release) defines this scope.
-3. **Services and providers.** Add native service integration and broader instance scopes as
-   deployments need them. Validate extension boundaries against concrete integrations and use the
-   first invocation path to decide which provider contracts should be shared.
-4. **Orchestration.** Add events, cancellation, scheduling, and persistence as workloads justify them.
-5. **Distributed operation.** Introduce node identity and remote transport for decentralized
-   operation. Extend the existing authorization model to remote peers. Add coordinator support
-   when justified.
+1. **Foundation completion.** Complete Task 007.1, the remaining foundation documentation, the
+   initial [Capability Atlas](docs/vision/capability-atlas.md), and Task 007 review follow-up.
+2. **Core contracts.** Design, approve, implement, and test `Error` and `Result<T>`. Design the
+   System Provider contracts and implement native Windows and Linux providers with shared and
+   platform-specific contract tests.
+3. **Runtime and security.** Add lifecycle, provider activation, local identity, authorization
+   policy, and security audit events. Deliver foreground operation and graceful shutdown.
+4. **Communication.** Define minimal transport contracts. Add Named Pipes and Unix Domain Sockets,
+   framing and resource limits, JSON serialization, the restricted JSON-RPC profile, protocol
+   compatibility verification, and IPC security tests.
+5. **Functional integration.** Connect authorized dispatch to the System Provider and discovery.
+   Add CLI commands and JSON output, runtime logging control, shutdown invocation, and configuration.
+6. **Release qualification.** Run end-to-end tests, fault injection, security review, and relevant
+   sanitizer and fuzzing validation. Record the performance baseline, verify portable packaging,
+   document usage and limits, and obtain owner approval for v0.1.0.
 
-Expand platform validation and the [capability catalog](docs/capabilities.md) continuously.
-Phase order expresses current priorities. Dates, protocol choices, and platform rollout order
-remain open. Use the [definition of done](CONTRIBUTING.md#definition-of-done) to assess completion.
+**Planned milestone dependencies.** Foundation decisions guide the first slices. Core, runtime,
+and communication work converge in functional integration, which provides the engine qualified
+for release. This is logical sequencing. A vertical slice can cross phases as soon as its
+contracts and dependencies are ready.
+
+```mermaid
+flowchart LR
+    accTitle: Target dependencies for the v0.1.0 milestone
+    accDescr: Foundation decisions guide contracts. Core, runtime, and communication work come together through vertical slices before release qualification.
+    foundation["1 Foundation completion"]
+    core["2 Core contracts"]
+    runtime["3 Runtime and security"]
+    communication["4 Communication"]
+    integration["5 Functional integration"]
+    qualification["6 Release qualification"]
+    foundation --> core
+    core --> runtime
+    core --> communication
+    runtime --> integration
+    communication --> integration
+    integration --> qualification
+```
+
+## Initial work items
+
+| Task | Scope | Status |
+| --- | --- | --- |
+| 007 | Foundation Design Specification | Completed through PR #2 |
+| 007.1 | Foundation Design Supplement | Current documentation task |
+| 008 | Error and Result Contracts | Planned |
+| 009 | System Provider Contracts | Planned |
+| 010 | Native System Provider | Planned |
+| 011 | Runtime Lifecycle | Planned |
+
+Keep later numbering flexible and adjust the order using reviewed requirements and actual
+dependencies. Expand the [Capability Catalog](docs/capabilities.md) and validation as features land.
+Use [open design questions](docs/architecture/overview.md#open-design-questions) to identify decisions
+needed before implementation and [subsystem tracks](docs/vision/subsystems.md) to plan later work.

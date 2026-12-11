@@ -6,14 +6,33 @@
   Semantic Versioning and Conventional Commits. Write code, comments, documentation, and commit
   messages in English.
 - Preserve existing user changes. Keep each change focused and incremental, and explain design
-  trade-offs in the pull request. Get foundational architecture changes reviewed before
-  implementation and record accepted decisions in an ADR.
-- Use risk-based testing and enforce the required checks in CI. The current matrix covers Debug
-  and Release on Windows and Ubuntu. Expand cross-platform validation as support grows.
-- Give each new dependency a concrete rationale and review its license and maintenance implications.
-  Use the vcpkg manifest when a dependency is accepted. Review security-sensitive changes against
-  the [threat model](docs/security/threat-model.md).
+  trade-offs in the pull request. Review security-sensitive changes against the
+  [threat model](docs/security/threat-model.md).
 - Obtain explicit authorization before committing, pushing, or publishing on the user's behalf.
+
+### Development strategy
+
+Apply the workflow in proportion to the task. Explore → Design → Approve → Specify → Implement
+→ Verify → Review → Integrate → Evaluate. Approve detailed contracts before implementation.
+Record accepted foundational decisions in ADRs. Agents can decide routine implementation details
+within an accepted contract. Foundational changes and unresolved architecture require explicit
+owner approval.
+
+- Build coherent, reviewable vertical slices. Subdivide large tasks when needed. Adjust the
+  [implementation phases](ROADMAP.md#implementation-phases) using reviewed requirements,
+  evidence, and actual dependencies. Use validated milestones to plan delivery.
+- Use unit, contract, platform, integration, end-to-end, and risk-specific testing. Track coverage
+  according to risk and set thresholds when justified. Validate development builds in the owner's
+  actual environment using safe, documented scenarios. The current CI matrix covers Debug and
+  Release on Windows and Ubuntu. Expand cross-platform validation as support grows.
+- Use proportionate independent review. Require passing CI and explicit owner authorization
+  before merging. Adopt GitHub Issues and Projects progressively alongside ADRs and the roadmap.
+- Use prereleases and development artifacts when useful. Publish official releases only after
+  validation and owner approval. Begin with portable binaries and instructions and introduce
+  native installers and service integration progressively. Follow the [v0.1.0 readiness criteria](docs/releases/v0.1.0.md#release-readiness).
+- Continue gap analysis and design other subsystems by priority while delivering the minimal
+  usable engine. Start dedicated UI/UX work after the foundation phase, in parallel when the
+  relevant contracts stabilize. See the [subsystem tracks](docs/vision/subsystems.md).
 
 ## Engineering standards
 
@@ -27,6 +46,22 @@ generic abstractions for demonstrable needs. Avoid speculative abstractions, unn
 inheritance, excessive indirection, redundant wrappers, duplication, and premature optimization.
 Add directories and dependencies only when required by concrete work. Ship working features with
 clear limits and keep future features in the [roadmap](ROADMAP.md). Omit placeholder implementations.
+
+### Technology evolution
+
+Treat C++23 as the initial baseline. Validate compiler, standard-library, dependency, and target
+platform maturity before adopting a later standard. Experiment in isolated changes, document
+minimum toolchain versions, and validate recent toolchains in CI.
+
+Maintain reproducible dependency baselines and apply regular, controlled updates. Automate
+proposals where useful and require validation and review before merging. Give each new dependency
+a concrete rationale, review its license and maintenance implications, and use the vcpkg manifest
+when accepted. Replace or remove dependencies when benefits are demonstrated. Define deprecation,
+migration, and retirement policies for affected technologies and their consumers.
+
+Review technological developments regularly. Document major decisions in proportion to their
+impact and address technical debt according to risk and cost. See
+[ADR 0008](docs/decisions/0008-performance-and-technology-evolution.md).
 
 ## C++ conventions
 
@@ -52,8 +87,10 @@ focused on information that the code alone cannot convey.
 Update documentation in the same change as the implementation. Use Markdown for guides,
 Doxygen-compatible comments for API documentation, and ADRs for decisions and rationale. Keep
 contract requirements in the linked specifications and implementation and validation status in the
-capability catalog. Label proposed identifiers and unresolved design details where they appear.
-Keep claims factual and synchronized with tested behavior.
+capability catalog. Use the [Universal Capability Atlas](docs/vision/capability-atlas.md) for
+prospective domains. Label planned requirements, illustrative examples, proposed identifiers,
+aspirational targets, and unresolved details. Keep implementation and support claims tied to
+tested behavior.
 
 As features land, cover installation and usage, development and contribution, architecture and
 design, public APIs, configuration, security and threat models, protocols and data formats,
