@@ -1,0 +1,7 @@
+{
+  "name": "universal-engine",
+  "version-semver": "0.0.1",
+  "description": "Extensible computing and orchestration engine",
+  "license": "Apache-2.0",
+  "dependencies": []
+}
