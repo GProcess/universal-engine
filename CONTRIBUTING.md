@@ -50,8 +50,10 @@ focused on information that the code alone cannot convey.
 ## Documentation
 
 Update documentation in the same change as the implementation. Use Markdown for guides,
-Doxygen-compatible comments for API documentation, and ADRs for architectural decisions. Keep
-claims factual and synchronized with tested behavior.
+Doxygen-compatible comments for API documentation, and ADRs for decisions and rationale. Keep
+contract requirements in the linked specifications and implementation and validation status in the
+capability catalog. Label proposed identifiers and unresolved design details where they appear.
+Keep claims factual and synchronized with tested behavior.
 
 As features land, cover installation and usage, development and contribution, architecture and
 design, public APIs, configuration, security and threat models, protocols and data formats,

@@ -7,11 +7,30 @@
 | Display usage | Implemented | CLI `--help` or invocation without arguments | `cli_help`, `cli_no_args` |
 | Report the engine version | Implemented | CLI `--version` and C++ `universal::version()` | `cli_version`, `core` |
 
-- **Windows x64 with MSVC.** The Debug and Release suites passed, including both usage tests
-  and the `cli_invalid` test for invalid arguments.
-- **Linux, historical.** Previous verification covered the original bootstrap suite. That
-  verification predates `cli_help` and `cli_no_args`. Linux results for those two tests remain
-  unverified.
+GitHub Actions runs [3](https://github.com/GProcess/universal-engine/actions/runs/48867607907) and
+[4](https://github.com/GProcess/universal-engine/actions/runs/48868484250) passed all five bootstrap
+tests, including `cli_invalid`, in Debug and Release on both `windows-latest` and `ubuntu-latest`.
+This evidence applies to the bootstrap on those runners.
+
+## Planned foundation capabilities
+
+The System Provider is the first planned provider. The runtime owns the two controls below.
+Identifiers are proposed and may change during contract design. Platform availability and test
+coverage will be recorded as implementations are verified.
+
+| Proposed identifier | Planned operation | Responsible component | Status |
+| --- | --- | --- | --- |
+| `system.os.read` | Read OS name, version, and architecture | System Provider | Planned |
+| `system.cpu.read` | Read static CPU information | System Provider | Planned |
+| `system.memory.read` | Read total and available physical memory | System Provider | Planned |
+| `system.uptime.read` | Read system uptime | System Provider | Planned |
+| `system.hostname.read` | Read the hostname | System Provider | Planned |
+| `system.info.read` | Read aggregated system information | System Provider | Planned |
+| `runtime.logging.level.set` | Temporarily change the logging level | Runtime | Planned |
+| `runtime.shutdown` | Request graceful daemon shutdown | Runtime | Planned |
+
+See the [capability and resource model](architecture/core-contracts.md#capabilities-and-resources)
+for the relationship between this catalog and runtime discovery.
 
 ## Domain taxonomy
 
@@ -48,5 +67,5 @@ and tested platform coverage. Record relevant software, protocol, hardware, and 
 Allow multiple providers for the same contract where useful and record status per provider or
 platform wherever it varies. Prefer an adapter when existing software can fulfill the contract.
 
-A future machine-readable registry should capture stable capability identifiers, input and output
-schemas, and the same provider, compatibility, permission, and status information.
+A future machine-readable form of this catalog should capture capability identifiers, input and
+output schemas, and the same provider, compatibility, permission, and status information.

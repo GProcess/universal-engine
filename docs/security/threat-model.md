@@ -1,70 +1,53 @@
 # Initial threat model
 
-The bootstrap exposes local CLI help and version commands. Daemon, IPC, extension loading,
-network listeners, and credential storage are planned. This document guides the design of those
-subsystems as they are introduced.
+The bootstrap exposes local CLI help and version commands. The daemon, IPC, providers,
+extension loading, network listeners, and credential storage are planned. This model guides
+the design of those subsystems and must evolve with their trust boundaries.
 
 ## Assets and trust boundaries
 
-Protect credentials, personal data, command execution, configuration, extension integrity, and
-availability. Treat remote peers, external applications, imported data, and third-party extensions
-as potentially untrusted. Document the identity, permissions, and data that cross each boundary.
+Protect credentials, personal data, configuration, command execution, engine and extension
+integrity, and availability. Treat remote peers, external applications, imported data, and
+third-party extensions as potentially untrusted. Document the identity, permissions, and data
+that cross each boundary.
 
-Consider unauthorized invocation, privilege escalation, malicious plugins, dependency compromise,
-path traversal, replay, resource exhaustion, and sensitive log disclosure. Document trust
-boundaries and test the relevant abuse cases for each new subsystem.
+The main planned boundaries are the caller and local endpoint, dispatch into providers and runtime
+controls, optional privileged helpers, extension isolation, and component and update delivery.
+Remote peers add a separate boundary when distributed networking is introduced.
 
 ## Security requirements
 
-- Use secure defaults and least privilege. Keep the daemon unprivileged. Use minimal privileged
-  helpers only for operations that require them. Keep operating-system security protections enabled.
-- Authenticate clients on local IPC and explicitly authorize each requested operation before
-  invoking a provider. Deny by default and test that denied requests never reach the provider.
-  Extend this model to remote peers. Enable a network listener by default only after its trust
-  model is defined and its controls are reviewed.
-- Require explicit, least-privilege grants for every extension, including trusted native
-  extensions. Isolate untrusted extensions in separate processes or a suitably restricted
-  WebAssembly runtime. Document the trust assumptions for in-process native code.
-- Validate and bound untrusted inputs. Bound queues and other resources at risk of exhaustion.
-- Protect secrets and credentials in storage, transit, and logs. Use established cryptographic
-  implementations. As the relevant features land, verify update signatures and redact secrets
-  from audit records.
-- Keep external telemetry off by default and require explicit opt-in. Support local operation
-  without a cloud service.
+The [security architecture](architecture.md) specifies the planned controls. In particular,
+the [invocation sequence](architecture.md#authorization-and-discovery) shows where failed identity
+or authorization checks end a request. Validate the applicable controls and abuse cases before a
+subsystem exposes a new trust boundary.
 
 ## Extension permissions and trust
 
-- **Permission declarations.** An extension declares the access it requests. A declaration gives
-  the host information for a decision.
-- **Authorization decisions.** The host explicitly grants the minimum access the extension needs.
-  An operation proceeds only when the applicable authorization permits it.
-- **Enforced isolation.** A process or restricted runtime confines access at the relevant
-  boundary. Native code running in process inherits the host process's available privileges.
-- **Trust assumptions.** The decision to admit an in-process extension assumes its code can be
-  trusted with those host privileges. Record the basis for that trust.
+Evaluate permission declarations, authorization decisions, isolation, and trust assumptions
+separately. A native extension admitted in process can use the host process's privileges. Assess
+its actual access and review the basis for trusting it. Follow the
+[extension requirements](architecture.md#extension-trust-secrets-and-audit) for grants,
+containment, and diagnostics.
 
-The grant and enforcement mechanisms remain open until the relevant extension boundary is designed.
+## Trust limits
 
-## Target local authorization flow
+Local authentication relies on trustworthy OS-supplied identity and ownership of the local
+endpoint. Different applications running as the same OS user can share that identity. The
+initial model cannot distinguish all such callers or protect against an attacker who controls
+an authorized user's processes. Stronger application identity would need a separate design.
 
-The planned daemon authenticates the local caller and checks authorization for the requested
-operation. A failed authentication or missing authorization is denied. Only an authorized request
-reaches a provider. Authentication and authorization mechanisms remain open.
+Protections depend on a trustworthy OS and platform. Compromised administrators and kernels can
+undermine OS policy and isolation. A compromised hardware trust root can undermine assurances
+that depend on it. Document what any integrity or attestation mechanism assumes and what its
+verification establishes before making protection claims.
 
-```mermaid
-flowchart TD
-    accTitle: Target authorization flow for local capability requests
-    accDescr: The daemon rejects failed authentication and missing authorization. Only an authorized request reaches a provider.
-    client["Local client"]
-    subgraph daemon ["Daemon trust boundary"]
-        authenticate{"Caller authenticated?"}
-        authorize{"Operation explicitly authorized?"}
-        deny["Deny request"]
-        authenticate -->|Yes| authorize
-        authenticate -->|No| deny
-        authorize -->|No| deny
-    end
-    provider["Invoke provider"]
-    client --> authenticate
-    authorize -->|Yes| provider
-```
+## Verification priorities
+
+| Threat | Planned evidence |
+| --- | --- |
+| Endpoint impersonation, unauthorized invocation, or replay | Verify endpoint ownership for the chosen transport and test denied, uncertain, and inappropriate repeated requests. Check that authorization failures never reach providers or runtime controls. |
+| Privilege escalation and malicious extensions | Test helper operation restrictions, aggregate effects, extension grants, and isolation where introduced. |
+| Path traversal, invalid inputs, and resource exhaustion | Test trust boundary validation, documented data and workload limits, and overload behavior. |
+| Credential or capability information disclosure | Review discovery filtering and diagnostic redaction. Verify security audit events remain active at every ordinary logging threshold. |
+| Dependency, component, or update compromise | Review provenance and integrity policies and test rejection or isolation on verification failure as those controls are introduced. |

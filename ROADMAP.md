@@ -7,16 +7,17 @@ version commands, and initial documentation.
 
 ## Planned sequence
 
-1. **Foundation.** Select a concrete provider use case during design. The choice is pending
-   project owner review. Use it to scope the error and lifecycle contracts and the first capability
-   invocation path. Test the contracts and introduce reusable abstractions only when demonstrated
-   requirements justify them.
-2. **Local runtime.** Add daemon lifecycle, local IPC, and the first capability invocation path
-   for the selected use case. Authenticate local clients and explicitly authorize each operation
-   before provider execution. Deny requests by default unless authorized, and test that denied
-   requests never reach the provider. The authorization mechanism remains open.
-3. **Providers.** Validate the extension boundary against a real integration. Use evidence from
-   the first invocation path to decide which provider contracts should be shared.
+1. **Foundation.** Use the accepted [System Provider scope](docs/decisions/0002-initial-functional-scope.md)
+   to drive the first invocation path. Resolve the [open design questions](docs/architecture/overview.md#open-design-questions)
+   needed for that path before implementing the error and lifecycle contracts and their tests.
+   Introduce reusable abstractions only when demonstrated requirements justify them.
+2. **First usable engine.** Add a foreground daemon for the current OS user, local IPC, on-demand
+   system information, and the logging level and shutdown controls. Authenticate local callers,
+   deny by default, and test that unauthorized operations never reach a provider or runtime control.
+   The [runtime specification](docs/architecture/runtime.md#first-usable-release) defines this scope.
+3. **Services and providers.** Add native service integration and broader instance scopes as
+   deployments need them. Validate extension boundaries against concrete integrations and use the
+   first invocation path to decide which provider contracts should be shared.
 4. **Orchestration.** Add events, cancellation, scheduling, and persistence as workloads justify them.
 5. **Distributed operation.** Introduce node identity and remote transport for decentralized
    operation. Extend the existing authorization model to remote peers. Add coordinator support
