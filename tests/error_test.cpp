@@ -60,14 +60,18 @@ bool check_names() {
         std::pair{ErrorCode::resource_exhausted, "resource_exhausted"},
         std::pair{ErrorCode::internal_error, "internal_error"},
         std::pair{ErrorCode::unclassified, "unclassified"},
+        std::pair{ErrorCode::invalid_state, "invalid_state"},
     };
+    static_assert(names.size() == 10);
     for (const auto& [code, name] : names) {
         if (universal::error_code_name(code) != name) {
             std::cerr << "Expected code name " << name << '\n';
             return false;
         }
     }
-    return true;
+    return check(universal::error_code_name(static_cast<ErrorCode>(-1)).empty() &&
+                     universal::error_code_name(static_cast<ErrorCode>(999)).empty(),
+                 "An unknown error code had a name");
 }
 
 constexpr std::uint32_t synthetic_native_value = 0x80000001u;

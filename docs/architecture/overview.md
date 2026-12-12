@@ -3,9 +3,11 @@
 The engine will expose typed contracts for capabilities across domains. Providers supply
 domain-specific behavior behind explicit boundaries, keeping the portable C++23 core small.
 The current bootstrap provides a version API and a CLI with help and version commands. PR #5
-integrated the portable System Provider contract. Task 010 implements native system reads as a
-separate C++ library, pending integration. The daemon, discovery, authorization, and runtime
-controls are planned. The [capability catalog](../capabilities.md) records implementation status,
+integrated the portable System Provider contract. PR #6 integrated native system reads.
+Task 011 adds [DD004](runtime.md#lifecycle-and-ownership) locally, pending integration.
+`Universal::Runtime` links to Core and portable threading independently of the native provider.
+The daemon, discovery, authorization, and runtime controls are planned.
+The [capability catalog](../capabilities.md) records implementation status,
 identifiers, and verified platform coverage.
 
 ## Foundation design records
@@ -105,7 +107,7 @@ framing narrow the choices without fixing the details below.
 | Local transport | Endpoint names and discovery, peer identity verification algorithms, endpoint ownership verification and impersonation defenses, prefix width and byte order, and authentication enforcement. |
 | RPC and boundary data | Exact RPC methods and parameter schemas, compatibility handshake, textual correlation details, JSON library, and lossless signed and unsigned 64-bit wire representations. |
 | Authorization and audit | Exact owner and extension grants, helper policy, grant enforcement and administration, remote authentication, and audit persistence, protection, and failure policy. |
-| Execution and configuration | Concurrency mechanisms, operation disconnect behavior, shutdown deadlines, acknowledgment and close semantics, cancellation, and configuration precedence and validation details. |
+| Execution and configuration | Workload concurrency, operation disconnect behavior, daemon shutdown policy, IPC acknowledgment and close semantics, operation cancellation, and configuration precedence and validation details. |
 | Resources and performance | Numeric limits for messages, connections, requests, deadlines, and other resource budgets. Benchmark harnesses, reproducibility details, and regression thresholds. |
 | Public boundaries and extensions | Public API and ABI contracts, identifier stability and versioning, WebAssembly interface, manifest and SDK design, and extension lifecycle contracts. |
 | Deployment and integrity | Packaging, artifact verification, distribution and update implementation, trust policies, and security profile contents. |

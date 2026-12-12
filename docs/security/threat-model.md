@@ -1,8 +1,9 @@
 # Initial threat model
 
-The bootstrap exposes local CLI help and version commands. Task 010 adds a native C++ System
-Provider, pending integration. The daemon, IPC, extension loading, network listeners, and
-credential storage are planned. This model guides the design of those subsystems and must
+The bootstrap exposes local CLI help and version commands. PR #6 integrated the native C++ System
+Provider. Task 011 adds a local lifecycle library for trusted C++ callers.
+The daemon, IPC, extension loading, network listeners, and credential storage are planned.
+This model guides the design of those subsystems and must
 evolve with their trust boundaries.
 
 ## Assets and trust boundaries
@@ -20,6 +21,13 @@ The [native System Provider](../architecture/system-provider.md#trust-boundary) 
 trusted caller's existing permissions. It validates and bounds OS-supplied data and can return a
 local hostname that requires controlled disclosure. Runtime authorization must precede activation
 and every effect of an invocation.
+
+[DD004](../architecture/runtime.md#lifecycle-and-ownership) runs caller-supplied code in process.
+Ownership grants no user or runtime permission. The host must trust each component, authorize its
+effects and restrict copies of diagnostics, which may contain native details. The factory checks
+composition and budget and reserves bookkeeping proportional to the entry count. Hosts must bound
+that count and diagnostic text. A blocking callback or hook can prevent progress. Deadlines cannot
+force quiescence. Stop concurrent access before destruction and terminate on uncertain integrity.
 
 ## Security requirements
 

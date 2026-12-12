@@ -7,6 +7,11 @@
 | Display usage | Implemented | CLI `--help` or invocation without arguments | `cli_help`, `cli_no_args` |
 | Report the engine version | Implemented | CLI `--version` and C++ `universal::version()` | `cli_version`, `core` |
 
+Task 011 implements the [DD004 lifecycle](architecture/runtime.md#lifecycle-and-ownership)
+locally, pending integration. Trusted C++ hosts can drive their own components through
+`Universal::Runtime`. The tests are `runtime_lifecycle`, `runtime_concurrency`, `runtime_deadline`,
+and `runtime_allocation`. This interface exposes no public shutdown capability or discovery.
+
 GitHub Actions runs [3](https://github.com/GProcess/universal-engine/actions/runs/48867607907) and
 [4](https://github.com/GProcess/universal-engine/actions/runs/48868484250) passed all five bootstrap
 tests, including `cli_invalid`, in Debug and Release on both `windows-latest` and `ubuntu-latest`.
@@ -19,20 +24,20 @@ for planned targets and current verification scope.
 
 The six system identifiers are approved for [v0.1.0](releases/v0.1.0.md). The portable
 [System Provider contract](architecture/system-provider.md) and simulated-provider tests were
-integrated in PR #5. Task 010 provides the native C++ interface for Windows x64 and Linux x64,
-pending integration. See the [platform matrix](architecture/platforms.md#support-and-validation)
+integrated in PR #5. PR #6 integrated the native C++ interface for Windows x64 and Linux x64.
+See the [platform matrix](architecture/platforms.md#support-and-validation)
 and [native verification scope](architecture/system-provider.md#verification-scope). Runtime
 activation, discovery, authorization, IPC, and CLI access are planned. The two runtime control
 identifiers remain proposed.
 
 | Identifier | Operation | Responsible component | Status |
 | --- | --- | --- | --- |
-| `system.os.read` | Read OS name, version, and architecture | System Provider | Native C++, pending integration |
-| `system.cpu.read` | Read static CPU information | System Provider | Native C++, pending integration |
-| `system.memory.read` | Read total and available physical memory | System Provider | Native C++, pending integration |
-| `system.uptime.read` | Read system uptime | System Provider | Native C++, pending integration |
-| `system.hostname.read` | Read the hostname | System Provider | Native C++, pending integration |
-| `system.info.read` | Read aggregated system information | System Provider | Native C++, pending integration |
+| `system.os.read` | Read OS name, version, and architecture | System Provider | Native C++, integrated in PR #6 |
+| `system.cpu.read` | Read static CPU information | System Provider | Native C++, integrated in PR #6 |
+| `system.memory.read` | Read total and available physical memory | System Provider | Native C++, integrated in PR #6 |
+| `system.uptime.read` | Read system uptime | System Provider | Native C++, integrated in PR #6 |
+| `system.hostname.read` | Read the hostname | System Provider | Native C++, integrated in PR #6 |
+| `system.info.read` | Read aggregated system information | System Provider | Native C++, integrated in PR #6 |
 | `runtime.logging.level.set` | Temporarily change the logging level | Runtime | Planned |
 | `runtime.shutdown` | Request graceful daemon shutdown | Runtime | Planned |
 

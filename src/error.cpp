@@ -44,6 +44,8 @@ std::string_view error_code_name(ErrorCode code) noexcept {
         return "internal_error";
     case ErrorCode::unclassified:
         return "unclassified";
+    case ErrorCode::invalid_state:
+        return "invalid_state";
     }
     return {};
 }

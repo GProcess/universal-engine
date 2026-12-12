@@ -4,7 +4,7 @@
 
 [ADR 0007](../decisions/0007-platform-architecture.md) sets the platform direction.
 The [System Provider specification](system-provider.md) defines the portable interface and the
-Task 010 native mappings. The native component is pending integration.
+Task 010 native mappings. PR #6 integrated the native component.
 
 ## Implementation boundaries
 
@@ -60,15 +60,22 @@ them on actual target environments where possible.
 | --- | --- | --- |
 | Bootstrap CLI and version API | Verified in Debug and Release CI | Verified in Debug and Release Ubuntu CI |
 | Native C++ System Provider | Local Debug and Release, Windows x64 with MSVC | Local Debug and Release, Fedora 44 WSL x64 with GCC |
+| [DD004 lifecycle](runtime.md#lifecycle-and-ownership) | Local MSVC x64 Debug and Release | Local GCC x64 Debug and Release on Fedora WSL |
 | Foreground daemon and configuration | Planned for v0.1.0 | Planned for v0.1.0 |
 | Local IPC and JSON-RPC profile | Planned for v0.1.0 | Planned for v0.1.0 |
 | Runtime System Provider activation and capability discovery | Planned for v0.1.0 | Planned for v0.1.0 |
-| Logging-level control and graceful shutdown | Planned for v0.1.0 | Planned for v0.1.0 |
+| Daemon logging-level control and graceful shutdown | Planned for v0.1.0 | Planned for v0.1.0 |
 | Operation authorization and security audit behavior | Planned for v0.1.0 | Planned for v0.1.0 |
 
 See the [capability catalog](../capabilities.md#current-capabilities) for bootstrap evidence and
 individual capability status. Native System Provider evidence covers Task 010's real platform
-reads and synthetic tests. Task 010 remains pending integration and release qualification.
+reads and synthetic tests. [Post-merge CI #21](https://github.com/GProcess/universal-engine/actions/runs/48982510119)
+verified ten CTests per configuration after PR #6.
+
+Task 011 evidence is local and pending integration. Both hosts exercise Debug and Release with
+`AUTO` and Debug with `OFF`. The lifecycle tests use controlled components, real threads, a real
+steady-clock expiry, deterministic clock readings and isolated allocation failures. No daemon,
+authorization, branch CI or release qualification is implied.
 Planned rows have feature validation pending. macOS, BSD, Android,
 iOS, embedded systems, and additional platforms and architectures remain feasibility targets with
 no verified support recorded. Update the matrix as combinations are validated. A build establishes
