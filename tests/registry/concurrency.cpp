@@ -10,8 +10,11 @@ void contenders(bool fail, bool quarantine) {
     probe.open = [&](auto) -> Result<void> {
         if (!quarantine)
             gate.block();
-        if (fail)
-            return failure(Code::unavailable);
+        if (fail) {
+            Error error{Code::unsupported, NativeError{NativeErrorDomain::posix_errno, 42}};
+            check(error.try_set_message("private") && error.try_set_operation("open"));
+            return std::unexpected{std::move(error)};
+        }
         return {};
     };
     probe.run = [&](int, std::stop_token) -> Result<int> {
@@ -34,16 +37,20 @@ void contenders(bool fail, bool quarantine) {
         work.push_back(std::async(std::launch::async, call));
     waiting(host, work.size());
     gate.release();
-    if (fail || quarantine)
-        check_error(joined(first), fail ? Code::unavailable : Code::internal_error);
-    else
-        check(joined(first) == 42);
-    for (auto& f : work) {
-        if (fail || quarantine)
-            check_error(joined(f), Code::unavailable);
-        else
-            check(joined(f) == 42);
-    }
+    const auto check_result = [&](const Result<int>& result, bool initiator) {
+        if (fail) {
+            check_error(result, Code::unsupported);
+            check(!result.error().native_error() && result.error().message().empty() &&
+                  result.error().operation().empty());
+        } else if (quarantine) {
+            check_error(result, initiator ? Code::internal_error : Code::unavailable);
+        } else {
+            check(result == 42);
+        }
+    };
+    check_result(joined(first), true);
+    for (auto& f : work)
+        check_result(joined(f), false);
     if (fail || quarantine)
         check_error(call(), Code::unavailable);
     const auto status = host.registry->diagnostics();
@@ -52,6 +59,73 @@ void contenders(bool fail, bool quarantine) {
     check(probe.made == 1 && probe.read == (fail ? 0 : quarantine ? 1 : 16));
     host.stop();
     check(probe.closed == !fail);
+}
+
+struct Aggregate : Sample {
+    static constexpr std::string_view id = "test.aggregate";
+    static Requirements requirements() {
+        auto result = Sample::requirements();
+        result.members.push_back({std::string{Sample::id}, Sample::version});
+        return result;
+    }
+};
+
+void restricted_waiters() {
+    Probe probe;
+    Gate gate, disclosure;
+    probe.open = [&](auto) {
+        gate.block();
+        return failure(Code::unsupported);
+    };
+    const Caller restricted{}, revoked{}, hidden{};
+    std::atomic<bool> revoke_member{};
+    auto config = options(probe);
+    config.contracts.push_back(Contract::define<Aggregate>());
+    config.providers.front() =
+        provider(probe, "test.provider", "one", {binding(), binding<Aggregate>()});
+    config.authority = [&](const AccessRequest& request) {
+        if (request.caller == &user && request.access == Access::disclose_codes)
+            disclosure.block();
+        if (request.capability == Sample::id) {
+            if (request.caller == &hidden && request.access == Access::inspect && revoke_member)
+                return Decision::deny;
+            if (request.caller == &restricted && request.access == Access::disclose_codes)
+                return Decision::deny;
+            if (request.caller == &revoked && request.access == Access::invoke && revoke_member)
+                return Decision::deny;
+        }
+        return Decision::allow;
+    };
+    Host host{std::move(config)};
+    const auto call = [&](const Caller& caller) {
+        return host.registry->invoke<Aggregate>(caller, {"test.provider", "one"});
+    };
+    auto first = std::async(std::launch::async, [&] { return host.call(); });
+    gate.wait();
+    auto allowed = std::async(std::launch::async, [&] { return call(other); });
+    auto filtered = std::async(std::launch::async, [&] { return call(restricted); });
+    auto denied = std::async(std::launch::async, [&] { return call(revoked); });
+    auto concealed = std::async(std::launch::async, [&] { return call(hidden); });
+    waiting(host, 4);
+    revoke_member = true;
+    gate.release();
+
+    // The failure is published, but the initiating caller still holds the execution slot.
+    disclosure.wait();
+    auto late = std::async(std::launch::async, [&] { return call(other); });
+    waiting(host, 5);
+    disclosure.release();
+    check_error(joined(first), Code::unsupported);
+    check_error(joined(allowed), Code::unsupported);
+    check_error(joined(filtered), Code::unavailable);
+    check_error(joined(denied), Code::permission_denied);
+    check_error(joined(concealed), Code::permission_denied);
+    check_error(joined(late), Code::unavailable);
+    check_error(call(other), Code::unavailable);
+    const auto status = host.registry->diagnostics();
+    check(status && !status->waiting && !status->running && probe.made == 1 && !probe.read);
+    host.stop();
+    check(!probe.closed);
 }
 
 void revoke(bool activation) {
@@ -154,6 +228,7 @@ void quotas(bool global) {
 } // namespace
 
 int main() {
+    restricted_waiters();
     deny_before_factory();
     contenders(false, false);
     contenders(true, false);

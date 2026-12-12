@@ -2,6 +2,7 @@
 
 #include <universal/runtime.hpp>
 
+#include <concepts>
 #include <functional>
 #include <new>
 #include <string>
@@ -39,10 +40,20 @@ struct Descriptor {
     Requirements requirements;
 };
 
+/// Projection must produce the declared value directly. Only the provider can return an error.
+/// The final move out of the dispatch frame must not throw after the operation has committed.
+template <class C>
+concept RegistryContract = std::is_nothrow_move_constructible_v<Result<typename C::Output>> &&
+                           requires(typename C::Output&& value, bool disclose) {
+                               {
+                                   C::project(std::move(value), disclose)
+                               } -> std::same_as<typename C::Output>;
+                           };
+
 /// Domain code defines each contract once. Only the matching C++ type can invoke it.
 class Contract {
   public:
-    template <class C> static Contract define() {
+    template <RegistryContract C> static Contract define() {
         return Contract{typeid(Contract::Tag<C>),
                         {checked_id(C::id), C::version, typeid(typename C::Input),
                          typeid(typename C::Output), C::requirements()}};
@@ -103,7 +114,7 @@ class Provider;
 /// Associate a contract with a trusted member function at composition time.
 class Binding {
   public:
-    template <class C, class P, auto Method> static Binding bind();
+    template <RegistryContract C, class P, auto Method> static Binding bind();
 
   private:
     friend class Registry;
@@ -180,7 +191,7 @@ class Provider {
     std::vector<Binding> bindings_;
 };
 
-template <class C, class P, auto Method> Binding Binding::bind() {
+template <RegistryContract C, class P, auto Method> Binding Binding::bind() {
     static_assert(std::is_member_function_pointer_v<decltype(Method)> && Method != nullptr);
     // Both concrete types are verified before dispatch. The caller owns the stack frame.
     return {{Contract::checked_id(C::id), C::version},
@@ -202,7 +213,7 @@ template <class C, class P, auto Method> Binding Binding::bind() {
                 static_assert(std::is_same_v<decltype(result), Result<typename C::Output>>);
                 if (!result)
                     return std::unexpected{std::move(result).error()};
-                frame.result.emplace(C::project(std::move(*result), disclose));
+                frame.result.emplace(std::in_place, C::project(std::move(*result), disclose));
                 return {};
             }};
 }
@@ -231,8 +242,11 @@ struct ProviderDiagnostics {
     ComponentRequirement requirement;
     ProviderState state;
     std::size_t running{}, waiting{};
-    std::optional<Error> first_failure{}, cleanup_failure{};
+    std::optional<Error> first_failure{};   ///< First activation or invocation failure.
+    std::optional<Error> cleanup_failure{}; ///< Independent failure during release.
     bool quarantined{};
+    /// Present exactly when quarantined, even after an earlier ordinary failure or cleanup.
+    std::optional<ErrorCode> quarantine_code{};
 };
 
 struct RegistryDiagnostics {
@@ -253,7 +267,7 @@ class Registry final : public RuntimeComponent {
     /// Host only. Contains unfiltered identities and internal causes.
     [[nodiscard]] Result<RegistryDiagnostics> diagnostics() const;
 
-    template <class C>
+    template <RegistryContract C>
     [[nodiscard]] Result<typename C::Output> invoke(const Caller& caller, Selector selector = {},
                                                     const typename C::Input& input = {}) try {
         typename Binding::Frame<C> frame{input, {}};

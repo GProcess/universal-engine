@@ -71,10 +71,15 @@ Join requesting threads even after stop completes. Results own their data. No pr
 - A contract type defines stable `id`, `version` (three unsigned 32-bit components), `Input`,
   `Output`, `requirements()` and `project`. Use `NoInput` for no argument and inherit
   `PublicOutput<T>` only for safe owned payloads. Otherwise project successes explicitly,
-  filtering embedded diagnostics. Declare read or write, unique nonempty effects and permission
-  names, and any direct member references. Each declared set must cover the corresponding
-  requirements of every member. References require exact versions and unique leaves, excluding
-  cycles and nesting. Reads cannot compose writes.
+  filtering embedded diagnostics. `RegistryContract` requires `project` to return exactly
+  `Output` by value. Return errors from the provider method so they pass through the error
+  filter. The final move of `Result<Output>` out of the dispatch frame must be nonthrowing.
+  The compiler rejects incompatible contracts before execution. This transfer happens after
+  dispatch and cannot trigger another invocation or quarantine the provider.
+- Declare read or write, unique nonempty effects and permission names, and any direct member
+  references. Each declared set must cover the corresponding requirements of every member.
+  References require exact versions and unique leaves, excluding cycles and nesting. Reads
+  cannot compose writes.
 - Supply `Contract::define<C>()` once. Bind a trusted member with `Binding::bind<C, P, &P::read>()`
   and register the factory and bindings with `Provider::define<P>`. The method returns
   `Result<C::Output>` and takes no argument for `NoInput`, the input, or the input and a
@@ -122,7 +127,12 @@ access. Lists capture rows separately and expose only filtered counts. A targete
 captures one binding. No atomic revocation guarantee spans policy calls and external effects.
 
 Malformed input, incompatible composition and unrepresentable limits give `invalid_argument`.
-Denial gives `permission_denied`. Disabled or previously failed instances give `unavailable`.
+Denial gives `permission_denied`. When lazy activation fails, the initiator and callers queued
+for that instance before the factory publishes its outcome share the same factory failure.
+Each caller must still pass visibility and invocation checks for its own exact binding and
+all aggregate members. Only callers with code disclosure for those requirements receive the
+portable cause. Others receive `unavailable`. No caller receives the factory's private details.
+Later calls, disabled instances and queued calls after quarantine receive `unavailable`.
 Allocation failure, excess composition and saturation give `resource_exhausted`, subject to
 provider code filtering. Lifecycle rejection gives `invalid_state`. Admitted waiters interrupted
 by stop receive `cancelled`. See [portable errors](core-contracts.md#portable-c-contract).
@@ -241,10 +251,14 @@ Construction checks provider keys by scanning earlier providers. Large overrides
 validation cost. Bound metadata, preflight, discovery and host threads separately. Metadata,
 startup, shutdown and diagnostics do not consume invocation slots.
 
-Trusted `diagnostics()` copies counts, policies, states, binding availability, quarantine,
-first instance error and cleanup failure under the state mutex. Running includes reserved
-authorization and execution outside the serialization wait. Drop diagnostic text if operation
-exceeds 255 bytes or message exceeds 1024. Retry a failed snapshot after allocation recovery.
+Trusted `diagnostics()` copies counts, policies, states, binding availability and failure
+details under the state mutex. `ProviderDiagnostics::first_failure` retains the first
+activation or invocation error. When an unexpected invocation exception causes quarantine,
+`quarantined` becomes true and `quarantine_code` records `internal_error` without allocation.
+This code survives shutdown alongside any earlier error and independent `cleanup_failure`.
+Running includes reserved authorization and execution outside the serialization wait.
+Drop diagnostic text if the operation exceeds 255 bytes or the message exceeds 1024 bytes.
+Retry a failed snapshot after allocation recovery.
 No rolling history, automatic retries or continuous timing.
 
 ## Verification

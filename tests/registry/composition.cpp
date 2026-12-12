@@ -13,8 +13,26 @@ struct Dynamic : Sample {
         return spec;
     }
 };
+struct ThrowingMove {
+    ThrowingMove(ThrowingMove&&) noexcept(false);
+};
+struct ThrowingContract : Sample {
+    using Output = ThrowingMove;
+    static Output project(Output&&, bool);
+};
+struct FallibleProjection : Sample {
+    static Result<int> project(int&&, bool);
+};
+static_assert(!std::is_nothrow_move_constructible_v<Result<ThrowingMove>>);
+static_assert(RegistryContract<Sample>);
+static_assert(!RegistryContract<ThrowingContract>);
+static_assert(!RegistryContract<FallibleProjection>);
+
 struct Forged : Sample {
     using Output = std::string;
+    static Output project(Output&& value, bool) {
+        return std::move(value);
+    }
     static Requirements requirements() {
         return {OperationKind::write, {"erase"}, {"admin"}};
     }

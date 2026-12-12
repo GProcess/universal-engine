@@ -99,7 +99,8 @@ struct Registry::Data {
             generation.notify_all();
         }
         State state{State::inactive};
-        bool busy{}, quarantined{};
+        bool busy{};
+        std::optional<Code> quarantine_code{};
         std::size_t admitted{}, waiting{};
         std::optional<Error> first{}, cleanup{};
     };
@@ -316,7 +317,7 @@ struct Registry::Data {
         Data& data;
         bool entered{};
         Instance* reserved{};
-        bool exclusive{};
+        bool exclusive{}, joined_activation{};
 
         explicit Visit(Data& d) : data(d) {
             std::lock_guard lock{data.mutex};
@@ -357,6 +358,10 @@ struct Registry::Data {
         Result<void> acquire() {
             auto& instance = *reserved;
             std::unique_lock lock{data.mutex};
+            // Lazy activation is single-shot. Join the pending attempt only while queuing
+            // before its outcome is published, even if the initiator still owns the slot later.
+            joined_activation = instance.busy && (instance.state == State::inactive ||
+                                                  instance.state == State::activating);
             while (instance.busy) {
                 const auto observed = instance.generation.load();
                 if (!data.owner.commit_action())
@@ -526,18 +531,22 @@ Result<void> Registry::dispatch(const Caller& caller, View id, Selector selector
     };
     if (!visible() || !permitted(Access::invoke))
         return fail(Code::permission_denied);
+    const auto activation_failure = [&](Code code) {
+        return fail(permitted(Access::disclose_codes) && !error_code_name(code).empty()
+                        ? code
+                        : Code::unavailable);
+    };
+    if (visit.joined_activation && instance.state == State::failed && !instance.quarantine_code)
+        return activation_failure(instance.first->code());
     if (instance.state == State::inactive) {
         if (!permitted(Access::activate))
             return fail(Code::permission_denied);
         if (auto result = d.activate(row.provider, false); !result) {
             if (result.error().code() == Code::cancelled && !commit_action())
                 return result;
-            if (!visible())
+            if (!visible() || !permitted(Access::invoke))
                 return fail(Code::permission_denied);
-            if (!permitted(Access::disclose_codes) ||
-                error_code_name(result.error().code()).empty())
-                return fail(Code::unavailable);
-            return result;
+            return activation_failure(result.error().code());
         }
         if (!commit_action())
             return fail(Code::cancelled);
@@ -566,7 +575,7 @@ Result<void> Registry::dispatch(const Caller& caller, View id, Selector selector
         availability = Availability::unavailable;
     if (threw) {
         instance.state = State::failed;
-        instance.quarantined = true;
+        instance.quarantine_code = code;
     }
     remember(instance.first, std::move(result).error());
     return fail(disclose && !error_code_name(code).empty() ? code : Code::unavailable);
@@ -620,7 +629,8 @@ Result<RegistryDiagnostics> Registry::diagnostics() const try {
         result.running += running;
         result.waiting += s.waiting;
         result.providers.push_back({p.id_, p.instance_, p.activation, p.requirement, s.state,
-                                    running, s.waiting, s.first, s.cleanup, s.quarantined});
+                                    running, s.waiting, s.first, s.cleanup,
+                                    s.quarantine_code.has_value(), s.quarantine_code});
     }
     for (const auto& row : d.rows)
         result.bindings.push_back(d.describe(row));

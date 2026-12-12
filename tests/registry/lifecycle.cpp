@@ -1,5 +1,7 @@
 #include "check.hpp"
 
+#include <stdexcept>
+
 namespace {
 using namespace registry_test;
 
@@ -105,6 +107,40 @@ void startup() {
     check(probe.made == 1 && !probe.closed);
 }
 
+void quarantine_after_failure() {
+    Probe probe;
+    probe.run = [&](int, std::stop_token) -> Result<int> {
+        if (probe.read == 1) {
+            Error error{Code::unsupported};
+            check(error.try_set_operation("sample"));
+            return std::unexpected{std::move(error)};
+        }
+        throw std::runtime_error{"private exception"};
+    };
+    probe.close = [](const auto&) { return failure(Code::timeout); };
+    Host host{options(probe)};
+    check_error(host.call(), Code::unsupported);
+    const auto degraded = host.registry->diagnostics();
+    check(degraded && !degraded->providers[0].quarantine_code);
+    const auto fault = host.call();
+    check_error(fault, Code::internal_error);
+    check(fault.error().message().empty() && fault.error().operation().empty() &&
+          !fault.error().native_error());
+    check_error(host.call(), Code::unavailable);
+    check(probe.read == 2);
+    host.request();
+    check_error(host.runtime->finish_stop(), Code::timeout);
+    check(probe.closed == 1 && probe.destroyed == 1);
+    const auto status = host.registry->diagnostics();
+    check(status && !status->waiting && !status->running);
+    const auto& provider = status->providers.front();
+    check(provider.quarantined && provider.first_failure &&
+          provider.first_failure->code() == Code::unsupported &&
+          provider.first_failure->operation() == "sample");
+    check(provider.cleanup_failure && provider.cleanup_failure->code() == Code::timeout);
+    check(provider.quarantine_code == Code::internal_error);
+}
+
 void faults() {
     Probe probe;
     for (int mode = 0; mode < 4; ++mode) {
@@ -163,5 +199,6 @@ void faults() {
 int main() {
     policies();
     startup();
+    quarantine_after_failure();
     faults();
 }
