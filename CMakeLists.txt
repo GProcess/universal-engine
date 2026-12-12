@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(CTest)
-add_library(universal_core src/version.cpp)
+add_library(universal_core src/error.cpp src/version.cpp)
 add_library(Universal::Core ALIAS universal_core)
 target_include_directories(universal_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
@@ -38,4 +38,17 @@ if(BUILD_TESTING)
     add_test(NAME cli_no_args
         COMMAND "${CMAKE_COMMAND}" "-DCLI=$<TARGET_FILE:universal>"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_cli_usage.cmake")
+
+    add_executable(universal_error_tests tests/error_test.cpp)
+    target_link_libraries(universal_error_tests PRIVATE Universal::Core)
+    universal_warnings(universal_error_tests)
+    target_compile_definitions(universal_error_tests PRIVATE
+        "UNIVERSAL_TEST_PLATFORM=\"${CMAKE_SYSTEM_NAME} ${CMAKE_SYSTEM_PROCESSOR}\""
+        "UNIVERSAL_TEST_CONFIGURATION=\"$<CONFIG>\"")
+    add_test(NAME error COMMAND universal_error_tests)
+
+    add_executable(universal_error_allocation_tests tests/error_allocation_test.cpp)
+    target_link_libraries(universal_error_allocation_tests PRIVATE Universal::Core)
+    universal_warnings(universal_error_allocation_tests)
+    add_test(NAME error_allocation COMMAND universal_error_allocation_tests)
 endif()

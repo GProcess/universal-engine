@@ -1,9 +1,9 @@
 # Core contracts specification
 
-**Accepted design requirements** · Implementation planned
+**Accepted design requirements** · Error and Result implemented, pending integration
 
 [ADR 0003](../decisions/0003-core-contracts.md) records the decision and rationale. Concrete
-types, identifiers, and boundary representations require detailed design.
+capability and data types, identifiers, and boundary representations require detailed design.
 
 ## Capabilities and resources
 
@@ -56,22 +56,73 @@ handling of 64-bit integers by JavaScript clients.
 
 ## Errors and diagnostics
 
-- Use `Result<T>` as an alias for `std::expected<T, Error>`. Represent expected failures with
-  `std::expected` and contain exceptions at appropriate boundaries. Distinguish recoverable
-  failures from conditions that require termination. Distinguish a timeout from cancellation.
-- Define stable error codes, optional messages, and useful context. Support general engine errors
-  and extensible specialized domains. Preserve native error domains and codes and retain the
-  original cause when adding context. Add context when it helps callers diagnose or act.
-- Disable automatic retries by default. Any explicit retry policy must be bounded and stop retrying
-  permanent failures. See [runtime recovery](runtime.md#supervision-and-recovery) for restarts.
-- Filter public errors and protect internal diagnostic detail. Log at the boundary responsible for
-  handling or reporting the failure, avoiding duplicate records. Emit structured diagnostic events
-  and human-readable console output. Use English diagnostics initially and keep error codes
-  language-independent. Add correlation identifiers when needed.
-- Support `trace`, `debug`, `info`, `warning`, `error`, `critical`, and `off`. Default ordinary
-  logging to `info`. Keep security audit events independent of ordinary thresholds, including
-  `off`. Start with minimal logging infrastructure and adopt an established library when justified.
+### Portable C++ contract
 
-The exact `Error` representation, `Result<T>` contract details, public error codes, ownership,
-allocation behavior, and diagnostic interfaces remain open. See the
-[open design questions](overview.md#open-design-questions).
+`universal::Result<T>` in `<universal/result.hpp>` aliases `std::expected<T, Error>`. Expected
+failures use the error branch. The value branch supports `Result<void>` for success without a
+payload, move-only payloads, and an absent `std::optional` value as a successful result. A contract
+that permits partial success represents it explicitly in its own payload. The alias supplies two
+branches and leaves retry decisions to the caller's policy.
+
+`universal::Error` in `<universal/error.hpp>` requires an explicit `ErrorCode`. Compare errors by
+their relevant accessors. `error_code_name` returns the following stable, language-independent
+names from static storage. Numeric enum values are private.
+
+| Code name | Meaning |
+| --- | --- |
+| `invalid_argument` | A caller argument violates the operation contract. |
+| `unsupported` | The implementation or platform does not provide the requested operation. |
+| `unavailable` | A supported operation cannot currently use a required source or service. Retryability is unspecified. |
+| `permission_denied` | Access was denied. |
+| `timeout` | The applicable deadline was exceeded. |
+| `cancelled` | Cancellation of the operation was confirmed. |
+| `resource_exhausted` | A required resource was exhausted. |
+| `internal_error` | A confirmed, recoverable failure occurred inside the engine. |
+| `unclassified` | A confirmed failure has no sounder classification. Use only as a last resort. |
+
+A minimal error has a code and may include `NativeError`. Native detail preserves its original
+`win32` or `posix_errno` domain and all 32 raw bits, including unmapped values. Minimal construction
+and moves between minimal errors are nonthrowing and allocation-free.
+
+An error owns its optional message and one operation name closest to the failure. Each field
+accepts a nonempty string only while absent. Empty input, an occupied field, or a recoverable
+allocation or length failure leaves the error unchanged. Copies own independent text and may
+allocate. Text accessors borrow views from lvalue errors. Mutation, movement, assignment, or
+destruction can invalidate those views. Synchronize shared access when mutating an instance.
+
+### Adapter and runtime boundaries
+
+When a native API indicates a relevant failure, the adapter must capture the native detail
+immediately, before intervening work can overwrite it. Classify the failure in the context of the
+operation. The raw number alone is insufficient to classify it. Later layers preserve the code,
+native detail, and any existing context. Native capture and per-operation mappings remain future
+adapter work.
+
+Translate recoverable exceptions at the responsible boundary. Resource exhaustion during an
+operation may become `resource_exhausted` where recovery is safe. Diagnostic attachment failure
+preserves the original error. An unexpected internal exception may become `internal_error` only
+after confirming the failure and verifying integrity. Compromised integrity requires termination.
+
+A failed exchange can leave the effect of a mutation unknown. Preserve that distinction in the
+future [invocation contract](ipc.md#sessions-and-outcomes). A timeout alone proves neither
+cancellation nor rollback. Disable automatic retries by default. Any future explicit retry policy
+must be bounded and stop on permanent failures. See
+[runtime recovery](runtime.md#supervision-and-recovery) for restarts.
+
+### Disclosure and diagnostics
+
+Treat `Error` as internal diagnostic data at a trust boundary. A future client receives only a
+public code authorized for disclosure and supplies its own display text. A code name grants no
+disclosure rights. Producers supply only approved, engine-authored UTF-8 messages and operation
+names. Validate and bound external values before copying. Keep secrets, raw external input, and
+verbatim exception text out of diagnostics. Restrict native domains, numbers, and system text to
+authorized diagnostics on demand.
+
+Public mapping and filtering, diagnostic interfaces, logging, and audit enforcement remain future
+work. The portable types perform no automatic logging or public serialization and have no effect
+on audit. The planned logging boundary records failures without duplication and supports structured
+events and human-readable English console output. Begin with minimal logging infrastructure and
+adopt an established library when justified. Add correlation identifiers when needed. The planned
+levels are `trace`, `debug`, `info`, `warning`, `error`, `critical`, and `off`, with ordinary
+logging defaulting to `info`. Keep security audit events independent of ordinary thresholds,
+including `off`. See the [open design questions](overview.md#open-design-questions).
