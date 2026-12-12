@@ -2,6 +2,7 @@
 
 #include <new>
 #include <stdexcept>
+#include <utility>
 
 namespace universal {
 namespace {
@@ -49,6 +50,14 @@ std::string_view error_code_name(ErrorCode code) noexcept {
 
 Error::Error(ErrorCode code, std::optional<NativeError> native) noexcept
     : code_(code), native_(native) {}
+
+Error& Error::operator=(const Error& other) {
+    if (this != &other) {
+        Error copy{other};
+        *this = std::move(copy);
+    }
+    return *this;
+}
 
 ErrorCode Error::code() const noexcept {
     return code_;

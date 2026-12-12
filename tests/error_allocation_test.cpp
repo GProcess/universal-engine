@@ -163,6 +163,69 @@ bool check_failed_attachment(DiagnosticField field, DiagnosticField other) {
     return true;
 }
 
+bool check_failed_copy_assignment() {
+    constexpr std::string_view previous_operation = "wait_for_source";
+    constexpr std::string_view source_operation = "open_required_source";
+    const std::string source_message(diagnostic_size, 'x');
+    Error destination{ErrorCode::timeout};
+    Error source{ErrorCode::permission_denied, synthetic_native};
+    if (!destination.try_set_operation(previous_operation) ||
+        !source.try_set_message(source_message) || !source.try_set_operation(source_operation)) {
+        std::cerr << "Could not prepare errors for the copy-assignment test\n";
+        return false;
+    }
+
+    const auto matches_source = [&](const Error& error) {
+        return error.code() == ErrorCode::permission_denied &&
+               matches_native(error, synthetic_native) && error.message() == source_message &&
+               error.operation() == source_operation;
+    };
+    AllocationProbe probe{.fail_at_size = source_message.size()};
+    bool propagated = false;
+    try {
+        ScopedProbe armed{probe};
+        destination = source;
+    } catch (const std::bad_alloc&) {
+        propagated = true;
+    }
+    std::cout << "Copy assignment observed " << probe.calls
+              << " allocation request(s), injected failure at " << probe.failed_size << " bytes\n";
+    if (probe.failed_size == 0 || !propagated) {
+        std::cerr << "Copy assignment failed to propagate an injected std::bad_alloc\n";
+        return false;
+    }
+    std::cout << "Copy assignment propagated std::bad_alloc\n";
+
+    if (!matches_source(source)) {
+        std::cerr << "Copy assignment changed the source after the failure\n";
+        return false;
+    }
+    if (destination.code() != ErrorCode::timeout || destination.native_error() ||
+        !destination.message().empty() || destination.operation() != previous_operation) {
+        std::cerr << "Copy assignment changed the destination after the failure (code="
+                  << universal::error_code_name(destination.code())
+                  << ", native detail=" << (destination.native_error() ? "present" : "absent")
+                  << ", message=" << (destination.message().empty() ? "empty" : "populated")
+                  << ", operation=" << destination.operation() << ")\n";
+        return false;
+    }
+
+    destination = source;
+    if (!matches_source(destination) || !matches_source(source)) {
+        std::cerr << "Copy assignment retry did not preserve all source fields in both errors\n";
+        return false;
+    }
+    const Error& alias = destination;
+    destination = alias;
+    if (!matches_source(destination)) {
+        std::cerr << "Copy self-assignment through an alias changed the destination\n";
+        return false;
+    }
+    std::cout << "Copy assignment preserved both errors on failure and passed retry and "
+                 "self-assignment\n";
+    return true;
+}
+
 } // namespace
 
 int main() {
@@ -176,5 +239,8 @@ int main() {
     const bool native_ok = check_minimal(synthetic_native);
     const bool message_ok = check_failed_attachment(message, operation);
     const bool operation_ok = check_failed_attachment(operation, message);
-    return positive_ok && minimal_ok && native_ok && message_ok && operation_ok ? 0 : 1;
+    const bool copy_assignment_ok = check_failed_copy_assignment();
+    const bool all_passed =
+        positive_ok && minimal_ok && native_ok && message_ok && operation_ok && copy_assignment_ok;
+    return all_passed ? 0 : 1;
 }

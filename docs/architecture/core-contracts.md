@@ -64,9 +64,9 @@ payload, move-only payloads, and an absent `std::optional` value as a successful
 that permits partial success represents it explicitly in its own payload. The alias supplies two
 branches and leaves retry decisions to the caller's policy.
 
-`universal::Error` in `<universal/error.hpp>` requires an explicit `ErrorCode`. Compare errors by
-their relevant accessors. `error_code_name` returns the following stable, language-independent
-names from static storage. Numeric enum values are private.
+`universal::Error` in `<universal/error.hpp>` requires an explicit portable generic `ErrorCode`.
+Compare errors by their relevant accessors. `error_code_name` returns the following stable,
+language-independent names from static storage. Numeric enum values are private.
 
 | Code name | Meaning |
 | --- | --- |
@@ -84,11 +84,17 @@ A minimal error has a code and may include `NativeError`. Native detail preserve
 `win32` or `posix_errno` domain and all 32 raw bits, including unmapped values. Minimal construction
 and moves between minimal errors are nonthrowing and allocation-free.
 
+A specialized business identity may supplement the generic code when a concrete operation needs
+one. Storage for that identity is deferred. Native domain and code preservation is independent of
+any specialized business identity.
+
 An error owns its optional message and one operation name closest to the failure. Each field
 accepts a nonempty string only while absent. Empty input, an occupied field, or a recoverable
-allocation or length failure leaves the error unchanged. Copies own independent text and may
-allocate. Text accessors borrow views from lvalue errors. Mutation, movement, assignment, or
-destruction can invalidate those views. Synchronize shared access when mutating an instance.
+allocation or length failure causes the attachment to return `false` and leaves the error
+unchanged. Copies own independent text and may allocate. If copy assignment fails, it propagates
+the exception and leaves both the source and destination unchanged. Text accessors borrow views
+from lvalue errors. Mutation, movement, assignment, or destruction can invalidate those views.
+Synchronize shared access when mutating an instance.
 
 ### Adapter and runtime boundaries
 

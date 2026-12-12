@@ -43,7 +43,9 @@ public:
 
     Error(const Error&) = default;
     Error(Error&&) = default;
-    Error& operator=(const Error&) = default;
+
+    /// Replaces this error with an independent copy. If copying throws, both errors are unchanged.
+    Error& operator=(const Error& other);
     Error& operator=(Error&&) = default;
 
     /// Returns the classification supplied by the producer.
