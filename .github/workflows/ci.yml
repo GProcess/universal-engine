@@ -26,3 +26,12 @@ jobs:
           cmake --preset ${{ matrix.preset }} || exit /b 1
           cmake --build --preset ${{ matrix.preset }} || exit /b 1
           ctest --preset ${{ matrix.preset }} || exit /b 1
+
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test documentation validator
+        run: python3 -B -m unittest discover -s tools/docs
+      - name: Validate documentation
+        run: python3 -B tools/docs/validate.py

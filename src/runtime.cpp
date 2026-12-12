@@ -162,6 +162,8 @@ StopRequestOutcome Runtime::request_stop() {
     }
 
     begin_shutdown();
+    // Publish closure before callbacks can reenter observers. Cleanup waits for dispatch
+    // to return so callback captures remain alive while the state mutex is released.
     dispatching_ = true;
     changed_.notify_all();
     lock.unlock();

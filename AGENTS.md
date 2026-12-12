@@ -19,4 +19,8 @@
   [Capability Atlas](docs/vision/capability-atlas.md) for prospective domains.
 - Run the applicable configure, build, and test presets and `git diff --check`. Review new files
   separately and report actual results, skipped checks, and blockers.
+- Apply [DOC001](docs/design/DOC001.md) and the [impact checklist](CONTRIBUTING.md#documentation).
+  Record affected IDs and scoped evidence or explain why readers and contracts are unaffected.
+  Run `python3 -B -m unittest discover -s tools/docs` and `python3 -B tools/docs/validate.py`
+  (use `python` on Windows). Report warnings, review limits and pending integration evidence.
 - Obtain explicit authorization before committing, pushing, merging, or publishing.

@@ -7,9 +7,9 @@ version commands, and foundation documentation. PR #4 integrated the portable er
 contracts and PR #5 integrated the portable [System Provider contract](docs/architecture/system-provider.md).
 PR #6 integrated Windows x64 and Linux x64 native C++ reads. PR #7 integrated the
 [portable runtime lifecycle](docs/architecture/runtime.md#lifecycle-and-ownership).
-The first usable release is
+The first usable release target is
 [Universal Engine v0.1.0](docs/releases/v0.1.0.md), targeting Windows x64 and Linux x64.
-[In-process provider activation and dispatch](docs/architecture/registry.md) await review.
+[In-process provider activation and dispatch](docs/architecture/registry.md) were integrated through PR #8.
 The foreground daemon and runtime controls are planned.
 
 ## Implementation phases
@@ -18,7 +18,7 @@ The foreground daemon and runtime controls are planned.
    the initial [Capability Atlas](docs/vision/capability-atlas.md), and Task 007 review follow-up.
 2. **Core contracts.** PR #5 integrated the portable System Provider contract and shared tests.
    PR #6 integrated the native implementation and platform verification from Task 010.
-3. **Runtime and security.** Review Task 012. Add local identity,
+3. **Runtime and security.** Review [Task 012.1](docs/design/DOC001.md). Add local identity,
    authorization policy, and security audit events. Deliver foreground operation and daemon shutdown.
 4. **Communication.** Define minimal transport contracts. Add Named Pipes and Unix Domain Sockets,
    framing and resource limits, JSON serialization, the restricted JSON-RPC profile, protocol
@@ -62,7 +62,8 @@ flowchart LR
 | 009 | System Provider Contracts | Completed through PR #5 |
 | 010 | Native System Provider | Completed through PR #6 |
 | 011 | Runtime Lifecycle | Completed through PR #7 |
-| 012 | Registry and provider activation | Implemented locally, pending review |
+| 012 | Registry and provider activation | Completed through PR #8 |
+| 012.1 | Documentation and traceability | Pending integration |
 
 Keep later numbering flexible and adjust the order using reviewed requirements and actual
 dependencies. Expand the [Capability Catalog](docs/capabilities.md) and validation as features land.

@@ -6,7 +6,7 @@ The current bootstrap provides a version API and a CLI with help and version com
 integrated the portable System Provider contract. PR #6 integrated native system reads.
 PR #7 integrated [DD004](runtime.md#lifecycle-and-ownership).
 `Universal::Runtime` links to Core and portable threading independently of the native provider.
-Task 012 adds [DD005](registry.md) locally, pending review. Registry depends on Runtime.
+PR #8 integrated [DD005](registry.md). Registry depends on Runtime.
 SystemRegistry depends on Registry. The host chooses whether to link SystemNative.
 The daemon, identity service, production grants and runtime controls are planned.
 The [capability catalog](../capabilities.md) records implementation status,

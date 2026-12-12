@@ -1,6 +1,6 @@
 # Capability registry and provider activation
 
-**DD005 · Task 012 implemented locally, pending review**
+**DD005 · Task 012 integrated through PR #8**
 
 A trusted host fixes the contracts, implementations, authority and limits before
 [startup](runtime.md#lifecycle-and-ownership). Only lifecycle, availability and diagnostic
@@ -14,6 +14,8 @@ Link `Universal::SystemRegistry` and, on a supported AUTO build, `Universal::Sys
 The host provides an authority and passes a context it established. An empty authority denies
 access. The example uses exact selection. It returns the read failure first if both the read
 and cleanup fail. Inspect trusted diagnostics before releasing the runtime when needed.
+
+**Compilable example** · See the [host guide](../guides/host.md) for build context and tests.
 
 ```cpp
 #include <universal/native_system_provider.hpp>

@@ -28,7 +28,9 @@ enum class NativeErrorDomain { win32, posix_errno };
 
 /// Native diagnostic detail. The raw value retains all 32 bits in its original domain.
 struct NativeError {
+    /// Interpret value only with this domain and the failing operation.
     NativeErrorDomain domain;
+    /// Original native bits for restricted diagnostics only.
     std::uint32_t value;
 };
 
@@ -44,11 +46,14 @@ public:
     /// Constructs a minimal error with a valid code and optional native detail.
     explicit Error(ErrorCode code, std::optional<NativeError> native = std::nullopt) noexcept;
 
+    /// Copy independently. Owned diagnostics can cause allocation failure.
     Error(const Error&) = default;
+    /// Transfer diagnostic ownership and invalidate prior borrows.
     Error(Error&&) = default;
 
     /// Replaces this error with an independent copy. If copying throws, both errors are unchanged.
     Error& operator=(const Error& other);
+    /// Replace by move. Discard views into both objects.
     Error& operator=(Error&&) = default;
 
     /// Returns the classification supplied by the producer.

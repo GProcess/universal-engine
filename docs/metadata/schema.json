@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["version", "nodes"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}}
+  },
+  "$defs": {
+    "ids": {
+      "type": "array", "uniqueItems": true, "minItems": 1,
+      "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"}
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "kind", "target", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "cycle": {"type": "string", "minLength": 1},
+        "gap": {"type": "string", "minLength": 1},
+        "id": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["adr", "artifact", "capability", "decision", "design", "document", "evidence", "foundation", "section", "source", "task", "test"]},
+        "provenance": {"type": "string", "minLength": 1},
+        "review": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1},
+        "scope": {"type": "string", "minLength": 1},
+        "target": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1},
+        "decision": {"enum": ["proposed", "accepted", "rejected", "superseded"]},
+        "implementation": {"enum": ["planned", "partial", "implemented", "removed"]},
+        "verification": {"enum": ["unverified", "partial", "verified", "failed"]},
+        "availability": {"enum": ["experimental", "supported", "deprecated", "withdrawn"]},
+        "aliases": {"$ref": "#/$defs/ids"},
+        "defined_by": {"$ref": "#/$defs/ids"},
+        "depends_on": {"$ref": "#/$defs/ids"},
+        "deprecated_in": {"$ref": "#/$defs/ids"},
+        "evidence": {"$ref": "#/$defs/ids"},
+        "implements": {"$ref": "#/$defs/ids"},
+        "introduced_in": {"$ref": "#/$defs/ids"},
+        "refines": {"$ref": "#/$defs/ids"},
+        "related_to": {"$ref": "#/$defs/ids"},
+        "removed_in": {"$ref": "#/$defs/ids"},
+        "supersedes": {"$ref": "#/$defs/ids"},
+        "verified_by": {"$ref": "#/$defs/ids"},
+        "cases": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/ids"}}
+      }
+    }
+  }
+}

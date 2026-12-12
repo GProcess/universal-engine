@@ -14,9 +14,9 @@ integrated through PR #4. PR #5 integrated the portable
 [System Provider contract](docs/architecture/system-provider.md). PR #6 integrated native C++ reads
 for Windows x64 and Linux x64. PR #7 integrated the
 [C++ lifecycle library](docs/architecture/runtime.md#lifecycle-and-ownership)
-for trusted hosts. Task 012 adds a local [capability registry](docs/architecture/registry.md)
-with authorized typed reads and provider activation, pending review. The daemon and public
-controls remain planned.
+for trusted hosts. PR #8 integrated a local [capability registry](docs/architecture/registry.md)
+with authorized typed reads and provider activation. Hosts supply trusted identity and policy.
+The daemon, production grants and public controls remain planned.
 See the [capability catalog](docs/capabilities.md) for status and the [roadmap](ROADMAP.md) for
 development priorities.
 
@@ -41,6 +41,8 @@ default. See [native build and usage](docs/architecture/system-provider.md#nativ
 for the C++ factory and build modes, and the [contribution guide](CONTRIBUTING.md) for checks.
 
 ## Documentation
+
+Start at the [documentation portal](docs/README.md) for tutorials, contracts and evidence.
 
 - [Architecture](docs/architecture/overview.md)
 - [Architecture decisions](docs/decisions/0001-foundations.md)

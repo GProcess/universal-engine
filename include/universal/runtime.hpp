@@ -13,27 +13,36 @@
 
 namespace universal {
 
+/// One lifecycle, from created to either stopped or failed. Terminal states are final.
 enum class RuntimeState { created, starting, running, stopping, stopped, failed };
+/// Running was published, or stop won and rollback succeeded.
 enum class StartOutcome { running, stopped };
+/// Only the first accepted request initiates shutdown. Repetition never resets the budget.
 enum class StopRequestOutcome { accepted, already_requested, already_terminal };
+/// Recoverable optional startup failure permits degraded operation. Cleanup remains required
+/// for every successfully started component regardless of this setting.
 enum class ComponentRequirement { essential, optional };
 
+/// Instance policy fixed at construction. The timeout cannot force a blocking hook to return.
 struct RuntimeOptions {
     /// Positive, exactly representable budget shared by cancellation and all cleanup.
     std::chrono::milliseconds shutdown_timeout{5000};
 };
 
+/// Borrow during stop only. All cleanup shares this absolute monotonic deadline.
 struct ShutdownContext {
     /// Reaching this deadline never authorizes abandoning live resources.
     std::chrono::steady_clock::time_point deadline;
 };
 
+/// Allocation-free observation by value. Gives no admission or lifetime guarantee.
 struct RuntimeSnapshot {
     RuntimeState state;
     bool stop_requested; ///< Explicit request only, independent of failure rollback.
     std::optional<ErrorCode> failure_code; ///< Present only in failed.
 };
 
+/// Owned cause paired with the original component position.
 struct ComponentFailure {
     std::size_t index; ///< Zero-based position in the original composition.
     Error error;
@@ -81,6 +90,7 @@ class RuntimeComponent {
     Runtime* owner_{};
 };
 
+/// Transfer a non-null component and its startup requirement in initialization order.
 struct RuntimeComponentEntry {
     std::unique_ptr<RuntimeComponent> component;
     ComponentRequirement requirement{ComponentRequirement::essential};
@@ -108,6 +118,8 @@ class Runtime final {
     [[nodiscard]] Result<RuntimeSnapshot> wait_for_stop_request();
 
     /// Complete requested shutdown or return the existing terminal result.
+    /// Requires a prior request while running. Cleanup runs once in reverse startup order.
+    /// Expiry yields timeout unless an earlier failure wins. Failed stays failed.
     [[nodiscard]] Result<void> finish_stop();
 
     /// Coherent point-in-time observation with no guarantee of future state.
@@ -147,6 +159,8 @@ class Runtime final {
 /// Transfer ordered ownership without starting. Empty is valid. Null components, unknown
 /// requirements and invalid budgets give invalid_argument. Allocation failure gives
 /// resource_exhausted. Failure releases ownership without calling lifecycle hooks.
+/// An optional entry requiring essential startup is invalid. Synchronization setup
+/// failure gives internal_error. Trust and authorize components before transfer.
 [[nodiscard]] Result<std::unique_ptr<Runtime>>
 make_runtime(RuntimeOptions options, std::vector<RuntimeComponentEntry> components);
 

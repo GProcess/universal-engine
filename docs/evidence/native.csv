@@ -1,0 +1,3 @@
+stage,platform,mode,operation,n,elapsed_us
+010,windows,Release,read_info,1,102.3
+010,fedora,Release,read_info,1,150.9

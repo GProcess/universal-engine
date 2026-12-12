@@ -42,6 +42,8 @@ Link the C++ caller to `Universal::SystemNative` and include
 `Result<std::unique_ptr<SystemProvider>>` with a non-null owned provider on success. Construction
 only creates the object. Measurements begin when the caller invokes a read.
 
+**Link snippet and compilable C++ example** · See the [host guide](../guides/host.md).
+
 ```cmake
 target_link_libraries(my_target PRIVATE Universal::SystemNative)
 ```

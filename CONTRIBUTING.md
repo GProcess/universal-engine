@@ -84,6 +84,19 @@ focused on information that the code alone cannot convey.
 
 ## Documentation
 
+Apply the [DOC001 standard](docs/design/DOC001.md) on every task.
+
+1. Identify affected readers, contracts, decisions, risks, examples, platforms and release claims.
+   Update [index relationships](docs/metadata/README.md) with the change. If nothing changes
+   for readers, explain which interfaces and workflows you checked and why they are unaffected.
+2. Run `python3 -B -m unittest discover -s tools/docs` and `python3 -B tools/docs/validate.py`
+   from the root (use `python` on Windows). Review warnings and untracked files too.
+   Record sanitized [evidence](docs/evidence/README.md) with revision, method, environment,
+   commands, expected and actual outcomes, corrections, gaps and skipped checks.
+3. An independent reviewer should follow tasks offline, inspect both trace directions, compare
+   assertions with claims, check accessibility and verify failure paths. After integration,
+   reconcile the actual merged revision with push jobs and preserve any discrepancies.
+
 Update documentation in the same change as the implementation. Use Markdown for guides,
 Doxygen-compatible comments for API documentation, and ADRs for decisions and rationale. Keep
 contract requirements in the linked specifications and implementation and validation status in the

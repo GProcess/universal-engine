@@ -536,6 +536,8 @@ Result<void> Registry::dispatch(const Caller& caller, View id, Selector selector
                         ? code
                         : Code::unavailable);
     };
+    // A failed state alone cannot distinguish a participant from a fresh caller.
+    // Recheck this caller before releasing even the portable cause of a shared failure.
     if (visit.joined_activation && instance.state == State::failed && !instance.quarantine_code)
         return activation_failure(instance.first->code());
     if (instance.state == State::inactive) {

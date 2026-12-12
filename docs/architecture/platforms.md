@@ -65,7 +65,7 @@ them on actual target environments where possible.
 | Local IPC and JSON-RPC profile | Planned for v0.1.0 | Planned for v0.1.0 |
 | [DD005 registry](registry.md) and System Provider activation | Local MSVC x64 | Local GCC x64 on Fedora WSL |
 | Daemon logging-level control and graceful shutdown | Planned for v0.1.0 | Planned for v0.1.0 |
-| Operation authorization and security audit behavior | Planned for v0.1.0 | Planned for v0.1.0 |
+| Production identity, grants and security audit | Planned for v0.1.0 | Planned for v0.1.0 |
 
 See the [capability catalog](../capabilities.md#current-capabilities) for bootstrap evidence and
 individual capability status. Native System Provider evidence covers Task 010's real platform
@@ -75,9 +75,10 @@ verified ten CTests per configuration after PR #6.
 PR #7 integrated Task 011. Both hosts exercise Debug and Release with
 `AUTO` and Debug with `OFF`. The lifecycle tests use controlled components, real threads, a real
 steady-clock expiry, deterministic clock readings and isolated allocation failures. No daemon,
-production authorization, branch CI or release qualification is implied.
+production authorization or release qualification is implied.
 
-Task 012 is local, pending review. Debug and Release AUTO exercise the native registry path.
+PR #8 integrated Task 012. See the [CI ledger](../evidence/README.md#integration).
+Debug and Release AUTO exercise the native registry path.
 Debug OFF exercises the same controlled policies and providers without SystemNative.
 See [DD005 verification](registry.md#verification) for the limits of this evidence.
 Planned rows have feature validation pending. macOS, BSD, Android,

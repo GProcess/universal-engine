@@ -1,0 +1,51 @@
+[
+  {"task": "007","pr": 2,"sha": "7ca1763624c3e6dfe74f16b27821292aed35d785","run": 48889190756,"number": 7,"tests": ["core","cli_version","cli_invalid","cli_help","cli_no_args"],
+   "jobs": [
+    {"id": 150350963432,"os": "ubuntu-latest","preset": "debug","passed": 5,"seconds": 0.05,"times": [0.00,0.00,0.00,0.00,0.00]},
+    {"id": 150350963462,"os": "ubuntu-latest","preset": "release","passed": 5,"seconds": 0.06,"times": [0.00,0.00,0.00,0.00,0.00]},
+    {"id": 150350962927,"os": "windows-latest","preset": "debug","passed": 5,"seconds": 0.35,"times": [0.29,0.01,0.00,0.02,0.02]},
+    {"id": 150350963493,"os": "windows-latest","preset": "release","passed": 5,"seconds": 0.08,"times": [0.01,0.01,0.01,0.02,0.02]}
+   ]},
+  {"task": "007.1","pr": 3,"sha": "13608d6b284a9b7b22e471d730780161e0826a5a","run": 48963050636,"number": 11,"tests": ["core","cli_version","cli_invalid","cli_help","cli_no_args"],
+   "jobs": [
+    {"id": 150596463074,"os": "ubuntu-latest","preset": "debug","passed": 5,"seconds": 0.11,"times": [0.00,0.00,0.00,0.00,0.00]},
+    {"id": 150596462813,"os": "ubuntu-latest","preset": "release","passed": 5,"seconds": 0.02,"times": [0.00,0.00,0.00,0.00,0.00]},
+    {"id": 150596462601,"os": "windows-latest","preset": "debug","passed": 5,"seconds": 0.43,"times": [0.34,0.01,0.01,0.03,0.03]},
+    {"id": 150596462829,"os": "windows-latest","preset": "release","passed": 5,"seconds": 0.11,"times": [0.02,0.01,0.01,0.03,0.03]}
+   ]},
+  {"task": "008","pr": 4,"sha": "02ca1ef9e1d1f184248dd5cda1ee278190383095","run": 48970969035,"number": 15,"tests": ["core","cli_version","cli_invalid","cli_help","cli_no_args","error","error_allocation"],
+   "jobs": [
+    {"id": 150621462186,"os": "ubuntu-latest","preset": "debug","passed": 7,"seconds": 0.07,"times": [0.00,0.00,0.00,0.00,0.00,0.00,0.00]},
+    {"id": 150621462141,"os": "ubuntu-latest","preset": "release","passed": 7,"seconds": 0.03,"times": [0.00,0.00,0.00,0.00,0.00,0.00,0.00]},
+    {"id": 150621461956,"os": "windows-latest","preset": "debug","passed": 7,"seconds": 0.37,"times": [0.22,0.01,0.01,0.03,0.03,0.03,0.01]},
+    {"id": 150621462166,"os": "windows-latest","preset": "release","passed": 7,"seconds": 0.11,"times": [0.01,0.01,0.01,0.02,0.02,0.02,0.01]}
+   ]},
+  {"task": "009","pr": 5,"sha": "8c658ba03b8c3b32c42b696f699cd636ace69ef6","run": 48975685631,"number": 18,"tests": ["core","cli_version","cli_invalid","cli_help","cli_no_args","error","error_allocation","system_provider"],
+   "jobs": [
+    {"id": 150636492013,"os": "ubuntu-latest","preset": "debug","passed": 8,"seconds": 0.03,"times": [0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00]},
+    {"id": 150636492328,"os": "ubuntu-latest","preset": "release","passed": 8,"seconds": 0.25,"times": [0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00]},
+    {"id": 150636492280,"os": "windows-latest","preset": "debug","passed": 8,"seconds": 0.45,"times": [0.29,0.01,0.01,0.03,0.03,0.03,0.01,0.02]},
+    {"id": 150636492300,"os": "windows-latest","preset": "release","passed": 8,"seconds": 0.42,"times": [0.02,0.01,0.01,0.03,0.03,0.14,0.10,0.02]}
+   ]},
+  {"task": "010","pr": 6,"sha": "36b860eaa9b5346d7ea3726fc2aa15d1713f8dfa","run": 48982510119,"number": 21,"tests": ["core","cli_version","cli_invalid","cli_help","cli_no_args","error","error_allocation","system_provider","system_native_integration","system_native_synthetic"],
+   "jobs": [
+    {"id": 150658422026,"os": "ubuntu-latest","preset": "debug","passed": 10,"seconds": 0.10,"times": [0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.04]},
+    {"id": 150658422339,"os": "ubuntu-latest","preset": "release","passed": 10,"seconds": 0.07,"times": [0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00]},
+    {"id": 150658422306,"os": "windows-latest","preset": "debug","passed": 10,"seconds": 0.51,"times": [0.30,0.01,0.01,0.03,0.03,0.04,0.01,0.01,0.04,0.01]},
+    {"id": 150658422227,"os": "windows-latest","preset": "release","passed": 10,"seconds": 0.19,"times": [0.02,0.01,0.01,0.03,0.03,0.02,0.01,0.01,0.01,0.01]}
+   ]},
+  {"task": "011","pr": 7,"sha": "586a32e109336d8f32784280c2bbbbcd98feb1f5","run": 48989802749,"number": 24,"tests": ["core","cli_version","cli_invalid","cli_help","cli_no_args","error","error_allocation","system_provider","runtime_lifecycle","runtime_concurrency","runtime_deadline","runtime_allocation","system_native_integration","system_native_synthetic"],
+   "jobs": [
+    {"id": 150681490581,"os": "ubuntu-latest","preset": "debug","passed": 14,"seconds": 0.21,"times": [0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.06]},
+    {"id": 150681490554,"os": "ubuntu-latest","preset": "release","passed": 14,"seconds": 0.10,"times": [0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.01]},
+    {"id": 150681490274,"os": "windows-latest","preset": "debug","passed": 14,"seconds": 0.47,"times": [0.26,0.01,0.01,0.02,0.02,0.03,0.01,0.01,0.02,0.01,0.01,0.01,0.04,0.01]},
+    {"id": 150681490622,"os": "windows-latest","preset": "release","passed": 14,"seconds": 0.23,"times": [0.02,0.01,0.00,0.02,0.02,0.01,0.01,0.01,0.05,0.01,0.01,0.01,0.01,0.01]}
+   ]},
+  {"task": "012","pr": 8,"sha": "c434476f33f6023cc4a2bb3d0ac15c8417893f90","run": 49001838019,"number": 28,"tests": ["core","cli_version","cli_invalid","cli_help","cli_no_args","error","error_allocation","system_provider","registry_allocation","registry_composition","registry_lifecycle","registry_concurrency","registry_stop","registry_system","registry_native","runtime_lifecycle","runtime_concurrency","runtime_deadline","runtime_allocation","system_native_integration","system_native_synthetic"],
+   "jobs": [
+    {"id": 150720180142,"os": "ubuntu-latest","preset": "debug","passed": 21,"seconds": 0.38,"times": [0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.01,0.20,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.06]},
+    {"id": 150720180340,"os": "ubuntu-latest","preset": "release","passed": 21,"seconds": 0.33,"times": [0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.20,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00]},
+    {"id": 150720180355,"os": "windows-latest","preset": "debug","passed": 21,"seconds": 2.73,"times": [0.28,0.01,0.01,0.02,0.02,0.06,0.01,0.01,0.02,0.01,0.01,1.91,0.21,0.01,0.01,0.02,0.02,0.01,0.01,0.03,0.01]},
+    {"id": 150720180483,"os": "windows-latest","preset": "release","passed": 21,"seconds": 2.32,"times": [0.01,0.01,0.00,0.02,0.02,0.02,0.01,0.01,0.01,0.01,0.01,1.90,0.21,0.01,0.01,0.02,0.01,0.01,0.01,0.01,0.01]}
+   ]}
+]

@@ -144,6 +144,8 @@ Both functions take a newly created runtime by reference. The embedded host choo
 to stop. The waiting host relies on a separate caller to request stop and must coordinate
 that caller's lifetime before destroying the runtime.
 
+**Compilable example** · See the [host guide](../guides/host.md) for build context and tests.
+
 ```cpp
 #include <universal/runtime.hpp>
 
@@ -179,7 +181,7 @@ universal::Result<void> waiting(universal::Runtime& runtime) {
 
 ## Provider activation
 
-**DD005 implemented locally, pending review.** See [registry admission](registry.md#admission-and-shutdown).
+**DD005 integrated through PR #8.** See [registry admission](registry.md#admission-and-shutdown).
 Runtime binds each owned component during construction. A component can commit one action
 with `commit_action()` under the same mutex used for stop acceptance. Use the startup form only
 inside its admitted start. A failing essential start can call `begin_rollback()` before local
@@ -222,6 +224,11 @@ flowchart LR
 ```
 
 ## Execution and shutdown guarantees
+
+Shutdown must reject new work, drain or cooperatively cancel admitted work within the
+documented limits and release owned resources. Preserve external resources unless the
+operation explicitly requires otherwise. See [component obligations](#component-obligations-and-failure-order)
+and [registry admission](registry.md#admission-and-shutdown) for current in-process behavior.
 
 For future IPC, [acknowledge acceptance](ipc.md#sessions-and-outcomes) before closing the
 connection when possible. Completion is a separate lifecycle outcome.

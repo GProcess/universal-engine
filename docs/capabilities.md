@@ -26,8 +26,8 @@ The six system identifiers are approved for [v0.1.0](releases/v0.1.0.md). The po
 [System Provider contract](architecture/system-provider.md) and simulated-provider tests were
 integrated in PR #5. PR #6 integrated the native C++ interface for Windows x64 and Linux x64.
 See the [platform matrix](architecture/platforms.md#support-and-validation)
-and [native verification scope](architecture/system-provider.md#verification-scope). Task 012 adds
-[in-process discovery and dispatch](architecture/registry.md) locally, pending review.
+and [native verification scope](architecture/system-provider.md#verification-scope). PR #8 integrated
+[in-process discovery and dispatch](architecture/registry.md).
 All six contracts are version 0.1.0. The optional lazy `system.native/default` requires
 explicit host authorization for each requested read and every aggregate member. Reads run
 with process privileges and can reveal host details. IPC and CLI access remain planned. The two
@@ -35,12 +35,12 @@ runtime control identifiers remain proposed.
 
 | Identifier | Operation | Responsible component | Status |
 | --- | --- | --- | --- |
-| `system.os.read` | Read OS name, version, and architecture | System Provider | Native PR #6, registry pending review |
-| `system.cpu.read` | Read static CPU information | System Provider | Native PR #6, registry pending review |
-| `system.memory.read` | Read total and available physical memory | System Provider | Native PR #6, registry pending review |
-| `system.uptime.read` | Read system uptime | System Provider | Native PR #6, registry pending review |
-| `system.hostname.read` | Read the hostname | System Provider | Native PR #6, registry pending review |
-| `system.info.read` | Read aggregated system information | System Provider | Native PR #6, registry pending review |
+| `system.os.read` | Read OS name, version, and architecture | System Provider | Native PR #6, registry PR #8 |
+| `system.cpu.read` | Read static CPU information | System Provider | Native PR #6, registry PR #8 |
+| `system.memory.read` | Read total and available physical memory | System Provider | Native PR #6, registry PR #8 |
+| `system.uptime.read` | Read system uptime | System Provider | Native PR #6, registry PR #8 |
+| `system.hostname.read` | Read the hostname | System Provider | Native PR #6, registry PR #8 |
+| `system.info.read` | Read aggregated system information | System Provider | Native PR #6, registry PR #8 |
 | `runtime.logging.level.set` | Temporarily change the logging level | Runtime | Planned |
 | `runtime.shutdown` | Request graceful daemon shutdown | Runtime | Planned |
 
@@ -70,5 +70,6 @@ and tested platform coverage. Record relevant software, protocol, hardware, and 
 Allow multiple providers for the same contract where useful and record status per provider or
 platform wherever it varies. Prefer an adapter when existing software can fulfill the contract.
 
+The [trace index](metadata/README.md) points here for identifiers.
 A future machine-readable form of this catalog should capture capability identifiers, input and
 output schemas, and the same provider, compatibility, permission, and status information.
