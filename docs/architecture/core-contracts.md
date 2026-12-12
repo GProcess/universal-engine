@@ -67,7 +67,9 @@ branches and leaves retry decisions to the caller's policy.
 
 `universal::Error` in `<universal/error.hpp>` requires an explicit portable generic `ErrorCode`.
 Compare errors by their relevant accessors. `error_code_name` returns the following stable,
-language-independent names from static storage. Numeric enum values are private.
+language-independent names from static storage. Unknown values yield an empty view.
+Numeric enum values are private. [DD004](runtime.md#lifecycle-and-ownership) adds
+`invalid_state` to DD001 for invalid transitions and conflicting driver operations.
 
 | Code name | Meaning |
 | --- | --- |
@@ -75,11 +77,12 @@ language-independent names from static storage. Numeric enum values are private.
 | `unsupported` | The implementation or platform does not provide the requested operation. |
 | `unavailable` | A supported operation cannot currently use a required source or service. Retryability is unspecified. |
 | `permission_denied` | Access was denied. |
-| `timeout` | The applicable deadline was exceeded. |
+| `timeout` | The applicable deadline was reached. |
 | `cancelled` | Cancellation of the operation was confirmed. |
 | `resource_exhausted` | A required resource was exhausted. |
 | `internal_error` | A confirmed, recoverable failure occurred inside the engine. |
 | `unclassified` | A confirmed failure has no sounder classification. Use only as a last resort. |
+| `invalid_state` | The current state or an operation in progress precludes this call. |
 
 A minimal error has a code and may include `NativeError`. Native detail preserves its original
 `win32` or `posix_errno` domain and all 32 raw bits, including unmapped values. Minimal construction
@@ -125,7 +128,7 @@ names. Validate and bound external values before copying. Keep secrets, raw exte
 verbatim exception text out of diagnostics. Restrict native domains, numbers, and system text to
 authorized diagnostics on demand.
 
-Public mapping and filtering, diagnostic interfaces, logging, and audit enforcement remain future
+Public mapping, filtering, external diagnostic interfaces, logging, and audit enforcement remain future
 work. The portable types perform no automatic logging or public serialization and have no effect
 on audit. The planned logging boundary records failures without duplication and supports structured
 events and human-readable English console output. Begin with minimal logging infrastructure and

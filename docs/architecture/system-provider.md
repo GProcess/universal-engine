@@ -2,7 +2,7 @@
 
 **DD002** · Approved portable contract · Integrated through PR #5
 
-**DD003** · Approved native implementation · Task 010 pending integration
+**DD003** · Approved native implementation · Task 010 integrated through PR #6
 
 The synchronous C++23 interface in `<universal/system_provider.hpp>` serves the environment
 of the running provider. Methods have no resource argument. They perform local reads without
@@ -65,7 +65,7 @@ universal::Result<universal::SystemInfo> sample_system() {
 | --- | --- |
 | `AUTO` (default) | Enables the component on Windows x64 and Linux x64. CMake checks the compiler target without executing target code. |
 | `ON` | Requires a compatible target and errors during configure otherwise. |
-| `OFF` | Omits the component and its tests. The portable core, CLI, and portable tests remain available. |
+| `OFF` | Omits the component and its tests. Core, Runtime, CLI, and portable tests remain available. |
 
 CMake rejects other values. `Universal::SystemNative` links publicly to `Universal::Core`.
 The CLI links to Core alone. The Windows and Linux API details stay inside the component.
@@ -144,8 +144,8 @@ A runtime denial produces zero reads. The trusted C++ interface relies on its ca
 decision. A native OS denial during a previously authorized read can be a section error. Partial
 reports are permitted only after authorization for every effect. Apply the
 [diagnostic disclosure rules](core-contracts.md#disclosure-and-diagnostics) at public boundaries.
-The native component is a C++ library. Runtime activation, discovery, authorization, IPC, and
-CLI invocation are planned separately.
+The [DD004 lifecycle](runtime.md#lifecycle-and-ownership) performs no provider activation,
+discovery, authorization, IPC, or CLI invocation. These remain planned separately.
 
 ## Aggregation
 

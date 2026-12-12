@@ -13,11 +13,12 @@ enum class ErrorCode {
     unsupported,        ///< The implementation or platform does not provide the operation.
     unavailable,        ///< A supported operation cannot currently use a required dependency.
     permission_denied,  ///< Access was denied.
-    timeout,            ///< The applicable deadline was exceeded.
+    timeout,            ///< The applicable deadline was reached.
     cancelled,          ///< Cancellation of the operation was confirmed.
     resource_exhausted, ///< A required resource was exhausted.
     internal_error,     ///< A confirmed, recoverable failure occurred inside the engine.
     unclassified,       ///< A confirmed failure with no sounder classification.
+    invalid_state,      ///< The operation is invalid in the current state or while another owns it.
 };
 
 /// Identifies the native API family that reported a failure.
