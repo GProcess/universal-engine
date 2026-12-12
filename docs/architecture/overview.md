@@ -98,7 +98,7 @@ framing narrow the choices without fixing the details below.
 
 | Area | Questions to resolve |
 | --- | --- |
-| Errors and diagnostics | Exact `Error` and `Result<T>` representations and contracts, domains, public codes, ownership and allocation, native error preservation, public filtering and mapping, and diagnostic interfaces. |
+| Errors and diagnostics | Per-operation native capture and mappings, authorized public codes and filtering, and diagnostic interfaces remain open. The portable [`Error` and `Result<T>` contracts](core-contracts.md#portable-c-contract) are implemented and pending integration. |
 | System Provider | Exact data structures, field semantics, units, missing data and partial success, and native mapping. |
 | Local transport | Endpoint names and discovery, peer identity verification algorithms, endpoint ownership verification and impersonation defenses, prefix width and byte order, and authentication enforcement. |
 | RPC and boundary data | Exact RPC methods and parameter schemas, compatibility handshake, textual correlation details, JSON library, and lossless signed and unsigned 64-bit wire representations. |

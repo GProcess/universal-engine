@@ -3,15 +3,16 @@
 ## Current state and release milestone
 
 The repository bootstrap provides the build and test setup, library version API, CLI help and
-version commands, and foundation documentation. The first usable release is
+version commands, and foundation documentation. The portable error and result contracts are
+implemented and pending integration. The first usable release is
 [Universal Engine v0.1.0](docs/releases/v0.1.0.md), targeting Windows x64 and Linux x64.
 The System Provider, foreground daemon, and runtime controls are planned.
 
 ## Implementation phases
 
-1. **Foundation completion.** Complete Task 007.1, the remaining foundation documentation, the
-   initial [Capability Atlas](docs/vision/capability-atlas.md), and Task 007 review follow-up.
-2. **Core contracts.** Design, approve, implement, and test `Error` and `Result<T>`. Design the
+1. **Foundation completion.** PR #3 completed Task 007.1, including the foundation documentation,
+   the initial [Capability Atlas](docs/vision/capability-atlas.md), and Task 007 review follow-up.
+2. **Core contracts.** Review and integrate the `Error` and `Result<T>` implementation. Design the
    System Provider contracts and implement native Windows and Linux providers with shared and
    platform-specific contract tests.
 3. **Runtime and security.** Add lifecycle, provider activation, local identity, authorization
@@ -53,8 +54,8 @@ flowchart LR
 | Task | Scope | Status |
 | --- | --- | --- |
 | 007 | Foundation Design Specification | Completed through PR #2 |
-| 007.1 | Foundation Design Supplement | Current documentation task |
-| 008 | Error and Result Contracts | Planned |
+| 007.1 | Foundation Design Supplement | Completed through PR #3 |
+| 008 | Error and Result Contracts | Implemented, pending integration |
 | 009 | System Provider Contracts | Planned |
 | 010 | Native System Provider | Planned |
 | 011 | Runtime Lifecycle | Planned |

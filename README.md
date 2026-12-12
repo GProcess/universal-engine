@@ -8,7 +8,9 @@ The engine aims to support an open-ended range of computing domains, software, d
 and capabilities. It will add native capabilities and integrate existing software, services, and
 hardware where they meet the need, within platform, permission, licensing, and hardware limits.
 
-The current bootstrap provides a library version API and a CLI with help and version commands.
+The bootstrap provides a library version API and a CLI with help and version commands. The portable
+[`Error` and `Result<T>` contracts](docs/architecture/core-contracts.md#portable-c-contract) are
+implemented and pending integration.
 See the [capability catalog](docs/capabilities.md) for status and the [roadmap](ROADMAP.md) for
 development priorities.
 
