@@ -8,8 +8,10 @@ records implementation status, proposed identifiers, and verified platform cover
 
 ## Foundation design records
 
-[ADR 0001](../decisions/0001-foundations.md) remains the project-level foundation. The subsequent
-ADRs explain decisions and rationale. The specifications define planned contract requirements.
+[ADR 0001](../decisions/0001-foundations.md) remains the project-level foundation. ADRs 0002–0005
+record the initial foundation decisions. ADRs 0006–0011 build on that history with specific
+choices for the first release and longer-term directions. The specifications define planned
+contract requirements.
 
 | Area | Decision | Specification |
 | --- | --- | --- |
@@ -17,6 +19,12 @@ ADRs explain decisions and rationale. The specifications define planned contract
 | Capability, data, and error contracts | [ADR 0003](../decisions/0003-core-contracts.md) | [Core contracts](core-contracts.md) |
 | Lifecycle, execution, and supervision | [ADR 0004](../decisions/0004-runtime-and-supervision.md) | [Runtime](runtime.md) |
 | Authorization, integrity, and hardening | [ADR 0005](../decisions/0005-security-architecture.md) | [Security architecture](../security/architecture.md) and [threat model](../security/threat-model.md) |
+| Local transport and protocol | [ADR 0006](../decisions/0006-local-ipc-and-protocol.md) | [Local IPC and protocol](ipc.md) |
+| Native implementation boundaries and support | [ADR 0007](../decisions/0007-platform-architecture.md) | [Platform architecture](platforms.md) |
+| Performance and technology evolution | [ADR 0008](../decisions/0008-performance-and-technology-evolution.md) | [Performance](performance.md) and [technology evolution](../../CONTRIBUTING.md#technology-evolution) |
+| Public interfaces and extensions | [ADR 0009](../decisions/0009-public-interfaces-and-extensions.md) | [Public contracts and ecosystem](extensions.md) |
+| Long-term directions | [ADR 0010](../decisions/0010-long-term-architectural-directions.md) | [Subsystem tracks](../vision/subsystems.md) and [Universal Capability Atlas](../vision/capability-atlas.md) |
+| First release and implementation strategy | [ADR 0011](../decisions/0011-first-release-and-implementation-strategy.md) | [v0.1.0 scope and qualification](../releases/v0.1.0.md) and [roadmap](../../ROADMAP.md#implementation-phases) |
 
 ## Runtime and interfaces
 
@@ -53,25 +61,24 @@ flowchart LR
 
 - **Core.** Capability metadata, resource identity, action dispatch, and lifecycle contracts.
 - **Runtime.** Provider lifecycle and workload coordination, with isolated processes where needed.
-- **Transport.** Authenticated local IPC first, followed by decentralized networking with an
-  optional coordinator. Keep local operation functional offline. Cloud integrations are optional.
+- **Transport.** Start with [authenticated native IPC and a restricted JSON-RPC profile](ipc.md).
+  Decentralized networking with an optional coordinator is a future direction. Keep local operation
+  functional offline. Cloud integrations are optional.
 - **Providers.** Combine native implementations and adapters for existing software, services, and
   hardware. Follow platform restrictions, permissions, licenses, and hardware limits.
 - **Clients.** Design headless-first and API-first. The CLI and local API are the initial
   interfaces. Graphical interface technology remains undecided.
 
-Develop on Windows first and keep platform-specific code behind explicit interfaces. Long-term
-targets include Windows, Linux, macOS, BSD, Android, iOS, embedded systems, and other technically
-feasible platforms. Actual feature availability depends on each platform's constraints and
-validation. Plan minimal and full distributions so optional components can be omitted from
-deployments that do not need them.
+Develop on Windows first and validate portable features progressively on Linux. See the
+[platform specification](platforms.md#support-and-validation) for current evidence, first release
+targets, and longer-term feasibility targets. Plan minimal and full distributions so deployments
+can select the components they need.
 
 ## Extension boundaries and data
 
-The extension directions are a stable, versioned C ABI, IPC, and WebAssembly. Defined APIs should
-support C++, Python, JavaScript, Lua, WebAssembly, and other languages where practical. Plan for
-a public extension registry, private repositories, and installation from local sources. See the
-[threat model](../security/threat-model.md#security-requirements) for trust and isolation requirements.
+See [public interfaces and extensions](extensions.md) for native contracts, external boundaries,
+isolation, and offline distribution. Defined APIs should support C++, Python, JavaScript, Lua,
+WebAssembly, and other languages where practical.
 
 Follow the [runtime specification](runtime.md#first-usable-release) for configuration and rollout.
 SQLite or files are the project-level persistence direction where appropriate. Local and remote
@@ -79,29 +86,25 @@ AI integrations are optional.
 
 ## Performance
 
-Prefer event-driven work over continuous polling. Keep inactive functionality free of unnecessary
-CPU, memory, thread, and storage costs. Bound resource usage, queues, and caches where relevant.
-Introduce asynchronous execution, lazy loading, backpressure, and cancellation when workloads
-justify them.
-
-Measure idle CPU, resident memory, binary and installation size, startup latency, and workload
-throughput. Maintain reproducible benchmarks for critical paths as they emerge. Record the OS,
-hardware, compiler, build flags, active modules, workload, and method. Measure before claiming an
-optimization. Label initial resource targets as aspirational and report measured results with
-their benchmark conditions.
+Use the [performance specification](performance.md) for resource principles, unmeasured v0.1.0
+targets, and measurement methodology. Introduce asynchronous execution, lazy loading,
+backpressure, and cancellation when workloads justify them.
 
 ## Open design questions
 
-The following choices require design review and explicit authorization before they are settled.
-Accepted principles and proposed identifiers in the linked documents leave these details open.
+This detailed design backlog retains choices that require design review and owner approval.
+The accepted transport families, restricted JSON-RPC profile, initial UTF-8 JSON, and size-prefix
+framing narrow the choices without fixing the details below.
 
 | Area | Questions to resolve |
 | --- | --- |
-| Errors and diagnostics | Exact `Error` representation and `Result<T>` contract, public error codes, ownership, allocations, and diagnostic interfaces. |
-| System Provider | Exact native data structures, field semantics, units, and handling of missing data and partial success. |
-| Local transport | Native transport and IPC protocol, framing, authentication enforcement, and endpoint ownership verification. |
-| Boundary data | Serialization libraries and wire representation, including lossless 64-bit integers for JavaScript clients. |
-| Authorization | Exact owner and extension grants, administration, authorization enforcement, and remote authentication mechanisms. |
-| Execution and performance | Concurrency implementation, shutdown and cancellation details, numeric resource budgets, and reproducible benchmarking methods. |
-| Public boundaries | Public API, capability identifier stability and versioning, and extension ABI details. |
-| Deployment and integrity | Packaging, distribution and update implementation, instance integration, trust policies, and security profile contents. |
+| Errors and diagnostics | Exact `Error` and `Result<T>` representations and contracts, domains, public codes, ownership and allocation, native error preservation, public filtering and mapping, and diagnostic interfaces. |
+| System Provider | Exact data structures, field semantics, units, missing data and partial success, and native mapping. |
+| Local transport | Endpoint names and discovery, peer identity verification algorithms, endpoint ownership verification and impersonation defenses, prefix width and byte order, and authentication enforcement. |
+| RPC and boundary data | Exact RPC methods and parameter schemas, compatibility handshake, textual correlation details, JSON library, and lossless signed and unsigned 64-bit wire representations. |
+| Authorization and audit | Exact owner and extension grants, helper policy, grant enforcement and administration, remote authentication, and audit persistence, protection, and failure policy. |
+| Execution and configuration | Concurrency mechanisms, operation disconnect behavior, shutdown deadlines, acknowledgment and close semantics, cancellation, and configuration precedence and validation details. |
+| Resources and performance | Numeric limits for messages, connections, requests, deadlines, and other resource budgets. Benchmark harnesses, reproducibility details, and regression thresholds. |
+| Public boundaries and extensions | Public API and ABI contracts, identifier stability and versioning, WebAssembly interface, manifest and SDK design, and extension lifecycle contracts. |
+| Deployment and integrity | Packaging, artifact verification, distribution and update implementation, trust policies, and security profile contents. |
+| Future subsystems | Review subsystem-specific questions as their [design tracks](../vision/subsystems.md#dedicated-design-tracks) progress. |

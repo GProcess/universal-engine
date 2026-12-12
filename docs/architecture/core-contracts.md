@@ -23,6 +23,8 @@ types, identifiers, and boundary representations require detailed design.
   record. Use a runtime registry to discover capabilities offered by providers and the engine
   runtime in the current instance. Filter discovery as required by policy. Where disclosure is
   permitted, distinguish available contracts from unavailable contracts and report any known reason.
+  Use the [Universal Capability Atlas](../vision/capability-atlas.md) to track prospective domains
+  and integration opportunities.
 
 The initial System Provider contract set is listed in the [capability catalog](../capabilities.md#planned-foundation-capabilities).
 Collect metrics on demand initially. Add subscriptions and configurable sampling when workloads
@@ -48,8 +50,9 @@ justify them. Define sampling and resource limits when those contracts are desig
   justify them. Use established serialization libraries when justified by the boundary and its
   compatibility needs.
 
-Exact System Provider data structures, serialization libraries and wire representations remain
-open, including lossless handling of 64-bit integers by JavaScript clients.
+Exact System Provider data structures remain open. The [IPC profile](ipc.md#framing-representation-and-compatibility)
+uses UTF-8 JSON initially. Library and wire type details remain open, including lossless
+handling of 64-bit integers by JavaScript clients.
 
 ## Errors and diagnostics
 

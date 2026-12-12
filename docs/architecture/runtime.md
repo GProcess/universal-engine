@@ -8,7 +8,7 @@ decisions. The diagrams describe intended behavior.
 
 ## First usable release
 
-Deliver a usable foreground daemon and CLI for the current OS user. Start with the
+The [v0.1.0 scope](../releases/v0.1.0.md) starts with a foreground daemon and CLI for the current OS user. Use the
 [System Provider](../capabilities.md#planned-foundation-capabilities) for on-demand system
 information. The runtime owns the temporary logging level change and graceful shutdown request
 independently of the provider. A temporary change applies to the running instance.
@@ -16,7 +16,8 @@ independently of the provider. A temporary change applies to the running instanc
 Start with built-in defaults, optional TOML, configurable provider activation, human-readable CLI
 output with optional JSON, and console logging. Configure persistent logging in a later release
 and introduce persistence when a concrete need exists. Keep defaults and configuration validation
-explicit. The exact JSON and transport representations remain open.
+explicit. The [IPC specification](ipc.md) defines the accepted transport and application protocol.
+Exact wire types and configuration precedence and validation details remain open.
 
 Add native service integration after the foreground release. Progressively support machine-wide,
 per-user, and independent instances. Define the ownership, access, and deployment boundaries of
@@ -51,6 +52,8 @@ Make shutdown requests idempotent and coordinate state transitions safely under 
 Reject new work once graceful shutdown begins. Drain or cancel work within documented limits,
 then release owned resources. Preserve external resources unless the applicable contract explicitly
 requires otherwise. Document shutdown behavior when work cannot finish or cooperate by its deadline.
+For local IPC, [acknowledge acceptance](ipc.md#sessions-and-outcomes) before closing the connection
+when possible. Completion is a separate lifecycle outcome.
 
 ## Provider activation
 
@@ -105,9 +108,9 @@ integrity is compromised. Recovery after termination belongs to the assigned sup
 ## Supervision and recovery
 
 The initial foreground daemon has no automatic restart. Prefer native operating system supervision
-for the engine itself in managed deployments. An optional proprietary supervisor may be considered
-later if a real deployment justifies it. The engine may supervise workloads it manages. Assign one
-restart authority to each process at a time.
+for the engine itself in managed deployments. An optional project-specific supervisor may be
+considered later if a real deployment justifies it. The engine may supervise workloads it manages.
+Assign one restart authority to each process at a time.
 
 **Target supervision boundaries.** In a later managed deployment, one selected authority
 supervises the engine. A separate authority assignment applies to each workload. The engine can
@@ -116,11 +119,11 @@ take that role for workloads it manages.
 ```mermaid
 flowchart LR
     accTitle: Target process supervision boundaries
-    accDescr: The foreground engine has no automatic restart. Later deployments choose one restart authority for the engine and one per managed workload.
+    accDescr: The foreground engine has no automatic restart. Later deployments prefer native OS supervision and may use a project-specific supervisor if justified. Each process has one restart authority.
     foreground["Initial foreground engine without automatic restart"]
     subgraph managed ["Later managed deployment"]
         native["Native OS supervision"]
-        optional["Optional proprietary supervisor"]
+        optional["Optional project-specific supervisor"]
         authority{"Select one engine restart authority"}
         engine["Engine process"]
         workload["Managed workload"]
