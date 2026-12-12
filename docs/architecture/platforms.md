@@ -3,8 +3,8 @@
 **Accepted architecture** · v0.1.0 implementation planned
 
 [ADR 0007](../decisions/0007-platform-architecture.md) sets the platform direction.
-The [System Provider specification](system-provider.md) defines the portable interface.
-Native mappings and platform support verification are planned for Task 010.
+The [System Provider specification](system-provider.md) defines the portable interface and the
+Task 010 native mappings. The native component is pending integration.
 
 ## Implementation boundaries
 
@@ -56,17 +56,20 @@ x86-64. Add ARM64 and other architectures according to feasibility and requireme
 cross-compilation when a target needs it. Combine shared contract tests with native tests and run
 them on actual target environments where possible.
 
-| Feature | Windows x64 | Linux x64 (Ubuntu CI) |
+| Feature | Windows x64 | Linux x64 |
 | --- | --- | --- |
-| Bootstrap CLI and version API | Verified in Debug and Release | Verified in Debug and Release |
+| Bootstrap CLI and version API | Verified in Debug and Release CI | Verified in Debug and Release Ubuntu CI |
+| Native C++ System Provider | Local Debug and Release, Windows x64 with MSVC | Local Debug and Release, Fedora 44 WSL x64 with GCC |
 | Foreground daemon and configuration | Planned for v0.1.0 | Planned for v0.1.0 |
 | Local IPC and JSON-RPC profile | Planned for v0.1.0 | Planned for v0.1.0 |
-| System Provider and capability discovery | Planned for v0.1.0 | Planned for v0.1.0 |
+| Runtime System Provider activation and capability discovery | Planned for v0.1.0 | Planned for v0.1.0 |
 | Logging-level control and graceful shutdown | Planned for v0.1.0 | Planned for v0.1.0 |
 | Operation authorization and security audit behavior | Planned for v0.1.0 | Planned for v0.1.0 |
 
 See the [capability catalog](../capabilities.md#current-capabilities) for bootstrap evidence and
-individual capability status. Planned rows have feature validation pending. macOS, BSD, Android,
+individual capability status. Native System Provider evidence covers Task 010's real platform
+reads and synthetic tests. Task 010 remains pending integration and release qualification.
+Planned rows have feature validation pending. macOS, BSD, Android,
 iOS, embedded systems, and additional platforms and architectures remain feasibility targets with
 no verified support recorded. Update the matrix as combinations are validated. A build establishes
 source portability for its configuration. Restricted targets may offer a subset of features.

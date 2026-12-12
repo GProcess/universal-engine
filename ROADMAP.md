@@ -4,18 +4,18 @@
 
 The repository bootstrap provides the build and test setup, library version API, CLI help and
 version commands, and foundation documentation. PR #4 integrated the portable error and result
-contracts. The [System Provider contract](docs/architecture/system-provider.md) is pending
-integration. The first usable release is
+contracts and PR #5 integrated the portable [System Provider contract](docs/architecture/system-provider.md).
+Task 010 implements Windows x64 and Linux x64 native C++ reads and is pending integration.
+The first usable release is
 [Universal Engine v0.1.0](docs/releases/v0.1.0.md), targeting Windows x64 and Linux x64.
-The System Provider, foreground daemon, and runtime controls are planned.
+System Provider runtime integration, the foreground daemon, and runtime controls are planned.
 
 ## Implementation phases
 
 1. **Foundation completion.** PR #3 completed Task 007.1, including the foundation documentation,
    the initial [Capability Atlas](docs/vision/capability-atlas.md), and Task 007 review follow-up.
-2. **Core contracts.** Review and integrate the portable System Provider contract and shared
-   tests. Implement native Windows and Linux providers, resolve native mappings, and verify
-   platform behavior in Task 010.
+2. **Core contracts.** PR #5 integrated the portable System Provider contract and shared tests.
+   Review and integrate the native implementation and platform verification from Task 010.
 3. **Runtime and security.** Add lifecycle, provider activation, local identity, authorization
    policy, and security audit events. Deliver foreground operation and graceful shutdown.
 4. **Communication.** Define minimal transport contracts. Add Named Pipes and Unix Domain Sockets,
@@ -57,8 +57,8 @@ flowchart LR
 | 007 | Foundation Design Specification | Completed through PR #2 |
 | 007.1 | Foundation Design Supplement | Completed through PR #3 |
 | 008 | Error and Result Contracts | Completed through PR #4 |
-| 009 | System Provider Contracts | Implemented, pending integration |
-| 010 | Native System Provider | Planned |
+| 009 | System Provider Contracts | Completed through PR #5 |
+| 010 | Native System Provider | Implemented, pending integration |
 | 011 | Runtime Lifecycle | Planned |
 
 Keep later numbering flexible and adjust the order using reviewed requirements and actual
