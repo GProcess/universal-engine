@@ -3,8 +3,9 @@
 The engine will expose typed contracts for capabilities across domains. Providers supply
 domain-specific behavior behind explicit boundaries, keeping the portable C++23 core small.
 The current bootstrap provides a version API and a CLI with help and version commands. The System
-Provider, daemon, and runtime controls are planned. The [capability catalog](../capabilities.md)
-records implementation status, proposed identifiers, and verified platform coverage.
+Provider's portable contract is pending integration. Native providers, the daemon, and runtime
+controls are planned. The [capability catalog](../capabilities.md) records implementation status,
+identifiers, and verified platform coverage.
 
 ## Foundation design records
 
@@ -15,7 +16,7 @@ contract requirements.
 
 | Area | Decision | Specification |
 | --- | --- | --- |
-| Initial scope | [ADR 0002](../decisions/0002-initial-functional-scope.md) | [First usable release](runtime.md#first-usable-release) |
+| Initial scope | [ADR 0002](../decisions/0002-initial-functional-scope.md) | [First usable release](runtime.md#first-usable-release) and [System Provider](system-provider.md) |
 | Capability, data, and error contracts | [ADR 0003](../decisions/0003-core-contracts.md) | [Core contracts](core-contracts.md) |
 | Lifecycle, execution, and supervision | [ADR 0004](../decisions/0004-runtime-and-supervision.md) | [Runtime](runtime.md) |
 | Authorization, integrity, and hardening | [ADR 0005](../decisions/0005-security-architecture.md) | [Security architecture](../security/architecture.md) and [threat model](../security/threat-model.md) |
@@ -98,8 +99,8 @@ framing narrow the choices without fixing the details below.
 
 | Area | Questions to resolve |
 | --- | --- |
-| Errors and diagnostics | Per-operation native capture and mappings, authorized public codes and filtering, and diagnostic interfaces remain open. The portable [`Error` and `Result<T>` contracts](core-contracts.md#portable-c-contract) are implemented and pending integration. |
-| System Provider | Exact data structures, field semantics, units, missing data and partial success, and native mapping. |
+| Errors and diagnostics | Per-operation native capture and mappings, authorized public codes and filtering, and diagnostic interfaces remain open. PR #4 integrated the portable [`Error` and `Result<T>` contracts](core-contracts.md#portable-c-contract). |
+| System Provider | Native API mappings, input bounds, and platform support verification remain open for Task 010. The approved [portable contract](system-provider.md) is pending integration. |
 | Local transport | Endpoint names and discovery, peer identity verification algorithms, endpoint ownership verification and impersonation defenses, prefix width and byte order, and authentication enforcement. |
 | RPC and boundary data | Exact RPC methods and parameter schemas, compatibility handshake, textual correlation details, JSON library, and lossless signed and unsigned 64-bit wire representations. |
 | Authorization and audit | Exact owner and extension grants, helper policy, grant enforcement and administration, remote authentication, and audit persistence, protection, and failure policy. |

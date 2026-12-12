@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(CTest)
-add_library(universal_core src/error.cpp src/version.cpp)
+add_library(universal_core src/error.cpp src/system_provider.cpp src/version.cpp)
 add_library(Universal::Core ALIAS universal_core)
 target_include_directories(universal_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
@@ -51,4 +51,12 @@ if(BUILD_TESTING)
     target_link_libraries(universal_error_allocation_tests PRIVATE Universal::Core)
     universal_warnings(universal_error_allocation_tests)
     add_test(NAME error_allocation COMMAND universal_error_allocation_tests)
+
+    add_executable(universal_system_provider_tests tests/system_provider_test.cpp)
+    target_link_libraries(universal_system_provider_tests PRIVATE Universal::Core)
+    universal_warnings(universal_system_provider_tests)
+    target_compile_definitions(universal_system_provider_tests PRIVATE
+        "UNIVERSAL_TEST_PLATFORM=\"${CMAKE_SYSTEM_NAME} ${CMAKE_SYSTEM_PROCESSOR}\""
+        "UNIVERSAL_TEST_CONFIGURATION=\"$<CONFIG>\"")
+    add_test(NAME system_provider COMMAND universal_system_provider_tests)
 endif()

@@ -17,11 +17,13 @@ for planned targets and current verification scope.
 
 ## Planned foundation capabilities
 
-The System Provider is the first planned provider. The runtime owns the two controls below.
-These are proposed [v0.1.0](releases/v0.1.0.md) identifiers and may change during contract design.
-Platform availability and test coverage will be recorded as implementations are verified.
+The six system identifiers are approved for [v0.1.0](releases/v0.1.0.md). The portable
+[System Provider contract](architecture/system-provider.md) and simulated-provider tests are
+pending integration. System capabilities remain planned until native implementation. The two
+runtime control identifiers are proposed. Platform availability and test coverage will be
+recorded as implementations are verified.
 
-| Proposed identifier | Planned operation | Responsible component | Status |
+| Identifier | Planned operation | Responsible component | Status |
 | --- | --- | --- | --- |
 | `system.os.read` | Read OS name, version, and architecture | System Provider | Planned |
 | `system.cpu.read` | Read static CPU information | System Provider | Planned |
