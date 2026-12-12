@@ -9,7 +9,7 @@ decisions. The diagrams describe intended behavior.
 ## First usable release
 
 The [v0.1.0 scope](../releases/v0.1.0.md) starts with a foreground daemon and CLI for the current OS user. Use the
-[System Provider](../capabilities.md#planned-foundation-capabilities) for on-demand system
+[System Provider](system-provider.md) for on-demand system
 information. The runtime owns the temporary logging level change and graceful shutdown request
 independently of the provider. A temporary change applies to the running instance.
 

@@ -3,6 +3,8 @@
 **Accepted architecture** · v0.1.0 implementation planned
 
 [ADR 0007](../decisions/0007-platform-architecture.md) sets the platform direction.
+The [System Provider specification](system-provider.md) defines the portable interface.
+Native mappings and platform support verification are planned for Task 010.
 
 ## Implementation boundaries
 

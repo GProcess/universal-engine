@@ -1,6 +1,6 @@
 # Core contracts specification
 
-**Accepted design requirements** · Error and Result implemented, pending integration
+**Accepted design requirements** · Error and Result integrated through PR #4
 
 [ADR 0003](../decisions/0003-core-contracts.md) records the decision and rationale. Concrete
 capability and data types, identifiers, and boundary representations require detailed design.
@@ -26,7 +26,8 @@ capability and data types, identifiers, and boundary representations require det
   Use the [Universal Capability Atlas](../vision/capability-atlas.md) to track prospective domains
   and integration opportunities.
 
-The initial System Provider contract set is listed in the [capability catalog](../capabilities.md#planned-foundation-capabilities).
+The [System Provider specification](system-provider.md) defines the first portable capability
+contracts.
 Collect metrics on demand initially. Add subscriptions and configurable sampling when workloads
 justify them. Define sampling and resource limits when those contracts are designed.
 
@@ -50,7 +51,7 @@ justify them. Define sampling and resource limits when those contracts are desig
   justify them. Use established serialization libraries when justified by the boundary and its
   compatibility needs.
 
-Exact System Provider data structures remain open. The [IPC profile](ipc.md#framing-representation-and-compatibility)
+The [IPC profile](ipc.md#framing-representation-and-compatibility)
 uses UTF-8 JSON initially. Library and wire type details remain open, including lossless
 handling of 64-bit integers by JavaScript clients.
 

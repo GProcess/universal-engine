@@ -10,7 +10,8 @@ hardware where they meet the need, within platform, permission, licensing, and h
 
 The bootstrap provides a library version API and a CLI with help and version commands. The portable
 [`Error` and `Result<T>` contracts](docs/architecture/core-contracts.md#portable-c-contract) are
-implemented and pending integration.
+integrated through PR #4. The portable [System Provider contract](docs/architecture/system-provider.md)
+is pending integration. Native system reads are planned.
 See the [capability catalog](docs/capabilities.md) for status and the [roadmap](ROADMAP.md) for
 development priorities.
 
