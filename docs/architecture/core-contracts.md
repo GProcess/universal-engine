@@ -2,8 +2,8 @@
 
 **Accepted design requirements** · Error and Result integrated through PR #4
 
-[ADR 0003](../decisions/0003-core-contracts.md) records the decision and rationale. Concrete
-capability and data types, identifiers, and boundary representations require detailed design.
+[ADR 0003](../decisions/0003-core-contracts.md) records the decision and rationale. [DD005](registry.md) defines
+typed in-process capabilities. Wire representations still require detailed design.
 
 ## Capabilities and resources
 
@@ -69,7 +69,8 @@ branches and leaves retry decisions to the caller's policy.
 Compare errors by their relevant accessors. `error_code_name` returns the following stable,
 language-independent names from static storage. Unknown values yield an empty view.
 Numeric enum values are private. [DD004](runtime.md#lifecycle-and-ownership) adds
-`invalid_state` to DD001 for invalid transitions and conflicting driver operations.
+`invalid_state` to DD001 for invalid transitions and conflicting driver operations. DD005 appends
+`not_found` and `ambiguous` for authorized resolution.
 
 | Code name | Meaning |
 | --- | --- |
@@ -83,6 +84,8 @@ Numeric enum values are private. [DD004](runtime.md#lifecycle-and-ownership) add
 | `internal_error` | A confirmed, recoverable failure occurred inside the engine. |
 | `unclassified` | A confirmed failure has no sounder classification. Use only as a last resort. |
 | `invalid_state` | The current state or an operation in progress precludes this call. |
+| `not_found` | No binding matches the requested scope. |
+| `ambiguous` | More than one declared binding matches. |
 
 A minimal error has a code and may include `NativeError`. Native detail preserves its original
 `win32` or `posix_errno` domain and all 32 raw bits, including unmapped values. Minimal construction
@@ -128,7 +131,7 @@ names. Validate and bound external values before copying. Keep secrets, raw exte
 verbatim exception text out of diagnostics. Restrict native domains, numbers, and system text to
 authorized diagnostics on demand.
 
-Public mapping, filtering, external diagnostic interfaces, logging, and audit enforcement remain future
+DD005 filters in-process results. Wire mapping, external diagnostics, logging and audit remain future
 work. The portable types perform no automatic logging or public serialization and have no effect
 on audit. The planned logging boundary records failures without duplication and supports structured
 events and human-readable English console output. Begin with minimal logging infrastructure and

@@ -46,11 +46,18 @@ struct RuntimeDiagnostics {
     std::vector<ComponentFailure> optional_failures; ///< Startup failures in supplied order.
 };
 
+class Runtime;
+
 /// Trusted in-process code. Every escaping exception guarantees the same safety as a returned
 /// failure. The component must terminate if integrity is uncertain. Destruction must never throw.
 class RuntimeComponent {
   public:
     virtual ~RuntimeComponent() = default;
+
+    /// Structural constraint checked against the actual entry before any lifecycle hook.
+    [[nodiscard]] virtual bool requires_essential() const noexcept {
+        return false;
+    }
 
     /// Undo partial work on failure. Return cancelled only for confirmed token cancellation.
     /// Scope callbacks to this call. They can run inline and must be short, nonblocking and
@@ -59,6 +66,19 @@ class RuntimeComponent {
 
     /// Called once per successful start. Leave the component quiescent even on failure.
     [[nodiscard]] virtual Result<void> stop(const ShutdownContext& context) = 0;
+
+  protected:
+    /// Commit one action against stop acceptance. Use startup only inside start().
+    /// A successful commit cannot be revoked. Components must drain committed work in stop().
+    [[nodiscard]] bool commit_action(bool startup = false) const;
+
+    /// Only for an essential start about to return failure. Opens the single shutdown budget
+    /// before the component unwinds its own acquisitions.
+    [[nodiscard]] ShutdownContext begin_rollback();
+
+  private:
+    friend class Runtime;
+    Runtime* owner_{};
 };
 
 struct RuntimeComponentEntry {
@@ -97,6 +117,7 @@ class Runtime final {
     [[nodiscard]] Result<RuntimeDiagnostics> diagnostics() const;
 
   private:
+    friend class RuntimeComponent;
     friend Result<std::unique_ptr<Runtime>> make_runtime(RuntimeOptions,
                                                          std::vector<RuntimeComponentEntry>);
     Runtime(std::chrono::steady_clock::duration budget,

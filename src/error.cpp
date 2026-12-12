@@ -46,6 +46,10 @@ std::string_view error_code_name(ErrorCode code) noexcept {
         return "unclassified";
     case ErrorCode::invalid_state:
         return "invalid_state";
+    case ErrorCode::not_found:
+        return "not_found";
+    case ErrorCode::ambiguous:
+        return "ambiguous";
     }
     return {};
 }

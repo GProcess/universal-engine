@@ -61,8 +61,10 @@ bool check_names() {
         std::pair{ErrorCode::internal_error, "internal_error"},
         std::pair{ErrorCode::unclassified, "unclassified"},
         std::pair{ErrorCode::invalid_state, "invalid_state"},
+        std::pair{ErrorCode::not_found, "not_found"},
+        std::pair{ErrorCode::ambiguous, "ambiguous"},
     };
-    static_assert(names.size() == 10);
+    static_assert(names.size() == 12);
     for (const auto& [code, name] : names) {
         if (universal::error_code_name(code) != name) {
             std::cerr << "Expected code name " << name << '\n';

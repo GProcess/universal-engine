@@ -63,7 +63,7 @@ them on actual target environments where possible.
 | [DD004 lifecycle](runtime.md#lifecycle-and-ownership) | Local MSVC x64 Debug and Release | Local GCC x64 Debug and Release on Fedora WSL |
 | Foreground daemon and configuration | Planned for v0.1.0 | Planned for v0.1.0 |
 | Local IPC and JSON-RPC profile | Planned for v0.1.0 | Planned for v0.1.0 |
-| Runtime System Provider activation and capability discovery | Planned for v0.1.0 | Planned for v0.1.0 |
+| [DD005 registry](registry.md) and System Provider activation | Local MSVC x64 | Local GCC x64 on Fedora WSL |
 | Daemon logging-level control and graceful shutdown | Planned for v0.1.0 | Planned for v0.1.0 |
 | Operation authorization and security audit behavior | Planned for v0.1.0 | Planned for v0.1.0 |
 
@@ -72,10 +72,14 @@ individual capability status. Native System Provider evidence covers Task 010's 
 reads and synthetic tests. [Post-merge CI #21](https://github.com/GProcess/universal-engine/actions/runs/48982510119)
 verified ten CTests per configuration after PR #6.
 
-Task 011 evidence is local and pending integration. Both hosts exercise Debug and Release with
+PR #7 integrated Task 011. Both hosts exercise Debug and Release with
 `AUTO` and Debug with `OFF`. The lifecycle tests use controlled components, real threads, a real
 steady-clock expiry, deterministic clock readings and isolated allocation failures. No daemon,
-authorization, branch CI or release qualification is implied.
+production authorization, branch CI or release qualification is implied.
+
+Task 012 is local, pending review. Debug and Release AUTO exercise the native registry path.
+Debug OFF exercises the same controlled policies and providers without SystemNative.
+See [DD005 verification](registry.md#verification) for the limits of this evidence.
 Planned rows have feature validation pending. macOS, BSD, Android,
 iOS, embedded systems, and additional platforms and architectures remain feasibility targets with
 no verified support recorded. Update the matrix as combinations are validated. A build establishes

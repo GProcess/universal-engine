@@ -62,6 +62,22 @@ SystemInfo::SystemInfo(std::chrono::sys_time<std::chrono::milliseconds> started_
     : started_at_(started_at), elapsed_(elapsed), os_(std::move(os)), cpu_(std::move(cpu)),
       memory_(std::move(memory)), uptime_(std::move(uptime)), hostname_(std::move(hostname)) {}
 
+SystemInfo SystemInfo::redacted(bool disclose_codes) && {
+    const auto filter = [disclose_codes](auto& section) {
+        if (!section) {
+            const auto code = section.error().code();
+            section.error() = Error{
+                disclose_codes && !error_code_name(code).empty() ? code : ErrorCode::unavailable};
+        }
+    };
+    filter(os_);
+    filter(cpu_);
+    filter(memory_);
+    filter(uptime_);
+    filter(hostname_);
+    return std::move(*this);
+}
+
 bool SystemInfo::complete() const {
     return os_ && cpu_ && memory_ && uptime_ && hostname_;
 }

@@ -138,14 +138,16 @@ original cause if enrichment fails. Diagnostics omit sampled values and raw sour
 
 ## Trust boundary
 
-The future runtime must authorize every effect before provider activation or invocation as
+The host must authorize every effect before provider activation or invocation as
 described in the [authorization sequence](../security/architecture.md#authorization-and-discovery).
 A runtime denial produces zero reads. The trusted C++ interface relies on its caller for that
 decision. A native OS denial during a previously authorized read can be a section error. Partial
 reports are permitted only after authorization for every effect. Apply the
 [diagnostic disclosure rules](core-contracts.md#disclosure-and-diagnostics) at public boundaries.
-The [DD004 lifecycle](runtime.md#lifecycle-and-ownership) performs no provider activation,
-discovery, authorization, IPC, or CLI invocation. These remain planned separately.
+The [DD005 adapter](registry.md) supplies these checks with a host authority and invokes
+`read_info()` once. Consuming a report with `std::move(report).redacted()` removes section
+diagnostics and replaces failure codes with `unavailable`. Explicit code disclosure retains
+known portable codes only. Standalone reads keep their original diagnostics.
 
 ## Aggregation
 
