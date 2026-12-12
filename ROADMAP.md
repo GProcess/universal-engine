@@ -5,11 +5,12 @@
 The repository bootstrap provides the build and test setup, library version API, CLI help and
 version commands, and foundation documentation. PR #4 integrated the portable error and result
 contracts and PR #5 integrated the portable [System Provider contract](docs/architecture/system-provider.md).
-PR #6 integrated Windows x64 and Linux x64 native C++ reads. Task 011 implements the
-[portable runtime lifecycle](docs/architecture/runtime.md#lifecycle-and-ownership) locally.
+PR #6 integrated Windows x64 and Linux x64 native C++ reads. PR #7 integrated the
+[portable runtime lifecycle](docs/architecture/runtime.md#lifecycle-and-ownership).
 The first usable release is
 [Universal Engine v0.1.0](docs/releases/v0.1.0.md), targeting Windows x64 and Linux x64.
-System Provider runtime integration, the foreground daemon, and runtime controls are planned.
+[In-process provider activation and dispatch](docs/architecture/registry.md) await review.
+The foreground daemon and runtime controls are planned.
 
 ## Implementation phases
 
@@ -17,12 +18,12 @@ System Provider runtime integration, the foreground daemon, and runtime controls
    the initial [Capability Atlas](docs/vision/capability-atlas.md), and Task 007 review follow-up.
 2. **Core contracts.** PR #5 integrated the portable System Provider contract and shared tests.
    PR #6 integrated the native implementation and platform verification from Task 010.
-3. **Runtime and security.** Review and integrate Task 011. Add provider activation, local identity,
+3. **Runtime and security.** Review Task 012. Add local identity,
    authorization policy, and security audit events. Deliver foreground operation and daemon shutdown.
 4. **Communication.** Define minimal transport contracts. Add Named Pipes and Unix Domain Sockets,
    framing and resource limits, JSON serialization, the restricted JSON-RPC profile, protocol
    compatibility verification, and IPC security tests.
-5. **Functional integration.** Connect authorized dispatch to the System Provider and discovery.
+5. **Functional integration.** Expose authorized dispatch and discovery over IPC.
    Add CLI commands and JSON output, runtime logging control, shutdown invocation, and configuration.
 6. **Release qualification.** Run end-to-end tests, fault injection, security review, and relevant
    sanitizer and fuzzing validation. Record the performance baseline, verify portable packaging,
@@ -60,7 +61,8 @@ flowchart LR
 | 008 | Error and Result Contracts | Completed through PR #4 |
 | 009 | System Provider Contracts | Completed through PR #5 |
 | 010 | Native System Provider | Completed through PR #6 |
-| 011 | Runtime Lifecycle | Implemented locally, pending integration |
+| 011 | Runtime Lifecycle | Completed through PR #7 |
+| 012 | Registry and provider activation | Implemented locally, pending review |
 
 Keep later numbering flexible and adjust the order using reviewed requirements and actual
 dependencies. Expand the [Capability Catalog](docs/capabilities.md) and validation as features land.

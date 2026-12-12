@@ -19,6 +19,8 @@ enum class ErrorCode {
     internal_error,     ///< A confirmed, recoverable failure occurred inside the engine.
     unclassified,       ///< A confirmed failure with no sounder classification.
     invalid_state,      ///< The operation is invalid in the current state or while another owns it.
+    not_found,          ///< No declared binding matches the requested scope.
+    ambiguous,          ///< Multiple declared bindings match the requested scope.
 };
 
 /// Identifies the native API family that reported a failure.

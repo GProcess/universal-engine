@@ -46,7 +46,8 @@ Result<std::unique_ptr<Runtime>> make_runtime(RuntimeOptions options,
     const auto budget = runtime_detail::budget_for(options.shutdown_timeout);
     if (!budget || std::ranges::any_of(components, [](const auto& entry) {
             return !entry.component || (entry.requirement != ComponentRequirement::essential &&
-                                        entry.requirement != ComponentRequirement::optional);
+                                        (entry.requirement != ComponentRequirement::optional ||
+                                         entry.component->requires_essential()));
         })) {
         return std::unexpected{Error{ErrorCode::invalid_argument}};
     }
@@ -70,6 +71,23 @@ Runtime::Runtime(Clock::duration budget, std::vector<RuntimeComponentEntry>& ent
                                                    &RuntimeComponentEntry::requirement);
     diagnostics_.optional_failures.reserve(static_cast<std::size_t>(optional_count));
     entries_.swap(entries);
+    for (auto& entry : entries_) {
+        entry.component->owner_ = this;
+    }
+}
+
+bool RuntimeComponent::commit_action(bool startup) const {
+    if (!owner_) {
+        return false;
+    }
+    std::lock_guard lock{owner_->mutex_};
+    return owner_->state_ == (startup ? RuntimeState::starting : RuntimeState::running);
+}
+
+ShutdownContext RuntimeComponent::begin_rollback() {
+    std::lock_guard lock{owner_->mutex_};
+    owner_->begin_shutdown();
+    return owner_->shutdown_;
 }
 
 Runtime::~Runtime() noexcept {

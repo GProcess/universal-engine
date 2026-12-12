@@ -1,7 +1,7 @@
 # Initial threat model
 
 The bootstrap exposes local CLI help and version commands. PR #6 integrated the native C++ System
-Provider. Task 011 adds a local lifecycle library for trusted C++ callers.
+Provider. PR #7 integrated a local lifecycle library for trusted C++ callers.
 The daemon, IPC, extension loading, network listeners, and credential storage are planned.
 This model guides the design of those subsystems and must
 evolve with their trust boundaries.
@@ -28,6 +28,15 @@ effects and restrict copies of diagnostics, which may contain native details. Th
 composition and budget and reserves bookkeeping proportional to the entry count. Hosts must bound
 that count and diagnostic text. A blocking callback or hook can prevent progress. Deadlines cannot
 force quiescence. Stop concurrent access before destruction and terminate on uncertain integrity.
+
+[DD005](../architecture/registry.md) adds a trusted in-process dispatch boundary. A malicious
+request can probe for hidden siblings, race revocation or stop, exhaust slots or extract native
+details from partial reports. Require complete scope visibility before abbreviated resolution,
+check exact visibility before reporting saturation, filter aggregate references and errors,
+and reauthorize after waiting and activation. Bound host inputs and caller concurrency outside
+the registry too. Timing and shared load can still be observable. Trusted C++ providers and
+policies can bypass process-local checks. Never expose registry diagnostics or a caller object
+as user-controlled input. A compromised process requires containment outside this boundary.
 
 ## Security requirements
 

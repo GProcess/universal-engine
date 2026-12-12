@@ -62,6 +62,9 @@ public:
 
     [[nodiscard]] bool complete() const;
 
+    /// Consume an owned report, stripping all section diagnostics. Withhold codes by default.
+    [[nodiscard]] SystemInfo redacted(bool disclose_codes = false) &&;
+
     [[nodiscard]] const Result<OsInfo>& os() const & { return os_; }
     [[nodiscard]] const Result<CpuInfo>& cpu() const & { return cpu_; }
     [[nodiscard]] const Result<MemoryInfo>& memory() const & { return memory_; }

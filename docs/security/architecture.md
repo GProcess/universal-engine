@@ -19,6 +19,10 @@ cryptographic remote authentication with distributed networking.
 
 ## Authorization and discovery
 
+[DD005](../architecture/registry.md) implements in-process enforcement with a trusted host
+authority. Its controlled policies exercise scope visibility, metadata filtering, activation,
+per-operation checks and diagnostic disclosure. Production identity and grants remain planned.
+
 - Start with direct grants and an explicit, limited owner policy for the current OS user. Deny
   other access by default. Introduce role-based and attribute-based controls when justified.
 - Authorize every operation before provider or runtime execution. Fail closed if identity,

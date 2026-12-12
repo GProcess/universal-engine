@@ -1,6 +1,6 @@
 # Runtime specification
 
-**DD004 implemented locally** · Daemon and supervision planned
+**DD004 integrated through PR #7** · Daemon and supervision planned
 
 [ADR 0002](../decisions/0002-initial-functional-scope.md) selects the first use case and
 [ADR 0004](../decisions/0004-runtime-and-supervision.md) records the lifecycle and supervision
@@ -13,8 +13,8 @@ OS user. Use the [System Provider](system-provider.md) for on-demand system info
 The runtime owns the temporary logging level change and graceful shutdown request
 independently of the provider. A temporary change applies to the running instance.
 
-PR #6 integrated the native C++ implementation. Runtime activation, registry and discovery,
-authorization, and IPC invocation remain planned integration work.
+PR #6 integrated the native C++ implementation. [DD005](registry.md) adds local discovery,
+activation and authorized typed operations for trusted hosts. IPC invocation remains planned.
 
 Start with built-in defaults, optional TOML, configurable provider activation, human-readable CLI
 output with optional JSON, and console logging. Configure persistent logging in a later release
@@ -28,16 +28,17 @@ each instance model as it is introduced.
 
 ## Lifecycle and ownership
 
-**DD004** · Task 011 implemented locally, pending integration
+**DD004** · Task 011 integrated through PR #7
 
 Link a trusted C++23 host to `Universal::Runtime` and include `<universal/runtime.hpp>`.
 The library depends on Core and standard threading. It starts no permanent thread, loads no
 providers and grants no permissions. The host supplies the components and authorizes their
-effects. The daemon, discovery and public runtime controls remain future work.
+effects. The daemon and public runtime controls remain future work.
 
 `make_runtime(options, std::move(entries))` takes options and an ordered vector of
 `RuntimeComponentEntry` by value. It returns a non-null unique owner on success. Empty is valid.
-Null components, unknown requirements and invalid timeouts give `invalid_argument`. Construction
+Null components, unknown requirements, invalid timeouts and optional entries whose component
+returns true from `requires_essential()` give `invalid_argument`. Construction
 reserves success indices and optional failure slots, with storage bounded by the supplied count.
 Failure releases transferred ownership without calling hooks. Allocation or capacity failure
 gives `resource_exhausted`, synchronization initialization failure gives `internal_error`.
@@ -115,7 +116,8 @@ can fall back to its original code and native cause while retaining all diagnost
   must be short, nonblocking and nonthrowing. Never wait for the driver, reenter it or clean up
   in a callback. Requests can contend and run callbacks but do not await cleanup. Cleanup waits
   for in-flight dispatch to finish.
-- Stop must leave the component quiescent and safe to destroy even on failure. Continue through
+- Stop must leave the component quiescent and safe to destroy even on failure. Preserve external
+  resources unless the contract explicitly specifies otherwise. Continue through
   all successful starts, including optional components. Keep the first terminal cause unchanged.
   Trusted hooks may throw only with the same rollback or quiescence guarantee as a returned
   failure. Throws trigger failed shutdown even for optional components. Translate `std::bad_alloc`
@@ -177,7 +179,13 @@ universal::Result<void> waiting(universal::Runtime& runtime) {
 
 ## Provider activation
 
-**Planned for daemon integration.**
+**DD005 implemented locally, pending review.** See [registry admission](registry.md#admission-and-shutdown).
+Runtime binds each owned component during construction. A component can commit one action
+with `commit_action()` under the same mutex used for stop acceptance. Use the startup form only
+inside its admitted start. A failing essential start can call `begin_rollback()` before local
+cleanup to close admission and obtain the shared deadline. The component must return the failure.
+Startup callbacks still expire with start. Components can also use the token during running
+work if each registration ends with its call and shutdown drains these users.
 
 Support eager, lazy, and disabled policies. Activate eager providers during startup and lazy
 providers when an authorized operation first needs them. Availability reporting may describe a
@@ -185,7 +193,7 @@ disabled or failed provider without activating it. Initially the runtime retains
 providers until shutdown. Contain recoverable provider failures and report the affected
 capabilities as unavailable where appropriate.
 
-**Target activation and ownership.** Policy controls when an instance initializes. A successful
+**Activation and ownership.** Policy controls when an instance initializes. A successful
 activation transfers ownership to the runtime for the rest of the instance lifecycle. An essential
 startup failure follows the engine startup failure path. Optional failures leave the provider
 unavailable.
@@ -225,7 +233,7 @@ Add long-running task handles and typed events as concrete use cases emerge.
 Define cooperative cancellation and document its guarantees for each operation. Use explicit
 deadlines and monotonic clocks for elapsed time. Some blocking native calls cannot be interrupted.
 Bound queues and define overload behavior so status and shutdown remain responsive. Distinguish
-cancellation from timeout in results. Workload concurrency and queue limits remain open.
+cancellation from timeout in results. The registry sets in-process limits. Transport budgets remain open.
 
 Contain recoverable provider failures within a defined boundary. Terminate when engine process
 integrity is compromised. Recovery after termination belongs to the assigned supervisor.

@@ -4,9 +4,11 @@ The engine will expose typed contracts for capabilities across domains. Provider
 domain-specific behavior behind explicit boundaries, keeping the portable C++23 core small.
 The current bootstrap provides a version API and a CLI with help and version commands. PR #5
 integrated the portable System Provider contract. PR #6 integrated native system reads.
-Task 011 adds [DD004](runtime.md#lifecycle-and-ownership) locally, pending integration.
+PR #7 integrated [DD004](runtime.md#lifecycle-and-ownership).
 `Universal::Runtime` links to Core and portable threading independently of the native provider.
-The daemon, discovery, authorization, and runtime controls are planned.
+Task 012 adds [DD005](registry.md) locally, pending review. Registry depends on Runtime.
+SystemRegistry depends on Registry. The host chooses whether to link SystemNative.
+The daemon, identity service, production grants and runtime controls are planned.
 The [capability catalog](../capabilities.md) records implementation status,
 identifiers, and verified platform coverage.
 
@@ -103,7 +105,7 @@ framing narrow the choices without fixing the details below.
 | Area | Questions to resolve |
 | --- | --- |
 | Errors and diagnostics | Authorized public codes, filtering, and diagnostic interfaces remain open. PR #4 integrated the portable [`Error` and `Result<T>` contracts](core-contracts.md#portable-c-contract). DD003 defines native mappings for the System Provider. |
-| System Provider | The [System Provider specification](system-provider.md) defines the portable and native contracts. Runtime activation, authorization, discovery, and invocation remain future work. |
+| System Provider | The [System Provider specification](system-provider.md) defines the portable and native contracts. DD005 covers in-process integration. IPC exposure and deployment policy remain open. |
 | Local transport | Endpoint names and discovery, peer identity verification algorithms, endpoint ownership verification and impersonation defenses, prefix width and byte order, and authentication enforcement. |
 | RPC and boundary data | Exact RPC methods and parameter schemas, compatibility handshake, textual correlation details, JSON library, and lossless signed and unsigned 64-bit wire representations. |
 | Authorization and audit | Exact owner and extension grants, helper policy, grant enforcement and administration, remote authentication, and audit persistence, protection, and failure policy. |

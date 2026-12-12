@@ -7,8 +7,8 @@
 | Display usage | Implemented | CLI `--help` or invocation without arguments | `cli_help`, `cli_no_args` |
 | Report the engine version | Implemented | CLI `--version` and C++ `universal::version()` | `cli_version`, `core` |
 
-Task 011 implements the [DD004 lifecycle](architecture/runtime.md#lifecycle-and-ownership)
-locally, pending integration. Trusted C++ hosts can drive their own components through
+PR #7 integrated the [DD004 lifecycle](architecture/runtime.md#lifecycle-and-ownership)
+in Task 011. Trusted C++ hosts can drive their own components through
 `Universal::Runtime`. The tests are `runtime_lifecycle`, `runtime_concurrency`, `runtime_deadline`,
 and `runtime_allocation`. This interface exposes no public shutdown capability or discovery.
 
@@ -26,18 +26,21 @@ The six system identifiers are approved for [v0.1.0](releases/v0.1.0.md). The po
 [System Provider contract](architecture/system-provider.md) and simulated-provider tests were
 integrated in PR #5. PR #6 integrated the native C++ interface for Windows x64 and Linux x64.
 See the [platform matrix](architecture/platforms.md#support-and-validation)
-and [native verification scope](architecture/system-provider.md#verification-scope). Runtime
-activation, discovery, authorization, IPC, and CLI access are planned. The two runtime control
-identifiers remain proposed.
+and [native verification scope](architecture/system-provider.md#verification-scope). Task 012 adds
+[in-process discovery and dispatch](architecture/registry.md) locally, pending review.
+All six contracts are version 0.1.0. The optional lazy `system.native/default` requires
+explicit host authorization for each requested read and every aggregate member. Reads run
+with process privileges and can reveal host details. IPC and CLI access remain planned. The two
+runtime control identifiers remain proposed.
 
 | Identifier | Operation | Responsible component | Status |
 | --- | --- | --- | --- |
-| `system.os.read` | Read OS name, version, and architecture | System Provider | Native C++, integrated in PR #6 |
-| `system.cpu.read` | Read static CPU information | System Provider | Native C++, integrated in PR #6 |
-| `system.memory.read` | Read total and available physical memory | System Provider | Native C++, integrated in PR #6 |
-| `system.uptime.read` | Read system uptime | System Provider | Native C++, integrated in PR #6 |
-| `system.hostname.read` | Read the hostname | System Provider | Native C++, integrated in PR #6 |
-| `system.info.read` | Read aggregated system information | System Provider | Native C++, integrated in PR #6 |
+| `system.os.read` | Read OS name, version, and architecture | System Provider | Native PR #6, registry pending review |
+| `system.cpu.read` | Read static CPU information | System Provider | Native PR #6, registry pending review |
+| `system.memory.read` | Read total and available physical memory | System Provider | Native PR #6, registry pending review |
+| `system.uptime.read` | Read system uptime | System Provider | Native PR #6, registry pending review |
+| `system.hostname.read` | Read the hostname | System Provider | Native PR #6, registry pending review |
+| `system.info.read` | Read aggregated system information | System Provider | Native PR #6, registry pending review |
 | `runtime.logging.level.set` | Temporarily change the logging level | Runtime | Planned |
 | `runtime.shutdown` | Request graceful daemon shutdown | Runtime | Planned |
 
@@ -48,7 +51,7 @@ for the relationship between this catalog and runtime discovery.
 
 Use the [Universal Capability Atlas](vision/capability-atlas.md) for prospective domains and
 integration opportunities. This catalog records concrete contracts, status, and verified support.
-The planned runtime registry will report capabilities available from a running instance, subject to
+The local registry reports capabilities available from a running instance, subject to
 availability and authorization.
 
 ## Status and expansion policy

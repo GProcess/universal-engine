@@ -12,10 +12,11 @@ The bootstrap provides a library version API and a CLI with help and version com
 [`Error` and `Result<T>` contracts](docs/architecture/core-contracts.md#portable-c-contract) are
 integrated through PR #4. PR #5 integrated the portable
 [System Provider contract](docs/architecture/system-provider.md). PR #6 integrated native C++ reads
-for Windows x64 and Linux x64. Task 011 adds the
+for Windows x64 and Linux x64. PR #7 integrated the
 [C++ lifecycle library](docs/architecture/runtime.md#lifecycle-and-ownership)
-for trusted hosts, implemented locally and pending integration. The daemon and public controls
-remain planned.
+for trusted hosts. Task 012 adds a local [capability registry](docs/architecture/registry.md)
+with authorized typed reads and provider activation, pending review. The daemon and public
+controls remain planned.
 See the [capability catalog](docs/capabilities.md) for status and the [roadmap](ROADMAP.md) for
 development priorities.
 
@@ -33,7 +34,8 @@ ctest --preset debug --output-on-failure
 Run `build/debug/universal --version` (on Windows, `build/debug/universal.exe --version`). Use the
 `release` preset for an optimized build. The build needs no third-party dependencies or vcpkg
 toolchain. Link hosts to `Universal::Runtime` for lifecycle support. It uses standard threading
-and works with `UNIVERSAL_SYSTEM_NATIVE=OFF`. The CLI still links only to Core.
+and works with `UNIVERSAL_SYSTEM_NATIVE=OFF`. Link `Universal::Registry` for generic dispatch and
+`Universal::SystemRegistry` for the portable System Provider adapter. The CLI still links only to Core.
 On compatible targets, the presets build `Universal::SystemNative` and its tests by
 default. See [native build and usage](docs/architecture/system-provider.md#native-build-and-usage)
 for the C++ factory and build modes, and the [contribution guide](CONTRIBUTING.md) for checks.

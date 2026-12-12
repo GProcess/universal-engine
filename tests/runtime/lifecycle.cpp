@@ -177,6 +177,22 @@ void ordering(bool rollback) {
     }
 }
 
+void optional_failure() {
+    Entries entries;
+    add(
+        entries, [](auto) { return std::unexpected{detailed(ErrorCode::unavailable)}; },
+        [](const auto&) { return failure(ErrorCode::internal_error); },
+        ComponentRequirement::optional);
+    auto runtime = create(std::move(entries));
+    check(runtime->start() == StartOutcome::running);
+    check(runtime->request_stop() == StopRequestOutcome::accepted);
+    check(runtime->finish_stop().has_value());
+    const auto details = runtime->diagnostics();
+    check(details && !details->terminal_error && details->optional_failures.size() == 1 &&
+          details->optional_failures.front().index == 0);
+    check_detail(details->optional_failures.front().error, ErrorCode::unavailable);
+}
+
 void real_deadline() {
     Entries entries;
     bool stopped = false;
@@ -264,6 +280,7 @@ void exceptions(bool during_start, bool allocation) {
 int main() {
     construction();
     normal_path();
+    optional_failure();
     real_deadline();
     for (bool mode : {false, true}) {
         ordering(mode);
