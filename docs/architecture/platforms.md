@@ -11,8 +11,9 @@
 - Prefer the C++ standard library, followed by native APIs or justified established dependencies.
   Share POSIX behavior only when its semantics are genuinely common. Document meaningful platform
   differences and limitations. Use `std::filesystem` with native adaptations and safe conversions.
-- Keep native platform types inside platform-specific implementations unless a contract explicitly
-  needs a native interface. Detect platform features at compile time or runtime as needed.
+- Keep native platform types inside platform-specific implementations. Portable domain contracts
+  must remain independent of native platform types. Detect platform features at compile time or
+  runtime as needed.
 - Adapt execution profiles to restricted platforms. Report unsupported operations and known
   reasons. Implement a capability only where its documented effects and guarantees can be met.
 

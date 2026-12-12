@@ -50,15 +50,20 @@ flowchart LR
 - Start with UTF-8 JSON and add binary formats only when justified. Define numeric representations
   per contract and preserve the precision of `int64` and `uint64` values, including for JavaScript
   clients. The mapping for those values on the wire remains open.
-- Apply [JSON-RPC 2.0](https://www.jsonrpc.org/specification) to calls with responses. The initial
-  engine profile excludes notifications and batches. Version the engine application protocol
-  independently of the engine release and the JSON-RPC specification version. Verify compatibility
-  minimally at first and add richer negotiation when required.
-- Use opaque textual request identifiers and specify correlation rules. A response correlates to
-  the same request identifier. Correlation carries no automatic retry or deduplication guarantee.
-- Reject malformed or out-of-profile messages with an appropriate structured error or connection
-  closure, following the applicable protocol semantics. Invalid input must produce no business
-  effects.
+- The initial [JSON-RPC 2.0](https://www.jsonrpc.org/specification) profile supports individual
+  request-response calls and excludes notifications and batches. A JSON-RPC notification receives
+  no JSON-RPC response. Version the engine application protocol independently of the engine
+  release and the JSON-RPC specification version. Verify compatibility minimally at first and add
+  richer negotiation when required.
+- Use opaque textual request identifiers for supported calls. A response carries the request
+  identifier when it can be detected. When an error response is appropriate and the request
+  identifier cannot be detected, JSON-RPC 2.0 specifies a `null` identifier. Correlation carries
+  no automatic retry or deduplication guarantee.
+- Reject malformed or out-of-profile messages before business dispatch. Rejected or malformed
+  requests must produce no unauthorized business effects. Necessary
+  [security audit events](../security/architecture.md#extension-trust-secrets-and-audit) and
+  transport-level handling, such as closing a connection, are permitted. Use structured error
+  responses where appropriate under JSON-RPC semantics.
 
 ## Sessions and outcomes
 
@@ -77,10 +82,12 @@ acknowledgment records acceptance of shutdown. Completion belongs to the
 
 Plan unit and interprocess tests for compatibility, framing and resource limits, fragmented
 messages, malformed input, clean disconnects, and shutdown acknowledgment. Exercise denied
-connections and operations and verify that rejection produces no effects. Add fuzzing
-progressively at parser and protocol boundaries.
+connections, denied operations, and excluded message features. Verify that rejection produces no
+unauthorized business effects and that notification rejection produces no JSON-RPC response.
+Add fuzzing progressively at parser and protocol boundaries.
 
 The [detailed design backlog](overview.md#open-design-questions) retains endpoint names and discovery,
 peer verification, ownership and impersonation defenses, prefix width and byte order, numeric limits,
 RPC methods and schemas, the compatibility handshake, JSON library and integer representations,
-public error mapping, shutdown acknowledgment and close semantics, and concurrency mechanisms.
+exact wire error mapping, connection closure behavior, request correlation details, shutdown
+acknowledgment, and concurrency mechanisms.

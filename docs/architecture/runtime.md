@@ -108,9 +108,9 @@ integrity is compromised. Recovery after termination belongs to the assigned sup
 ## Supervision and recovery
 
 The initial foreground daemon has no automatic restart. Prefer native operating system supervision
-for the engine itself in managed deployments. An optional proprietary supervisor may be considered
-later if a real deployment justifies it. The engine may supervise workloads it manages. Assign one
-restart authority to each process at a time.
+for the engine itself in managed deployments. An optional project-specific supervisor may be
+considered later if a real deployment justifies it. The engine may supervise workloads it manages.
+Assign one restart authority to each process at a time.
 
 **Target supervision boundaries.** In a later managed deployment, one selected authority
 supervises the engine. A separate authority assignment applies to each workload. The engine can
@@ -119,11 +119,11 @@ take that role for workloads it manages.
 ```mermaid
 flowchart LR
     accTitle: Target process supervision boundaries
-    accDescr: The foreground engine has no automatic restart. Later deployments choose one restart authority for the engine and one per managed workload.
+    accDescr: The foreground engine has no automatic restart. Later deployments prefer native OS supervision and may use a project-specific supervisor if justified. Each process has one restart authority.
     foreground["Initial foreground engine without automatic restart"]
     subgraph managed ["Later managed deployment"]
         native["Native OS supervision"]
-        optional["Optional proprietary supervisor"]
+        optional["Optional project-specific supervisor"]
         authority{"Select one engine restart authority"}
         engine["Engine process"]
         workload["Managed workload"]

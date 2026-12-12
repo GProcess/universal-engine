@@ -22,9 +22,10 @@ technology and performance changes.
 
 ## Aspirational v0.1.0 targets
 
-Evaluate these unmeasured engineering targets on the first minimal Release foreground daemon
-with the initial System Provider and no external extensions. Report the results and context during
-release qualification. Hard resource limits and release gates are separate decisions.
+Evaluate these unmeasured engineering targets on the first minimal Release foreground daemon with
+the initial System Provider and local IPC, without a network listener or external extensions. Report
+the results and context during release qualification. Hard resource limits and release gates are
+separate decisions.
 
 | Measure | Aspirational target |
 | --- | --- |
@@ -45,12 +46,16 @@ warm-up and idle conditions.
 - Define the readiness boundary and start and stop points for latency. Report latency distributions
   with median and relevant percentiles. Keep local RPC overhead separate from provider work and
   state how it was isolated.
+- Measure workload throughput where applicable and report the work completed per unit of time at
+  the stated concurrency. Report throughput separately from latency and local RPC overhead.
 - Define resident memory counters and what they include. Report Windows Working Set and Linux RSS
   with their platform-specific semantics, including material differences such as shared-page
   accounting. Compare like measurements within a platform before drawing cross-platform conclusions.
-- Define CPU normalization, wakeup measurements, and idle observation windows. For storage, state
-  what counts toward installation size and how writes and required events were counted. State the
-  energy counter, scope, and sampling conditions when energy is measured.
+- Define CPU normalization, wakeup measurements, and idle observation windows. State the energy
+  counter, scope, and sampling conditions when energy is measured.
+- Measure binary size where applicable and identify the binaries measured. Report binary size
+  separately from installation footprint. State what counts toward the footprint and how writes
+  and required events were counted.
 
 Publish contextualized measurements and visualizations where useful. Report uncertainty or missing
 data and revisit budget and threshold choices once evidence is available. Exact benchmark harnesses,
