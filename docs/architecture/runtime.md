@@ -13,6 +13,9 @@ The [v0.1.0 scope](../releases/v0.1.0.md) starts with a foreground daemon and CL
 information. The runtime owns the temporary logging level change and graceful shutdown request
 independently of the provider. A temporary change applies to the running instance.
 
+Task 010 provides the native C++ implementation. Runtime activation, registry and discovery,
+authorization, and IPC invocation remain planned integration work.
+
 Start with built-in defaults, optional TOML, configurable provider activation, human-readable CLI
 output with optional JSON, and console logging. Configure persistent logging in a later release
 and introduce persistence when a concrete need exists. Keep defaults and configuration validation

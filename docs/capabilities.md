@@ -18,19 +18,21 @@ for planned targets and current verification scope.
 ## Planned foundation capabilities
 
 The six system identifiers are approved for [v0.1.0](releases/v0.1.0.md). The portable
-[System Provider contract](architecture/system-provider.md) and simulated-provider tests are
-pending integration. System capabilities remain planned until native implementation. The two
-runtime control identifiers are proposed. Platform availability and test coverage will be
-recorded as implementations are verified.
+[System Provider contract](architecture/system-provider.md) and simulated-provider tests were
+integrated in PR #5. Task 010 provides the native C++ interface for Windows x64 and Linux x64,
+pending integration. See the [platform matrix](architecture/platforms.md#support-and-validation)
+and [native verification scope](architecture/system-provider.md#verification-scope). Runtime
+activation, discovery, authorization, IPC, and CLI access are planned. The two runtime control
+identifiers remain proposed.
 
-| Identifier | Planned operation | Responsible component | Status |
+| Identifier | Operation | Responsible component | Status |
 | --- | --- | --- | --- |
-| `system.os.read` | Read OS name, version, and architecture | System Provider | Planned |
-| `system.cpu.read` | Read static CPU information | System Provider | Planned |
-| `system.memory.read` | Read total and available physical memory | System Provider | Planned |
-| `system.uptime.read` | Read system uptime | System Provider | Planned |
-| `system.hostname.read` | Read the hostname | System Provider | Planned |
-| `system.info.read` | Read aggregated system information | System Provider | Planned |
+| `system.os.read` | Read OS name, version, and architecture | System Provider | Native C++, pending integration |
+| `system.cpu.read` | Read static CPU information | System Provider | Native C++, pending integration |
+| `system.memory.read` | Read total and available physical memory | System Provider | Native C++, pending integration |
+| `system.uptime.read` | Read system uptime | System Provider | Native C++, pending integration |
+| `system.hostname.read` | Read the hostname | System Provider | Native C++, pending integration |
+| `system.info.read` | Read aggregated system information | System Provider | Native C++, pending integration |
 | `runtime.logging.level.set` | Temporarily change the logging level | Runtime | Planned |
 | `runtime.shutdown` | Request graceful daemon shutdown | Runtime | Planned |
 
@@ -41,7 +43,7 @@ for the relationship between this catalog and runtime discovery.
 
 Use the [Universal Capability Atlas](vision/capability-atlas.md) for prospective domains and
 integration opportunities. This catalog records concrete contracts, status, and verified support.
-The Runtime Registry reports the capabilities available from a running instance, subject to
+The planned runtime registry will report capabilities available from a running instance, subject to
 availability and authorization.
 
 ## Status and expansion policy

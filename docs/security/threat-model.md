@@ -1,8 +1,9 @@
 # Initial threat model
 
-The bootstrap exposes local CLI help and version commands. The daemon, IPC, providers,
-extension loading, network listeners, and credential storage are planned. This model guides
-the design of those subsystems and must evolve with their trust boundaries.
+The bootstrap exposes local CLI help and version commands. Task 010 adds a native C++ System
+Provider, pending integration. The daemon, IPC, extension loading, network listeners, and
+credential storage are planned. This model guides the design of those subsystems and must
+evolve with their trust boundaries.
 
 ## Assets and trust boundaries
 
@@ -14,6 +15,11 @@ that cross each boundary.
 The main planned boundaries are the caller and local endpoint, dispatch into providers and runtime
 controls, optional privileged helpers, extension isolation, and component and update delivery.
 Remote peers add a separate boundary when distributed networking is introduced.
+
+The [native System Provider](../architecture/system-provider.md#trust-boundary) runs with the
+trusted caller's existing permissions. It validates and bounds OS-supplied data and can return a
+local hostname that requires controlled disclosure. Runtime authorization must precede activation
+and every effect of an invocation.
 
 ## Security requirements
 

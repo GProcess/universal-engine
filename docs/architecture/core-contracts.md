@@ -102,8 +102,8 @@ Synchronize shared access when mutating an instance.
 When a native API indicates a relevant failure, the adapter must capture the native detail
 immediately, before intervening work can overwrite it. Classify the failure in the context of the
 operation. The raw number alone is insufficient to classify it. Later layers preserve the code,
-native detail, and any existing context. Native capture and per-operation mappings remain future
-adapter work.
+native detail, and any existing context. The
+[native System Provider](system-provider.md#native-errors) defines its operation mappings.
 
 Translate recoverable exceptions at the responsible boundary. Resource exhaustion during an
 operation may become `resource_exhausted` where recovery is safe. Diagnostic attachment failure
