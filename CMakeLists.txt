@@ -13,6 +13,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(CTest)
 
+option(
+    UE_WARNINGS_AS_ERRORS
+    "Treat Universal Engine compiler warnings as errors"
+    OFF
+)
+
 function(ue_enable_warnings target)
     if(MSVC)
         target_compile_options(${target} PRIVATE
@@ -26,6 +32,10 @@ function(ue_enable_warnings target)
             -Wpedantic
         )
     endif()
+
+    set_target_properties(${target} PROPERTIES
+        COMPILE_WARNING_AS_ERROR "${UE_WARNINGS_AS_ERRORS}"
+    )
 endfunction()
 
 add_library(ue_core STATIC

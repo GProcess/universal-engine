@@ -152,6 +152,35 @@ For the release configuration:
 ctest --preset release
 ```
 
+## Continuous Integration
+
+Continuous integration validates the project on Windows and Linux.
+
+The validation matrix includes:
+
+- MSVC on Windows.
+- GCC on Linux.
+- Clang on Linux.
+- Debug and Release configurations.
+- Compilation without test infrastructure.
+- Source formatting using the reference clang-format version.
+
+Compiler warnings are treated as errors for project-owned targets
+during continuous integration.
+
+To enable this behavior locally:
+
+```shell
+cmake --preset debug -DUE_WARNINGS_AS_ERRORS=ON
+cmake --build --preset debug
+```
+
+GitHub Actions dependencies are pinned to specific commits and
+maintained through Dependabot.
+
+Continuous integration must pass before changes are integrated
+into the protected main branch.
+
 ## Documentation
 
 - [Foundation Decisions](docs/foundation-decisions.md)
