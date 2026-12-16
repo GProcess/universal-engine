@@ -1,0 +1,16 @@
+# Build directories
+/build/
+/build-*/
+/out/
+
+# Local CMake configuration
+/CMakeUserPresets.json
+/compile_commands.json
+
+# IDE local files
+/.vs/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini

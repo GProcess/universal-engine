@@ -72,6 +72,7 @@ Additional platforms will be supported progressively.
 ## Documentation
 
 - [Foundation Decisions](docs/foundation-decisions.md)
+- [Coding Standards](docs/coding-standards.md)
 
 ## License
 
