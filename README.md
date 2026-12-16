@@ -109,6 +109,49 @@ filesystem compatibility or performance requires it.
 Use separate build directories for different compilers and
 configurations.
 
+## Public C++ API
+
+The initial public API exposes the numeric version of the engine.
+
+```cpp
+#include <ue/Version.hpp>
+
+int main()
+{
+    const auto version = ue::GetVersion();
+
+    return 0;
+}
+```
+
+The `ue::SVersion` structure contains the major, minor and patch
+components of the project version.
+
+The version is defined in `CMakeLists.txt` and propagated to the
+library at build time.
+
+Retrieving the version does not require dynamic allocation and
+does not throw exceptions.
+
+CMake consumers can link against the `ue::core` target when the
+project is included in their build.
+
+Public interfaces remain subject to evolution before version 1.0.0.
+
+## Testing
+
+Run the tests after configuring and building the project:
+
+```shell
+ctest --preset debug
+```
+
+For the release configuration:
+
+```shell
+ctest --preset release
+```
+
 ## Documentation
 
 - [Foundation Decisions](docs/foundation-decisions.md)

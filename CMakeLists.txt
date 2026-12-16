@@ -12,3 +12,55 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(CTest)
+
+function(ue_enable_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE
+            /W4
+            /permissive-
+        )
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+        target_compile_options(${target} PRIVATE
+            -Wall
+            -Wextra
+            -Wpedantic
+        )
+    endif()
+endfunction()
+
+add_library(ue_core STATIC
+    src/Version.cpp
+)
+
+add_library(ue::core ALIAS ue_core)
+
+target_compile_features(ue_core PUBLIC cxx_std_23)
+
+target_include_directories(ue_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+target_compile_definitions(ue_core PRIVATE
+    UE_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
+    UE_VERSION_MINOR=${PROJECT_VERSION_MINOR}
+    UE_VERSION_PATCH=${PROJECT_VERSION_PATCH}
+)
+
+ue_enable_warnings(ue_core)
+
+if(BUILD_TESTING)
+    add_executable(ue_version_tests
+        tests/VersionTests.cpp
+    )
+
+    target_link_libraries(ue_version_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_version_tests)
+
+    add_test(
+        NAME ue.version
+        COMMAND ue_version_tests "${PROJECT_VERSION}"
+    )
+endif()
