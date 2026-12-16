@@ -69,6 +69,47 @@ representative implementations and conformance tests.
 Windows is the primary development platform, with parallel Linux validation.
 Additional platforms will be supported progressively.
 
+## Build
+
+### Requirements
+
+- CMake 3.25 or later.
+- Ninja.
+- A compatible C++23 compiler.
+
+### Configure and Build
+
+Configure and build a debug configuration:
+
+```shell
+cmake --preset debug
+cmake --build --preset debug
+```
+
+Configure and build a release configuration:
+
+```shell
+cmake --preset release
+cmake --build --preset release
+```
+
+On Windows, initialize the appropriate compiler environment before
+configuring the project.
+
+### Local Configuration
+
+Machine-specific configuration may be defined in
+`CMakeUserPresets.json`.
+
+Local presets are not tracked by version control.
+
+When using WSL with sources located on a mounted Windows filesystem,
+place generated build files on the native Linux filesystem if
+filesystem compatibility or performance requires it.
+
+Use separate build directories for different compilers and
+configurations.
+
 ## Documentation
 
 - [Foundation Decisions](docs/foundation-decisions.md)
