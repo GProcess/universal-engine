@@ -187,6 +187,7 @@ into the protected main branch.
 - [Coding Standards](docs/coding-standards.md)
 - [Bootstrap Qualification](docs/bootstrap-qualification.md)
 - [Fundamental Model](docs/fundamental-model.md)
+- [Operational Architecture](docs/operational-architecture.md)
 
 ## License
 
