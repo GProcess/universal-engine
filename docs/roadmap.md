@@ -1,0 +1,736 @@
+# Implementation Roadmap
+
+## 1. Purpose
+
+This document establishes the implementation roadmap of
+Universal Engine.
+
+It consolidates Task 020 - Implementation Roadmap.
+
+The roadmap translates the approved architecture into progressive
+functional increments, implementation milestones and qualification
+objectives.
+
+The primary objective is to realize the smallest justified
+operational foundation satisfying the approved version 1.0
+requirements.
+
+The roadmap may evolve according to implementation evidence.
+
+Changes must preserve approved architectural requirements or
+explicitly document justified revisions.
+
+## 2. Current Project State
+
+| Property | Value |
+| --- | --- |
+| Current version | 0.0.1 |
+| Bootstrap | Completed |
+| Fundamental architecture | Conceptually approved |
+| Architecture documentation | Integration pending |
+| Initial implementation | Pending |
+| Approved architectural decisions | 214 |
+| Initial complete qualification targets | Windows and Linux |
+
+Architecture approval does not establish operational completion.
+
+The current implementation provides the initial build, test and
+version foundation.
+
+## 3. Milestone Overview
+
+| ID | Milestone | Target version | Status |
+| --- | --- | --- | --- |
+| M00 | Bootstrap | 0.0.1 | Completed |
+| M01 | Fundamental Architecture | 0.0.1 | Integration pending |
+| M02 | Native Foundation | 0.1.0 | Planned |
+| M03 | Dynamic and Authorized Invocation | 0.2.0 | Planned |
+| M04 | Execution and Interaction | 0.3.0 | Planned |
+| M05 | Native Extension and Integration | 0.4.0 | Planned |
+| M06 | Isolation and Distributed Interaction | 0.5.0 | Planned |
+| M07 | Composition and Recursive Extension | 0.6.0 | Planned |
+| M08 | Universal Foundation Qualification | 1.0.0 | Planned |
+
+```mermaid
+flowchart TD
+    M00["M00 - Bootstrap"]
+    M01["M01 - Fundamental Architecture"]
+    M02["M02 - Native Foundation - 0.1.0"]
+    M03["M03 - Dynamic and Authorized Invocation - 0.2.0"]
+    M04["M04 - Execution and Interaction - 0.3.0"]
+    M05["M05 - Native Extension and Integration - 0.4.0"]
+    M06["M06 - Isolation and Distributed Interaction - 0.5.0"]
+    M07["M07 - Composition and Recursive Extension - 0.6.0"]
+    M08["M08 - Universal Foundation Qualification - 1.0.0"]
+
+    M00 --> M01
+    M01 --> M02
+    M02 --> M03
+    M03 --> M04
+    M04 --> M05
+    M05 --> M06
+    M06 --> M07
+    M07 --> M08
+```
+
+Target versions establish intended functional progression.
+
+Additional intermediate releases may be introduced when justified.
+
+Milestones do not establish fixed delivery dates.
+
+## 4. Completed and Initial Milestones
+
+### 4.1. M00 - Bootstrap
+
+The bootstrap milestone establishes the initial development
+foundation.
+
+| Task | Subject | Status |
+| --- | --- | --- |
+| 001 | Legacy Repository Preflight | Completed |
+| 002 | Legacy Repository Archiving | Completed |
+| 003 | New Repository Creation | Completed |
+| 004 | Toolchain Qualification | Completed |
+| 005 | Project Foundations | Completed |
+| 006 | Coding Standards | Completed |
+| 007 | Build System | Completed |
+| 008 | First C++ Implementation | Completed |
+| 009 | Testing and CI | Completed |
+| 010 | Bootstrap Qualification | Completed |
+
+Qualification evidence is maintained in the bootstrap qualification
+document.
+
+### 4.2. M01 - Fundamental Architecture
+
+| Task | Subject | Status |
+| --- | --- | --- |
+| 011 | Universal Coverage Analysis | Completed |
+| 012 | Conceptual Model | Completed |
+| 013 | Primitive Reduction | Completed |
+| 014 | Fundamental Contracts | Completed |
+| 015 | Extension Architecture | Completed |
+| 016 | Security Architecture | Completed |
+| 017 | Execution Architecture | Completed |
+| 018 | Architecture Synthesis | Approved |
+| 019 | Architecture Validation | Approved |
+| 020 | Implementation Roadmap | Approved |
+
+The milestone becomes completed when its remaining documentation
+is integrated and verified.
+
+## 5. M02 - Native Foundation
+
+### 5.1. Objective
+
+Target version: `0.1.0`.
+
+Establish the first usable native implementation and standalone
+application.
+
+The milestone must demonstrate actual behavior rather than
+accumulate unused foundational abstractions.
+
+### 5.2. Implementation Scope
+
+| Area | Expected responsibility |
+| --- | --- |
+| Foundation | Necessary error, result and identity semantics |
+| Native contracts | Typed contracts and behavior |
+| Resources | Ownership, borrowing and validity |
+| Invocation | Direct compatible native execution |
+| Authority | Effective protection for initially managed effects |
+| Host integration | Integration from an external C++ application |
+| Standalone application | Initial executable |
+| CLI | Access to representative functionality |
+| Distribution | Initial SDK and usable artifacts |
+| Qualification | Tests, documentation and initial measurements |
+
+The milestone should investigate the feasibility of future
+Windows and Linux isolation mechanisms sufficiently early.
+
+No untrusted execution is permitted without required effective
+protection.
+
+### 5.3. Planned Tasks
+
+| Task | Subject | Status |
+| --- | --- | --- |
+| 021 | Foundation Implementation Preflight | Planned |
+| 022 | Fundamental Error Semantics | Planned |
+| 023 | Typed Results and Native Contracts | Planned |
+| 024 | Native Resource and Lifetime Semantics | Planned |
+| 025 | Native Behavior and Invocation | Planned |
+| 026 | Initial Authority and Protected Access | Planned |
+| 027 | First Standalone Application | Planned |
+| 028 | Initial CLI | Planned |
+| 029 | SDK and Distribution Foundation | Planned |
+| 030 | Native Foundation Qualification | Planned |
+
+The planned task boundaries may be refined or merged when
+justified by actual implementation requirements.
+
+### 5.4. Exit Criteria
+
+- A compatible external C++ application can use the engine.
+- Representative native behavior is operational.
+- Applicable ownership and lifetime guarantees are demonstrated.
+- Initially exposed protected effects are effectively controlled.
+- The standalone executable and CLI are usable.
+- Initial distributable artifacts are available.
+- Relevant tests and documentation are complete.
+- Initial performance references are established.
+
+## 6. M03 - Dynamic and Authorized Invocation
+
+### 6.1. Objective
+
+Target version: `0.2.0`.
+
+Enable dynamic discovery, selection and invocation of compatible
+contributions with effective authority enforcement.
+
+### 6.2. Implementation Scope
+
+| Area | Expected responsibility |
+| --- | --- |
+| Dynamic representation | Runtime-described information |
+| Type extension | Custom types and representations |
+| Conversion | Explicit compatible transformation |
+| Contract description | Dynamic and extensible contracts |
+| Contributions | Registration and discovery |
+| Resolution | Explicit and automatic selection |
+| Binding | Compatible implementation association |
+| Invocation | Dynamic behavior execution |
+| Authority | Authorization, restriction, delegation and revocation |
+| Qualification | Interoperability and invalid interaction rejection |
+
+### 6.3. Exit Criteria
+
+- Dynamic information can participate in compatible interactions.
+- A custom representation is operational.
+- Compatible contributions can be registered and discovered.
+- Multiple implementations may satisfy the same contract.
+- Explicit and automatic resolution are demonstrated.
+- Dynamic invocation preserves applicable contract guarantees.
+- Protected effects require valid authority.
+- Delegation does not implicitly increase authority.
+- Applicable revocation guarantees are enforced.
+- Incompatible contracts and invalid contributions are rejected.
+
+## 7. M04 - Execution and Interaction
+
+### 7.1. Objective
+
+Target version: `0.3.0`.
+
+Establish representative asynchronous execution and interaction
+mechanisms without imposing their costs on direct native paths.
+
+### 7.2. Implementation Scope
+
+| Area | Expected responsibility |
+| --- | --- |
+| Lifecycle | Execution states and transitions |
+| Context | Adapted information and authority propagation |
+| Completion | Asynchronous outcomes |
+| Cancellation | Request, acknowledgement and termination semantics |
+| Time | Applicable deadlines and waiting limits |
+| Concurrency | Explicit synchronization guarantees |
+| Messages | Information exchange |
+| Events | Occurrence notification |
+| Streams | Progressive interaction |
+| Flow control | Bounded consumption and saturation strategies |
+| Failure semantics | Partial and indeterminate results |
+| Qualification | Concurrency, lifetime and resource behavior |
+
+### 7.3. Exit Criteria
+
+- Synchronous and asynchronous execution are demonstrated.
+- Completion and lifetime guarantees are preserved.
+- Cancellation requests remain distinct from actual termination.
+- Expired waits do not imply absence of effects.
+- Representative messages, events and streams are operational.
+- Continuous interaction does not require complete materialization.
+- Required resource limits and saturation strategies are enforced.
+- Relevant concurrency and failure tests succeed.
+
+## 8. M05 - Native Extension and Integration
+
+### 8.1. Objective
+
+Target version: `0.4.0`.
+
+Enable independently developed native extensions through a
+versioned C ABI.
+
+### 8.2. Implementation Scope
+
+| Area | Expected responsibility |
+| --- | --- |
+| C ABI | Initial versioned binary interface |
+| Compatibility | Validation and negotiation |
+| Loading | Native Windows and Linux integration |
+| Trust | Evaluation before potential code execution |
+| Metadata | Extension and contribution descriptions |
+| Dependencies | Required and optional prerequisites |
+| Activation | Controlled initialization |
+| Publication | Coherent operational availability |
+| Lifetime | Active references and callbacks |
+| Replacement | Representative controlled substitution |
+| Removal | Safe unloading or refusal |
+| Qualification | Binary interoperability and failure handling |
+
+### 8.3. Exit Criteria
+
+- Independently built native extensions can be integrated.
+- The applicable C ABI is documented and versioned.
+- Ownership and release responsibilities are explicit.
+- Required trust is established before native code execution.
+- Invalid dependencies and incompatible interfaces are rejected.
+- Activation does not expose partially initialized behavior as
+  operational.
+- Representative replacement is demonstrated.
+- Unsafe unloading is prevented.
+- Untrusted native code is not executed without effective
+  confinement.
+
+## 9. M06 - Isolation and Distributed Interaction
+
+### 9.1. Objective
+
+Target version: `0.5.0`.
+
+Establish effective untrusted integration, local communication
+and representative distributed cooperation.
+
+### 9.2. Implementation Scope
+
+| Area | Expected responsibility |
+| --- | --- |
+| External processes | Independent program integration |
+| Local transport | Interprocess communication |
+| Boundary representation | Explicit information transfer |
+| Isolation contracts | Applicable protection guarantees |
+| Windows backend | Effective supported confinement |
+| Linux backend | Effective supported confinement |
+| Resource limits | Enforced representative restrictions |
+| Resource access | Controlled external interactions |
+| Multi-instance operation | Independent instance cooperation |
+| Remote integration | Representative remote communication |
+| Failure containment | Interruption and component failure handling |
+| Qualification | Positive, negative and adversarial tests |
+
+### 9.3. Exit Criteria
+
+- An external process can participate in compatible interactions.
+- Required confinement is established before untrusted execution.
+- Representative prohibited resource access is effectively prevented.
+- Required resource limits are enforced.
+- Integrations are refused when necessary protections are unavailable.
+- Independent instances can cooperate without mandatory central
+  coordination.
+- Representative remote communication is operational.
+- Communication interruption preserves uncertainty semantics.
+- Applicable failure containment guarantees are demonstrated.
+
+## 10. M07 - Composition and Recursive Extension
+
+### 10.1. Objective
+
+Target version: `0.6.0`.
+
+Complete the initial realization of programmable composition and
+recursive extension of fundamental mechanisms.
+
+### 10.2. Implementation Scope
+
+| Area | Expected responsibility |
+| --- | --- |
+| Composition contracts | Compatible composed behavior |
+| Data composition | Information transfer between operations |
+| Control flow | Sequence, conditions and repetition |
+| Dynamic composition | Runtime construction |
+| Failure handling | Outcomes and effects |
+| Recursive composition | Reusable composed operations |
+| Extension points | Custom contribution contracts |
+| Loading extension | Extension-provided additional loader |
+| Execution extension | Additional execution mechanism |
+| Interaction extension | Additional interaction mechanism |
+| Authority extension | Compatible specialized protection mechanism |
+| Qualification | Recursive and cross-mechanism interoperability |
+
+### 10.3. Exit Criteria
+
+- Dynamic composition can invoke compatible operations.
+- Conditional control and repetition are demonstrated.
+- Composition preserves applicable data, authority and lifetime
+  guarantees.
+- A composition can become a reusable behavior.
+- A custom extension point is operational.
+- An extension can introduce an additional loading mechanism.
+- A further extension can be introduced through that mechanism.
+- An additional execution mechanism is operational.
+- Additional interaction and authority mechanisms are demonstrated
+  within applicable guarantees.
+- Recursive extension preserves mandatory protection invariants.
+
+The milestone should establish initial operational coverage of
+all major fundamental responsibilities.
+
+Remaining deficiencies must be resolved before version 1.0.
+
+## 11. M08 - Universal Foundation Qualification
+
+### 11.1. Objective
+
+Target versions:
+
+- `1.0.0-rc.1` and subsequent release candidates when required.
+- `1.0.0` following successful qualification.
+
+Establish complete operational qualification of the indispensable
+fundamental responsibilities.
+
+### 11.2. Implementation Scope
+
+| Area | Expected responsibility |
+| --- | --- |
+| Coverage audit | Traceability of all indispensable obligations |
+| Architecture audit | Dependency and complexity review |
+| Security qualification | Adversarial tests and appropriate review |
+| Portability | Complete initial Windows and Linux qualification |
+| Performance | Reproducible resource and latency measurements |
+| API stabilization | Documented public contracts |
+| ABI stabilization | Versioned binary compatibility |
+| Distribution | Libraries, SDK, executable and standard implementations |
+| Supply chain | Integrity, dependency inventory and provenance |
+| Documentation | Reference, examples and limitations |
+| Release candidates | Integrated qualification |
+| Final qualification | Conditional version 1.0 publication |
+
+### 11.3. Exit Criteria
+
+- Every indispensable operational obligation has supporting
+  implementation and qualification evidence.
+- All applicable qualification scenarios succeed.
+- Windows and Linux satisfy the initial complete qualification
+  requirements.
+- Supported untrusted integrations provide effective protection.
+- Unsupported protection requirements are refused.
+- Public API and ABI contracts are documented and stabilized.
+- Resource consumption and performance satisfy established
+  requirements.
+- Required distributions are reproducibly produced and validated.
+- Applicable security and dependency findings are resolved or
+  explicitly evaluated without weakening mandatory guarantees.
+- Actual limitations are documented.
+- Release qualification succeeds.
+
+Version 1.0 must not be published solely because a predetermined
+date or implementation count has been reached.
+
+## 12. Qualification Traceability
+
+The following inventory assigns the initial planned demonstration
+of each architecture qualification scenario.
+
+| Scenario | Planned milestone | Status |
+| --- | --- | --- |
+| Q-01 | M02 | Planned |
+| Q-02 | M03 | Planned |
+| Q-03 | M03 | Planned |
+| Q-04 | M02 | Planned |
+| Q-05 | M03 | Planned |
+| Q-06 | M03 | Planned |
+| Q-07 | M03 | Planned |
+| Q-08 | M03 | Planned |
+| Q-09 | M03 | Planned |
+| Q-10 | M05 | Planned |
+| Q-11 | M06 | Planned |
+| Q-12 | M06 | Planned |
+| Q-13 | M04 | Planned |
+| Q-14 | M04 | Planned |
+| Q-15 | M04 | Planned |
+| Q-16 | M06 | Planned |
+| Q-17 | M06 | Planned |
+| Q-18 | M07 | Planned |
+| Q-19 | M07 | Planned |
+| Q-20 | M07 | Planned |
+| Q-21 | M07 | Planned |
+| Q-22 | M07 | Planned |
+| Q-23 | M05 | Planned |
+| Q-24 | M05 | Planned |
+| Q-25 | M06 | Planned |
+| Q-26 | M02 | Planned |
+| Q-27 | M02 | Planned |
+| Q-28 | M08 | Planned |
+| Q-29 | M08 | Planned |
+| Q-30 | M08 | Planned |
+
+The assigned milestone identifies the planned initial qualification
+point.
+
+Applicable protections and validation must be introduced earlier
+whenever the associated responsibilities become available.
+
+Privacy, portability and performance are continuous concerns
+rather than activities deferred exclusively to M08.
+
+All qualification scenarios must be reassessed during final
+version 1.0 qualification.
+
+Additional scenarios must be introduced when required for complete
+operational traceability.
+
+## 13. Implementation Decision Process
+
+```mermaid
+flowchart TD
+    Requirement["Actual requirement"]
+    Existing{"Existing mechanisms sufficient?"}
+    Reuse["Reuse existing mechanisms"]
+    Necessary{"Required in the fundamental core?"}
+    Core["Implement minimal fundamental mechanism"]
+    Standard["Provide replaceable or optional implementation"]
+
+    Requirement --> Existing
+    Existing -->|Yes| Reuse
+    Existing -->|No| Necessary
+    Necessary -->|Yes| Core
+    Necessary -->|No| Standard
+```
+
+New abstractions must be justified by actual responsibilities.
+
+An indispensable operational requirement must not be deferred
+merely because a hypothetical future extension could satisfy it.
+
+Specialized functionality may remain optional when sufficient
+fundamental mechanisms already establish its integration path.
+
+## 14. Development Workflow
+
+Implementation proceeds manually through integrated functional
+increments.
+
+Detailed tasks should be established progressively according to:
+
+- Actual implementation requirements.
+- Existing code.
+- Applicable architectural contracts.
+- Dependencies.
+- Security requirements.
+- Qualification evidence.
+- Identified risks.
+
+Task boundaries may be refined when separation or consolidation
+reduces unnecessary work.
+
+Implementation decisions must remain consistent with the approved
+architecture.
+
+### 14.1. Definition of Done
+
+A development task is completed when its applicable criteria
+are satisfied:
+
+- [ ] Responsibility and scope established.
+- [ ] Applicable contracts and invariants identified.
+- [ ] Technical decisions justified.
+- [ ] Implementation conforms to coding standards.
+- [ ] Representative positive and negative tests provided.
+- [ ] Local builds and tests succeed.
+- [ ] Resource consumption measured where relevant.
+- [ ] Documentation and necessary visual explanations provided.
+- [ ] Changes reviewed.
+- [ ] Commit, CI and integration verified.
+
+Criteria that do not apply must be explicitly identified rather
+than silently ignored.
+
+### 14.2. Progress Reporting
+
+Progress must distinguish:
+
+- Approved design.
+- Integrated documentation.
+- Implemented functionality.
+- Tested functionality.
+- Qualified functionality.
+
+A completed architecture task does not imply a completed
+implementation mechanism.
+
+## 15. Continuous Integration and Delivery
+
+| Milestone | Planned CI/CD evolution |
+| --- | --- |
+| M02 | Initial artifacts, packaging and automated release delivery |
+| M03 | Dynamic contract, representation and authority tests |
+| M04 | Concurrency tests, sanitizers and integration tests |
+| M05 | ABI, native loading and binary compatibility tests |
+| M06 | Confinement, communication and boundary fuzzing |
+| M07 | Composition and recursive extension tests |
+| M08 | Performance regression checks, provenance, SBOM and release qualification |
+
+These entries establish planned milestones rather than exclusive
+starting points.
+
+Required validation mechanisms must be introduced whenever their
+associated risks become relevant.
+
+The existing CI foundation must remain operational throughout
+development.
+
+Automated delivery should begin with the first usable
+distributable release.
+
+## 16. Distribution Profiles
+
+### 16.1. Minimal Distribution
+
+The minimal distribution supports selected integration
+requirements.
+
+It may contain:
+
+- The necessary library components.
+- Applicable public interfaces.
+- Selected standard implementations.
+- Required runtime dependencies.
+- Relevant integration documentation.
+
+Unused infrastructure should not be mandatory.
+
+### 16.2. Complete Distribution
+
+The complete distribution provides the qualified standard
+foundation.
+
+It may contain:
+
+- Libraries.
+- SDK.
+- Standalone executable.
+- CLI.
+- Qualified standard implementations.
+- Required dependencies.
+- Documentation and representative examples.
+
+The complete distribution does not imply that every possible
+domain extension is included.
+
+### 16.3. Distribution Evolution
+
+The concrete packaging formats should be selected when actual
+distributable components exist.
+
+Distribution profiles must reuse the same architecture rather
+than introduce independent implementations.
+
+## 17. Version 1.0 Scope
+
+Version 1.0 establishes an operational universal foundation.
+
+Its required capabilities include:
+
+- Native library integration.
+- Standalone operation.
+- Native behavior implementation.
+- Dynamic information interoperability.
+- Custom representations and contracts.
+- Static and dynamic contributions.
+- Compatible native binary integration.
+- External program integration.
+- Effectively isolated untrusted integration.
+- Effective authority enforcement.
+- Asynchronous execution.
+- Local and representative remote communication.
+- Multi-instance cooperation.
+- Programmable and recursive composition.
+- Controlled replacement and removal.
+- Custom extension points.
+- Recursive extension of integration mechanisms.
+- Additional compatible execution mechanisms.
+
+Every indispensable operational responsibility defined by the
+fundamental and operational architecture remains in scope.
+
+The inventory does not replace the complete qualification
+requirements.
+
+Version 1.0 does not require complete implementations of every
+computing domain.
+
+It requires a qualified foundation that can accommodate compatible
+domain functionality and future mechanisms.
+
+## 18. Post-1.0 Evolution
+
+Subsequent development may introduce additional:
+
+- Functional domains.
+- Platform integrations.
+- Specialized representations.
+- Execution models.
+- Communication mechanisms.
+- User interfaces.
+- Security mechanisms.
+- Programming and composition tools.
+- Hardware integrations.
+
+The foundation should remain stable while evolving through
+explicitly versioned and compatible changes.
+
+New requirements may justify architectural revision when
+necessary.
+
+No claim of compatibility with every unknown future technology
+is established in advance.
+
+## 19. Approved Decisions
+
+### 19.1. Round 18 - Implementation Roadmap
+
+| ID | Decision |
+| --- | --- |
+| RM-18-01 | Seven implementation milestones progress from Native Foundation to Universal Foundation Qualification. |
+| RM-18-02 | Intermediate releases provide qualified usable increments according to functional progression. |
+| RM-18-03 | The first integrated library and usable standalone executable are targeted for version 0.1.0. |
+| RM-18-04 | Implementation proceeds through integrated functional increments rather than accumulation of isolated components. |
+| RM-18-05 | Protection is integrated from the first applicable responsibilities, and untrusted execution requires effective confinement. |
+| RM-18-06 | Detailed tasks are planned progressively according to actual requirements and implementation evidence. |
+| RM-18-07 | Fundamental obligations remain traceable to qualification scenarios, implementations and tests. |
+| RM-18-08 | Continuous integration evolves progressively with new responsibilities and boundaries. |
+| RM-18-09 | Automated delivery begins with the first usable distributable release. |
+| RM-18-10 | Selectable minimal and complete qualified distribution profiles are supported. |
+| RM-18-11 | Version 1.0 publication requires effective qualification of indispensable obligations rather than an arbitrary schedule. |
+| RM-18-12 | Post-1.0 domain functionality and additional mechanisms build on the stable foundation with versioned evolution when required. |
+
+### 19.2. Global Architectural Decision Inventory
+
+| Decision group | Count |
+| --- | ---: |
+| Foundation Decisions | 81 |
+| Fundamental Model | 27 |
+| Operational Architecture | 69 |
+| Implementation Architecture | 25 |
+| Implementation Roadmap | 12 |
+| Total architectural decisions | 214 |
+
+Coding standards are maintained separately.
+
+Decision identifiers in this document use the `RM-RR-NN`
+convention.
+
+## 20. References
+
+- [Foundation Decisions](foundation-decisions.md)
+- [Coding Standards](coding-standards.md)
+- [Bootstrap Qualification](bootstrap-qualification.md)
+- [Fundamental Model](fundamental-model.md)
+- [Operational Architecture](operational-architecture.md)
+- [Implementation Architecture](implementation-architecture.md)
+- [Project Overview](../README.md)
