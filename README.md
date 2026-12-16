@@ -1,4 +1,3 @@
-
 # Universal Engine
 
 A minimal, universal and extensible computing engine designed to integrate,

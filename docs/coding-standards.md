@@ -1,4 +1,3 @@
-
 # Coding Standards
 
 ## 1. Purpose
