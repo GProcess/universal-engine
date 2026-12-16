@@ -186,6 +186,7 @@ into the protected main branch.
 - [Foundation Decisions](docs/foundation-decisions.md)
 - [Coding Standards](docs/coding-standards.md)
 - [Bootstrap Qualification](docs/bootstrap-qualification.md)
+- [Fundamental Model](docs/fundamental-model.md)
 
 ## License
 
