@@ -190,6 +190,7 @@ into the protected main branch.
 - [Operational Architecture](docs/operational-architecture.md)
 - [Implementation Architecture](docs/implementation-architecture.md)
 - [Implementation Roadmap](docs/roadmap.md)
+- [Fundamental Error Semantics](docs/error-semantics.md)
 
 ## License
 

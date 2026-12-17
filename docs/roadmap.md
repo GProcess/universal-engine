@@ -26,9 +26,9 @@ explicitly document justified revisions.
 | --- | --- |
 | Current version | 0.0.1 |
 | Bootstrap | Completed |
-| Fundamental architecture | Conceptually approved |
-| Architecture documentation | Integration pending |
-| Initial implementation | Pending |
+| Fundamental architecture | Completed |
+| Architecture documentation | Integrated |
+| Initial implementation | In progress |
 | Approved architectural decisions | 214 |
 | Initial complete qualification targets | Windows and Linux |
 
@@ -42,8 +42,8 @@ version foundation.
 | ID | Milestone | Target version | Status |
 | --- | --- | --- | --- |
 | M00 | Bootstrap | 0.0.1 | Completed |
-| M01 | Fundamental Architecture | 0.0.1 | Integration pending |
-| M02 | Native Foundation | 0.1.0 | Planned |
+| M01 | Fundamental Architecture | 0.0.1 | Completed |
+| M02 | Native Foundation | 0.1.0 | In progress |
 | M03 | Dynamic and Authorized Invocation | 0.2.0 | Planned |
 | M04 | Execution and Interaction | 0.3.0 | Planned |
 | M05 | Native Extension and Integration | 0.4.0 | Planned |
@@ -113,9 +113,9 @@ document.
 | 015 | Extension Architecture | Completed |
 | 016 | Security Architecture | Completed |
 | 017 | Execution Architecture | Completed |
-| 018 | Architecture Synthesis | Approved |
-| 019 | Architecture Validation | Approved |
-| 020 | Implementation Roadmap | Approved |
+| 018 | Architecture Synthesis | Completed |
+| 019 | Architecture Validation | Completed |
+| 020 | Implementation Roadmap | Completed |
 
 The milestone becomes completed when its remaining documentation
 is integrated and verified.
@@ -157,8 +157,8 @@ protection.
 
 | Task | Subject | Status |
 | --- | --- | --- |
-| 021 | Foundation Implementation Preflight | Planned |
-| 022 | Fundamental Error Semantics | Planned |
+| 021 | Foundation Implementation Preflight | Completed |
+| 022 | Fundamental Error Semantics | Completed |
 | 023 | Typed Results and Native Contracts | Planned |
 | 024 | Native Resource and Lifetime Semantics | Planned |
 | 025 | Native Behavior and Invocation | Planned |

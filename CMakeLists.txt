@@ -40,6 +40,7 @@ endfunction()
 
 add_library(ue_core STATIC
     src/Version.cpp
+    src/foundation/Error.cpp
 )
 
 add_library(ue::core ALIAS ue_core)
@@ -72,5 +73,20 @@ if(BUILD_TESTING)
     add_test(
         NAME ue.version
         COMMAND ue_version_tests "${PROJECT_VERSION}"
+    )
+
+    add_executable(ue_error_tests
+        tests/ErrorTests.cpp
+    )
+
+    target_link_libraries(ue_error_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_error_tests)
+
+    add_test(
+        NAME ue.error
+        COMMAND ue_error_tests
     )
 endif()
