@@ -42,14 +42,18 @@ add_library(ue_core STATIC
     src/Version.cpp
     src/foundation/Error.cpp
     src/behavior/ReadUpTo.cpp
+    src/authority/FileReadAccess.cpp
 )
 
 add_library(ue::core ALIAS ue_core)
 
 target_compile_features(ue_core PUBLIC cxx_std_23)
 
-target_include_directories(ue_core PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+target_include_directories(ue_core
+    PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 
 target_compile_definitions(ue_core PRIVATE
@@ -144,6 +148,22 @@ if(BUILD_TESTING)
     add_test(
         NAME ue.behavior
         COMMAND ue_behavior_tests "ue-resource-fixture.txt"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+    )
+
+    add_executable(ue_authority_tests
+        tests/AuthorityTests.cpp
+    )
+
+    target_link_libraries(ue_authority_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_authority_tests)
+
+    add_test(
+        NAME ue.authority
+        COMMAND ue_authority_tests "ue-resource-fixture.txt"
         WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
     )
 endif()

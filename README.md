@@ -194,6 +194,7 @@ into the protected main branch.
 - [Typed Results and Native Contracts](docs/native-results.md)
 - [Native Resource and Lifetime Semantics](docs/native-resources.md)
 - [Native Behavior and Invocation](docs/native-behavior.md)
+- [Initial Authority and Protected Access](docs/initial-authority.md)
 
 ## License
 
