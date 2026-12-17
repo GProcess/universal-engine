@@ -192,6 +192,7 @@ into the protected main branch.
 - [Implementation Roadmap](docs/roadmap.md)
 - [Fundamental Error Semantics](docs/error-semantics.md)
 - [Typed Results and Native Contracts](docs/native-results.md)
+- [Native Resource and Lifetime Semantics](docs/native-resources.md)
 
 ## License
 
