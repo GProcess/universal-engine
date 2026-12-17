@@ -191,6 +191,7 @@ into the protected main branch.
 - [Implementation Architecture](docs/implementation-architecture.md)
 - [Implementation Roadmap](docs/roadmap.md)
 - [Fundamental Error Semantics](docs/error-semantics.md)
+- [Typed Results and Native Contracts](docs/native-results.md)
 
 ## License
 

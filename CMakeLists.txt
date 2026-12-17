@@ -89,4 +89,19 @@ if(BUILD_TESTING)
         NAME ue.error
         COMMAND ue_error_tests
     )
+
+    add_executable(ue_result_tests
+        tests/ResultTests.cpp
+    )
+
+    target_link_libraries(ue_result_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_result_tests)
+
+    add_test(
+        NAME ue.result
+        COMMAND ue_result_tests
+    )
 endif()
