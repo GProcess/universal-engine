@@ -193,6 +193,7 @@ into the protected main branch.
 - [Fundamental Error Semantics](docs/error-semantics.md)
 - [Typed Results and Native Contracts](docs/native-results.md)
 - [Native Resource and Lifetime Semantics](docs/native-resources.md)
+- [Native Behavior and Invocation](docs/native-behavior.md)
 
 ## License
 

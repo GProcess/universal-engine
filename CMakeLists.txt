@@ -41,6 +41,7 @@ endfunction()
 add_library(ue_core STATIC
     src/Version.cpp
     src/foundation/Error.cpp
+    src/behavior/ReadUpTo.cpp
 )
 
 add_library(ue::core ALIAS ue_core)
@@ -123,6 +124,26 @@ if(BUILD_TESTING)
     add_test(
         NAME ue.resource
         COMMAND ue_resource_tests "ue-resource-fixture.txt"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+    )
+
+    add_executable(ue_behavior_tests
+        tests/BehaviorTests.cpp
+    )
+
+    target_link_libraries(ue_behavior_tests PRIVATE
+        ue::core
+    )
+
+    target_include_directories(ue_behavior_tests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    )
+
+    ue_enable_warnings(ue_behavior_tests)
+
+    add_test(
+        NAME ue.behavior
+        COMMAND ue_behavior_tests "ue-resource-fixture.txt"
         WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
     )
 endif()
