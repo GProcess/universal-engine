@@ -190,22 +190,42 @@ if(BUILD_TESTING)
     )
 
     if(UE_BUILD_APP)
-        add_test(
-            NAME ue.standalone.identity
-            COMMAND "${CMAKE_COMMAND}"
-                "-DUE_APP_PATH=$<TARGET_FILE:ue_app>"
-                "-DUE_EXPECTED_VERSION=${PROJECT_VERSION}"
-                "-DUE_SCENARIO=identity"
-                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/StandaloneTests.cmake"
+        set(ue_cli_scenarios
+            identity
+            help
+            version
+            unsupported_arguments
+            missing_path
+            extra_path
+            empty_path
+            extra_help
+            extra_version
+            read_missing
+            read_empty
+            read_text
+            read_binary
+            read_large
+            read_space
+            read_unicode
         )
 
-        add_test(
-            NAME ue.standalone.unsupported_arguments
-            COMMAND "${CMAKE_COMMAND}"
-                "-DUE_APP_PATH=$<TARGET_FILE:ue_app>"
-                "-DUE_EXPECTED_VERSION=${PROJECT_VERSION}"
-                "-DUE_SCENARIO=unsupported_arguments"
-                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/StandaloneTests.cmake"
-        )
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            list(APPEND ue_cli_scenarios
+                read_native_bytes
+                read_output_failure
+            )
+        endif()
+
+        foreach(scenario IN LISTS ue_cli_scenarios)
+            add_test(
+                NAME ue.standalone.${scenario}
+                COMMAND "${CMAKE_COMMAND}"
+                    "-DUE_APP_PATH=$<TARGET_FILE:ue_app>"
+                    "-DUE_EXPECTED_VERSION=${PROJECT_VERSION}"
+                    "-DUE_SCENARIO=${scenario}"
+                    -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/StandaloneTests.cmake"
+                WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+            )
+        endforeach()
     endif()
 endif()

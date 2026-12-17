@@ -164,7 +164,7 @@ protection.
 | 025 | Native Behavior and Invocation | Completed |
 | 026 | Initial Authority and Protected Access | Completed |
 | 027 | First Standalone Application | Completed |
-| 028 | Initial CLI | Planned |
+| 028 | Initial CLI | Completed |
 | 029 | SDK and Distribution Foundation | Planned |
 | 030 | Native Foundation Qualification | Planned |
 
