@@ -19,6 +19,12 @@ option(
     OFF
 )
 
+option(
+    UE_BUILD_APP
+    "Build the Universal Engine standalone application"
+    ON
+)
+
 function(ue_enable_warnings target)
     if(MSVC)
         target_compile_options(${target} PRIVATE
@@ -63,6 +69,22 @@ target_compile_definitions(ue_core PRIVATE
 )
 
 ue_enable_warnings(ue_core)
+
+if(UE_BUILD_APP)
+    add_executable(ue_app
+        app/Main.cpp
+    )
+
+    target_link_libraries(ue_app PRIVATE
+        ue::core
+    )
+
+    set_target_properties(ue_app PROPERTIES
+        OUTPUT_NAME "universal-engine"
+    )
+
+    ue_enable_warnings(ue_app)
+endif()
 
 if(BUILD_TESTING)
     add_executable(ue_version_tests
@@ -166,4 +188,24 @@ if(BUILD_TESTING)
         COMMAND ue_authority_tests "ue-resource-fixture.txt"
         WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
     )
+
+    if(UE_BUILD_APP)
+        add_test(
+            NAME ue.standalone.identity
+            COMMAND "${CMAKE_COMMAND}"
+                "-DUE_APP_PATH=$<TARGET_FILE:ue_app>"
+                "-DUE_EXPECTED_VERSION=${PROJECT_VERSION}"
+                "-DUE_SCENARIO=identity"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/StandaloneTests.cmake"
+        )
+
+        add_test(
+            NAME ue.standalone.unsupported_arguments
+            COMMAND "${CMAKE_COMMAND}"
+                "-DUE_APP_PATH=$<TARGET_FILE:ue_app>"
+                "-DUE_EXPECTED_VERSION=${PROJECT_VERSION}"
+                "-DUE_SCENARIO=unsupported_arguments"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/StandaloneTests.cmake"
+        )
+    endif()
 endif()
