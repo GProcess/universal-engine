@@ -104,4 +104,25 @@ if(BUILD_TESTING)
         NAME ue.result
         COMMAND ue_result_tests
     )
+
+    file(GENERATE
+        OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ue-resource-fixture.txt"
+        CONTENT "Universal Engine"
+    )
+
+    add_executable(ue_resource_tests
+        tests/ResourceTests.cpp
+    )
+
+    target_link_libraries(ue_resource_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_resource_tests)
+
+    add_test(
+        NAME ue.resource
+        COMMAND ue_resource_tests "ue-resource-fixture.txt"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+    )
 endif()
