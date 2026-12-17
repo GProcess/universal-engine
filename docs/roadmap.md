@@ -162,7 +162,7 @@ protection.
 | 023 | Typed Results and Native Contracts | Completed |
 | 024 | Native Resource and Lifetime Semantics | Completed |
 | 025 | Native Behavior and Invocation | Completed |
-| 026 | Initial Authority and Protected Access | Planned |
+| 026 | Initial Authority and Protected Access | Completed |
 | 027 | First Standalone Application | Planned |
 | 028 | Initial CLI | Planned |
 | 029 | SDK and Distribution Foundation | Planned |
