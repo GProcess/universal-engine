@@ -119,12 +119,19 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install Clang toolchain
+        if: matrix.compiler == 'clang'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-19
+
       - name: Configure
         shell: bash
         run: |
           case "${{ matrix.compiler }}" in
             gcc) cxx=g++-14 ;;
-            clang) cxx=clang++-18 ;;
+            clang) cxx=clang++-19 ;;
           esac
 
           "$cxx" --version

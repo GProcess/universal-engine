@@ -159,7 +159,7 @@ protection.
 | --- | --- | --- |
 | 021 | Foundation Implementation Preflight | Completed |
 | 022 | Fundamental Error Semantics | Completed |
-| 023 | Typed Results and Native Contracts | Planned |
+| 023 | Typed Results and Native Contracts | Completed |
 | 024 | Native Resource and Lifetime Semantics | Planned |
 | 025 | Native Behavior and Invocation | Planned |
 | 026 | Initial Authority and Protected Access | Planned |
