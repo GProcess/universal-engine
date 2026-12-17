@@ -195,6 +195,7 @@ into the protected main branch.
 - [Native Resource and Lifetime Semantics](docs/native-resources.md)
 - [Native Behavior and Invocation](docs/native-behavior.md)
 - [Initial Authority and Protected Access](docs/initial-authority.md)
+- [First Standalone Application](docs/standalone-application.md)
 
 ## License
 
