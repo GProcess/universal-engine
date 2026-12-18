@@ -62,8 +62,12 @@ Development toward version 0.2.0 introduces native dynamic
 information representations with explicit borrowing,
 ownership, checked access and optional cloning.
 
-Semantic representation extension and authorized generic
-invocation remain under progressive development.
+Development builds also provide versioned semantic identities,
+custom native representations, explicit associations and
+provider-defined content validation.
+
+Representation conversion, generalized dynamic contracts
+and authorized generic invocation remain under development.
 
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
@@ -125,7 +129,9 @@ The public API provides version retrieval, fundamental error
 semantics, typed results and controlled file read access.
 
 Development builds additionally provide borrowed and
-owned native dynamic information representations.
+owned native dynamic information, semantic identities,
+versioned descriptors, explicit native associations
+and extensible content validation.
 
 ```cpp
 #include <ue/Version.hpp>
@@ -209,6 +215,8 @@ cmake --build build/benchmarks --target ue_run_process_benchmarks
 cmake --build build/benchmarks --target ue_run_allocation_benchmarks
 cmake --build build/benchmarks --target ue_run_information_benchmarks
 cmake --build build/benchmarks --target ue_run_information_allocation_benchmarks
+cmake --build build/benchmarks --target ue_run_representation_benchmarks
+cmake --build build/benchmarks --target ue_run_representation_allocation_benchmarks
 ```
 
 The process benchmark requires the standalone application
@@ -270,6 +278,7 @@ into the protected main branch.
 - [SDK and Distribution Foundation](docs/sdk-distribution.md)
 - [Native Foundation Qualification](docs/native-foundation-qualification.md)
 - [Dynamic Information and Representation](docs/dynamic-information.md)
+- [Semantic Types and Representation Extension](docs/representation-extension.md)
 
 ## License
 
