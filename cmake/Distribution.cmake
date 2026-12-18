@@ -1,0 +1,151 @@
+set(ue_source_revision "unknown")
+set(ue_source_state "unknown")
+
+find_package(Git QUIET)
+
+if(Git_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" rev-parse --verify HEAD
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        RESULT_VARIABLE revision_result
+        OUTPUT_VARIABLE revision
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+    )
+
+    if("${revision_result}" STREQUAL "0")
+        set(ue_source_revision "${revision}")
+
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}"
+                status --porcelain --untracked-files=normal
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            RESULT_VARIABLE status_result
+            OUTPUT_VARIABLE source_status
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+
+        if("${status_result}" STREQUAL "0")
+            if(source_status STREQUAL "")
+                set(ue_source_state "clean")
+            else()
+                set(ue_source_state "dirty")
+            endif()
+        endif()
+    endif()
+endif()
+
+set(ue_target_architecture "${CMAKE_SYSTEM_PROCESSOR}")
+
+if(MSVC AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID)
+    set(ue_target_architecture
+        "${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}"
+    )
+endif()
+
+string(TOLOWER "${ue_target_architecture}" ue_architecture)
+
+if(
+    ue_architecture MATCHES "^(amd64|x86_64|x64)$" AND
+    CMAKE_SIZEOF_VOID_P EQUAL 8
+)
+    set(ue_architecture "x64")
+endif()
+
+string(CONCAT ue_build_info
+    "product=Universal Engine\n"
+    "version=${PROJECT_VERSION}\n"
+    "source_revision=${ue_source_revision}\n"
+    "source_state=${ue_source_state}\n"
+    "source_metadata_scope=configure-time snapshot\n"
+    "system=${CMAKE_SYSTEM_NAME}\n"
+    "system_version=${CMAKE_SYSTEM_VERSION}\n"
+    "architecture=${ue_architecture}\n"
+    "configuration=$<CONFIG>\n"
+    "compiler=${CMAKE_CXX_COMPILER_ID}\n"
+    "compiler_version=${CMAKE_CXX_COMPILER_VERSION}\n"
+    "cmake_version=${CMAKE_VERSION}\n"
+    "cpp_standard=23\n"
+    "library_type=static\n"
+)
+
+file(GENERATE
+    OUTPUT
+        "${CMAKE_CURRENT_BINARY_DIR}/ue-build-info/$<CONFIG>/build-info.txt"
+    CONTENT "${ue_build_info}"
+    NEWLINE_STYLE LF
+)
+
+install(
+    FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/ue-build-info/$<CONFIG>/build-info.txt"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/distribution-compatibility.md"
+    DESTINATION "${ue_data_install_dir}"
+    COMPONENT Common
+)
+
+set(ue_archive_format "")
+set(ue_platform "")
+set(ue_toolchain "")
+
+if(
+    NOT CMAKE_CROSSCOMPILING AND
+    ue_architecture STREQUAL "x64"
+)
+    if(
+        CMAKE_SYSTEM_NAME STREQUAL "Windows" AND
+        CMAKE_CXX_COMPILER_ID STREQUAL "MSVC"
+    )
+        set(ue_platform "windows")
+        set(ue_toolchain "msvc")
+        set(ue_archive_format "zip")
+
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set(ue_platform "linux")
+
+        if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+            set(ue_toolchain "gcc")
+            set(ue_archive_format "tar.gz")
+        elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+            set(ue_toolchain "clang")
+            set(ue_archive_format "tar.gz")
+        endif()
+    endif()
+endif()
+
+if(NOT ue_archive_format STREQUAL "")
+    set(ue_package_dependencies ue_core)
+    set(ue_package_app_name "")
+
+    if(UE_BUILD_APP)
+        list(APPEND ue_package_dependencies ue_app)
+        set(ue_package_app_name "$<TARGET_FILE_NAME:ue_app>")
+    endif()
+
+    add_custom_target(
+        ue_package
+        COMMAND "${CMAKE_COMMAND}"
+            "-DUE_SOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DUE_BUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
+            "-DUE_CONFIG=$<CONFIG>"
+            "-DUE_COMPILER=${CMAKE_CXX_COMPILER}"
+            "-DUE_EXPECTED_VERSION=${PROJECT_VERSION}"
+            "-DUE_PLATFORM=${ue_platform}"
+            "-DUE_ARCHITECTURE=${ue_architecture}"
+            "-DUE_TOOLCHAIN=${ue_toolchain}"
+            "-DUE_ARCHIVE_FORMAT=${ue_archive_format}"
+            "-DUE_BIN_DIR=${CMAKE_INSTALL_BINDIR}"
+            "-DUE_LIB_DIR=${CMAKE_INSTALL_LIBDIR}"
+            "-DUE_INCLUDE_DIR=${CMAKE_INSTALL_INCLUDEDIR}"
+            "-DUE_PACKAGE_INSTALL_DIR=${ue_package_install_dir}"
+            "-DUE_DATA_INSTALL_DIR=${ue_data_install_dir}"
+            "-DUE_LIBRARY_NAME=$<TARGET_FILE_NAME:ue_core>"
+            "-DUE_APP_NAME=${ue_package_app_name}"
+            "-DUE_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Package.cmake"
+        DEPENDS ${ue_package_dependencies}
+        VERBATIM
+        USES_TERMINAL
+    )
+endif()

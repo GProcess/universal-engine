@@ -1,0 +1,108 @@
+include(CMakePackageConfigHelpers)
+
+foreach(directory IN ITEMS
+    CMAKE_INSTALL_BINDIR
+    CMAKE_INSTALL_LIBDIR
+    CMAKE_INSTALL_INCLUDEDIR
+    CMAKE_INSTALL_DATADIR
+)
+    if(
+        IS_ABSOLUTE "${${directory}}" OR
+        "${${directory}}" MATCHES "(^|/)\\.\\.(/|$)"
+    )
+        message(FATAL_ERROR
+            "${directory} must remain relative to the installation prefix."
+        )
+    endif()
+endforeach()
+
+set(ue_package_install_dir
+    "${CMAKE_INSTALL_LIBDIR}/cmake/UniversalEngine"
+)
+
+set(ue_data_install_dir
+    "${CMAKE_INSTALL_DATADIR}/UniversalEngine"
+)
+
+install(
+    TARGETS ue_core
+    EXPORT UniversalEngineTargets
+    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    COMPONENT SDK
+)
+
+install(
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/"
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+    COMPONENT SDK
+)
+
+install(
+    EXPORT UniversalEngineTargets
+    FILE UniversalEngineTargets.cmake
+    NAMESPACE ue::
+    DESTINATION "${ue_package_install_dir}"
+    COMPONENT SDK
+)
+
+configure_package_config_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/UniversalEngineConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/UniversalEngineConfig.cmake"
+    INSTALL_DESTINATION "${ue_package_install_dir}"
+)
+
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/UniversalEngineConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY ExactVersion
+)
+
+install(
+    FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/UniversalEngineConfig.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/UniversalEngineConfigVersion.cmake"
+    DESTINATION "${ue_package_install_dir}"
+    COMPONENT SDK
+)
+
+if(UE_BUILD_APP)
+    install(
+        TARGETS ue_app
+        RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+        COMPONENT Runtime
+    )
+
+    install(
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/initial-cli.md"
+        DESTINATION "${ue_data_install_dir}"
+        RENAME usage.md
+        COMPONENT Runtime
+    )
+endif()
+
+install(
+    FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/CMakeLists.txt"
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/Main.cpp"
+    DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
+    COMPONENT SDK
+)
+
+install(
+    FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/sdk-integration.md"
+    DESTINATION "${ue_data_install_dir}"
+    COMPONENT SDK
+)
+
+install(
+    FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
+    DESTINATION "${ue_data_install_dir}"
+    COMPONENT Common
+)
+
+install(
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/"
+    DESTINATION "${ue_data_install_dir}/docs"
+    COMPONENT Documentation
+    FILES_MATCHING PATTERN "*.md"
+)

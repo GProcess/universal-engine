@@ -1,0 +1,341 @@
+cmake_minimum_required(VERSION 3.25)
+
+foreach(variable IN ITEMS
+    UE_SOURCE_DIR
+    UE_BUILD_DIR
+    UE_CONFIG
+    UE_COMPILER
+    UE_EXPECTED_VERSION
+    UE_PLATFORM
+    UE_ARCHITECTURE
+    UE_TOOLCHAIN
+    UE_ARCHIVE_FORMAT
+    UE_BIN_DIR
+    UE_LIB_DIR
+    UE_INCLUDE_DIR
+    UE_PACKAGE_INSTALL_DIR
+    UE_DATA_INSTALL_DIR
+    UE_LIBRARY_NAME
+    UE_APP_NAME
+    UE_EXECUTABLE_SUFFIX
+)
+    if(NOT DEFINED ${variable})
+        message(FATAL_ERROR
+            "Missing distribution configuration: ${variable}"
+        )
+    endif()
+endforeach()
+
+if(NOT UE_CONFIG STREQUAL "Release")
+    message(FATAL_ERROR
+        "The initial distribution target requires a Release build."
+    )
+endif()
+
+if(NOT UE_ARCHIVE_FORMAT MATCHES "^(zip|tar[.]gz)$")
+    message(FATAL_ERROR
+        "Unsupported archive format."
+    )
+endif()
+
+if(
+    NOT IS_ABSOLUTE "${UE_BUILD_DIR}" OR
+    NOT EXISTS "${UE_BUILD_DIR}/cmake_install.cmake" OR
+    NOT EXISTS "${UE_BUILD_DIR}/CMakeCache.txt"
+)
+    message(FATAL_ERROR
+        "Invalid distribution build directory."
+    )
+endif()
+
+unset(ENV{DESTDIR})
+
+function(RunChecked directory)
+    execute_process(
+        COMMAND ${ARGN}
+        WORKING_DIRECTORY "${directory}"
+        RESULT_VARIABLE result
+        TIMEOUT 600
+    )
+
+    if(NOT "${result}" STREQUAL "0")
+        message(FATAL_ERROR
+            "Distribution command failed.\n"
+            "Command: ${ARGN}\n"
+            "Result: ${result}"
+        )
+    endif()
+endfunction()
+
+function(CheckInventory root)
+    set(expected)
+
+    foreach(relative IN LISTS ARGN)
+        cmake_path(
+            NORMAL_PATH relative
+            OUTPUT_VARIABLE normalized
+        )
+
+        list(APPEND expected "${normalized}")
+    endforeach()
+
+    file(GLOB_RECURSE actual
+        LIST_DIRECTORIES false
+        RELATIVE "${root}"
+        "${root}/*"
+    )
+
+    list(SORT expected)
+    list(SORT actual)
+
+    if(NOT "${actual}" STREQUAL "${expected}")
+        message(FATAL_ERROR
+            "Unexpected distribution inventory.\n"
+            "Root: ${root}\n"
+            "Expected: ${expected}\n"
+            "Actual: ${actual}"
+        )
+    endif()
+endfunction()
+
+function(CheckExtractedContent staged extracted)
+    file(GLOB_RECURSE files
+        LIST_DIRECTORIES false
+        RELATIVE "${staged}"
+        "${staged}/*"
+    )
+
+    foreach(relative IN LISTS files)
+        file(SHA256 "${staged}/${relative}" staged_hash)
+        file(SHA256 "${extracted}/${relative}" extracted_hash)
+
+        if(NOT staged_hash STREQUAL extracted_hash)
+            message(FATAL_ERROR
+                "Extracted file content mismatch: ${relative}"
+            )
+        endif()
+    endforeach()
+endfunction()
+
+set(work_dir
+    "${UE_BUILD_DIR}/ue-package-work/${UE_CONFIG}"
+)
+
+set(distribution_dir
+    "${UE_BUILD_DIR}/distribution/${UE_CONFIG}"
+)
+
+set(artifact_dir "${work_dir}/artifacts")
+
+file(REMOVE_RECURSE
+    "${work_dir}"
+    "${distribution_dir}"
+)
+
+file(MAKE_DIRECTORY "${artifact_dir}")
+
+string(TOLOWER "${UE_CONFIG}" config_name)
+
+set(artifact_base
+    "universal-engine-${UE_EXPECTED_VERSION}-${UE_PLATFORM}-${UE_ARCHITECTURE}-${UE_TOOLCHAIN}-${config_name}"
+)
+
+set(common_files
+    "${UE_DATA_INSTALL_DIR}/LICENSE"
+    "${UE_DATA_INSTALL_DIR}/build-info.txt"
+    "${UE_DATA_INSTALL_DIR}/distribution-compatibility.md"
+)
+
+set(runtime_files
+    "${UE_BIN_DIR}/${UE_APP_NAME}"
+    "${UE_DATA_INSTALL_DIR}/usage.md"
+)
+
+set(sdk_files
+    "${UE_LIB_DIR}/${UE_LIBRARY_NAME}"
+    "${UE_INCLUDE_DIR}/ue/Version.hpp"
+    "${UE_INCLUDE_DIR}/ue/foundation/Error.hpp"
+    "${UE_INCLUDE_DIR}/ue/foundation/Result.hpp"
+    "${UE_INCLUDE_DIR}/ue/authority/FileReadAccess.hpp"
+    "${UE_PACKAGE_INSTALL_DIR}/UniversalEngineConfig.cmake"
+    "${UE_PACKAGE_INSTALL_DIR}/UniversalEngineConfigVersion.cmake"
+    "${UE_PACKAGE_INSTALL_DIR}/UniversalEngineTargets.cmake"
+    "${UE_PACKAGE_INSTALL_DIR}/UniversalEngineTargets-${config_name}.cmake"
+    "${UE_DATA_INSTALL_DIR}/sdk-integration.md"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/CMakeLists.txt"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/Main.cpp"
+)
+
+file(GLOB_RECURSE documentation
+    LIST_DIRECTORIES false
+    RELATIVE "${UE_SOURCE_DIR}/docs"
+    "${UE_SOURCE_DIR}/docs/*.md"
+)
+
+set(documentation_files)
+
+foreach(relative IN LISTS documentation)
+    list(APPEND documentation_files
+        "${UE_DATA_INSTALL_DIR}/docs/${relative}"
+    )
+endforeach()
+
+set(profiles sdk)
+
+if(NOT UE_APP_NAME STREQUAL "")
+    set(profiles runtime sdk complete)
+endif()
+
+foreach(profile IN LISTS profiles)
+    message(STATUS "=== Distribution profile: ${profile} ===")
+
+    set(stage "${work_dir}/${profile}/stage")
+    set(extracted "${work_dir}/${profile}/extracted")
+    set(probe_dir "${work_dir}/${profile}/probe")
+
+    file(MAKE_DIRECTORY
+        "${stage}"
+        "${extracted}"
+        "${probe_dir}"
+    )
+
+    set(components Common)
+    set(expected_files ${common_files})
+
+    if(profile STREQUAL "runtime" OR profile STREQUAL "complete")
+        list(APPEND components Runtime)
+        list(APPEND expected_files ${runtime_files})
+    endif()
+
+    if(profile STREQUAL "sdk" OR profile STREQUAL "complete")
+        list(APPEND components SDK)
+        list(APPEND expected_files ${sdk_files})
+    endif()
+
+    if(profile STREQUAL "complete")
+        list(APPEND components Documentation)
+        list(APPEND expected_files ${documentation_files})
+    endif()
+
+    foreach(component IN LISTS components)
+        RunChecked(
+            "${UE_BUILD_DIR}"
+            "${CMAKE_COMMAND}"
+            --install "${UE_BUILD_DIR}"
+            --config "${UE_CONFIG}"
+            --prefix "${stage}"
+            --component "${component}"
+        )
+    endforeach()
+
+    CheckInventory("${stage}" ${expected_files})
+
+    set(archive_name
+        "${artifact_base}-${profile}.${UE_ARCHIVE_FORMAT}"
+    )
+
+    set(archive "${artifact_dir}/${archive_name}")
+    set(checksum "${archive}.sha256")
+
+    if(UE_ARCHIVE_FORMAT STREQUAL "zip")
+        RunChecked(
+            "${stage}"
+            "${CMAKE_COMMAND}"
+            -E tar cf "${archive}" --format=zip .
+        )
+    else()
+        RunChecked(
+            "${stage}"
+            "${CMAKE_COMMAND}"
+            -E tar czf "${archive}" --format=gnutar .
+        )
+    endif()
+
+    file(SHA256 "${archive}" archive_hash)
+
+    file(CONFIGURE
+        OUTPUT "${checksum}"
+        CONTENT "${archive_hash}  ${archive_name}\n"
+        @ONLY
+        NEWLINE_STYLE LF
+    )
+
+    file(ARCHIVE_EXTRACT
+        INPUT "${archive}"
+        DESTINATION "${extracted}"
+    )
+
+    file(READ "${checksum}" checksum_content)
+    file(SHA256 "${archive}" actual_hash)
+
+    if(NOT "${checksum_content}" STREQUAL
+        "${actual_hash}  ${archive_name}\n"
+    )
+        message(FATAL_ERROR
+            "Archive integrity verification failed."
+        )
+    endif()
+
+    CheckInventory("${extracted}" ${expected_files})
+    CheckExtractedContent("${stage}" "${extracted}")
+
+    if(profile STREQUAL "runtime" OR profile STREQUAL "complete")
+        foreach(scenario IN ITEMS
+            identity
+            help
+            version
+            read_binary
+        )
+            RunChecked(
+                "${probe_dir}"
+                "${CMAKE_COMMAND}"
+                "-DUE_APP_PATH=${extracted}/${UE_BIN_DIR}/${UE_APP_NAME}"
+                "-DUE_EXPECTED_VERSION=${UE_EXPECTED_VERSION}"
+                "-DUE_SCENARIO=${scenario}"
+                -P "${UE_SOURCE_DIR}/tests/StandaloneTests.cmake"
+            )
+        endforeach()
+    endif()
+
+    if(profile STREQUAL "sdk" OR profile STREQUAL "complete")
+        RunChecked(
+            "${probe_dir}"
+            "${CMAKE_COMMAND}"
+            "-DUE_BUILD_DIR=${UE_BUILD_DIR}"
+            "-DUE_CONFIG=${UE_CONFIG}"
+            "-DUE_COMPILER=${UE_COMPILER}"
+            "-DUE_EXPECTED_VERSION=${UE_EXPECTED_VERSION}"
+            "-DUE_PACKAGE_INSTALL_DIR=${UE_PACKAGE_INSTALL_DIR}"
+            "-DUE_DATA_INSTALL_DIR=${UE_DATA_INSTALL_DIR}"
+            "-DUE_EXECUTABLE_SUFFIX=${UE_EXECUTABLE_SUFFIX}"
+            "-DUE_SDK_PREFIX=${extracted}"
+            "-DUE_SDK_PROFILE=${profile}"
+            -P "${UE_SOURCE_DIR}/tests/SdkTests.cmake"
+        )
+    endif()
+
+    list(LENGTH expected_files file_count)
+    file(SIZE "${archive}" archive_size)
+
+    message(STATUS "Archive: ${archive_name}")
+    message(STATUS "Archive size: ${archive_size} bytes")
+    message(STATUS "Installed files: ${file_count}")
+    message(STATUS "SHA-256: ${archive_hash}")
+    message(STATUS "Profile ${profile}: OK")
+endforeach()
+
+get_filename_component(
+    distribution_parent
+    "${distribution_dir}"
+    DIRECTORY
+)
+
+file(MAKE_DIRECTORY "${distribution_parent}")
+
+file(RENAME
+    "${artifact_dir}"
+    "${distribution_dir}"
+)
+
+message(STATUS "Distribution directory: ${distribution_dir}")
+message(STATUS "Distribution qualification: OK")

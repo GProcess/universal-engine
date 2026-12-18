@@ -12,6 +12,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(CTest)
+include(GNUInstallDirs)
 
 option(
     UE_WARNINGS_AS_ERRORS
@@ -53,11 +54,16 @@ add_library(ue_core STATIC
 
 add_library(ue::core ALIAS ue_core)
 
+set_target_properties(ue_core PROPERTIES
+    EXPORT_NAME core
+)
+
 target_compile_features(ue_core PUBLIC cxx_std_23)
 
 target_include_directories(ue_core
     PUBLIC
-        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
     PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
@@ -228,4 +234,29 @@ if(BUILD_TESTING)
             )
         endforeach()
     endif()
+endif()
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Install.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Distribution.cmake")
+
+if(BUILD_TESTING)
+    add_test(
+        NAME ue.sdk.installed
+        COMMAND "${CMAKE_COMMAND}"
+            "-DUE_BUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
+            "-DUE_CONFIG=$<CONFIG>"
+            "-DUE_COMPILER=${CMAKE_CXX_COMPILER}"
+            "-DUE_EXPECTED_VERSION=${PROJECT_VERSION}"
+            "-DUE_PACKAGE_INSTALL_DIR=${ue_package_install_dir}"
+            "-DUE_DATA_INSTALL_DIR=${ue_data_install_dir}"
+            "-DUE_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/SdkTests.cmake"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+    )
+
+    set_tests_properties(
+        ue.sdk.installed
+        PROPERTIES
+            TIMEOUT 600
+    )
 endif()

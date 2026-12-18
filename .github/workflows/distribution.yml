@@ -1,0 +1,193 @@
+name: Distribution
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: distribution-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Distribution / ${{ matrix.platform }} / ${{ matrix.toolchain }}
+
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows
+            runner: windows-2025
+            toolchain: MSVC
+            compiler: cl
+
+          - platform: Linux
+            runner: ubuntu-24.04
+            toolchain: GCC
+            compiler: g++-14
+
+          - platform: Linux
+            runner: ubuntu-24.04
+            toolchain: Clang
+            compiler: clang++-19
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Clang toolchain
+        if: matrix.toolchain == 'Clang'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-19
+
+      - name: Build, test and package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} `
+            "Microsoft Visual Studio/Installer/vswhere.exe"
+
+          $installationPath = & $vswhere `
+            -latest `
+            -products "*" `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+
+          if (-not $installationPath) {
+              throw "Visual Studio installation not found."
+          }
+
+          $devShell = Join-Path $installationPath `
+            "Common7/Tools/Launch-VsDevShell.ps1"
+
+          & $devShell -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+
+          cmake -S . -B build/ci-distribution -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_CXX_COMPILER=cl `
+            -DUE_BUILD_APP=ON `
+            -DBUILD_TESTING=ON `
+            -DUE_WARNINGS_AS_ERRORS=ON
+
+          cmake --build build/ci-distribution
+
+          ctest --test-dir build/ci-distribution `
+            --output-on-failure `
+            --no-tests=error
+
+          cmake --build build/ci-distribution --target ue_package
+
+      - name: Build, test and package Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          UE_COMPILER: ${{ matrix.compiler }}
+        run: |
+          set -euo pipefail
+
+          "$UE_COMPILER" --version
+          cmake --version
+          ninja --version
+
+          cmake -S . -B build/ci-distribution -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER="$UE_COMPILER" \
+            -DUE_BUILD_APP=ON \
+            -DBUILD_TESTING=ON \
+            -DUE_WARNINGS_AS_ERRORS=ON
+
+          cmake --build build/ci-distribution
+
+          ctest --test-dir build/ci-distribution \
+            --output-on-failure \
+            --no-tests=error
+
+          cmake --build build/ci-distribution --target ue_package
+
+      - name: Verify build metadata and artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          $buildInfo = Get-Content `
+            "build/ci-distribution/ue-build-info/Release/build-info.txt"
+
+          if ($buildInfo -cnotcontains "source_revision=$env:GITHUB_SHA") {
+              throw "Unexpected source revision."
+          }
+
+          if ($buildInfo -cnotcontains "source_state=clean") {
+              throw "Distribution source tree was not clean."
+          }
+
+          if ($buildInfo -cnotcontains "architecture=x64") {
+              throw "Unexpected target architecture."
+          }
+
+          if (git status --porcelain) {
+              throw "Distribution modified the source tree."
+          }
+
+          $directory = "build/ci-distribution/distribution/Release"
+
+          $files = @(Get-ChildItem -LiteralPath $directory -File)
+
+          if ($files.Count -ne 6) {
+              throw "Unexpected distribution artifact count."
+          }
+
+          $archives = @(
+              $files | Where-Object {
+                  $_.Name -match '\.(zip|tar\.gz)$'
+              }
+          )
+
+          if ($archives.Count -ne 3) {
+              throw "Unexpected distribution archive count."
+          }
+
+          foreach ($archive in $archives) {
+              $hash = (
+                  Get-FileHash -LiteralPath $archive.FullName `
+                    -Algorithm SHA256
+              ).Hash.ToLowerInvariant()
+
+              $checksum = (
+                  Get-Content -LiteralPath "$($archive.FullName).sha256" -Raw
+              ).TrimEnd()
+
+              if ($checksum -cne "$hash  $($archive.Name)") {
+                  throw "Archive checksum mismatch: $($archive.Name)"
+              }
+
+              Write-Output "$($archive.Name): $($archive.Length) bytes"
+              Write-Output "SHA-256: $hash"
+          }
+
+      - name: Upload qualified distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: universal-engine-${{ matrix.platform }}-${{ matrix.toolchain }}-${{ github.run_attempt }}
+          path: build/ci-distribution/distribution/Release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

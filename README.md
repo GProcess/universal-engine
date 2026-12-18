@@ -138,6 +138,32 @@ project is included in their build.
 
 Public interfaces remain subject to evolution before version 1.0.0.
 
+## Installation and Distribution
+
+The native C++ SDK can be installed from a compatible
+build and consumed by independent CMake projects.
+
+```shell
+cmake --install build-directory --prefix installation
+```
+
+Replace build-directory with the actual build directory.
+
+The installed SDK provides the UniversalEngine
+CMake configuration package and the ue::core target.
+
+Release distribution archives can be generated on
+supported Windows and Linux environments using:
+
+```shell
+cmake --build build-directory --target ue_package
+```
+
+The available profiles are Runtime, SDK and Complete.
+
+See the SDK integration and distribution compatibility
+documentation for requirements and usage instructions.
+
 ## Testing
 
 Run the tests after configuring and building the project:
@@ -197,6 +223,9 @@ into the protected main branch.
 - [Initial Authority and Protected Access](docs/initial-authority.md)
 - [First Standalone Application](docs/standalone-application.md)
 - [Initial Command-Line Interface](docs/initial-cli.md)
+- [SDK Integration](docs/sdk-integration.md)
+- [Distribution Compatibility](docs/distribution-compatibility.md)
+- [SDK and Distribution Foundation](docs/sdk-distribution.md)
 
 ## License
 
