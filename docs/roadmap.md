@@ -29,6 +29,7 @@ explicitly document justified revisions.
 | Fundamental architecture | Completed |
 | Architecture documentation | Integrated |
 | Native foundation | Completed |
+| Dynamic and authorized invocation | In progress |
 | Approved architectural decisions | 214 |
 | Initial complete qualification targets | Windows and Linux |
 
@@ -39,8 +40,12 @@ foundation, including typed results, resource ownership,
 native behavior, initial authority enforcement, a standalone
 CLI, an installable C++ SDK and distributable artifacts.
 
-Dynamic representation and authorized generic invocation
-remain subject to subsequent implementation milestones.
+The initial native dynamic representation mechanisms
+are implemented during development toward version 0.2.0.
+
+Semantic representation extension, dynamic contracts,
+contribution resolution and authorized generic invocation
+remain under development.
 
 ## 3. Milestone Overview
 
@@ -49,7 +54,7 @@ remain subject to subsequent implementation milestones.
 | M00 | Bootstrap | 0.0.1 | Completed |
 | M01 | Fundamental Architecture | 0.0.1 | Completed |
 | M02 | Native Foundation | 0.1.0 | Completed |
-| M03 | Dynamic and Authorized Invocation | 0.2.0 | Planned |
+| M03 | Dynamic and Authorized Invocation | 0.2.0 | In progress |
 | M04 | Execution and Interaction | 0.3.0 | Planned |
 | M05 | Native Extension and Integration | 0.4.0 | Planned |
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Planned |
@@ -211,7 +216,22 @@ contributions with effective authority enforcement.
 | Authority | Authorization, restriction, delegation and revocation |
 | Qualification | Interoperability and invalid interaction rejection |
 
-### 6.3. Exit Criteria
+### 6.3. Implementation Tasks
+
+| Task | Responsibility | Status |
+| --- | --- | --- |
+| 031 | Dynamic Information and Representation | Completed |
+| 032 | Custom Types and Representation Extension | Planned |
+| 033 | Conversion and Compatibility | Planned |
+| 034 | Dynamic Contracts | Planned |
+| 035 | Contribution Registration and Discovery | Planned |
+| 036 | Resolution and Binding | Planned |
+| 037 | Dynamic Invocation | Planned |
+| 038 | Authority Enforcement | Planned |
+| 039 | Delegation, Restriction and Revocation | Planned |
+| 040 | Dynamic Foundation Qualification | Planned |
+
+### 6.4. Exit Criteria
 
 - Dynamic information can participate in compatible interactions.
 - A custom representation is operational.

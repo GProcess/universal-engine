@@ -152,8 +152,10 @@ file(MAKE_DIRECTORY "${artifact_dir}")
 
 string(TOLOWER "${UE_CONFIG}" config_name)
 
-set(artifact_base
-    "universal-engine-${UE_EXPECTED_VERSION}-${UE_PLATFORM}-${UE_ARCHITECTURE}-${UE_TOOLCHAIN}-${config_name}"
+string(CONCAT artifact_base
+    "universal-engine-${UE_EXPECTED_VERSION}"
+    "-${UE_PLATFORM}-${UE_ARCHITECTURE}"
+    "-${UE_TOOLCHAIN}-${config_name}"
 )
 
 set(common_files
@@ -173,6 +175,9 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/foundation/Error.hpp"
     "${UE_INCLUDE_DIR}/ue/foundation/Result.hpp"
     "${UE_INCLUDE_DIR}/ue/authority/FileReadAccess.hpp"
+    "${UE_INCLUDE_DIR}/ue/information/ValueView.hpp"
+    "${UE_INCLUDE_DIR}/ue/information/MutableValueView.hpp"
+    "${UE_INCLUDE_DIR}/ue/information/Value.hpp"
     "${UE_PACKAGE_INSTALL_DIR}/UniversalEngineConfig.cmake"
     "${UE_PACKAGE_INSTALL_DIR}/UniversalEngineConfigVersion.cmake"
     "${UE_PACKAGE_INSTALL_DIR}/UniversalEngineTargets.cmake"

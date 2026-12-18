@@ -99,6 +99,55 @@ if(UE_BUILD_APP)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
+    add_executable(ue_information_benchmarks
+        benchmarks/InformationBenchmarks.cpp
+        benchmarks/InformationBenchmarkOperations.cpp
+    )
+
+    target_link_libraries(ue_information_benchmarks PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_information_benchmarks)
+
+    set_target_properties(ue_information_benchmarks PROPERTIES
+        INTERPROCEDURAL_OPTIMIZATION OFF
+        INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+    )
+
+    add_custom_target(
+        ue_run_information_benchmarks
+        COMMAND "$<TARGET_FILE:ue_information_benchmarks>"
+        DEPENDS ue_information_benchmarks
+        VERBATIM
+        USES_TERMINAL
+    )
+
+    add_executable(ue_information_allocation_benchmarks
+        benchmarks/InformationAllocationBenchmarks.cpp
+        benchmarks/InformationBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_link_libraries(ue_information_allocation_benchmarks PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_information_allocation_benchmarks)
+
+    set_target_properties(ue_information_allocation_benchmarks PROPERTIES
+        INTERPROCEDURAL_OPTIMIZATION OFF
+        INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+    )
+
+    add_custom_target(
+        ue_run_information_allocation_benchmarks
+        COMMAND "$<TARGET_FILE:ue_information_allocation_benchmarks>"
+        DEPENDS ue_information_allocation_benchmarks
+        VERBATIM
+        USES_TERMINAL
+    )
+
     add_executable(ue_native_benchmarks
         benchmarks/NativeBenchmarks.cpp
     )
@@ -240,6 +289,21 @@ if(BUILD_TESTING)
         OUTPUT
             "${CMAKE_CURRENT_BINARY_DIR}/ue-authority-replacement-fixture.txt"
         CONTENT "Replacement resource"
+    )
+
+    add_executable(ue_information_tests
+        tests/InformationTests.cpp
+    )
+
+    target_link_libraries(ue_information_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_information_tests)
+
+    add_test(
+        NAME ue.information
+        COMMAND ue_information_tests
     )
 
     add_executable(ue_resource_tests
