@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(
     UniversalEngine
-    VERSION 0.0.1
+    VERSION 0.1.0
     DESCRIPTION "A minimal, universal and extensible computing engine"
     LANGUAGES CXX
 )
@@ -24,6 +24,12 @@ option(
     UE_BUILD_APP
     "Build the Universal Engine standalone application"
     ON
+)
+
+option(
+    UE_BUILD_BENCHMARKS
+    "Build Universal Engine performance benchmarks"
+    OFF
 )
 
 function(ue_enable_warnings target)
@@ -92,6 +98,93 @@ if(UE_BUILD_APP)
     ue_enable_warnings(ue_app)
 endif()
 
+if(UE_BUILD_BENCHMARKS)
+    add_executable(ue_native_benchmarks
+        benchmarks/NativeBenchmarks.cpp
+    )
+
+    target_link_libraries(ue_native_benchmarks PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_native_benchmarks)
+
+    add_custom_target(
+        ue_run_native_benchmarks
+        COMMAND "${CMAKE_COMMAND}"
+            "-DUE_BENCHMARK_DIR=${CMAKE_CURRENT_BINARY_DIR}/ue-benchmark-data"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/PrepareFixture.cmake"
+        COMMAND "${CMAKE_COMMAND}" -E chdir
+            "${CMAKE_CURRENT_BINARY_DIR}/ue-benchmark-data"
+            "$<TARGET_FILE:ue_native_benchmarks>"
+        DEPENDS ue_native_benchmarks
+        VERBATIM
+        USES_TERMINAL
+    )
+
+    add_executable(ue_allocation_benchmarks
+        benchmarks/AllocationBenchmarks.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_link_libraries(ue_allocation_benchmarks PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_allocation_benchmarks)
+
+    set(ue_allocation_data_dir
+        "${CMAKE_CURRENT_BINARY_DIR}/ue-allocation-benchmark-data"
+    )
+
+    add_custom_target(
+        ue_run_allocation_benchmarks
+        COMMAND "${CMAKE_COMMAND}"
+            "-DUE_BENCHMARK_DIR=${ue_allocation_data_dir}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/PrepareFixture.cmake"
+        COMMAND "${CMAKE_COMMAND}" -E chdir
+            "${ue_allocation_data_dir}"
+            "$<TARGET_FILE:ue_allocation_benchmarks>"
+        DEPENDS ue_allocation_benchmarks
+        VERBATIM
+        USES_TERMINAL
+    )
+
+    if(UE_BUILD_APP AND (WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
+        add_executable(ue_process_benchmarks
+            benchmarks/ProcessBenchmarks.cpp
+        )
+
+        ue_enable_warnings(ue_process_benchmarks)
+
+        if(WIN32)
+            target_compile_definitions(ue_process_benchmarks PRIVATE
+                WIN32_LEAN_AND_MEAN
+                NOMINMAX
+            )
+
+            target_link_libraries(ue_process_benchmarks PRIVATE Psapi)
+        endif()
+
+        set(ue_process_data_dir
+            "${CMAKE_CURRENT_BINARY_DIR}/ue-process-benchmark-data"
+        )
+
+        add_custom_target(
+            ue_run_process_benchmarks
+            COMMAND "${CMAKE_COMMAND}"
+                "-DUE_BENCHMARK_DIR=${ue_process_data_dir}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/PrepareFixture.cmake"
+            COMMAND "$<TARGET_FILE:ue_process_benchmarks>"
+                "$<TARGET_FILE:ue_app>"
+                "${ue_process_data_dir}/ue-benchmark-fixture.bin"
+            DEPENDS ue_process_benchmarks ue_app
+            VERBATIM
+            USES_TERMINAL
+        )
+    endif()
+endif()
+
 if(BUILD_TESTING)
     add_executable(ue_version_tests
         tests/VersionTests.cpp
@@ -143,6 +236,12 @@ if(BUILD_TESTING)
         CONTENT "Universal Engine"
     )
 
+    file(GENERATE
+        OUTPUT
+            "${CMAKE_CURRENT_BINARY_DIR}/ue-authority-replacement-fixture.txt"
+        CONTENT "Replacement resource"
+    )
+
     add_executable(ue_resource_tests
         tests/ResourceTests.cpp
     )
@@ -191,7 +290,9 @@ if(BUILD_TESTING)
 
     add_test(
         NAME ue.authority
-        COMMAND ue_authority_tests "ue-resource-fixture.txt"
+        COMMAND ue_authority_tests
+            "ue-resource-fixture.txt"
+            "ue-authority-replacement-fixture.txt"
         WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
     )
 

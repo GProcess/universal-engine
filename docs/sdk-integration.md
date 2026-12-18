@@ -56,7 +56,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(ExternalApplication LANGUAGES CXX)
 
-find_package(UniversalEngine 0.0.1 EXACT CONFIG REQUIRED)
+find_package(UniversalEngine 0.1.0 EXACT CONFIG REQUIRED)
 
 add_executable(external_app Main.cpp)
 
@@ -145,7 +145,7 @@ For example:
 ```shell
 cmake -S consumer-source -B consumer-build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DUE_REQUIRED_VERSION=0.0.1 \
+    -DUE_REQUIRED_VERSION=0.1.0 \
     -DUE_SDK_CONFIG_DIR=/path/to/sdk/lib/cmake/UniversalEngine
 
 cmake --build consumer-build

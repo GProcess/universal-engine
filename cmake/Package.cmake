@@ -49,6 +49,7 @@ if(
 endif()
 
 unset(ENV{DESTDIR})
+set(ENV{CMAKE_INSTALL_MODE} "COPY")
 
 function(RunChecked directory)
     execute_process(
@@ -69,6 +70,7 @@ endfunction()
 
 function(CheckInventory root)
     set(expected)
+    set(actual)
 
     foreach(relative IN LISTS ARGN)
         cmake_path(
@@ -79,11 +81,25 @@ function(CheckInventory root)
         list(APPEND expected "${normalized}")
     endforeach()
 
-    file(GLOB_RECURSE actual
-        LIST_DIRECTORIES false
+    file(GLOB_RECURSE entries
+        LIST_DIRECTORIES true
         RELATIVE "${root}"
         "${root}/*"
     )
+
+    foreach(relative IN LISTS entries)
+        set(entry "${root}/${relative}")
+
+        if(IS_SYMLINK "${entry}")
+            message(FATAL_ERROR
+                "Unexpected symbolic link in distribution: ${entry}"
+            )
+        endif()
+
+        if(NOT IS_DIRECTORY "${entry}")
+            list(APPEND actual "${relative}")
+        endif()
+    endforeach()
 
     list(SORT expected)
     list(SORT actual)

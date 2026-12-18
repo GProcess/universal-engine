@@ -16,6 +16,9 @@ foreach(variable IN ITEMS
     endif()
 endforeach()
 
+unset(ENV{DESTDIR})
+set(ENV{CMAKE_INSTALL_MODE} "COPY")
+
 function(RunChecked)
     execute_process(
         COMMAND ${ARGN}
@@ -112,6 +115,19 @@ else()
         )
     endif()
 endif()
+
+file(GLOB_RECURSE installed_entries
+    LIST_DIRECTORIES true
+    "${relocated_prefix}/*"
+)
+
+foreach(entry IN LISTS installed_entries)
+    if(IS_SYMLINK "${entry}")
+        message(FATAL_ERROR
+            "Unexpected symbolic link in installed SDK: ${entry}"
+        )
+    endif()
+endforeach()
 
 set(data_dir
     "${relocated_prefix}/${UE_DATA_INSTALL_DIR}"

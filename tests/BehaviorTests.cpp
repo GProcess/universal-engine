@@ -28,6 +28,20 @@ namespace
         }
     };
 
+    class PartiallyFailingBuffer final : public std::streambuf
+    {
+    protected:
+        std::streamsize xsgetn(char* destination, std::streamsize count) override
+        {
+            if (count > 0)
+            {
+                destination[0] = 'X';
+            }
+
+            throw std::runtime_error("Simulated partial input failure");
+        }
+    };
+
     static_assert(
         std::invocable<decltype(&ue::behavior::ReadUpTo), std::istream&, std::span<char>>);
 
@@ -50,11 +64,32 @@ namespace
 
         const auto result = ue::behavior::ReadUpTo(input, buffer);
 
-        return Check(result.has_value(), "Complete read succeeds") &&
-               Check(*result == buffer.size(), "Complete read reports the correct size") &&
-               Check(std::string_view{buffer.data(), buffer.size()} == std::string_view{content},
-                     "Complete read preserves binary content") &&
-               Check(!input.bad(), "Complete read produces no bad state");
+        if (!Check(result.has_value(), "Complete read succeeds") ||
+            !Check(*result == buffer.size(), "Complete read reports the correct size") ||
+            !Check(std::string_view{buffer.data(), buffer.size()} == std::string_view{content},
+                   "Complete read preserves binary content") ||
+            !Check(!input.bad(), "Complete read produces no bad state"))
+        {
+            return false;
+        }
+
+        buffer.fill('#');
+
+        const auto end = ue::behavior::ReadUpTo(input, buffer);
+
+        if (!Check(end.has_value() && *end == 0, "Read after exact consumption returns zero") ||
+            !Check(input.eof() && !input.bad(), "Read after exact consumption establishes EOF") ||
+            !Check(std::string_view{buffer.data(), buffer.size()} == "###",
+                   "EOF preserves the destination"))
+        {
+            return false;
+        }
+
+        const auto repeated = ue::behavior::ReadUpTo(input, buffer);
+
+        return Check(repeated.has_value() && *repeated == 0, "Repeated EOF returns zero") &&
+               Check(std::string_view{buffer.data(), buffer.size()} == "###",
+                     "Repeated EOF preserves the destination");
     }
 
     bool TestPartialReadAndEndOfStream()
@@ -159,6 +194,21 @@ namespace
                Check(input.bad(), "Underlying input failure establishes bad state");
     }
 
+    bool TestPartialInputFailure()
+    {
+        PartiallyFailingBuffer source;
+        std::istream input{&source};
+        std::array<char, 4> buffer{'#', '#', '#', '#'};
+
+        const auto result = ue::behavior::ReadUpTo(input, buffer);
+
+        return Check(!result && result.error() == std::errc::io_error,
+                     "Partial input failure returns an explicit error") &&
+               Check(input.bad(), "Partial input failure establishes bad state") &&
+               Check(std::string_view{buffer.data(), buffer.size()} == "X###",
+                     "Input failure may preserve partial destination effects");
+    }
+
     bool TestGenericInvocation()
     {
         std::istringstream input{"AB"};
@@ -233,11 +283,12 @@ int main(int argc, char* argv[])
     const bool emptyPassed = TestEmptyDestination();
     const bool failedPassed = TestFailedStates();
     const bool inputFailurePassed = TestInputFailure();
+    const bool partialFailurePassed = TestPartialInputFailure();
     const bool invocationPassed = TestGenericInvocation();
     const bool filePassed = TestFileIntegration(argv[1]);
 
     if (!completePassed || !partialPassed || !emptyPassed || !failedPassed || !inputFailurePassed ||
-        !invocationPassed || !filePassed)
+        !partialFailurePassed || !invocationPassed || !filePassed)
     {
         return EXIT_FAILURE;
     }
