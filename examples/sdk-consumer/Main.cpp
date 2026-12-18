@@ -2,9 +2,14 @@
 #include <ue/authority/FileReadAccess.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
+#include <ue/information/Compatibility.hpp>
+#include <ue/information/ConversionChain.hpp>
+#include <ue/information/ConversionDescriptor.hpp>
+#include <ue/information/ConversionPolicy.hpp>
 #include <ue/information/Descriptor.hpp>
 #include <ue/information/Identity.hpp>
 #include <ue/information/MutableValueView.hpp>
+#include <ue/information/NativeConversion.hpp>
 #include <ue/information/NativeRepresentation.hpp>
 #include <ue/information/SemanticValue.hpp>
 #include <ue/information/Value.hpp>
@@ -15,6 +20,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <expected>
+#include <functional>
 #include <iostream>
 #include <string_view>
 #include <system_error>
@@ -34,6 +40,70 @@ namespace
         }
 
         return {};
+    }
+
+    ue::TResult<ue::information::Value> ConvertExactDuration(const std::int64_t& milliseconds)
+    {
+        if (milliseconds < -1'000'000'000 || milliseconds > 1'000'000'000 ||
+            milliseconds % 1000 != 0)
+        {
+            return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
+        }
+
+        const std::int64_t wholeSeconds = milliseconds / 1000;
+
+        return ue::information::Value::MakeCopyable<double>(static_cast<double>(wholeSeconds));
+    }
+
+    ue::TResult<ue::information::SConversionGuarantees>
+    AssessDuration(const std::int64_t& milliseconds)
+    {
+        using ue::information::EConversionPreservation;
+        using ue::information::EConversionReversibility;
+        using ue::information::SConversionGuarantees;
+
+        if (milliseconds < -1'000'000'000 || milliseconds > 1'000'000'000)
+        {
+            return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
+        }
+
+        if (milliseconds % 1000 == 0)
+        {
+            return SConversionGuarantees{EConversionPreservation::Lossless,
+                                         EConversionReversibility::Reversible};
+        }
+
+        return SConversionGuarantees{EConversionPreservation::Lossy,
+                                     EConversionReversibility::Irreversible};
+    }
+
+    ue::TResult<ue::information::Value> ConvertTruncatedDuration(const std::int64_t& milliseconds)
+    {
+        if (milliseconds < -1'000'000'000 || milliseconds > 1'000'000'000)
+        {
+            return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
+        }
+
+        const std::int64_t wholeSeconds = milliseconds / 1000;
+
+        return ue::information::Value::MakeCopyable<double>(static_cast<double>(wholeSeconds));
+    }
+
+    ue::TResult<ue::information::Value> ConvertExactSeconds(const double& seconds)
+    {
+        if (!(seconds >= -1'000'000.0 && seconds <= 1'000'000.0))
+        {
+            return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
+        }
+
+        const auto wholeSeconds = static_cast<std::int64_t>(seconds);
+
+        if (static_cast<double>(wholeSeconds) != seconds)
+        {
+            return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
+        }
+
+        return ue::information::Value::MakeCopyable<std::int64_t>(wholeSeconds * 1000);
     }
 } // namespace
 
@@ -77,6 +147,68 @@ int main()
         return EXIT_FAILURE;
     }
 
+    const auto directComparison =
+        ue::information::CompareRepresentations(*nativeRepresentation, *nativeRepresentation);
+
+    if (!directComparison || !directComparison->HasMatchingMetadata() ||
+        directComparison->DirectCompatibility != ue::information::ECompatibility::Compatible)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto independentRepresentation = *nativeRepresentation;
+
+    const auto independentComparison =
+        ue::information::CompareRepresentations(*nativeRepresentation, independentRepresentation);
+
+    if (!independentComparison || independentComparison->SameAssociation ||
+        !independentComparison->HasMatchingMetadata() ||
+        independentComparison->NativeCompatibility != ue::information::ECompatibility::Compatible ||
+        independentComparison->DirectCompatibility != ue::information::ECompatibility::Undetermined)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto secondsId = ue::information::RepresentationId::Parse("ue.core.duration.seconds");
+
+    const auto durationConversionId =
+        ue::information::ConversionId::Parse("example.milliseconds_to_seconds");
+
+    if (!secondsId || !durationConversionId)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto secondsDescriptor = ue::information::RepresentationDescriptor::Create(
+        *secondsId, {1, 0, 0}, *semanticDescriptor);
+
+    if (!secondsDescriptor)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto secondsAssociation =
+        ue::information::NativeRepresentation::Create<double>(*secondsDescriptor);
+
+    if (!secondsAssociation)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto durationConversion = ue::information::ConversionDescriptor::Create(
+        *durationConversionId, {1, 0, 0}, *nativeRepresentation, *secondsAssociation,
+        {ue::information::EConversionPreservation::Conditional,
+         ue::information::EConversionReversibility::Conditional});
+
+    if (!durationConversion ||
+        !durationConversion->MatchesEndpoints(*nativeRepresentation, *secondsAssociation) ||
+        durationConversion->MatchesEndpoints(*secondsAssociation, *nativeRepresentation) ||
+        durationConversion->Guarantees().Preservation !=
+            ue::information::EConversionPreservation::Conditional)
+    {
+        return EXIT_FAILURE;
+    }
+
     const std::int64_t milliseconds = 5000;
     const double seconds = 5.0;
 
@@ -91,6 +223,175 @@ int main()
 
     if (!semanticView || semanticView->Association() != &*nativeRepresentation ||
         semanticView->NativeView().TryGet<std::int64_t>() != &milliseconds)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto exactConversionId =
+        ue::information::ConversionId::Parse("example.exact_milliseconds_to_seconds");
+
+    if (!exactConversionId)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto exactConversionDescriptor = ue::information::ConversionDescriptor::Create(
+        *exactConversionId, {1, 0, 0}, *nativeRepresentation, *secondsAssociation,
+        {ue::information::EConversionPreservation::Lossless,
+         ue::information::EConversionReversibility::Reversible});
+
+    if (!exactConversionDescriptor)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto exactConverter =
+        ue::information::NativeConversion::Create<std::int64_t, double, ConvertExactDuration>(
+            *exactConversionDescriptor);
+
+    if (!exactConverter)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto convertedDuration = exactConverter->Convert(*semanticView);
+
+    if (!convertedDuration || convertedDuration->Association() != &*secondsAssociation)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto* convertedSeconds = convertedDuration->AsReadOnly().NativeView().TryGet<double>();
+
+    if (convertedSeconds == nullptr || *convertedSeconds != seconds)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const std::int64_t fractionalDuration = 1750;
+
+    const auto fractionalView = ue::information::SemanticValueView::Bind(
+        *nativeRepresentation, ue::information::ValueView::Borrow(fractionalDuration));
+
+    if (!fractionalView)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto rejectedDuration = exactConverter->Convert(*fractionalView);
+
+    if (rejectedDuration ||
+        rejectedDuration.error() != std::make_error_code(std::errc::result_out_of_range))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto conditionalConverter = ue::information::NativeConversion::CreateAssessed<
+        std::int64_t, double, ConvertTruncatedDuration, AssessDuration>(*durationConversion);
+
+    if (!conditionalConverter || !conditionalConverter->CanAssess())
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto conditionalExact = conditionalConverter->Convert(*semanticView);
+
+    if (!conditionalExact || conditionalExact->Association() != &*secondsAssociation)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto* exactSeconds = conditionalExact->AsReadOnly().NativeView().TryGet<double>();
+
+    if (exactSeconds == nullptr || *exactSeconds != 5.0)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto conditionalRejected = conditionalConverter->Convert(*fractionalView);
+
+    if (conditionalRejected ||
+        conditionalRejected.error() != std::make_error_code(std::errc::operation_not_supported))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto acceptedLoss = conditionalConverter->Convert(
+        *fractionalView, ue::information::SConversionPolicy{.AllowLossy = true});
+
+    if (!acceptedLoss || acceptedLoss->Association() != &*secondsAssociation)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto* truncatedSeconds = acceptedLoss->AsReadOnly().NativeView().TryGet<double>();
+
+    if (truncatedSeconds == nullptr || *truncatedSeconds != 1.0)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto rejectedReversibility = conditionalConverter->Convert(
+        *fractionalView,
+        ue::information::SConversionPolicy{.AllowLossy = true, .RequireReversible = true});
+
+    if (rejectedReversibility ||
+        rejectedReversibility.error() != std::make_error_code(std::errc::operation_not_supported))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto reverseConversionId =
+        ue::information::ConversionId::Parse("example.exact_seconds_to_milliseconds");
+
+    if (!reverseConversionId)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto reverseDescriptor = ue::information::ConversionDescriptor::Create(
+        *reverseConversionId, {1, 0, 0}, *secondsAssociation, *nativeRepresentation,
+        {ue::information::EConversionPreservation::Lossless,
+         ue::information::EConversionReversibility::Reversible});
+
+    if (!reverseDescriptor)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto reverseConverter =
+        ue::information::NativeConversion::Create<double, std::int64_t, ConvertExactSeconds>(
+            *reverseDescriptor);
+
+    if (!reverseConverter)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const std::array roundTripPath{std::cref(*exactConverter), std::cref(*reverseConverter)};
+
+    constexpr ue::information::SConversionPolicy RoundTripPolicy{.RequireReversible = true};
+
+    const auto pathAssessment = ue::information::AssessConversionPath(
+        *nativeRepresentation, *nativeRepresentation, roundTripPath, RoundTripPolicy);
+
+    if (!pathAssessment || *pathAssessment != ue::information::ECompatibility::Adaptable)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto roundTrip = ue::information::ConvertChain(*semanticView, *nativeRepresentation,
+                                                         roundTripPath, RoundTripPolicy);
+
+    if (!roundTrip || roundTrip->Association() != &*nativeRepresentation)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto* roundTripMilliseconds = roundTrip->AsReadOnly().NativeView().TryGet<std::int64_t>();
+
+    if (roundTripMilliseconds == nullptr || *roundTripMilliseconds != milliseconds ||
+        roundTripMilliseconds == &milliseconds)
     {
         return EXIT_FAILURE;
     }

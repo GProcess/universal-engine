@@ -765,9 +765,11 @@ Task 032 provides additional evidence for:
 Complete qualification remains subject to each
 applicable architectural requirement.
 
-Conversion, compatibility determination and generalized
-dynamic contract enforcement are not provided
-by Task 032.
+Task 033 subsequently introduces initial compatibility
+assessment, explicit native conversion, conditional
+guarantees and conversion composition.
+
+See [Conversion and Compatibility](conversion-compatibility.md).
 
 ## 20. References
 

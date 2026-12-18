@@ -100,10 +100,15 @@ The initial public SDK provides:
 | ue/information/ValueView.hpp | Read-only dynamic borrowing |
 | ue/information/MutableValueView.hpp | Mutable dynamic borrowing |
 | ue/information/Value.hpp | Owned dynamic information and optional cloning |
-| ue/information/Identity.hpp | Canonical semantic and representation identities |
+| ue/information/Identity.hpp | Canonical semantic, representation and conversion identities |
 | ue/information/Descriptor.hpp | Versioned semantic and representation descriptors |
 | ue/information/NativeRepresentation.hpp | Native associations and optional validation |
 | ue/information/SemanticValue.hpp | Borrowed and owned semantic information |
+| ue/information/Compatibility.hpp | Representation comparison and compatibility states |
+| ue/information/ConversionDescriptor.hpp | Versioned conversion definitions and guarantees |
+| ue/information/ConversionPolicy.hpp | Explicit conversion requirements |
+| ue/information/NativeConversion.hpp | Checked native conversion and conditional assessment |
+| ue/information/ConversionChain.hpp | Explicit conversion path assessment and composition |
 
 The information representation headers are introduced
 during development toward version 0.2.0.
@@ -120,6 +125,11 @@ and limitations.
 See docs/representation-extension.md in the source
 repository or the Complete distribution for semantic
 identity, association, validation and lifetime contracts.
+
+See docs/conversion-compatibility.md in the source
+repository or the Complete distribution for compatibility,
+conversion policies, conditional guarantees, composition
+and applicable lifetime contracts.
 
 Private implementation headers are not part of the SDK.
 
@@ -164,6 +174,11 @@ The development example also exercises semantic identity,
 independent descriptor versions, native associations,
 semantic ownership and a consumer-defined native type
 with its own content validator.
+
+The development example further exercises representation
+comparison, exact and conditional native conversions,
+explicit information loss acceptance and round-trip
+conversion composition.
 
 Configure the example with UE_REQUIRED_VERSION set to the
 required engine version.

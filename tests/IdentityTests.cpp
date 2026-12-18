@@ -11,6 +11,7 @@
 
 namespace
 {
+    using ue::information::ConversionId;
     using ue::information::RepresentationId;
     using ue::information::SemanticTypeId;
 
@@ -43,6 +44,17 @@ namespace
 
     static_assert(!CRvalueTextAccessible<SemanticTypeId>);
     static_assert(!CRvalueTextAccessible<RepresentationId>);
+
+    static_assert(!std::same_as<ConversionId, SemanticTypeId>);
+    static_assert(!std::same_as<ConversionId, RepresentationId>);
+
+    static_assert(!CEqualityComparable<ConversionId, SemanticTypeId>);
+
+    static_assert(!CEqualityComparable<ConversionId, RepresentationId>);
+
+    static_assert(std::totally_ordered<ConversionId>);
+    static_assert(std::is_nothrow_move_constructible_v<ConversionId>);
+    static_assert(!CRvalueTextAccessible<ConversionId>);
 
     bool Check(bool condition, std::string_view description)
     {
@@ -242,13 +254,18 @@ int main()
 
     const bool representationPassed = TestIdentityCategory<RepresentationId>();
 
+    const bool conversionPassed = TestIdentityCategory<ConversionId>();
+
     std::cout << "SemanticTypeId: size=" << sizeof(SemanticTypeId)
               << ", alignment=" << alignof(SemanticTypeId) << " bytes\n";
 
     std::cout << "RepresentationId: size=" << sizeof(RepresentationId)
               << ", alignment=" << alignof(RepresentationId) << " bytes\n";
 
-    if (!semanticPassed || !representationPassed)
+    std::cout << "ConversionId: size=" << sizeof(ConversionId)
+              << ", alignment=" << alignof(ConversionId) << " bytes\n";
+
+    if (!semanticPassed || !representationPassed || !conversionPassed)
     {
         return EXIT_FAILURE;
     }

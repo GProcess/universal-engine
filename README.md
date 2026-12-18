@@ -66,7 +66,11 @@ Development builds also provide versioned semantic identities,
 custom native representations, explicit associations and
 provider-defined content validation.
 
-Representation conversion, generalized dynamic contracts
+Development builds additionally provide representation
+compatibility assessment, explicit native conversions,
+conditional guarantees and conversion composition.
+
+Generalized dynamic contracts, contribution resolution
 and authorized generic invocation remain under development.
 
 Universal compatibility is a design objective that must be demonstrated through
@@ -130,8 +134,9 @@ semantics, typed results and controlled file read access.
 
 Development builds additionally provide borrowed and
 owned native dynamic information, semantic identities,
-versioned descriptors, explicit native associations
-and extensible content validation.
+versioned descriptors, explicit native associations,
+extensible content validation, compatibility assessment
+and policy-controlled native conversion composition.
 
 ```cpp
 #include <ue/Version.hpp>
@@ -217,6 +222,8 @@ cmake --build build/benchmarks --target ue_run_information_benchmarks
 cmake --build build/benchmarks --target ue_run_information_allocation_benchmarks
 cmake --build build/benchmarks --target ue_run_representation_benchmarks
 cmake --build build/benchmarks --target ue_run_representation_allocation_benchmarks
+cmake --build build/benchmarks --target ue_run_conversion_benchmarks
+cmake --build build/benchmarks --target ue_run_conversion_allocation_benchmarks
 ```
 
 The process benchmark requires the standalone application
@@ -279,6 +286,7 @@ into the protected main branch.
 - [Native Foundation Qualification](docs/native-foundation-qualification.md)
 - [Dynamic Information and Representation](docs/dynamic-information.md)
 - [Semantic Types and Representation Extension](docs/representation-extension.md)
+- [Conversion and Compatibility](docs/conversion-compatibility.md)
 
 ## License
 
