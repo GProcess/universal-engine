@@ -97,6 +97,21 @@ The initial public SDK provides:
 | ue/foundation/Error.hpp | Fundamental error semantics |
 | ue/foundation/Result.hpp | Typed results |
 | ue/authority/FileReadAccess.hpp | Controlled file read access |
+| ue/information/ValueView.hpp | Read-only dynamic borrowing |
+| ue/information/MutableValueView.hpp | Mutable dynamic borrowing |
+| ue/information/Value.hpp | Owned dynamic information and optional cloning |
+
+The information representation headers are introduced
+during development toward version 0.2.0.
+
+They are not present in the original published 0.1.0 SDK.
+
+Native dynamic information requires compatible C++ RTTI,
+lifetime management and ABI environments.
+
+See docs/dynamic-information.md in the source repository
+or the Complete distribution for applicable contracts
+and limitations.
 
 Private implementation headers are not part of the SDK.
 
@@ -130,8 +145,12 @@ examples/sdk-consumer/
 ```
 
 The example exercises version retrieval, error semantics,
-typed outcomes, authority enforcement and protected
-resource reading.
+typed outcomes, authority enforcement, protected resource
+reading and native dynamic information.
+
+The development example additionally validates borrowed
+access, mutable projection, owned representation and
+explicit cloning.
 
 Configure the example with UE_REQUIRED_VERSION set to the
 required engine version.

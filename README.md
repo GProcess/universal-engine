@@ -58,8 +58,12 @@ It provides fundamental error and result semantics,
 resource ownership, native invocation, initial authority
 enforcement, a standalone CLI and an installable C++ SDK.
 
-The general dynamic invocation and extension mechanisms
-remain under progressive development.
+Development toward version 0.2.0 introduces native dynamic
+information representations with explicit borrowing,
+ownership, checked access and optional cloning.
+
+Semantic representation extension and authorized generic
+invocation remain under progressive development.
 
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
@@ -117,9 +121,11 @@ configurations.
 
 ## Public C++ API
 
-The initial public API provides version retrieval,
-fundamental error semantics, typed results and controlled
-file read access.
+The public API provides version retrieval, fundamental error
+semantics, typed results and controlled file read access.
+
+Development builds additionally provide borrowed and
+owned native dynamic information representations.
 
 ```cpp
 #include <ue/Version.hpp>
@@ -201,6 +207,8 @@ cmake -S . -B build/benchmarks -G Ninja \
 cmake --build build/benchmarks --target ue_run_native_benchmarks
 cmake --build build/benchmarks --target ue_run_process_benchmarks
 cmake --build build/benchmarks --target ue_run_allocation_benchmarks
+cmake --build build/benchmarks --target ue_run_information_benchmarks
+cmake --build build/benchmarks --target ue_run_information_allocation_benchmarks
 ```
 
 The process benchmark requires the standalone application
@@ -261,6 +269,7 @@ into the protected main branch.
 - [Distribution Compatibility](docs/distribution-compatibility.md)
 - [SDK and Distribution Foundation](docs/sdk-distribution.md)
 - [Native Foundation Qualification](docs/native-foundation-qualification.md)
+- [Dynamic Information and Representation](docs/dynamic-information.md)
 
 ## License
 

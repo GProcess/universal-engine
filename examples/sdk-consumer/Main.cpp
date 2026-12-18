@@ -2,6 +2,8 @@
 #include <ue/authority/FileReadAccess.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
+#include <ue/information/MutableValueView.hpp>
+#include <ue/information/Value.hpp>
 
 #include <array>
 #include <cstddef>
@@ -12,6 +14,56 @@
 
 int main()
 {
+    int number = 42;
+
+    const auto mutableView = ue::information::MutableValueView::Borrow(number);
+    const auto view = mutableView.AsReadOnly();
+
+    if (mutableView.TryGet<int>() != &number || view.TryGet<int>() != &number ||
+        view.TryGet<double>() != nullptr)
+    {
+        return EXIT_FAILURE;
+    }
+
+    *mutableView.TryGet<int>() = 84;
+
+    if (number != 84 || *view.TryGet<int>() != 84)
+    {
+        return EXIT_FAILURE;
+    }
+
+    auto owned = ue::information::Value::MakeCopyable<int>(42);
+
+    const auto ownedView = owned.AsReadOnly();
+    const auto* ownedNumber = ownedView.TryGet<int>();
+
+    if (!owned.HasValue() || !owned.CanClone() || ownedNumber == nullptr || *ownedNumber != 42 ||
+        ownedView.TryGet<double>() != nullptr)
+    {
+        return EXIT_FAILURE;
+    }
+
+    auto cloned = owned.Clone();
+
+    if (!cloned)
+    {
+        return EXIT_FAILURE;
+    }
+
+    auto* clonedNumber = cloned->AsMutable().TryGet<int>();
+
+    if (clonedNumber == nullptr || clonedNumber == ownedNumber || *clonedNumber != 42)
+    {
+        return EXIT_FAILURE;
+    }
+
+    *clonedNumber = 84;
+
+    if (*ownedNumber != 42 || *clonedNumber != 84)
+    {
+        return EXIT_FAILURE;
+    }
+
     const std::error_code error = ue::EErrorCode::InvalidState;
 
     if (!error || error.category().name() != std::string_view{"universal_engine"})
