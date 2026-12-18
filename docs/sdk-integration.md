@@ -1,0 +1,196 @@
+# SDK Integration
+
+## Overview
+
+The Universal Engine native C++ SDK provides the public
+headers, compiled static library and CMake package required
+by compatible external applications.
+
+The standalone application is not required for SDK
+consumption.
+
+## Requirements
+
+- CMake 3.25 or later.
+- A compatible C++23 compiler and standard library.
+- A compatible operating system and CPU architecture.
+- Compatible compiler ABI and runtime libraries.
+- Compatible build configuration and ABI-affecting options.
+
+The package version does not establish binary compatibility
+between different toolchains or runtime environments.
+
+Debug and Release libraries must not be assumed to be
+interchangeable.
+
+Public C++ interfaces remain subject to evolution before
+version 1.0.0.
+
+## Installation from a Build
+
+Configure and build Universal Engine before installation.
+
+For example, install the Common and SDK components from
+a Release build:
+
+```shell
+cmake --install build-directory --prefix sdk --component Common
+cmake --install build-directory --prefix sdk --component SDK
+```
+
+Replace build-directory with the actual build directory.
+
+Use a separate installation prefix for each incompatible
+toolchain or build configuration.
+
+Component-specific installation does not automatically
+install the other components.
+
+## External CMake Integration
+
+A compatible independent project can consume the installed
+SDK through find_package.
+
+```cmake
+cmake_minimum_required(VERSION 3.25)
+
+project(ExternalApplication LANGUAGES CXX)
+
+find_package(UniversalEngine 0.0.1 EXACT CONFIG REQUIRED)
+
+add_executable(external_app Main.cpp)
+
+target_link_libraries(external_app PRIVATE
+    ue::core
+)
+```
+
+The example version must be replaced with the exact version
+required by the consumer.
+
+Specify the installation prefix using CMAKE_PREFIX_PATH.
+
+Alternatively, set UniversalEngine_DIR to the directory
+containing UniversalEngineConfig.cmake.
+
+The imported target supplies the public include directories,
+compiled library location and C++ language requirements.
+
+## Public Interface
+
+```cpp
+#include <ue/Version.hpp>
+
+int main()
+{
+    const auto version = ue::GetVersion();
+
+    return version.Major == 0 ? 0 : 1;
+}
+```
+
+The initial public SDK provides:
+
+| Header | Responsibility |
+| --- | --- |
+| ue/Version.hpp | Engine version |
+| ue/foundation/Error.hpp | Fundamental error semantics |
+| ue/foundation/Result.hpp | Typed results |
+| ue/authority/FileReadAccess.hpp | Controlled file read access |
+
+Private implementation headers are not part of the SDK.
+
+## Integration Architecture
+
+```mermaid
+flowchart TD
+    Consumer["External C++ application"]
+    Package["UniversalEngine CMake package"]
+    Target["Imported ue::core target"]
+    Headers["Public headers"]
+    Library["Static engine library"]
+    Environment["Compatible native runtime"]
+
+    Consumer --> Package
+    Package --> Target
+
+    Target --> Headers
+    Target --> Library
+
+    Library --> Environment
+```
+
+## Included Example
+
+The SDK includes an independent CMake project under
+its shared data directory:
+
+```text
+examples/sdk-consumer/
+```
+
+The example exercises version retrieval, error semantics,
+typed outcomes, authority enforcement and protected
+resource reading.
+
+Configure the example with UE_REQUIRED_VERSION set to the
+required engine version.
+
+Set UE_SDK_CONFIG_DIR to the directory containing the
+installed UniversalEngineConfig.cmake file to restrict
+package discovery to the designated installation.
+
+For example:
+
+```shell
+cmake -S consumer-source -B consumer-build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DUE_REQUIRED_VERSION=0.0.1 \
+    -DUE_SDK_CONFIG_DIR=/path/to/sdk/lib/cmake/UniversalEngine
+
+cmake --build consumer-build
+```
+
+Adapt the paths, toolchain and build configuration to the
+actual SDK installation.
+
+The library installation directory may differ from lib.
+
+Run the compiled ue-sdk-consumer application from its build
+directory, where its input fixture is generated.
+
+## Relocation
+
+The installed SDK is designed to be relocatable within
+a compatible native environment.
+
+Its exported CMake targets refer to installed components
+rather than the original source or build directories.
+
+Relocation does not imply portability across incompatible
+systems, architectures or ABI environments.
+
+## Authority
+
+External native applications consuming the SDK act within
+their own trust and authority boundaries.
+
+GrantFileRead is contractually reserved for trusted issuance.
+
+The host must approve resource acquisition according to its
+applicable policy before granting access.
+
+The SDK does not provide effective isolation against hostile
+native code.
+
+## Version and ABI Stability
+
+The initial CMake package uses the ExactVersion compatibility
+policy.
+
+Consumers should explicitly request the required version.
+
+Version matching does not replace ABI qualification.
+
+The versioned C ABI and additional integration mechanisms
+will be introduced by subsequent implementation milestones.

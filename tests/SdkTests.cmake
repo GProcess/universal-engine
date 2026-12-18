@@ -1,0 +1,201 @@
+cmake_minimum_required(VERSION 3.25)
+
+foreach(variable IN ITEMS
+    UE_BUILD_DIR
+    UE_CONFIG
+    UE_COMPILER
+    UE_EXPECTED_VERSION
+    UE_PACKAGE_INSTALL_DIR
+    UE_DATA_INSTALL_DIR
+    UE_EXECUTABLE_SUFFIX
+)
+    if(NOT DEFINED ${variable})
+        message(FATAL_ERROR
+            "Missing SDK test configuration: ${variable}"
+        )
+    endif()
+endforeach()
+
+function(RunChecked)
+    execute_process(
+        COMMAND ${ARGN}
+        RESULT_VARIABLE result
+        OUTPUT_VARIABLE output
+        ERROR_VARIABLE diagnostics
+        TIMEOUT 120
+    )
+
+    if(NOT "${result}" STREQUAL "0")
+        message(FATAL_ERROR
+            "SDK test command failed.\n"
+            "Command: ${ARGN}\n"
+            "Result: ${result}\n"
+            "Output: ${output}\n"
+            "Diagnostics: ${diagnostics}"
+        )
+    endif()
+
+    if(NOT output STREQUAL "")
+        message(STATUS "${output}")
+    endif()
+endfunction()
+
+if(DEFINED UE_SDK_PREFIX)
+    if(NOT UE_SDK_PROFILE MATCHES "^(sdk|complete)$")
+        message(FATAL_ERROR
+            "Invalid SDK archive profile."
+        )
+    endif()
+
+    set(test_dir
+        "${UE_BUILD_DIR}/ue-sdk-archive-test-${UE_CONFIG}-${UE_SDK_PROFILE}"
+    )
+else()
+    set(test_dir
+        "${UE_BUILD_DIR}/ue-sdk-test-${UE_CONFIG}"
+    )
+endif()
+
+set(original_prefix
+    "${test_dir}/original-installation"
+)
+
+set(relocated_prefix
+    "${test_dir}/relocated-installation"
+)
+
+set(consumer_source
+    "${test_dir}/consumer-source"
+)
+
+set(consumer_build
+    "${test_dir}/consumer-build"
+)
+
+file(REMOVE_RECURSE "${test_dir}")
+file(MAKE_DIRECTORY "${test_dir}")
+
+if(DEFINED UE_SDK_PREFIX)
+    set(relocated_prefix "${UE_SDK_PREFIX}")
+
+    if(NOT IS_DIRECTORY "${relocated_prefix}")
+        message(FATAL_ERROR
+            "Extracted SDK installation is missing."
+        )
+    endif()
+else()
+    RunChecked(
+        "${CMAKE_COMMAND}"
+        --install "${UE_BUILD_DIR}"
+        --config "${UE_CONFIG}"
+        --prefix "${original_prefix}"
+        --component Common
+    )
+
+    RunChecked(
+        "${CMAKE_COMMAND}"
+        --install "${UE_BUILD_DIR}"
+        --config "${UE_CONFIG}"
+        --prefix "${original_prefix}"
+        --component SDK
+    )
+
+    file(
+        RENAME
+        "${original_prefix}"
+        "${relocated_prefix}"
+    )
+
+    if(EXISTS "${original_prefix}")
+        message(FATAL_ERROR
+            "Original installation still exists."
+        )
+    endif()
+endif()
+
+set(data_dir
+    "${relocated_prefix}/${UE_DATA_INSTALL_DIR}"
+)
+
+set(package_dir
+    "${relocated_prefix}/${UE_PACKAGE_INSTALL_DIR}"
+)
+
+foreach(required_file IN ITEMS
+    "${data_dir}/LICENSE"
+    "${data_dir}/sdk-integration.md"
+    "${package_dir}/UniversalEngineConfig.cmake"
+    "${package_dir}/UniversalEngineConfigVersion.cmake"
+    "${package_dir}/UniversalEngineTargets.cmake"
+)
+    if(NOT EXISTS "${required_file}")
+        message(FATAL_ERROR
+            "Required SDK file is missing: ${required_file}"
+        )
+    endif()
+endforeach()
+
+file(
+    COPY
+    "${data_dir}/examples/sdk-consumer/"
+    DESTINATION "${consumer_source}"
+)
+
+RunChecked(
+    "${CMAKE_COMMAND}"
+    -S "${consumer_source}"
+    -B "${consumer_build}"
+    -G Ninja
+    "-DCMAKE_CXX_COMPILER=${UE_COMPILER}"
+    "-DCMAKE_BUILD_TYPE=${UE_CONFIG}"
+    "-DUE_REQUIRED_VERSION=${UE_EXPECTED_VERSION}"
+    "-DUE_SDK_CONFIG_DIR=${package_dir}"
+)
+
+RunChecked(
+    "${CMAKE_COMMAND}"
+    --build "${consumer_build}"
+    --config "${UE_CONFIG}"
+)
+
+execute_process(
+    COMMAND
+        "${consumer_build}/ue-sdk-consumer${UE_EXECUTABLE_SUFFIX}"
+    WORKING_DIRECTORY "${consumer_build}"
+    RESULT_VARIABLE actual_exit
+    OUTPUT_VARIABLE actual_stdout
+    ERROR_VARIABLE actual_stderr
+    TIMEOUT 10
+)
+
+string(REPLACE "\r\n" "\n" actual_stdout "${actual_stdout}")
+
+if(NOT "${actual_exit}" STREQUAL "0")
+    message(FATAL_ERROR
+        "SDK consumer execution failed: ${actual_exit}\n"
+        "${actual_stderr}"
+    )
+endif()
+
+if(NOT "${actual_stdout}" STREQUAL
+    "Universal Engine ${UE_EXPECTED_VERSION}\n"
+)
+    message(FATAL_ERROR
+        "Unexpected SDK consumer output: ${actual_stdout}"
+    )
+endif()
+
+if(NOT "${actual_stderr}" STREQUAL "")
+    message(FATAL_ERROR
+        "Unexpected SDK consumer diagnostic: ${actual_stderr}"
+    )
+endif()
+
+message(STATUS "Installed SDK consumption: OK")
+message(STATUS "SDK version validation: OK")
+
+if(DEFINED UE_SDK_PREFIX)
+    message(STATUS "SDK archive consumption: OK")
+else()
+    message(STATUS "SDK relocation: OK")
+endif()

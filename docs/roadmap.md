@@ -165,7 +165,7 @@ protection.
 | 026 | Initial Authority and Protected Access | Completed |
 | 027 | First Standalone Application | Completed |
 | 028 | Initial CLI | Completed |
-| 029 | SDK and Distribution Foundation | Planned |
+| 029 | SDK and Distribution Foundation | Completed |
 | 030 | Native Foundation Qualification | Planned |
 
 The planned task boundaries may be refined or merged when
