@@ -24,18 +24,23 @@ explicitly document justified revisions.
 
 | Property | Value |
 | --- | --- |
-| Current version | 0.0.1 |
+| Current version | 0.1.0 |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
 | Architecture documentation | Integrated |
-| Initial implementation | In progress |
+| Native foundation | Completed |
 | Approved architectural decisions | 214 |
 | Initial complete qualification targets | Windows and Linux |
 
 Architecture approval does not establish operational completion.
 
-The current implementation provides the initial build, test and
-version foundation.
+The current implementation provides the qualified native
+foundation, including typed results, resource ownership,
+native behavior, initial authority enforcement, a standalone
+CLI, an installable C++ SDK and distributable artifacts.
+
+Dynamic representation and authorized generic invocation
+remain subject to subsequent implementation milestones.
 
 ## 3. Milestone Overview
 
@@ -43,7 +48,7 @@ version foundation.
 | --- | --- | --- | --- |
 | M00 | Bootstrap | 0.0.1 | Completed |
 | M01 | Fundamental Architecture | 0.0.1 | Completed |
-| M02 | Native Foundation | 0.1.0 | In progress |
+| M02 | Native Foundation | 0.1.0 | Completed |
 | M03 | Dynamic and Authorized Invocation | 0.2.0 | Planned |
 | M04 | Execution and Interaction | 0.3.0 | Planned |
 | M05 | Native Extension and Integration | 0.4.0 | Planned |
@@ -166,7 +171,7 @@ protection.
 | 027 | First Standalone Application | Completed |
 | 028 | Initial CLI | Completed |
 | 029 | SDK and Distribution Foundation | Completed |
-| 030 | Native Foundation Qualification | Planned |
+| 030 | Native Foundation Qualification | Completed |
 
 The planned task boundaries may be refined or merged when
 justified by actual implementation requirements.
@@ -438,10 +443,10 @@ of each architecture qualification scenario.
 
 | Scenario | Planned milestone | Status |
 | --- | --- | --- |
-| Q-01 | M02 | Planned |
+| Q-01 | M02 | Qualified |
 | Q-02 | M03 | Planned |
 | Q-03 | M03 | Planned |
-| Q-04 | M02 | Planned |
+| Q-04 | M02 | Qualified |
 | Q-05 | M03 | Planned |
 | Q-06 | M03 | Planned |
 | Q-07 | M03 | Planned |
@@ -463,11 +468,17 @@ of each architecture qualification scenario.
 | Q-23 | M05 | Planned |
 | Q-24 | M05 | Planned |
 | Q-25 | M06 | Planned |
-| Q-26 | M02 | Planned |
-| Q-27 | M02 | Planned |
+| Q-26 | M02 | Qualified |
+| Q-27 | M02 | Qualified |
 | Q-28 | M08 | Planned |
 | Q-29 | M08 | Planned |
 | Q-30 | M08 | Planned |
+
+A qualified scenario indicates that its initial milestone
+scope has been demonstrated in the documented environments.
+
+It does not establish universal qualification across all
+platforms, implementations or future integration mechanisms.
 
 The assigned milestone identifies the planned initial qualification
 point.

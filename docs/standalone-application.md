@@ -151,7 +151,7 @@ execution lifecycle implementation.
 Launching the application without additional arguments
 displays the engine identity and version.
 
-Representative output:
+Representative output at the completion of Task 027:
 
 ```text
 Universal Engine 0.0.1

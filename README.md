@@ -51,9 +51,15 @@ No specific application domain is required by the core.
 
 Universal Engine is currently in its initial development phase.
 
-Version 1.0.0 will establish the operational fundamental primitives,
-extension mechanisms and security guarantees required for its extensible
-foundation.
+Version 0.1.0 establishes the initial qualified native
+foundation of Universal Engine.
+
+It provides fundamental error and result semantics,
+resource ownership, native invocation, initial authority
+enforcement, a standalone CLI and an installable C++ SDK.
+
+The general dynamic invocation and extension mechanisms
+remain under progressive development.
 
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
@@ -61,7 +67,7 @@ representative implementations and conformance tests.
 ## Technology
 
 - C++23
-- C ABI
+- C ABI (planned)
 - CMake
 - Ninja
 
@@ -111,7 +117,9 @@ configurations.
 
 ## Public C++ API
 
-The initial public API exposes the numeric version of the engine.
+The initial public API provides version retrieval,
+fundamental error semantics, typed results and controlled
+file read access.
 
 ```cpp
 #include <ue/Version.hpp>
@@ -178,6 +186,32 @@ For the release configuration:
 ctest --preset release
 ```
 
+## Performance Qualification
+
+Optional development benchmarks can be enabled using
+UE_BUILD_BENCHMARKS.
+
+```shell
+cmake -S . -B build/benchmarks -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DUE_BUILD_BENCHMARKS=ON \
+    -DBUILD_TESTING=OFF \
+    -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
+
+cmake --build build/benchmarks --target ue_run_native_benchmarks
+cmake --build build/benchmarks --target ue_run_process_benchmarks
+cmake --build build/benchmarks --target ue_run_allocation_benchmarks
+```
+
+The process benchmark requires the standalone application
+and a supported Windows or Linux environment.
+
+Benchmark targets are not included in standard installed
+distributions.
+
+See the native foundation qualification documentation
+for the measurement methodology and limitations.
+
 ## Continuous Integration
 
 Continuous integration validates the project on Windows and Linux.
@@ -226,6 +260,7 @@ into the protected main branch.
 - [SDK Integration](docs/sdk-integration.md)
 - [Distribution Compatibility](docs/distribution-compatibility.md)
 - [SDK and Distribution Foundation](docs/sdk-distribution.md)
+- [Native Foundation Qualification](docs/native-foundation-qualification.md)
 
 ## License
 

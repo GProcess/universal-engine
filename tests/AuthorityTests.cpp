@@ -126,14 +126,27 @@ namespace
                Check(IsDenied(repeatedClose), "Repeated closure of invalid access is denied");
     }
 
-    bool TestAuthorityTransfer(const std::filesystem::path& path)
+    bool TestAuthorityTransfer(const std::filesystem::path& path,
+                               const std::filesystem::path& replacementPath)
     {
         auto source = GrantFileRead(path);
-        auto destination = GrantFileRead(path);
+        auto destination = GrantFileRead(replacementPath);
 
         if (!Check(source.has_value() && source->IsValid() && destination.has_value() &&
                        destination->IsValid(),
                    "Independent trusted grants establish valid access"))
+        {
+            return false;
+        }
+
+        std::array<char, 1> replacementBuffer{};
+
+        const auto replacementRead = destination->Read(replacementBuffer);
+
+        if (!Check(replacementRead.has_value() && *replacementRead == 1,
+                   "Destination initially reads the replacement resource") ||
+            !Check(replacementBuffer.front() == 'R',
+                   "Destination initially owns a distinct resource"))
         {
             return false;
         }
@@ -195,6 +208,39 @@ namespace
                      "Transferred authority can be explicitly released");
     }
 
+    bool TestEmptyAuthorityReplacement(const std::filesystem::path& path)
+    {
+        auto access = GrantFileRead(path);
+
+        if (!Check(access.has_value() && access->IsValid(),
+                   "Initial authority acquisition succeeds"))
+        {
+            return false;
+        }
+
+        FileReadAccess empty;
+
+        *access = std::move(empty);
+
+        if (!Check(access.has_value(),
+                   "Replacing the contained authority preserves the result state") ||
+            !Check(!access->IsValid(), "Replacement by empty authority invalidates access") ||
+            !Check(!empty.IsValid(), "Empty source remains invalid"))
+        {
+            return false;
+        }
+
+        std::array<char, 3> buffer{'#', '#', '#'};
+        const auto original = buffer;
+
+        const auto read = access->Read(buffer);
+        const auto closed = access->Close();
+
+        return Check(IsDenied(read), "Replaced authority cannot read the previous resource") &&
+               Check(buffer == original, "Denied read preserves the destination") &&
+               Check(IsDenied(closed), "Replaced authority cannot close an absent resource");
+    }
+
     bool TestInvalidGrant(const std::filesystem::path& path)
     {
         const auto empty = GrantFileRead(std::filesystem::path{});
@@ -220,18 +266,20 @@ namespace
 
 int main(int argc, char* argv[])
 {
-    if (argc != 2)
+    if (argc != 3)
     {
-        std::cerr << "Expected an authority fixture path.\n";
+        std::cerr << "Expected two authority fixture paths.\n";
 
         return EXIT_FAILURE;
     }
 
     const std::filesystem::path path{argv[1]};
+    const std::filesystem::path replacementPath{argv[2]};
 
     const bool absentPassed = TestNoAuthority();
     const bool grantedPassed = TestGrantedRead(path);
-    const bool transferPassed = TestAuthorityTransfer(path);
+    const bool transferPassed = TestAuthorityTransfer(path, replacementPath);
+    const bool replacementPassed = TestEmptyAuthorityReplacement(path);
     const bool invalidPassed = TestInvalidGrant(path);
 
     std::cout << "FileReadAccess: size=" << sizeof(FileReadAccess)
@@ -240,7 +288,7 @@ int main(int argc, char* argv[])
     std::cout << "TResult<FileReadAccess>: size=" << sizeof(ue::TResult<FileReadAccess>)
               << ", alignment=" << alignof(ue::TResult<FileReadAccess>) << " bytes\n";
 
-    if (!absentPassed || !grantedPassed || !transferPassed || !invalidPassed)
+    if (!absentPassed || !grantedPassed || !transferPassed || !replacementPassed || !invalidPassed)
     {
         return EXIT_FAILURE;
     }
