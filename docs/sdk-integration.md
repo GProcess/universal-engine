@@ -100,6 +100,10 @@ The initial public SDK provides:
 | ue/information/ValueView.hpp | Read-only dynamic borrowing |
 | ue/information/MutableValueView.hpp | Mutable dynamic borrowing |
 | ue/information/Value.hpp | Owned dynamic information and optional cloning |
+| ue/information/Identity.hpp | Canonical semantic and representation identities |
+| ue/information/Descriptor.hpp | Versioned semantic and representation descriptors |
+| ue/information/NativeRepresentation.hpp | Native associations and optional validation |
+| ue/information/SemanticValue.hpp | Borrowed and owned semantic information |
 
 The information representation headers are introduced
 during development toward version 0.2.0.
@@ -112,6 +116,10 @@ lifetime management and ABI environments.
 See docs/dynamic-information.md in the source repository
 or the Complete distribution for applicable contracts
 and limitations.
+
+See docs/representation-extension.md in the source
+repository or the Complete distribution for semantic
+identity, association, validation and lifetime contracts.
 
 Private implementation headers are not part of the SDK.
 
@@ -151,6 +159,11 @@ reading and native dynamic information.
 The development example additionally validates borrowed
 access, mutable projection, owned representation and
 explicit cloning.
+
+The development example also exercises semantic identity,
+independent descriptor versions, native associations,
+semantic ownership and a consumer-defined native type
+with its own content validator.
 
 Configure the example with UE_REQUIRED_VERSION set to the
 required engine version.

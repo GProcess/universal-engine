@@ -43,7 +43,11 @@ CLI, an installable C++ SDK and distributable artifacts.
 The initial native dynamic representation mechanisms
 are implemented during development toward version 0.2.0.
 
-Semantic representation extension, dynamic contracts,
+The initial semantic type and native representation extension
+mechanisms are implemented, including explicit associations
+and provider-defined content validation.
+
+Conversion, compatibility determination, dynamic contracts,
 contribution resolution and authorized generic invocation
 remain under development.
 
@@ -221,7 +225,7 @@ contributions with effective authority enforcement.
 | Task | Responsibility | Status |
 | --- | --- | --- |
 | 031 | Dynamic Information and Representation | Completed |
-| 032 | Custom Types and Representation Extension | Planned |
+| 032 | Custom Types and Representation Extension | Completed |
 | 033 | Conversion and Compatibility | Planned |
 | 034 | Dynamic Contracts | Planned |
 | 035 | Contribution Registration and Discovery | Planned |

@@ -558,9 +558,15 @@ safety or the absence of all undefined behavior.
 The initial implementation realizes the native storage,
 access and ownership responsibilities of these decisions.
 
-Semantic identity associations, additional representation
-mechanisms and explicit shared ownership mechanisms remain
-subject to subsequent implementation requirements.
+Task 032 extends this foundation with semantic identities,
+versioned descriptors, explicit native associations and
+optional content validation.
+
+See [Semantic Types and Representation Extension](representation-extension.md).
+
+Additional representation mechanisms and explicit shared
+ownership mechanisms remain subject to subsequent
+implementation requirements.
 
 ## 18. Qualification Traceability
 

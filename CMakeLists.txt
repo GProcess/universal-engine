@@ -99,6 +99,46 @@ if(UE_BUILD_APP)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
+    add_executable(ue_representation_benchmarks
+        benchmarks/RepresentationBenchmarks.cpp
+        benchmarks/RepresentationBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_representation_allocation_benchmarks
+        benchmarks/RepresentationBenchmarks.cpp
+        benchmarks/RepresentationBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_representation_allocation_benchmarks PRIVATE
+        UE_REPRESENTATION_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_representation_benchmarks
+        ue_representation_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_information_benchmarks
         benchmarks/InformationBenchmarks.cpp
         benchmarks/InformationBenchmarkOperations.cpp
@@ -304,6 +344,81 @@ if(BUILD_TESTING)
     add_test(
         NAME ue.information
         COMMAND ue_information_tests
+    )
+
+    add_executable(ue_identity_tests
+        tests/IdentityTests.cpp
+    )
+
+    target_link_libraries(ue_identity_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_identity_tests)
+
+    add_test(
+        NAME ue.identity
+        COMMAND ue_identity_tests
+    )
+
+    add_executable(ue_descriptor_tests
+        tests/DescriptorTests.cpp
+    )
+
+    target_link_libraries(ue_descriptor_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_descriptor_tests)
+
+    add_test(
+        NAME ue.descriptor
+        COMMAND ue_descriptor_tests
+    )
+
+    add_executable(ue_native_representation_tests
+        tests/NativeRepresentationTests.cpp
+    )
+
+    target_link_libraries(ue_native_representation_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_native_representation_tests)
+
+    add_test(
+        NAME ue.native_representation
+        COMMAND ue_native_representation_tests
+    )
+
+    add_executable(ue_semantic_value_tests
+        tests/SemanticValueTests.cpp
+    )
+
+    target_link_libraries(ue_semantic_value_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_semantic_value_tests)
+
+    add_test(
+        NAME ue.semantic_value
+        COMMAND ue_semantic_value_tests
+    )
+
+    add_executable(ue_representation_extension_tests
+        tests/RepresentationExtensionTests.cpp
+    )
+
+    target_link_libraries(ue_representation_extension_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_representation_extension_tests)
+
+    add_test(
+        NAME ue.representation_extension
+        COMMAND ue_representation_extension_tests
     )
 
     add_executable(ue_resource_tests
