@@ -99,6 +99,46 @@ if(UE_BUILD_APP)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
+    add_executable(ue_conversion_benchmarks
+        benchmarks/ConversionBenchmarks.cpp
+        benchmarks/ConversionBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_conversion_allocation_benchmarks
+        benchmarks/ConversionBenchmarks.cpp
+        benchmarks/ConversionBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_conversion_allocation_benchmarks PRIVATE
+        UE_CONVERSION_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_conversion_benchmarks
+        ue_conversion_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_representation_benchmarks
         benchmarks/RepresentationBenchmarks.cpp
         benchmarks/RepresentationBenchmarkOperations.cpp
@@ -419,6 +459,81 @@ if(BUILD_TESTING)
     add_test(
         NAME ue.representation_extension
         COMMAND ue_representation_extension_tests
+    )
+
+    add_executable(ue_compatibility_tests
+        tests/CompatibilityTests.cpp
+    )
+
+    target_link_libraries(ue_compatibility_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_compatibility_tests)
+
+    add_test(
+        NAME ue.compatibility
+        COMMAND ue_compatibility_tests
+    )
+
+    add_executable(ue_conversion_descriptor_tests
+        tests/ConversionDescriptorTests.cpp
+    )
+
+    target_link_libraries(ue_conversion_descriptor_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_conversion_descriptor_tests)
+
+    add_test(
+        NAME ue.conversion_descriptor
+        COMMAND ue_conversion_descriptor_tests
+    )
+
+    add_executable(ue_native_conversion_tests
+        tests/NativeConversionTests.cpp
+    )
+
+    target_link_libraries(ue_native_conversion_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_native_conversion_tests)
+
+    add_test(
+        NAME ue.native_conversion
+        COMMAND ue_native_conversion_tests
+    )
+
+    add_executable(ue_conversion_policy_tests
+        tests/ConversionPolicyTests.cpp
+    )
+
+    target_link_libraries(ue_conversion_policy_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_conversion_policy_tests)
+
+    add_test(
+        NAME ue.conversion_policy
+        COMMAND ue_conversion_policy_tests
+    )
+
+    add_executable(ue_conversion_chain_tests
+        tests/ConversionChainTests.cpp
+    )
+
+    target_link_libraries(ue_conversion_chain_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_conversion_chain_tests)
+
+    add_test(
+        NAME ue.conversion_chain
+        COMMAND ue_conversion_chain_tests
     )
 
     add_executable(ue_resource_tests

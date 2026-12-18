@@ -47,9 +47,13 @@ The initial semantic type and native representation extension
 mechanisms are implemented, including explicit associations
 and provider-defined content validation.
 
-Conversion, compatibility determination, dynamic contracts,
-contribution resolution and authorized generic invocation
-remain under development.
+The initial native compatibility and conversion mechanisms
+are implemented, including explicit conversion definitions,
+conditional guarantees, restrictive conversion policies
+and explicit conversion composition.
+
+Generalized dynamic contracts, contribution resolution
+and authorized generic invocation remain under development.
 
 ## 3. Milestone Overview
 
@@ -226,7 +230,7 @@ contributions with effective authority enforcement.
 | --- | --- | --- |
 | 031 | Dynamic Information and Representation | Completed |
 | 032 | Custom Types and Representation Extension | Completed |
-| 033 | Conversion and Compatibility | Planned |
+| 033 | Conversion and Compatibility | Completed |
 | 034 | Dynamic Contracts | Planned |
 | 035 | Contribution Registration and Discovery | Planned |
 | 036 | Resolution and Binding | Planned |
