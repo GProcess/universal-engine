@@ -49,6 +49,8 @@ namespace ue::information
         struct SSemanticTypeIdTag;
         struct SRepresentationIdTag;
         struct SConversionIdTag;
+        struct SContractIdTag;
+        struct SContractPropertyIdTag;
 
         template <typename TagType> class TQualifiedId final
         {
@@ -112,4 +114,8 @@ namespace ue::information
     using RepresentationId = detail::TQualifiedId<detail::SRepresentationIdTag>;
 
     using ConversionId = detail::TQualifiedId<detail::SConversionIdTag>;
+
+    using ContractId = detail::TQualifiedId<detail::SContractIdTag>;
+
+    using ContractPropertyId = detail::TQualifiedId<detail::SContractPropertyIdTag>;
 } // namespace ue::information
