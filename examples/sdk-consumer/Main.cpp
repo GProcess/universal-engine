@@ -1,5 +1,12 @@
 #include <ue/Version.hpp>
 #include <ue/authority/FileReadAccess.hpp>
+#include <ue/contract/ArgumentValidation.hpp>
+#include <ue/contract/ContractConditions.hpp>
+#include <ue/contract/ContractDeclarations.hpp>
+#include <ue/contract/ContractDescriptor.hpp>
+#include <ue/contract/ContractSignature.hpp>
+#include <ue/contract/ContractView.hpp>
+#include <ue/contract/InformationRequirement.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
 #include <ue/information/Compatibility.hpp>
@@ -105,6 +112,109 @@ namespace
 
         return ue::information::Value::MakeCopyable<std::int64_t>(wholeSeconds * 1000);
     }
+
+    ue::TResult<void> CheckWholeDuration(const ue::contract::SConditionContext& context)
+    {
+        const auto* argument = context.FindInput("milliseconds");
+        const auto* value =
+            argument == nullptr ? nullptr : argument->Value.NativeView().TryGet<std::int64_t>();
+
+        if (value == nullptr)
+        {
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        }
+
+        if (*value < -1'000'000'000 || *value > 1'000'000'000 || *value % 1000 != 0)
+        {
+            return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
+        }
+
+        return {};
+    }
+
+    ue::TResult<void> CheckExactDurationResult(const ue::contract::SConditionContext& context)
+    {
+        const auto* input = context.FindInput("milliseconds");
+        const auto* output = context.FindOutput("seconds");
+
+        const auto* milliseconds =
+            input == nullptr ? nullptr : input->Value.NativeView().TryGet<std::int64_t>();
+
+        const auto* seconds =
+            output == nullptr ? nullptr : output->Value.NativeView().TryGet<double>();
+
+        if (milliseconds == nullptr || seconds == nullptr)
+        {
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        }
+
+        if (*milliseconds % 1000 != 0)
+        {
+            return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
+        }
+
+        const std::int64_t wholeSeconds = *milliseconds / 1000;
+
+        if (*seconds != static_cast<double>(wholeSeconds))
+        {
+            return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
+        }
+
+        return {};
+    }
+
+    ue::TResult<ue::contract::SPropertyAssessment>
+    AssessDurationProperty(const ue::contract::ContractDescriptor& descriptor,
+                           const ue::contract::ContractProperty& property)
+    {
+        if (descriptor.Id().Text() == "example.duration_conversion" &&
+            descriptor.Version().Major == 1 && descriptor.Version().Minor == 0 &&
+            descriptor.Version().Patch == 0 &&
+            property.Kind() == ue::contract::EContractPropertyKind::Guarantee &&
+            property.Id().Text() == "example.success.exact_result")
+        {
+            // This consumer recognizes the requirement. It does not certify execution.
+            return ue::contract::SPropertyAssessment{.Supported = true};
+        }
+
+        return ue::contract::SPropertyAssessment{};
+    }
+
+    struct SPositiveDurationContract
+    {
+        ue::contract::ContractView View;
+        std::int64_t MaximumMilliseconds;
+
+        ue::TResult<void> ValidateBefore(ue::contract::ArgumentSequenceView inputs) const
+        {
+            const auto validated = View.ValidateBefore(inputs, {.RequireContentValidation = true});
+
+            if (!validated)
+            {
+                return validated;
+            }
+
+            const ue::contract::SConditionContext context{
+                inputs, {}, ue::contract::EConditionStage::Before};
+
+            const auto* argument = context.FindInput("duration");
+            const auto* duration = argument == nullptr
+                                       ? nullptr
+                                       : argument->Value.NativeView().TryGet<SPositiveDuration>();
+
+            if (duration == nullptr)
+            {
+                return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+            }
+
+            if (duration->Milliseconds > MaximumMilliseconds)
+            {
+                return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
+            }
+
+            return {};
+        }
+    };
 } // namespace
 
 int main()
@@ -195,6 +305,67 @@ int main()
         return EXIT_FAILURE;
     }
 
+    const auto durationContractId =
+        ue::information::ContractId::Parse("example.duration_conversion");
+
+    if (!durationContractId)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto durationContract =
+        ue::contract::ContractDescriptor::Create(*durationContractId, {1, 0, 0});
+
+    if (!durationContract)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto millisecondsRequirement = ue::contract::InformationRequirement::Create(
+        "milliseconds", *nativeRepresentation, ue::contract::EInformationPresence::Required);
+
+    const auto secondsRequirement = ue::contract::InformationRequirement::Create(
+        "seconds", *secondsAssociation, ue::contract::EInformationPresence::Required);
+
+    if (!millisecondsRequirement || !secondsRequirement)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto durationSignature = ue::contract::ContractSignature::Create(
+        *durationContract, {*millisecondsRequirement}, {*secondsRequirement});
+
+    if (!durationSignature || durationSignature->Inputs().size() != 1 ||
+        durationSignature->Outputs().size() != 1)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto* durationInput = durationSignature->FindInput("milliseconds");
+
+    const auto* durationOutput = durationSignature->FindOutput("seconds");
+
+    if (durationInput == nullptr || durationOutput == nullptr || !durationInput->IsRequired() ||
+        !durationOutput->IsRequired() ||
+        durationInput->Representation() != &*nativeRepresentation ||
+        durationOutput->Representation() != &*secondsAssociation ||
+        durationSignature->FindInput("seconds") != nullptr ||
+        durationSignature->FindOutput("milliseconds") != nullptr ||
+        durationSignature->Descriptor().Id() != *durationContractId)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto duplicateDurationSignature = ue::contract::ContractSignature::Create(
+        *durationContract, {*millisecondsRequirement, *millisecondsRequirement},
+        {*secondsRequirement});
+
+    if (duplicateDurationSignature ||
+        duplicateDurationSignature.error() != std::make_error_code(std::errc::invalid_argument))
+    {
+        return EXIT_FAILURE;
+    }
+
     const auto durationConversion = ue::information::ConversionDescriptor::Create(
         *durationConversionId, {1, 0, 0}, *nativeRepresentation, *secondsAssociation,
         {ue::information::EConversionPreservation::Conditional,
@@ -223,6 +394,120 @@ int main()
 
     if (!semanticView || semanticView->Association() != &*nativeRepresentation ||
         semanticView->NativeView().TryGet<std::int64_t>() != &milliseconds)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const std::array durationArguments{ue::contract::SNamedArgument{"milliseconds", *semanticView}};
+
+    const std::array unknownDurationArguments{
+        ue::contract::SNamedArgument{"unknown", *semanticView}};
+
+    const std::array duplicateDurationArguments{durationArguments[0], durationArguments[0]};
+
+    if (!ue::contract::CheckInputs(*durationSignature, durationArguments) ||
+        !ue::contract::ValidateInputs(*durationSignature, durationArguments) ||
+        ue::contract::CheckInputs(*durationSignature, {}) ||
+        ue::contract::CheckInputs(*durationSignature, unknownDurationArguments) ||
+        ue::contract::CheckInputs(*durationSignature, duplicateDurationArguments))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto missingDurationValidator = ue::contract::ValidateInputs(
+        *durationSignature, durationArguments, {.RequireContentValidation = true});
+
+    if (missingDurationValidator || missingDurationValidator.error() !=
+                                        std::make_error_code(std::errc::operation_not_supported))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto wholeDurationCondition = ue::contract::ContractCondition::Create(
+        "whole_seconds", ue::contract::EConditionPhase::Precondition, CheckWholeDuration);
+
+    const auto exactDurationCondition = ue::contract::ContractCondition::Create(
+        "exact_result", ue::contract::EConditionPhase::Postcondition, CheckExactDurationResult);
+
+    if (!wholeDurationCondition || !exactDurationCondition)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto durationConditions = ue::contract::ContractConditions::Create(
+        *durationSignature, {*wholeDurationCondition, *exactDurationCondition});
+
+    if (!durationConditions || !durationConditions->ValidateBefore(durationArguments))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto exactResultId =
+        ue::information::ContractPropertyId::Parse("example.success.exact_result");
+
+    if (!exactResultId)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto exactResultProperty = ue::contract::ContractProperty::Create(
+        *exactResultId, ue::contract::EContractPropertyKind::Guarantee,
+        ue::contract::EPropertyRequirement::RequireSupport);
+
+    const auto enforcementProperty = ue::contract::ContractProperty::Create(
+        *exactResultId, ue::contract::EContractPropertyKind::Guarantee,
+        ue::contract::EPropertyRequirement::RequireEnforcement);
+
+    if (!exactResultProperty || !enforcementProperty)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto durationDeclarations = ue::contract::ContractDeclarations::Create(
+        durationSignature->Descriptor(), {*exactResultProperty});
+
+    const auto mandatoryEnforcement = ue::contract::ContractDeclarations::Create(
+        durationSignature->Descriptor(), {*enforcementProperty});
+
+    if (!durationDeclarations || !mandatoryEnforcement ||
+        durationDeclarations->Coverage().Effects !=
+            ue::contract::EDeclarationCoverage::Unspecified ||
+        durationDeclarations->Coverage().Authority !=
+            ue::contract::EDeclarationCoverage::Unspecified ||
+        !durationDeclarations->CheckMandatoryProperties(AssessDurationProperty))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto rejectedEnforcement =
+        mandatoryEnforcement->CheckMandatoryProperties(AssessDurationProperty);
+
+    if (rejectedEnforcement ||
+        rejectedEnforcement.error() != std::make_error_code(std::errc::operation_not_supported))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto durationContractView = ue::contract::ContractView::Create(
+        *durationSignature, {.Conditions = std::cref(*durationConditions),
+                             .Declarations = std::cref(*durationDeclarations)});
+
+    const auto enforcedContractView = ue::contract::ContractView::Create(
+        *durationSignature, {.Conditions = std::cref(*durationConditions),
+                             .Declarations = std::cref(*mandatoryEnforcement)});
+
+    if (!durationContractView || !enforcedContractView ||
+        !durationContractView->CheckMandatoryProperties(AssessDurationProperty) ||
+        !durationContractView->ValidateBefore(durationArguments))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto rejectedView =
+        enforcedContractView->CheckMandatoryProperties(AssessDurationProperty);
+
+    if (rejectedView ||
+        rejectedView.error() != std::make_error_code(std::errc::operation_not_supported))
     {
         return EXIT_FAILURE;
     }
@@ -268,12 +553,68 @@ int main()
         return EXIT_FAILURE;
     }
 
+    const std::array durationOutputs{
+        ue::contract::SNamedArgument{"seconds", convertedDuration->AsReadOnly()}};
+
+    const std::array incompatibleDurationOutputs{
+        ue::contract::SNamedArgument{"seconds", *semanticView}};
+
+    if (!ue::contract::CheckOutputs(*durationSignature, durationOutputs) ||
+        !ue::contract::ValidateOutputs(*durationSignature, durationOutputs) ||
+        ue::contract::ValidateOutputs(*durationSignature, incompatibleDurationOutputs))
+    {
+        return EXIT_FAILURE;
+    }
+
+    if (!durationConditions->ValidateAfter(durationArguments, durationOutputs))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const double incorrectSeconds = 6.0;
+    const auto incorrectSecondsView = ue::information::SemanticValueView::Bind(
+        *secondsAssociation, ue::information::ValueView::Borrow(incorrectSeconds));
+
+    if (!incorrectSecondsView)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const std::array incorrectDurationOutputs{
+        ue::contract::SNamedArgument{"seconds", *incorrectSecondsView}};
+
+    const auto rejectedPostcondition =
+        durationConditions->ValidateAfter(durationArguments, incorrectDurationOutputs);
+
+    if (rejectedPostcondition ||
+        rejectedPostcondition.error() != std::make_error_code(std::errc::result_out_of_range))
+    {
+        return EXIT_FAILURE;
+    }
+
+    if (!durationContractView->ValidateAfter(durationArguments, durationOutputs) ||
+        durationContractView->ValidateAfter(durationArguments, incorrectDurationOutputs))
+    {
+        return EXIT_FAILURE;
+    }
+
     const std::int64_t fractionalDuration = 1750;
 
     const auto fractionalView = ue::information::SemanticValueView::Bind(
         *nativeRepresentation, ue::information::ValueView::Borrow(fractionalDuration));
 
     if (!fractionalView)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const std::array fractionalArguments{
+        ue::contract::SNamedArgument{"milliseconds", *fractionalView}};
+
+    const auto rejectedPrecondition = durationConditions->ValidateBefore(fractionalArguments);
+
+    if (rejectedPrecondition ||
+        rejectedPrecondition.error() != std::make_error_code(std::errc::result_out_of_range))
     {
         return EXIT_FAILURE;
     }
@@ -474,6 +815,72 @@ int main()
 
     if (invalidDuration ||
         invalidDuration.error() != std::make_error_code(std::errc::result_out_of_range))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto customContractId = ue::information::ContractId::Parse("example.limited_duration");
+
+    if (!customContractId)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto customContractDescriptor =
+        ue::contract::ContractDescriptor::Create(*customContractId, {1, 0, 0});
+
+    const auto customRequirement = ue::contract::InformationRequirement::Create(
+        "duration", *customAssociation, ue::contract::EInformationPresence::Required);
+
+    if (!customContractDescriptor || !customRequirement)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto customSignature = ue::contract::ContractSignature::Create(*customContractDescriptor,
+                                                                         {*customRequirement}, {});
+
+    if (!customSignature)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto customContractView = ue::contract::ContractView::Create(*customSignature);
+
+    if (!customContractView)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const SPositiveDurationContract narrowDuration{*customContractView, 5000};
+    const SPositiveDurationContract wideDuration{*customContractView, 10000};
+
+    const std::array customArguments{ue::contract::SNamedArgument{"duration", *customValue}};
+
+    customDuration.Milliseconds = 5000;
+
+    if (!narrowDuration.ValidateBefore(customArguments))
+    {
+        return EXIT_FAILURE;
+    }
+
+    customDuration.Milliseconds = 6000;
+
+    const auto narrowRejection = narrowDuration.ValidateBefore(customArguments);
+
+    if (narrowRejection ||
+        narrowRejection.error() != std::make_error_code(std::errc::result_out_of_range) ||
+        !wideDuration.ValidateBefore(customArguments))
+    {
+        return EXIT_FAILURE;
+    }
+
+    customDuration.Milliseconds = -1;
+
+    const auto negativeRejection = wideDuration.ValidateBefore(customArguments);
+
+    if (negativeRejection ||
+        negativeRejection.error() != std::make_error_code(std::errc::result_out_of_range))
     {
         return EXIT_FAILURE;
     }

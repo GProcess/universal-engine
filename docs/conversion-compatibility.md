@@ -1080,3 +1080,4 @@ general capability composition or recursive extension.
 - [Semantic Types and Representation Extension](representation-extension.md)
 - [Native Foundation Qualification](native-foundation-qualification.md)
 - [SDK Integration](sdk-integration.md)
+- [Dynamic Contracts](dynamic-contracts.md)

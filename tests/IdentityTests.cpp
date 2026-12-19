@@ -11,6 +11,7 @@
 
 namespace
 {
+    using ue::information::ContractId;
     using ue::information::ConversionId;
     using ue::information::RepresentationId;
     using ue::information::SemanticTypeId;
@@ -55,6 +56,40 @@ namespace
     static_assert(std::totally_ordered<ConversionId>);
     static_assert(std::is_nothrow_move_constructible_v<ConversionId>);
     static_assert(!CRvalueTextAccessible<ConversionId>);
+
+    static_assert(!std::same_as<ContractId, SemanticTypeId>);
+    static_assert(!std::same_as<ContractId, RepresentationId>);
+    static_assert(!std::same_as<ContractId, ConversionId>);
+
+    static_assert(!CEqualityComparable<ContractId, SemanticTypeId>);
+    static_assert(!CEqualityComparable<ContractId, RepresentationId>);
+    static_assert(!CEqualityComparable<ContractId, ConversionId>);
+
+    static_assert(!CEqualityComparable<SemanticTypeId, ContractId>);
+    static_assert(!CEqualityComparable<RepresentationId, ContractId>);
+    static_assert(!CEqualityComparable<ConversionId, ContractId>);
+
+    static_assert(!std::is_constructible_v<ContractId, SemanticTypeId>);
+    static_assert(!std::is_constructible_v<ContractId, RepresentationId>);
+    static_assert(!std::is_constructible_v<ContractId, ConversionId>);
+
+    static_assert(!std::is_constructible_v<SemanticTypeId, ContractId>);
+    static_assert(!std::is_constructible_v<RepresentationId, ContractId>);
+    static_assert(!std::is_constructible_v<ConversionId, ContractId>);
+
+    static_assert(!std::is_constructible_v<ContractId, std::string_view>);
+
+    static_assert(std::totally_ordered<ContractId>);
+
+    static_assert(std::is_nothrow_default_constructible_v<ContractId>);
+
+    static_assert(std::is_copy_constructible_v<ContractId>);
+    static_assert(std::is_copy_assignable_v<ContractId>);
+
+    static_assert(std::is_nothrow_move_constructible_v<ContractId>);
+    static_assert(std::is_nothrow_move_assignable_v<ContractId>);
+
+    static_assert(!CRvalueTextAccessible<ContractId>);
 
     bool Check(bool condition, std::string_view description)
     {
@@ -256,6 +291,8 @@ int main()
 
     const bool conversionPassed = TestIdentityCategory<ConversionId>();
 
+    const bool contractPassed = TestIdentityCategory<ContractId>();
+
     std::cout << "SemanticTypeId: size=" << sizeof(SemanticTypeId)
               << ", alignment=" << alignof(SemanticTypeId) << " bytes\n";
 
@@ -265,7 +302,10 @@ int main()
     std::cout << "ConversionId: size=" << sizeof(ConversionId)
               << ", alignment=" << alignof(ConversionId) << " bytes\n";
 
-    if (!semanticPassed || !representationPassed || !conversionPassed)
+    std::cout << "ContractId: size=" << sizeof(ContractId) << ", alignment=" << alignof(ContractId)
+              << " bytes\n";
+
+    if (!semanticPassed || !representationPassed || !conversionPassed || !contractPassed)
     {
         return EXIT_FAILURE;
     }

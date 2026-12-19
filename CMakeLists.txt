@@ -99,6 +99,46 @@ if(UE_BUILD_APP)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
+    add_executable(ue_contract_benchmarks
+        benchmarks/ContractBenchmarks.cpp
+        benchmarks/ContractBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_contract_allocation_benchmarks
+        benchmarks/ContractBenchmarks.cpp
+        benchmarks/ContractBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_contract_allocation_benchmarks PRIVATE
+        UE_CONTRACT_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_contract_benchmarks
+        ue_contract_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_conversion_benchmarks
         benchmarks/ConversionBenchmarks.cpp
         benchmarks/ConversionBenchmarkOperations.cpp
@@ -534,6 +574,96 @@ if(BUILD_TESTING)
     add_test(
         NAME ue.conversion_chain
         COMMAND ue_conversion_chain_tests
+    )
+
+    add_executable(ue_contract_descriptor_tests
+        tests/ContractDescriptorTests.cpp
+    )
+
+    target_link_libraries(ue_contract_descriptor_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contract_descriptor_tests)
+
+    add_test(
+        NAME ue.contract_descriptor
+        COMMAND ue_contract_descriptor_tests
+    )
+
+    add_executable(ue_contract_signature_tests
+        tests/ContractSignatureTests.cpp
+    )
+
+    target_link_libraries(ue_contract_signature_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contract_signature_tests)
+
+    add_test(
+        NAME ue.contract_signature
+        COMMAND ue_contract_signature_tests
+    )
+
+    add_executable(ue_argument_validation_tests
+        tests/ArgumentValidationTests.cpp
+    )
+
+    target_link_libraries(ue_argument_validation_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_argument_validation_tests)
+
+    add_test(
+        NAME ue.argument_validation
+        COMMAND ue_argument_validation_tests
+    )
+
+    add_executable(ue_contract_conditions_tests
+        tests/ContractConditionsTests.cpp
+    )
+
+    target_link_libraries(ue_contract_conditions_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contract_conditions_tests)
+
+    add_test(
+        NAME ue.contract_conditions
+        COMMAND ue_contract_conditions_tests
+    )
+
+    add_executable(ue_contract_declarations_tests
+        tests/ContractDeclarationsTests.cpp
+    )
+
+    target_link_libraries(ue_contract_declarations_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contract_declarations_tests)
+
+    add_test(
+        NAME ue.contract_declarations
+        COMMAND ue_contract_declarations_tests
+    )
+
+    add_executable(ue_contract_view_tests
+        tests/ContractViewTests.cpp
+    )
+
+    target_link_libraries(ue_contract_view_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contract_view_tests)
+
+    add_test(
+        NAME ue.contract_view
+        COMMAND ue_contract_view_tests
     )
 
     add_executable(ue_resource_tests

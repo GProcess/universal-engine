@@ -70,8 +70,13 @@ Development builds additionally provide representation
 compatibility assessment, explicit native conversions,
 conditional guarantees and conversion composition.
 
-Generalized dynamic contracts, contribution resolution
-and authorized generic invocation remain under development.
+Development builds also provide independently versioned
+dynamic contracts, named argument validation, relational
+conditions, declared effects, authority requirements and
+mandatory property assessment with optional composition.
+
+Contribution resolution and authorized generic invocation
+remain under development.
 
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
@@ -137,6 +142,11 @@ owned native dynamic information, semantic identities,
 versioned descriptors, explicit native associations,
 extensible content validation, compatibility assessment
 and policy-controlled native conversion composition.
+
+Dynamic contract interfaces support independent definitions,
+named information requirements, structural and content
+validation, conditions, declarations and optional borrowed
+composition.
 
 ```cpp
 #include <ue/Version.hpp>
@@ -224,6 +234,8 @@ cmake --build build/benchmarks --target ue_run_representation_benchmarks
 cmake --build build/benchmarks --target ue_run_representation_allocation_benchmarks
 cmake --build build/benchmarks --target ue_run_conversion_benchmarks
 cmake --build build/benchmarks --target ue_run_conversion_allocation_benchmarks
+cmake --build build/benchmarks --target ue_run_contract_benchmarks
+cmake --build build/benchmarks --target ue_run_contract_allocation_benchmarks
 ```
 
 The process benchmark requires the standalone application
@@ -287,6 +299,7 @@ into the protected main branch.
 - [Dynamic Information and Representation](docs/dynamic-information.md)
 - [Semantic Types and Representation Extension](docs/representation-extension.md)
 - [Conversion and Compatibility](docs/conversion-compatibility.md)
+- [Dynamic Contracts](docs/dynamic-contracts.md)
 
 ## License
 

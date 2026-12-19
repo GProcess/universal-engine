@@ -231,7 +231,7 @@ contributions with effective authority enforcement.
 | 031 | Dynamic Information and Representation | Completed |
 | 032 | Custom Types and Representation Extension | Completed |
 | 033 | Conversion and Compatibility | Completed |
-| 034 | Dynamic Contracts | Planned |
+| 034 | Dynamic Contracts | Completed |
 | 035 | Contribution Registration and Discovery | Planned |
 | 036 | Resolution and Binding | Planned |
 | 037 | Dynamic Invocation | Planned |
@@ -773,3 +773,4 @@ convention.
 - [Operational Architecture](operational-architecture.md)
 - [Implementation Architecture](implementation-architecture.md)
 - [Project Overview](../README.md)
+- [Dynamic Contracts](dynamic-contracts.md)
