@@ -12,7 +12,10 @@
 namespace
 {
     using ue::information::ContractId;
+    using ue::information::ContributionId;
+    using ue::information::ContributionKindId;
     using ue::information::ConversionId;
+    using ue::information::ExtensionId;
     using ue::information::RepresentationId;
     using ue::information::SemanticTypeId;
 
@@ -90,6 +93,33 @@ namespace
     static_assert(std::is_nothrow_move_assignable_v<ContractId>);
 
     static_assert(!CRvalueTextAccessible<ContractId>);
+
+    template <typename LeftType, typename RightType>
+    concept CIndependentIdentity =
+        !std::same_as<LeftType, RightType> && !CEqualityComparable<LeftType, RightType> &&
+        !CEqualityComparable<RightType, LeftType> &&
+        !std::is_constructible_v<LeftType, RightType> &&
+        !std::is_constructible_v<RightType, LeftType>;
+
+    static_assert(CIndependentIdentity<ContributionId, ExtensionId>);
+    static_assert(CIndependentIdentity<ContributionId, ContributionKindId>);
+    static_assert(CIndependentIdentity<ExtensionId, ContributionKindId>);
+
+    static_assert(CIndependentIdentity<ContributionId, ContractId>);
+    static_assert(CIndependentIdentity<ExtensionId, ContractId>);
+    static_assert(CIndependentIdentity<ContributionKindId, ContractId>);
+
+    static_assert(std::totally_ordered<ContributionId>);
+    static_assert(std::totally_ordered<ExtensionId>);
+    static_assert(std::totally_ordered<ContributionKindId>);
+
+    static_assert(std::is_nothrow_move_constructible_v<ContributionId>);
+    static_assert(std::is_nothrow_move_constructible_v<ExtensionId>);
+    static_assert(std::is_nothrow_move_constructible_v<ContributionKindId>);
+
+    static_assert(!CRvalueTextAccessible<ContributionId>);
+    static_assert(!CRvalueTextAccessible<ExtensionId>);
+    static_assert(!CRvalueTextAccessible<ContributionKindId>);
 
     bool Check(bool condition, std::string_view description)
     {
@@ -293,6 +323,10 @@ int main()
 
     const bool contractPassed = TestIdentityCategory<ContractId>();
 
+    const bool contributionPassed = TestIdentityCategory<ContributionId>();
+    const bool extensionPassed = TestIdentityCategory<ExtensionId>();
+    const bool kindPassed = TestIdentityCategory<ContributionKindId>();
+
     std::cout << "SemanticTypeId: size=" << sizeof(SemanticTypeId)
               << ", alignment=" << alignof(SemanticTypeId) << " bytes\n";
 
@@ -305,7 +339,17 @@ int main()
     std::cout << "ContractId: size=" << sizeof(ContractId) << ", alignment=" << alignof(ContractId)
               << " bytes\n";
 
-    if (!semanticPassed || !representationPassed || !conversionPassed || !contractPassed)
+    std::cout << "ContributionId: size=" << sizeof(ContributionId)
+              << ", alignment=" << alignof(ContributionId) << " bytes\n";
+
+    std::cout << "ExtensionId: size=" << sizeof(ExtensionId)
+              << ", alignment=" << alignof(ExtensionId) << " bytes\n";
+
+    std::cout << "ContributionKindId: size=" << sizeof(ContributionKindId)
+              << ", alignment=" << alignof(ContributionKindId) << " bytes\n";
+
+    if (!semanticPassed || !representationPassed || !conversionPassed || !contractPassed ||
+        !contributionPassed || !extensionPassed || !kindPassed)
     {
         return EXIT_FAILURE;
     }

@@ -49,6 +49,8 @@ The category name is `universal_engine`.
 | --- | ---: | --- |
 | `None` | 0 | Absence of an error |
 | `InvalidState` | 1 | The current state does not permit the requested behavior |
+| `AlreadyExists` | 2 | An element with the requested exact key already exists in the selected scope |
+| `NotFound` | 3 | No element with the requested exact key exists in the selected scope |
 
 Additional codes must be introduced according to actual
 semantic requirements.

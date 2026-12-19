@@ -232,7 +232,7 @@ contributions with effective authority enforcement.
 | 032 | Custom Types and Representation Extension | Completed |
 | 033 | Conversion and Compatibility | Completed |
 | 034 | Dynamic Contracts | Completed |
-| 035 | Contribution Registration and Discovery | Planned |
+| 035 | Contribution Registration and Discovery | Completed |
 | 036 | Resolution and Binding | Planned |
 | 037 | Dynamic Invocation | Planned |
 | 038 | Authority Enforcement | Planned |
@@ -774,3 +774,4 @@ convention.
 - [Implementation Architecture](implementation-architecture.md)
 - [Project Overview](../README.md)
 - [Dynamic Contracts](dynamic-contracts.md)
+- [Contribution Registration and Discovery](contribution-discovery.md)

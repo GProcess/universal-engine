@@ -564,3 +564,4 @@ subject to the applicable architecture scenarios.
 - [Conversion and Compatibility](conversion-compatibility.md)
 - [SDK Integration](sdk-integration.md)
 - [Native Foundation Qualification](native-foundation-qualification.md)
+- [Contribution Registration and Discovery](contribution-discovery.md)

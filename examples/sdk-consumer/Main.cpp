@@ -7,6 +7,10 @@
 #include <ue/contract/ContractSignature.hpp>
 #include <ue/contract/ContractView.hpp>
 #include <ue/contract/InformationRequirement.hpp>
+#include <ue/contributions/ContributionCatalog.hpp>
+#include <ue/contributions/ContributionDescriptor.hpp>
+#include <ue/contributions/ContributionQuery.hpp>
+#include <ue/contributions/ContributionView.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
 #include <ue/information/Compatibility.hpp>
@@ -29,6 +33,7 @@
 #include <expected>
 #include <functional>
 #include <iostream>
+#include <optional>
 #include <string_view>
 #include <system_error>
 
@@ -881,6 +886,155 @@ int main()
 
     if (negativeRejection ||
         negativeRejection.error() != std::make_error_code(std::errc::result_out_of_range))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto durationContributionId =
+        ue::information::ContributionId::Parse("example.duration.native");
+
+    const auto durationContributionKind =
+        ue::information::ContributionKindId::Parse("example.behavior");
+
+    const auto durationExtensionId =
+        ue::information::ExtensionId::Parse("example.duration_extension");
+
+    if (!durationContributionId || !durationContributionKind || !durationExtensionId)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto directContribution = ue::contributions::ContributionDescriptor::Create(
+        *durationContributionId, {1, 0, 0}, *durationContributionKind);
+
+    const auto extensionContribution = ue::contributions::ContributionDescriptor::Create(
+        *durationContributionId, {2, 0, 0}, *durationContributionKind,
+        std::optional{*durationExtensionId});
+
+    if (!directContribution || !extensionContribution || !directContribution->HasValue() ||
+        !extensionContribution->HasValue() || directContribution->Origin() ||
+        !extensionContribution->Origin() ||
+        *extensionContribution->Origin() != *durationExtensionId ||
+        directContribution->Id() != extensionContribution->Id() ||
+        directContribution->Kind() != *durationContributionKind ||
+        extensionContribution->Kind() != *durationContributionKind ||
+        directContribution->Version().Major != 1 || extensionContribution->Version().Major != 2)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto directContributionView =
+        ue::contributions::ContributionView::Create(*directContribution, *durationContractView);
+
+    const auto extensionContributionView =
+        ue::contributions::ContributionView::Create(*extensionContribution, *durationContractView);
+
+    const auto metadataOnlyContribution =
+        ue::contributions::ContributionView::Create(*directContribution);
+
+    if (!directContributionView || !extensionContributionView || !metadataOnlyContribution ||
+        !directContributionView->CheckAssociations() ||
+        !extensionContributionView->CheckAssociations() ||
+        &directContributionView->Descriptor() != &*directContribution ||
+        &extensionContributionView->Descriptor() != &*extensionContribution ||
+        !directContributionView->Contract() || !extensionContributionView->Contract() ||
+        &directContributionView->Contract()->Signature() != &*durationSignature ||
+        &extensionContributionView->Contract()->Signature() != &*durationSignature ||
+        metadataOnlyContribution->Contract())
+    {
+        return EXIT_FAILURE;
+    }
+
+    ue::contributions::ContributionCatalog catalog;
+
+    if (!catalog.Register(*directContributionView) || !catalog.Register(*extensionContributionView))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto duplicate = catalog.Register(*metadataOnlyContribution);
+    const auto found = catalog.Find(directContribution->Id(), {1, 0, 0});
+
+    if (duplicate || duplicate.error() != ue::make_error_code(ue::EErrorCode::AlreadyExists) ||
+        !found || !found->Contribution.Contract() ||
+        &found->Contribution.Descriptor() != &*directContribution || catalog.Entries().size() != 2)
+    {
+        return EXIT_FAILURE;
+    }
+
+    if (!catalog.Remove(directContribution->Id(), {1, 0, 0}) || catalog.Entries().size() != 1 ||
+        &catalog.Entries().front().Contribution.Descriptor() != &*extensionContribution ||
+        !found->Contribution.CheckAssociations())
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto missing = catalog.Find(directContribution->Id(), {1, 0, 0});
+
+    if (missing || missing.error() != ue::make_error_code(ue::EErrorCode::NotFound))
+    {
+        return EXIT_FAILURE;
+    }
+
+    if (!catalog.Register(*directContributionView) ||
+        !catalog.SetAvailability(extensionContribution->Id(), {2, 0, 0},
+                                 ue::contributions::EContributionAvailability::Available) ||
+        !catalog.SetAvailability(directContribution->Id(), {1, 0, 0},
+                                 ue::contributions::EContributionAvailability::Unavailable))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto discovered =
+        catalog.Discover({.ContractIdentity = std::cref(durationSignature->Descriptor().Id()),
+                          .Availability = ue::contributions::EContributionAvailability::Available});
+
+    if (!discovered || discovered->size() != 1 ||
+        &discovered->front().Contribution.Descriptor() != &*extensionContribution ||
+        catalog.Entries().size() != 2)
+    {
+        return EXIT_FAILURE;
+    }
+
+    struct SCacheContribution
+    {
+        ue::contributions::ContributionDescriptor Descriptor;
+        std::size_t MaximumEntries;
+    };
+
+    const SCacheContribution customCache{
+        ue::contributions::ContributionDescriptor::Create(
+            ue::information::ContributionId::Parse("example.cache.local").value(), {1, 0, 0},
+            ue::information::ContributionKindId::Parse("example.cache_policy").value())
+            .value(),
+        256};
+
+    const auto customView = ue::contributions::ContributionView::Create(customCache.Descriptor);
+
+    ue::contributions::ContributionCatalog customCatalog;
+
+    if (!customView || !customCatalog.Register(*customView) ||
+        !customCatalog.Register(*directContributionView,
+                                ue::contributions::EContributionAvailability::Available) ||
+        !customCatalog.Register(*extensionContributionView,
+                                ue::contributions::EContributionAvailability::Available))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto customMatches =
+        customCatalog.Discover({.Kind = std::cref(customCache.Descriptor.Kind())});
+
+    const auto contractMatches = customCatalog.Discover(
+        {.ContractIdentity = std::cref(durationSignature->Descriptor().Id()),
+         .Availability = ue::contributions::EContributionAvailability::Available});
+
+    if (!customMatches || customMatches->size() != 1 ||
+        &customMatches->front().Contribution.Descriptor() != &customCache.Descriptor ||
+        customMatches->front().Contribution.Contract() || customCache.MaximumEntries != 256 ||
+        !contractMatches || contractMatches->size() != 2 ||
+        &(*contractMatches)[0].Contribution.Descriptor() != &*directContribution ||
+        &(*contractMatches)[1].Contribution.Descriptor() != &*extensionContribution)
     {
         return EXIT_FAILURE;
     }

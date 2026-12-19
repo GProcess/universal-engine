@@ -99,6 +99,46 @@ if(UE_BUILD_APP)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
+    add_executable(ue_contribution_benchmarks
+        benchmarks/ContributionBenchmarks.cpp
+        benchmarks/ContributionBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_contribution_allocation_benchmarks
+        benchmarks/ContributionBenchmarks.cpp
+        benchmarks/ContributionBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_contribution_allocation_benchmarks PRIVATE
+        UE_CONTRIBUTION_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_contribution_benchmarks
+        ue_contribution_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_contract_benchmarks
         benchmarks/ContractBenchmarks.cpp
         benchmarks/ContractBenchmarkOperations.cpp
@@ -664,6 +704,81 @@ if(BUILD_TESTING)
     add_test(
         NAME ue.contract_view
         COMMAND ue_contract_view_tests
+    )
+
+    add_executable(ue_contribution_descriptor_tests
+        tests/ContributionDescriptorTests.cpp
+    )
+
+    target_link_libraries(ue_contribution_descriptor_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contribution_descriptor_tests)
+
+    add_test(
+        NAME ue.contribution_descriptor
+        COMMAND ue_contribution_descriptor_tests
+    )
+
+    add_executable(ue_contribution_view_tests
+        tests/ContributionViewTests.cpp
+    )
+
+    target_link_libraries(ue_contribution_view_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contribution_view_tests)
+
+    add_test(
+        NAME ue.contribution_view
+        COMMAND ue_contribution_view_tests
+    )
+
+    add_executable(ue_contribution_catalog_tests
+        tests/ContributionCatalogTests.cpp
+    )
+
+    target_link_libraries(ue_contribution_catalog_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contribution_catalog_tests)
+
+    add_test(
+        NAME ue.contribution_catalog
+        COMMAND ue_contribution_catalog_tests
+    )
+
+    add_executable(ue_contribution_discovery_tests
+        tests/ContributionDiscoveryTests.cpp
+    )
+
+    target_link_libraries(ue_contribution_discovery_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contribution_discovery_tests)
+
+    add_test(
+        NAME ue.contribution_discovery
+        COMMAND ue_contribution_discovery_tests
+    )
+
+    add_executable(ue_contribution_extension_tests
+        tests/ContributionExtensionTests.cpp
+    )
+
+    target_link_libraries(ue_contribution_extension_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contribution_extension_tests)
+
+    add_test(
+        NAME ue.contribution_extension
+        COMMAND ue_contribution_extension_tests
     )
 
     add_executable(ue_resource_tests

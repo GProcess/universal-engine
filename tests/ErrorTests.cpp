@@ -38,6 +38,17 @@ namespace
         const std::error_code error = ue::EErrorCode::InvalidState;
         const std::error_code copy = error;
         const std::error_code unknown{999, error.category()};
+        const std::error_code duplicate = ue::EErrorCode::AlreadyExists;
+        const std::error_code missing = ue::EErrorCode::NotFound;
+
+        if (!Check(duplicate.value() == 2 && duplicate.message() == "Already exists" &&
+                       missing.value() == 3 && missing.message() == "Not found" &&
+                       duplicate != missing && &duplicate.category() == &error.category() &&
+                       &missing.category() == &error.category(),
+                   "Stable generic identity lookup errors"))
+        {
+            return false;
+        }
 
         return Check(!noError, "Zero code represents no error") &&
                Check(noError.value() == 0, "Zero code value") &&
