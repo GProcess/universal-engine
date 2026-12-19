@@ -24,6 +24,12 @@ namespace ue
                 case static_cast<int>(EErrorCode::InvalidState):
                     return "Invalid state";
 
+                case static_cast<int>(EErrorCode::AlreadyExists):
+                    return "Already exists";
+
+                case static_cast<int>(EErrorCode::NotFound):
+                    return "Not found";
+
                 default:
                     return "Unknown Universal Engine error";
                 }

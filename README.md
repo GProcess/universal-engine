@@ -75,6 +75,10 @@ dynamic contracts, named argument validation, relational
 conditions, declared effects, authority requirements and
 mandatory property assessment with optional composition.
 
+Development builds also provide independently versioned
+contributions, open contribution kinds, optional contract
+associations, scoped registration and explicit discovery.
+
 Contribution resolution and authorized generic invocation
 remain under development.
 
@@ -147,6 +151,10 @@ Dynamic contract interfaces support independent definitions,
 named information requirements, structural and content
 validation, conditions, declarations and optional borrowed
 composition.
+
+Contribution interfaces support scoped registration, exact
+lookup, reported availability and explicit discovery without
+automatic resolution or invocation.
 
 ```cpp
 #include <ue/Version.hpp>
@@ -236,6 +244,8 @@ cmake --build build/benchmarks --target ue_run_conversion_benchmarks
 cmake --build build/benchmarks --target ue_run_conversion_allocation_benchmarks
 cmake --build build/benchmarks --target ue_run_contract_benchmarks
 cmake --build build/benchmarks --target ue_run_contract_allocation_benchmarks
+cmake --build build/benchmarks --target ue_run_contribution_benchmarks
+cmake --build build/benchmarks --target ue_run_contribution_allocation_benchmarks
 ```
 
 The process benchmark requires the standalone application
@@ -300,6 +310,7 @@ into the protected main branch.
 - [Semantic Types and Representation Extension](docs/representation-extension.md)
 - [Conversion and Compatibility](docs/conversion-compatibility.md)
 - [Dynamic Contracts](docs/dynamic-contracts.md)
+- [Contribution Registration and Discovery](docs/contribution-discovery.md)
 
 ## License
 

@@ -100,7 +100,7 @@ The initial public SDK provides:
 | ue/information/ValueView.hpp | Read-only dynamic borrowing |
 | ue/information/MutableValueView.hpp | Mutable dynamic borrowing |
 | ue/information/Value.hpp | Owned dynamic information and optional cloning |
-| ue/information/Identity.hpp | Canonical semantic, representation, conversion, contract and property identities |
+| ue/information/Identity.hpp | Canonical semantic, representation, conversion, contract, property, contribution, kind and extension identities |
 | ue/information/Descriptor.hpp | Versioned semantic and representation descriptors |
 | ue/information/NativeRepresentation.hpp | Native associations and optional validation |
 | ue/information/SemanticValue.hpp | Borrowed and owned semantic information |
@@ -116,8 +116,12 @@ The initial public SDK provides:
 | ue/contract/ContractConditions.hpp | Preconditions, postconditions and boundary invariants |
 | ue/contract/ContractDeclarations.hpp | Effects, authority requirements and guarantees |
 | ue/contract/ContractView.hpp | Optional borrowed composition |
+| ue/contributions/ContributionDescriptor.hpp | Versioned contribution description and optional origin |
+| ue/contributions/ContributionView.hpp | Borrowed common description and optional contract |
+| ue/contributions/ContributionCatalog.hpp | Scoped registration, removal and discovery |
+| ue/contributions/ContributionQuery.hpp | Availability and explicit discovery criteria |
 
-The information representation and dynamic contract headers are introduced
+The information representation, dynamic contract and contribution headers are introduced
 during development toward version 0.2.0.
 
 They are not present in the original published 0.1.0 SDK.
@@ -141,6 +145,10 @@ and applicable lifetime contracts.
 See docs/dynamic-contracts.md in the source repository or
 the Complete distribution for dynamic contract definitions,
 validation, declarations, composition and lifetime requirements.
+
+See docs/contribution-discovery.md in the source repository
+or the Complete distribution for scoped registration,
+discovery, reported availability and lifetime requirements.
 
 Private implementation headers are not part of the SDK.
 
@@ -195,6 +203,10 @@ The development example additionally defines dynamic
 contracts with named requirements, conditions and mandatory
 properties. It composes borrowed contract facets and
 demonstrates independent consumer-defined duration limits.
+
+The development example also demonstrates scoped contribution
+registration, exact lookup, collision rejection, removal,
+availability reports, discovery and consumer-defined metadata.
 
 Configure the example with UE_REQUIRED_VERSION set to the
 required engine version.

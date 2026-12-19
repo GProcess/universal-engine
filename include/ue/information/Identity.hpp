@@ -51,6 +51,9 @@ namespace ue::information
         struct SConversionIdTag;
         struct SContractIdTag;
         struct SContractPropertyIdTag;
+        struct SContributionIdTag;
+        struct SExtensionIdTag;
+        struct SContributionKindIdTag;
 
         template <typename TagType> class TQualifiedId final
         {
@@ -118,4 +121,10 @@ namespace ue::information
     using ContractId = detail::TQualifiedId<detail::SContractIdTag>;
 
     using ContractPropertyId = detail::TQualifiedId<detail::SContractPropertyIdTag>;
+
+    using ContributionId = detail::TQualifiedId<detail::SContributionIdTag>;
+
+    using ExtensionId = detail::TQualifiedId<detail::SExtensionIdTag>;
+
+    using ContributionKindId = detail::TQualifiedId<detail::SContributionKindIdTag>;
 } // namespace ue::information
