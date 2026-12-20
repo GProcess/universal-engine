@@ -100,6 +100,45 @@ namespace ue::benchmarks
                 authority::AuthorityGrant::Issue(context.Operation, context.Requirement);
             return grant && grant->Matches(context.Operation, context.Requirement) ? 1 : 0;
         }
+        case EAuthorityCase::ControlledIssue:
+        {
+            const auto issued =
+                authority::SControlledAuthority::Issue(context.Operation, context.Requirement);
+            return issued && issued->Revoker.HasValue() &&
+                           issued->Grant.IsApplicable(context.Operation, context.Requirement)
+                       ? 1
+                       : 0;
+        }
+        case EAuthorityCase::DelegateGrant:
+        {
+            const auto child = authority::SControlledAuthority::Delegate(context.One.front().get());
+            return child && child->Revoker.HasValue() &&
+                           child->Grant.IsApplicable(context.Operation, context.Requirement)
+                       ? 1
+                       : 0;
+        }
+        case EAuthorityCase::IssueAndRevoke:
+        {
+            auto issued =
+                authority::SControlledAuthority::Issue(context.Operation, context.Requirement);
+            return issued && issued->Revoker.Revoke() &&
+                           !issued->Grant.IsApplicable(context.Operation, context.Requirement)
+                       ? 1
+                       : 0;
+        }
+        case EAuthorityCase::RevokeGrant:
+            return context.Revoker != nullptr && context.Revoker->Revoke() &&
+                           !context.One.front().get().IsApplicable(context.Operation,
+                                                                   context.Requirement)
+                       ? 1
+                       : 0;
+        case EAuthorityCase::Applicable:
+        case EAuthorityCase::Inapplicable:
+        {
+            const auto applicable =
+                context.One.front().get().IsApplicable(context.Operation, context.Requirement);
+            return applicable == (operation == EAuthorityCase::Applicable) ? 1 : 0;
+        }
         case EAuthorityCase::CheckGrant:
             return authority::CheckAuthority(context.Operation, context.Requirement, context.One)
                        ? 1

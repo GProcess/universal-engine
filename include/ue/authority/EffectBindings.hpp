@@ -196,7 +196,7 @@ namespace ue::authority
             return {};
         }
 
-        // Reject missing held grants before observing any target.
+        // Require complete current coverage before every target observation.
         [[nodiscard]] TResult<void> CheckAuthority(AuthorityScopeView scope) const
         {
             if (const auto checked = CheckAssociations(); !checked)
@@ -204,12 +204,9 @@ namespace ue::authority
                 return checked;
             }
 
-            for (const auto& binding : Bindings_)
+            if (const auto covered = CheckCoverage(scope); !covered)
             {
-                if (const auto checked = CheckGrants(binding, scope); !checked)
-                {
-                    return checked;
-                }
+                return covered;
             }
 
             for (const auto& binding : Bindings_)
@@ -217,6 +214,12 @@ namespace ue::authority
                 if (const auto checked = binding.Operation.get().CheckTarget(); !checked)
                 {
                     return checked;
+                }
+
+                // A trusted observation may revoke authority reentrantly.
+                if (const auto covered = CheckCoverage(scope); !covered)
+                {
+                    return covered;
                 }
             }
 
@@ -239,12 +242,17 @@ namespace ue::authority
                     continue;
                 }
 
-                if (const auto checked = CheckGrants(binding, scope); !checked)
+                if (const auto covered = CheckGrants(binding, scope); !covered)
+                {
+                    return covered;
+                }
+
+                if (const auto checked = operation.CheckTarget(); !checked)
                 {
                     return checked;
                 }
 
-                return operation.CheckTarget();
+                return CheckGrants(binding, scope);
             }
 
             return Unsupported();
@@ -297,20 +305,24 @@ namespace ue::authority
         {
             for (const auto& requirement : binding.Requirements)
             {
-                bool found = false;
-
-                for (const auto& grant : scope)
+                if (const auto covered = detail::CheckGrantCoverage(binding.Operation.get(),
+                                                                    requirement.get(), scope);
+                    !covered)
                 {
-                    if (grant.get().Matches(binding.Operation.get(), requirement.get()))
-                    {
-                        found = true;
-                        break;
-                    }
+                    return covered;
                 }
+            }
 
-                if (!found)
+            return {};
+        }
+
+        [[nodiscard]] TResult<void> CheckCoverage(AuthorityScopeView scope) const noexcept
+        {
+            for (const auto& binding : Bindings_)
+            {
+                if (const auto covered = CheckGrants(binding, scope); !covered)
                 {
-                    return std::unexpected(std::make_error_code(std::errc::permission_denied));
+                    return covered;
                 }
             }
 

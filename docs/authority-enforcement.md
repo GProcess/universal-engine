@@ -7,6 +7,9 @@ native boundary. The direct native file-read and conservative effect-free
 invocation paths remain available. Development distributions retain version
 0.1.0; M03 targets 0.2.0. No new dependency or universal permission taxonomy
 is introduced.
+This document records the Task 038 foundation and its qualification.
+Task 039 extends the authority model; see
+[Delegation, Restriction and Revocation](delegation-restriction-revocation.md).
 
 ## 2. Responsibilities and public API
 
@@ -175,7 +178,10 @@ See examples/sdk-consumer/Main.cpp for the full file scenario.
 
 ## 6. Resource characteristics
 
-Observed x64 layouts across MSVC, GCC and Clang (alignment 8):
+Observed Task 038 x64 layouts across MSVC, GCC and Clang (alignment 8).
+These are historical baselines; see
+[Delegation, Restriction and Revocation](delegation-restriction-revocation.md)
+for Task 039 layouts and measurements:
 
 | Type | Size (bytes) |
 | --- | ---: |
@@ -331,11 +337,13 @@ inventory contains 23 paths.
 
 Trusted native callbacks, including admission, assessors, validators,
 conditions and behavior state, must not bypass mediation. Arbitrary
-in-process native code is not isolated. No external authentication,
-issuer-controlled revocation, expiry, concurrent revocation, general
-filesystem confinement, distributed authority, automatic delegation
-or rollback is established. Task 039 introduces delegation, restriction
-and revocation; Task 040 qualifies and consolidates M03. The published
+in-process native code is not isolated. Task 038 did not establish
+issuer-controlled revocation or expiry. Task 039 extends these gates
+with controlled issuance, delegation, restriction and revocation; see
+[Delegation, Restriction and Revocation](delegation-restriction-revocation.md).
+No external authentication, concurrent revocation, general filesystem
+confinement, distributed authority, automatic delegation or rollback
+is established. Task 040 qualifies and consolidates M03. The published
 version 0.1.0 release remains unchanged.
 
 ## 12. References

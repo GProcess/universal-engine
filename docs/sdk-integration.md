@@ -127,7 +127,7 @@ The initial public SDK provides:
 | ue/invocation/InvocationOutputs.hpp | Checked construction and owned named outputs |
 | ue/invocation/Invocation.hpp | Checked invocation, policies and phase-aware outcomes |
 | ue/authority/ProtectedOperation.hpp | Owned protected native operation association |
-| ue/authority/AuthorityGrant.hpp | Held grants and explicit borrowed authority scope |
+| ue/authority/AuthorityGrant.hpp | Direct and controlled held grants, restrictions, delegation, revocation and borrowed scopes |
 | ue/authority/EffectBindings.hpp | Complete effect mapping and authority checks |
 | ue/invocation/ProtectedInvocation.hpp | Mediated protected invocation and effect access |
 
@@ -170,6 +170,11 @@ checked invocation, composition and lifetime requirements.
 See docs/authority-enforcement.md in the source repository or the Complete
 distribution for protected operations, held authority, effect mappings,
 explicit composition, current enforcement and lifetime requirements.
+
+See docs/delegation-restriction-revocation.md in the source repository or
+the Complete distribution for controlled grants, separate revokers,
+bounded delegation, expiry, current ancestry checks and synchronization
+requirements.
 
 Private implementation headers are not part of the SDK.
 

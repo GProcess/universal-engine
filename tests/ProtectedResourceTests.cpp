@@ -21,6 +21,7 @@
 #include <ue/invocation/ProtectedInvocation.hpp>
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <expected>
@@ -67,6 +68,7 @@ namespace
         const authority::ProtectedOperation* Operation;
         SReadProbe* Probe;
         const SNestedRead* Nested = nullptr;
+        authority::AuthorityRevoker* RevokeBeforeEffect = nullptr;
     };
 
     bool Check(bool condition, std::string_view description)
@@ -164,6 +166,14 @@ namespace
             if (!result)
             {
                 return std::unexpected(result.error().Error);
+            }
+        }
+
+        if (state->RevokeBeforeEffect != nullptr)
+        {
+            if (const auto revoked = state->RevokeBeforeEffect->Revoke(); !revoked)
+            {
+                return revoked;
             }
         }
 
@@ -433,8 +443,192 @@ namespace
         const auto transferredRead =
             invocation::InvokeProtected(*bindingB, *endpointB, {}, transferredScope, Policy);
 
-        return Check(ReadSucceeded(transferredRead, probeB, 'l', 4),
-                     "Transferred grant can consume the unchanged next byte");
+        if (!Check(ReadSucceeded(transferredRead, probeB, 'l', 4),
+                   "Transferred grant can consume the unchanged next byte"))
+        {
+            return false;
+        }
+
+        // 9. Restricted descendants must retain exact resource identity and live expiry.
+        auto rootA = authority::SControlledAuthority::Issue(*operationA, requirement,
+                                                            {.DelegationDepth = 2});
+        auto rootB = authority::SControlledAuthority::Issue(*operationB, requirement,
+                                                            {.DelegationDepth = 1});
+
+        if (!Check(rootA && rootB, "Issue independent controlled roots"))
+        {
+            return false;
+        }
+
+        auto branchA =
+            authority::SControlledAuthority::Delegate(rootA->Grant, {.DelegationDepth = 1});
+        const auto siblingA = authority::SControlledAuthority::Delegate(rootA->Grant);
+        const auto childB = authority::SControlledAuthority::Delegate(rootB->Grant);
+        const auto expiredB = authority::SControlledAuthority::Delegate(
+            rootB->Grant, {.ExpiresAt = std::chrono::steady_clock::time_point::min()});
+
+        if (!Check(branchA && siblingA && childB && expiredB,
+                   "Derive restricted independent branches"))
+        {
+            return false;
+        }
+
+        const auto leafA = authority::SControlledAuthority::Delegate(branchA->Grant);
+
+        if (!Check(leafA.has_value(), "Derive a second-level restricted grant"))
+        {
+            return false;
+        }
+
+        const std::array leafScopeA{std::cref(leafA->Grant)};
+        const std::array siblingScopeA{std::cref(siblingA->Grant)};
+        const std::array childScopeB{std::cref(childB->Grant)};
+        const std::array expiredScopeB{std::cref(expiredB->Grant)};
+        const std::array delegatedScopes{std::cref(leafA->Grant), std::cref(childB->Grant)};
+
+        probeA.Reset();
+        probeB.Reset();
+
+        const auto expiredRead =
+            invocation::InvokeProtected(*bindingB, *endpointB, {}, expiredScopeB, Policy);
+        const auto foreignRead =
+            invocation::InvokeProtected(*bindingB, *endpointB, {}, leafScopeA, Policy);
+
+        if (!Check(Failed(expiredRead, Admission, std::errc::permission_denied) &&
+                       Failed(foreignRead, Admission, std::errc::permission_denied) &&
+                       Unchanged(probeA, 5) && Unchanged(probeB, 4),
+                   "Expired and unrelated descendants cannot consume real resources"))
+        {
+            return false;
+        }
+
+        // 10. Delegated authority is not propagated implicitly to nested invocations.
+        nested.Scope = {};
+        stateA.Nested = &nested;
+
+        const auto missingDelegation =
+            invocation::InvokeProtected(*bindingA, *endpointA, {}, delegatedScopes, Policy);
+
+        if (!Check(Failed(missingDelegation, Execution, std::errc::permission_denied) &&
+                       Unchanged(probeA, 6) && Unchanged(probeB, 4),
+                   "Even an outer scope containing both descendants is not ambient authority"))
+        {
+            return false;
+        }
+
+        nested.Scope = childScopeB;
+
+        const auto delegatedRead =
+            invocation::InvokeProtected(*bindingA, *endpointA, {}, leafScopeA, Policy);
+        stateA.Nested = nullptr;
+
+        if (!Check(ReadSucceeded(delegatedRead, probeA, 'v', 7) && probeB.Byte == 'a' &&
+                       probeB.Count == 1 && probeB.Calls == 5,
+                   "Explicit restricted scopes compose without consuming earlier denied bytes"))
+        {
+            return false;
+        }
+
+        // 11. Revoking a branch invalidates its leaf but not a sibling or another root.
+        probeA.Reset();
+        probeB.Reset();
+
+        if (!Check(branchA->Revoker.Revoke().has_value(), "Revoke intermediate authority"))
+        {
+            return false;
+        }
+
+        const auto revokedLeaf =
+            invocation::InvokeProtected(*bindingA, *endpointA, {}, leafScopeA, Policy);
+
+        if (!Check(Failed(revokedLeaf, Admission, std::errc::permission_denied) &&
+                       Unchanged(probeA, 7) && Unchanged(probeB, 5) &&
+                       rootA->Grant.IsApplicable(*operationA, requirement) &&
+                       siblingA->Grant.IsApplicable(*operationA, requirement) &&
+                       childB->Grant.IsApplicable(*operationB, requirement),
+                   "Revocation remains confined to the selected branch"))
+        {
+            return false;
+        }
+
+        const auto siblingRead =
+            invocation::InvokeProtected(*bindingA, *endpointA, {}, siblingScopeA, Policy);
+
+        if (!Check(ReadSucceeded(siblingRead, probeA, 'e', 8) && Unchanged(probeB, 5),
+                   "Sibling authority can consume the unchanged next byte"))
+        {
+            return false;
+        }
+
+        // 12. Revoke A after B has completed, but before A enters its native effect.
+        probeA.Reset();
+        probeB.Reset();
+
+        stateA.Nested = &nested;
+        stateA.RevokeBeforeEffect = &rootA->Revoker;
+
+        const auto revokedDuringComposition =
+            invocation::InvokeProtected(*bindingA, *endpointA, {}, siblingScopeA, Policy);
+
+        stateA.RevokeBeforeEffect = nullptr;
+        stateA.Nested = nullptr;
+
+        if (!Check(
+                Failed(revokedDuringComposition, Execution, std::errc::permission_denied) &&
+                    Unchanged(probeA, 9) && probeB.Byte == 'c' && probeB.Count == 1 &&
+                    probeB.Calls == 6 && !siblingA->Grant.IsApplicable(*operationA, requirement) &&
+                    childB->Grant.IsApplicable(*operationB, requirement),
+                "A completed nested effect is not rolled back; the revoked outer effect is denied"))
+        {
+            return false;
+        }
+
+        // 13. Revocation does not close the target or invalidate independent grants.
+        probeA.Reset();
+        probeB.Reset();
+
+        const auto revokedOuter =
+            invocation::InvokeProtected(*bindingA, *endpointA, {}, siblingScopeA, Policy);
+
+        if (!Check(Failed(revokedOuter, Admission, std::errc::permission_denied) &&
+                       Unchanged(probeA, 9) && Unchanged(probeB, 6),
+                   "A revoked descendant is denied before another business call"))
+        {
+            return false;
+        }
+
+        const auto recoveredA =
+            invocation::InvokeProtected(*bindingA, *endpointA, {}, scopeA, Policy);
+
+        if (!Check(ReadSucceeded(recoveredA, probeA, 'r', 10) &&
+                       rootB->Revoker.Revoke().has_value(),
+                   "Independent direct authority still accesses the original resource"))
+        {
+            return false;
+        }
+
+        probeA.Reset();
+        stateA.Nested = &nested;
+
+        const auto revokedNested =
+            invocation::InvokeProtected(*bindingA, *endpointA, {}, scopeA, Policy);
+        stateA.Nested = nullptr;
+
+        if (!Check(Failed(revokedNested, Execution, std::errc::permission_denied) &&
+                       Unchanged(probeA, 11) && Unchanged(probeB, 6),
+                   "A revoked nested descendant cannot consume bytes or enable the outer effect"))
+        {
+            return false;
+        }
+
+        const std::array alternativesB{std::cref(childB->Grant), std::cref(transferred)};
+        const auto recoveredB =
+            invocation::InvokeProtected(*bindingB, *endpointB, {}, alternativesB, Policy);
+        const auto finalA = invocation::InvokeProtected(*bindingA, *endpointA, {}, scopeA, Policy);
+
+        return Check(ReadSucceeded(recoveredB, probeB, 'e', 7) &&
+                         ReadSucceeded(finalA, probeA, 's', 12),
+                     "Independent alternatives preserve exact resource positions after revocation");
     }
 } // namespace
 

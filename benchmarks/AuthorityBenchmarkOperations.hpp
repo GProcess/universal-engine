@@ -27,7 +27,13 @@ namespace ue::benchmarks
         InvokeOne,
         InvokeMany,
         InvokeMissing,
-        InvokeWrong
+        InvokeWrong,
+        ControlledIssue,
+        DelegateGrant,
+        IssueAndRevoke,
+        RevokeGrant,
+        Applicable,
+        Inapplicable
     };
 
     struct SAuthorityTarget
@@ -57,6 +63,7 @@ namespace ue::benchmarks
         authority::AuthorityScopeView Wrong;
         SAuthorityTarget& NativeTarget;
         SAuthorityWork& Work;
+        authority::AuthorityRevoker* Revoker = nullptr;
     };
 
     [[nodiscard]] TResult<void> CheckAuthorityTarget(const SAuthorityTarget& target);

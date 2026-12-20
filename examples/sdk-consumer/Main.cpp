@@ -37,12 +37,14 @@
 #include <ue/invocation/ProtectedInvocation.hpp>
 
 #include <array>
+#include <chrono>
 #include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <expected>
 #include <functional>
+#include <initializer_list>
 #include <iostream>
 #include <optional>
 #include <span>
@@ -1857,8 +1859,8 @@ int main()
         return EXIT_FAILURE;
     }
 
-    const auto protectedSecondGrant =
-        ue::authority::AuthorityGrant::Issue(*protectedSecondOperation, readRequirement);
+    auto protectedSecondGrant = ue::authority::SControlledAuthority::Issue(
+        *protectedSecondOperation, readRequirement, {.DelegationDepth = 1});
     const auto protectedSecondResourceGrant =
         ue::authority::AuthorityGrant::Issue(*protectedSecondOperation, resourceRequirement);
 
@@ -1867,7 +1869,16 @@ int main()
         return EXIT_FAILURE;
     }
 
-    const std::array protectedSecondScope{std::cref(*protectedSecondGrant),
+    const auto protectedSecondChild =
+        ue::authority::SControlledAuthority::Delegate(protectedSecondGrant->Grant);
+
+    if (!protectedSecondChild || !protectedSecondChild->Grant.Restrictions() ||
+        protectedSecondChild->Grant.Restrictions()->DelegationDepth != 0)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const std::array protectedSecondScope{std::cref(protectedSecondChild->Grant),
                                           std::cref(*protectedSecondResourceGrant)};
     const std::array protectedSecondMapping{
         ue::authority::SEffectBinding{*protectedSecondOperation, effectRequirements}};
@@ -1907,9 +1918,39 @@ int main()
         return EXIT_FAILURE;
     }
 
+    const auto protectedSecondExpired = ue::authority::SControlledAuthority::Delegate(
+        protectedSecondGrant->Grant, {.ExpiresAt = std::chrono::steady_clock::time_point::min()});
+
+    if (!protectedSecondExpired)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const std::array protectedSecondExpiredScope{std::cref(protectedSecondExpired->Grant),
+                                                 std::cref(*protectedSecondResourceGrant)};
+    const std::array protectedSecondReadOnlyScope{std::cref(protectedSecondChild->Grant)};
+    const std::array protectedSecondAlternatives{std::cref(protectedSecondExpired->Grant),
+                                                 std::cref(protectedSecondChild->Grant),
+                                                 std::cref(*protectedSecondResourceGrant)};
+
+    for (const auto scope : {ue::authority::AuthorityScopeView{protectedSecondExpiredScope},
+                             ue::authority::AuthorityScopeView{protectedSecondReadOnlyScope}})
+    {
+        const auto refused = ue::invocation::InvokeProtected(
+            *protectedSecondBinding, *protectedSecondEndpoint, {}, scope, protectedPolicy);
+
+        if (refused || refused.error().Phase != ue::invocation::EInvocationPhase::Admission ||
+            refused.error().Error != std::errc::permission_denied ||
+            refused.error().BehaviorCalled() || protectedSecondBuffer != protectedSecondBefore ||
+            protectedSecondCount != 99)
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
     const auto protectedSecondAllowed =
         ue::invocation::InvokeProtected(*protectedSecondBinding, *protectedSecondEndpoint, {},
-                                        protectedSecondScope, protectedPolicy);
+                                        protectedSecondAlternatives, protectedPolicy);
 
     constexpr std::string_view ProtectedSecondContent = "Replacement resource";
 
@@ -1918,6 +1959,30 @@ int main()
         std::string_view{protectedSecondBuffer.data(), protectedSecondCount} !=
             ProtectedSecondContent ||
         protectedSecondBuffer[ProtectedSecondContent.size()] != '#')
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedSecondRevokedBefore = protectedSecondBuffer;
+    const auto protectedSecondRevokedCount = protectedSecondCount;
+
+    if (!protectedSecondGrant->Revoker.Revoke() ||
+        !protectedSecondChild->Grant.Matches(*protectedSecondOperation, readRequirement) ||
+        protectedSecondChild->Grant.IsApplicable(*protectedSecondOperation, readRequirement))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedSecondRevoked =
+        ue::invocation::InvokeProtected(*protectedSecondBinding, *protectedSecondEndpoint, {},
+                                        protectedSecondScope, protectedPolicy);
+
+    if (protectedSecondRevoked ||
+        protectedSecondRevoked.error().Phase != ue::invocation::EInvocationPhase::Admission ||
+        protectedSecondRevoked.error().Error != std::errc::permission_denied ||
+        protectedSecondRevoked.error().BehaviorCalled() ||
+        protectedSecondBuffer != protectedSecondRevokedBefore ||
+        protectedSecondCount != protectedSecondRevokedCount)
     {
         return EXIT_FAILURE;
     }

@@ -10,10 +10,13 @@
 #include <ue/information/ValueView.hpp>
 
 #include <array>
+#include <chrono>
+#include <cstddef>
 #include <cstdlib>
 #include <expected>
 #include <functional>
 #include <iostream>
+#include <optional>
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
@@ -39,6 +42,12 @@ namespace
     static_assert(!std::is_copy_constructible_v<AuthorityGrant>);
     static_assert(std::is_nothrow_move_constructible_v<AuthorityGrant>);
     static_assert(!std::is_move_assignable_v<AuthorityGrant>);
+    static_assert(std::is_default_constructible_v<authority::AuthorityRevoker>);
+    static_assert(!std::is_copy_constructible_v<authority::AuthorityRevoker>);
+    static_assert(std::is_nothrow_move_constructible_v<authority::AuthorityRevoker>);
+    static_assert(!std::is_move_assignable_v<authority::AuthorityRevoker>);
+    static_assert(!std::is_copy_constructible_v<authority::SControlledAuthority>);
+    static_assert(std::is_nothrow_move_constructible_v<authority::SControlledAuthority>);
 
     constexpr contracts::SContractDeclarationCoverage CompleteCoverage{
         .Effects = contracts::EDeclarationCoverage::Complete,
@@ -52,6 +61,7 @@ namespace
         unsigned int Checks = 0;
         unsigned int Calls = 0;
         unsigned int Destroyed = 0;
+        authority::AuthorityRevoker* RevokeOnCheck = nullptr;
     };
 
     struct SResource
@@ -77,6 +87,14 @@ namespace
     {
         auto& probe = *resource.Probe;
         ++probe.Checks;
+
+        if (probe.RevokeOnCheck != nullptr)
+        {
+            if (const auto revoked = probe.RevokeOnCheck->Revoke(); !revoked)
+            {
+                return revoked;
+            }
+        }
 
         if (probe.Throw)
         {
@@ -452,13 +470,601 @@ namespace
         return Check(probe.Destroyed == 3 && probe.Calls == 0,
                      "Owned target destroyed exactly once");
     }
+
+    bool TestControlledIssuance()
+    {
+        const SFixture fixture;
+        SProbe probe;
+        auto operation = MakeOperation(fixture, probe).value();
+        const auto copiedRequirement = fixture.Requirement();
+        const auto invalid = std::make_error_code(std::errc::invalid_argument);
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+
+        if (!Check(HasError(authority::SControlledAuthority::Issue(operation, copiedRequirement),
+                            invalid) &&
+                       probe.Checks == 1,
+                   "Controlled issuance rejects copied requirements before observation"))
+        {
+            return false;
+        }
+
+        probe.Valid = false;
+
+        if (!Check(
+                HasError(authority::SControlledAuthority::Issue(operation, fixture.Requirement()),
+                         denied),
+                "Controlled issuance cannot establish authority for an invalid target"))
+        {
+            return false;
+        }
+
+        probe.Valid = true;
+        auto controlled =
+            authority::SControlledAuthority::Issue(operation, fixture.Requirement()).value();
+        const std::array scope{std::cref(controlled.Grant)};
+        const auto checks = probe.Checks;
+
+        if (!Check(controlled.Grant.HasValue() && controlled.Revoker.HasValue() &&
+                       controlled.Grant.Matches(operation, fixture.Requirement()) &&
+                       controlled.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                       !controlled.Grant.IsApplicable(operation, fixture.OtherRequirement()) &&
+                       CheckAuthority(operation, fixture.Requirement(), scope) &&
+                       probe.Checks == checks + 1,
+                   "Controlled issuance establishes exact usable authority"))
+        {
+            return false;
+        }
+
+        const auto before = probe.Checks;
+
+        return Check(
+            controlled.Revoker.Revoke() && controlled.Revoker.Revoke() &&
+                controlled.Grant.HasValue() && controlled.Revoker.HasValue() &&
+                controlled.Grant.Matches(operation, fixture.Requirement()) &&
+                !controlled.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                HasError(CheckAuthority(operation, fixture.Requirement(), scope), denied) &&
+                probe.Checks == before && probe.Calls == 0 && probe.Destroyed == 0,
+            "Revocation is idempotent and preserves identity without usable authority");
+    }
+
+    bool TestIndependentAuthority()
+    {
+        const SFixture fixture;
+        SProbe probe;
+        auto operation = MakeOperation(fixture, probe).value();
+        auto first =
+            authority::SControlledAuthority::Issue(operation, fixture.Requirement()).value();
+        auto second =
+            authority::SControlledAuthority::Issue(operation, fixture.Requirement()).value();
+        const auto direct = AuthorityGrant::Issue(operation, fixture.Requirement()).value();
+        const std::array firstScope{std::cref(first.Grant)};
+        const std::array alternatives{std::cref(first.Grant), std::cref(second.Grant)};
+        const std::array directScope{std::cref(first.Grant), std::cref(second.Grant),
+                                     std::cref(direct)};
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+        const auto before = probe.Checks;
+
+        return Check(
+            first.Revoker.Revoke() &&
+                HasError(CheckAuthority(operation, fixture.Requirement(), firstScope), denied) &&
+                probe.Checks == before &&
+                CheckAuthority(operation, fixture.Requirement(), alternatives) &&
+                second.Revoker.Revoke() &&
+                HasError(CheckAuthority(operation, fixture.Requirement(), alternatives), denied) &&
+                probe.Checks == before + 1 &&
+                CheckAuthority(operation, fixture.Requirement(), directScope) &&
+                probe.Checks == before + 2 && probe.Calls == 0,
+            "Revoked candidates do not invalidate independently issued authority");
+    }
+
+    bool TestControlledLifetime()
+    {
+        const SFixture fixture;
+        SProbe probe;
+        auto operation = MakeOperation(fixture, probe).value();
+        auto issued =
+            authority::SControlledAuthority::Issue(operation, fixture.Requirement()).value();
+
+        const std::array oldScope{std::cref(issued.Grant)};
+        const auto movedGrant = std::move(issued.Grant);
+        auto movedRevoker = std::move(issued.Revoker);
+        const std::array newScope{std::cref(movedGrant)};
+        authority::AuthorityRevoker absent;
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+        const auto invalid = ue::make_error_code(ue::EErrorCode::InvalidState);
+
+        if (!Check(
+                !issued.Grant.HasValue() && !issued.Revoker.HasValue() &&
+                    HasError(absent.Revoke(), invalid) &&
+                    HasError(issued.Revoker.Revoke(), invalid) &&
+                    HasError(CheckAuthority(operation, fixture.Requirement(), oldScope), denied) &&
+                    CheckAuthority(operation, fixture.Requirement(), newScope) &&
+                    movedRevoker.Revoke() &&
+                    HasError(CheckAuthority(operation, fixture.Requirement(), newScope), denied),
+                "Moving grant and revoker transfers their independent capabilities"))
+        {
+            return false;
+        }
+
+        const auto survivingGrant = [&]()
+        {
+            auto temporary =
+                authority::SControlledAuthority::Issue(operation, fixture.Requirement()).value();
+            return std::move(temporary.Grant);
+        }();
+
+        auto survivingRevoker = [&]()
+        {
+            auto temporary =
+                authority::SControlledAuthority::Issue(operation, fixture.Requirement()).value();
+            return std::move(temporary.Revoker);
+        }();
+
+        const std::array survivingScope{std::cref(survivingGrant)};
+
+        return Check(CheckAuthority(operation, fixture.Requirement(), survivingScope) &&
+                         survivingRevoker.Revoke() && probe.Destroyed == 0 && probe.Calls == 0,
+                     "Dropping either capability does not revoke or destroy the protected target");
+    }
+
+    bool TestRevocationDuringObservation()
+    {
+        const SFixture fixture;
+        SProbe probe;
+        auto operation = MakeOperation(fixture, probe).value();
+        auto controlled =
+            authority::SControlledAuthority::Issue(operation, fixture.Requirement()).value();
+        const std::array scope{std::cref(controlled.Grant)};
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+        const auto before = probe.Checks;
+
+        probe.RevokeOnCheck = &controlled.Revoker;
+
+        const auto refused = CheckAuthority(operation, fixture.Requirement(), scope);
+        probe.RevokeOnCheck = nullptr;
+
+        return Check(
+            HasError(refused, denied) && probe.Checks == before + 1 &&
+                HasError(CheckAuthority(operation, fixture.Requirement(), scope), denied) &&
+                probe.Checks == before + 1 && probe.Calls == 0,
+            "A successful target observation cannot hide reentrant revocation");
+    }
+
+    bool TestDelegationDepth()
+    {
+        const SFixture fixture;
+        SProbe probe;
+        SProbe otherProbe;
+        auto operation = MakeOperation(fixture, probe).value();
+        auto other = MakeOperation(fixture, otherProbe).value();
+        const AuthorityGrant absent;
+        const auto direct = AuthorityGrant::Issue(operation, fixture.Requirement()).value();
+        auto limited =
+            authority::SControlledAuthority::Issue(operation, fixture.Requirement()).value();
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+        const auto invalid = std::make_error_code(std::errc::invalid_argument);
+        const auto before = probe.Checks;
+
+        if (!Check(HasError(authority::SControlledAuthority::Issue(
+                                operation, fixture.Requirement(),
+                                {.DelegationDepth = authority::MaxAuthorityDelegationDepth + 1}),
+                            invalid) &&
+                       HasError(authority::SControlledAuthority::Delegate(absent), denied) &&
+                       HasError(authority::SControlledAuthority::Delegate(direct), denied) &&
+                       HasError(authority::SControlledAuthority::Delegate(limited.Grant), denied) &&
+                       !direct.Restrictions() && limited.Grant.Restrictions() &&
+                       limited.Grant.Restrictions()->DelegationDepth == 0 && probe.Checks == before,
+                   "Direct and zero-depth grants cannot delegate; oversized roots are rejected"))
+        {
+            return false;
+        }
+
+        auto root = authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                           {.DelegationDepth = 2})
+                        .value();
+        const auto issuedChecks = probe.Checks;
+        auto child =
+            authority::SControlledAuthority::Delegate(root.Grant, {.DelegationDepth = 1}).value();
+        auto sibling = authority::SControlledAuthority::Delegate(root.Grant).value();
+        auto leaf = authority::SControlledAuthority::Delegate(child.Grant).value();
+
+        return Check(
+            root.Grant.Restrictions()->DelegationDepth == 2 &&
+                child.Grant.Restrictions()->DelegationDepth == 1 &&
+                sibling.Grant.Restrictions()->DelegationDepth == 0 &&
+                leaf.Grant.Restrictions()->DelegationDepth == 0 &&
+                root.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                leaf.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                !leaf.Grant.IsApplicable(other, fixture.Requirement()) &&
+                !leaf.Grant.IsApplicable(operation, fixture.OtherRequirement()) &&
+                HasError(
+                    authority::SControlledAuthority::Delegate(root.Grant, {.DelegationDepth = 2}),
+                    denied) &&
+                HasError(authority::SControlledAuthority::Delegate(leaf.Grant), denied) &&
+                HasError(authority::SControlledAuthority::Delegate(sibling.Grant), denied) &&
+                probe.Checks == issuedChecks && probe.Calls == 0,
+            "Delegation reduces depth without changing the exact association or observing targets");
+    }
+
+    bool TestDelegatedRevocation()
+    {
+        const SFixture fixture;
+        SProbe probe;
+        auto operation = MakeOperation(fixture, probe).value();
+        auto root = authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                           {.DelegationDepth = 2})
+                        .value();
+        auto child =
+            authority::SControlledAuthority::Delegate(root.Grant, {.DelegationDepth = 1}).value();
+        auto sibling = authority::SControlledAuthority::Delegate(root.Grant).value();
+        auto leaf = authority::SControlledAuthority::Delegate(child.Grant).value();
+
+        const std::array descendants{std::cref(child.Grant), std::cref(leaf.Grant)};
+        const std::array alternatives{std::cref(child.Grant), std::cref(leaf.Grant),
+                                      std::cref(sibling.Grant)};
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+        const auto before = probe.Checks;
+
+        if (!Check(child.Revoker.Revoke() && child.Revoker.Revoke() &&
+                       root.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                       sibling.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                       leaf.Grant.HasValue() &&
+                       leaf.Grant.Matches(operation, fixture.Requirement()) &&
+                       !leaf.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                       HasError(authority::SControlledAuthority::Delegate(child.Grant), denied) &&
+                       HasError(CheckAuthority(operation, fixture.Requirement(), descendants),
+                                denied) &&
+                       probe.Checks == before &&
+                       CheckAuthority(operation, fixture.Requirement(), alternatives),
+                   "Revocation affects a subtree but not independent sibling authority"))
+        {
+            return false;
+        }
+
+        return Check(
+            root.Revoker.Revoke() &&
+                !sibling.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                HasError(CheckAuthority(operation, fixture.Requirement(), alternatives), denied) &&
+                probe.Checks == before + 1 && probe.Calls == 0,
+            "Revoking the root invalidates every surviving descendant");
+    }
+
+    bool TestDelegatedLifetime()
+    {
+        const SFixture fixture;
+        SProbe probe;
+        auto operation = MakeOperation(fixture, probe).value();
+
+        auto retained = [&]()
+        {
+            auto root = authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                               {.DelegationDepth = 1})
+                            .value();
+            auto child = authority::SControlledAuthority::Delegate(root.Grant).value();
+
+            return std::pair{std::move(child), std::move(root.Revoker)};
+        }();
+
+        const auto independent = [&]()
+        {
+            auto root = authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                               {.DelegationDepth = 1})
+                            .value();
+            auto child = authority::SControlledAuthority::Delegate(root.Grant).value();
+
+            return std::move(child.Grant);
+        }();
+
+        const std::array retainedScope{std::cref(retained.first.Grant)};
+        const std::array independentScope{std::cref(independent)};
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+
+        return Check(
+            CheckAuthority(operation, fixture.Requirement(), retainedScope) &&
+                CheckAuthority(operation, fixture.Requirement(), independentScope) &&
+                retained.second.Revoke() &&
+                HasError(CheckAuthority(operation, fixture.Requirement(), retainedScope), denied) &&
+                CheckAuthority(operation, fixture.Requirement(), independentScope) &&
+                probe.Destroyed == 0 && probe.Calls == 0,
+            "Children retain ancestor state independently of grant and revoker objects");
+    }
+
+    bool TestDelegatedExpiry()
+    {
+        using Clock = std::chrono::steady_clock;
+
+        const SFixture fixture;
+        SProbe probe;
+        auto operation = MakeOperation(fixture, probe).value();
+        const auto deadline = Clock::time_point::max() - Clock::duration{2};
+        const auto earlier = deadline - Clock::duration{1};
+        const auto expired = Clock::time_point::min();
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+
+        auto root =
+            authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                   {.DelegationDepth = 2, .ExpiresAt = deadline})
+                .value();
+        auto inherited = authority::SControlledAuthority::Delegate(root.Grant).value();
+        auto equal =
+            authority::SControlledAuthority::Delegate(root.Grant, {.ExpiresAt = deadline}).value();
+        auto restricted = authority::SControlledAuthority::Delegate(
+                              root.Grant, {.DelegationDepth = 1, .ExpiresAt = earlier})
+                              .value();
+        auto leaf = authority::SControlledAuthority::Delegate(restricted.Grant).value();
+        auto inactive = authority::SControlledAuthority::Delegate(
+                            root.Grant, {.DelegationDepth = 1, .ExpiresAt = expired})
+                            .value();
+        auto expiredRoot =
+            authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                   {.DelegationDepth = 1, .ExpiresAt = expired})
+                .value();
+        auto unlimited = authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                                {.DelegationDepth = 1})
+                             .value();
+        auto finite =
+            authority::SControlledAuthority::Delegate(unlimited.Grant, {.ExpiresAt = deadline})
+                .value();
+        const std::array expiredScope{std::cref(inactive.Grant), std::cref(expiredRoot.Grant)};
+        const std::array alternatives{std::cref(inactive.Grant), std::cref(expiredRoot.Grant),
+                                      std::cref(leaf.Grant)};
+        const auto before = probe.Checks;
+
+        return Check(
+            inherited.Grant.Restrictions()->ExpiresAt == deadline &&
+                equal.Grant.Restrictions()->ExpiresAt == deadline &&
+                restricted.Grant.Restrictions()->ExpiresAt == earlier &&
+                leaf.Grant.Restrictions()->ExpiresAt == earlier &&
+                !unlimited.Grant.Restrictions()->ExpiresAt &&
+                finite.Grant.Restrictions()->ExpiresAt == deadline &&
+                inherited.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                equal.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                finite.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                inactive.Grant.HasValue() &&
+                inactive.Grant.Matches(operation, fixture.Requirement()) &&
+                !inactive.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                !expiredRoot.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                HasError(authority::SControlledAuthority::Delegate(
+                             root.Grant, {.ExpiresAt = Clock::time_point::max()}),
+                         denied) &&
+                HasError(authority::SControlledAuthority::Delegate(inactive.Grant), denied) &&
+                HasError(authority::SControlledAuthority::Delegate(expiredRoot.Grant), denied) &&
+                HasError(CheckAuthority(operation, fixture.Requirement(), expiredScope), denied) &&
+                probe.Checks == before &&
+                CheckAuthority(operation, fixture.Requirement(), alternatives) &&
+                probe.Checks == before + 1 && probe.Calls == 0,
+            "Expiry is inherited, attenuated, enforced and never extended");
+    }
+
+    bool TestMaximumDelegationChain()
+    {
+        const SFixture fixture;
+        SProbe probe;
+        auto operation = MakeOperation(fixture, probe).value();
+        constexpr auto Maximum = authority::MaxAuthorityDelegationDepth;
+
+        auto root = authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                           {.DelegationDepth = Maximum})
+                        .value();
+
+        std::optional<authority::SControlledAuthority> current;
+        const auto before = probe.Checks;
+
+        for (std::size_t remaining = Maximum; remaining != 0; --remaining)
+        {
+            const auto& parent = current ? current->Grant : root.Grant;
+            auto next = authority::SControlledAuthority::Delegate(
+                parent, {.DelegationDepth = remaining - 1});
+
+            if (!Check(next && next->Grant.IsApplicable(operation, fixture.Requirement()),
+                       "Every permitted chain edge is applicable"))
+            {
+                return false;
+            }
+
+            current.emplace(std::move(*next));
+        }
+
+        const std::array scope{std::cref(current->Grant)};
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+
+        return Check(
+            current->Grant.Restrictions()->DelegationDepth == 0 &&
+                HasError(authority::SControlledAuthority::Delegate(current->Grant), denied) &&
+                probe.Checks == before && CheckAuthority(operation, fixture.Requirement(), scope) &&
+                root.Revoker.Revoke() &&
+                HasError(CheckAuthority(operation, fixture.Requirement(), scope), denied) &&
+                probe.Checks == before + 1 && probe.Calls == 0,
+            "The maximum bounded chain retains live ancestor checks after object destruction");
+    }
+
+    bool TestDelegatedObservation()
+    {
+        const SFixture fixture;
+        SProbe probe;
+        auto operation = MakeOperation(fixture, probe).value();
+        auto root = authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                           {.DelegationDepth = 1})
+                        .value();
+        auto child = authority::SControlledAuthority::Delegate(root.Grant).value();
+
+        const std::array scope{std::cref(child.Grant)};
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+        const auto before = probe.Checks;
+
+        probe.RevokeOnCheck = &root.Revoker;
+        const auto refused = CheckAuthority(operation, fixture.Requirement(), scope);
+        probe.RevokeOnCheck = nullptr;
+
+        return Check(
+            HasError(refused, denied) && probe.Checks == before + 1 &&
+                HasError(CheckAuthority(operation, fixture.Requirement(), scope), denied) &&
+                probe.Checks == before + 1 && probe.Calls == 0,
+            "Reentrant ancestor revocation is enforced before use");
+    }
+
+    bool TestDelegatedTransferAndAssociation()
+    {
+        const SFixture fixture;
+        SProbe probe;
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+        const auto invalid = ue::make_error_code(ue::EErrorCode::InvalidState);
+
+        {
+            auto operation = MakeOperation(fixture, probe).value();
+            auto root = authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                               {.DelegationDepth = 2})
+                            .value();
+            const auto leaf = authority::SControlledAuthority::Delegate(root.Grant).value();
+            const std::array oldScope{std::cref(root.Grant)};
+            const std::array leafScope{std::cref(leaf.Grant)};
+            const auto movedGrant = std::move(root.Grant);
+            auto movedRevoker = std::move(root.Revoker);
+            const auto before = probe.Checks;
+
+            if (!Check(
+                    !root.Grant.HasValue() && !root.Grant.Restrictions() &&
+                        !root.Revoker.HasValue() && HasError(root.Revoker.Revoke(), invalid) &&
+                        HasError(authority::SControlledAuthority::Delegate(root.Grant), denied) &&
+                        HasError(CheckAuthority(operation, fixture.Requirement(), oldScope),
+                                 denied) &&
+                        probe.Checks == before &&
+                        CheckAuthority(operation, fixture.Requirement(), leafScope),
+                    "Moving a parent capability does not revoke existing descendants"))
+            {
+                return false;
+            }
+
+            const auto newLeaf = authority::SControlledAuthority::Delegate(movedGrant).value();
+            const std::array newScope{std::cref(newLeaf.Grant)};
+            auto movedOperation = std::move(operation);
+            const auto observed = probe.Checks;
+
+            if (!Check(
+                    HasError(CheckAuthority(operation, fixture.Requirement(), leafScope),
+                             invalid) &&
+                        HasError(authority::SControlledAuthority::Delegate(movedGrant), invalid) &&
+                        HasError(CheckAuthority(movedOperation, fixture.Requirement(), newScope),
+                                 denied) &&
+                        probe.Checks == observed && movedRevoker.Revoke() &&
+                        !leaf.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                        !newLeaf.Grant.IsApplicable(operation, fixture.Requirement()),
+                    "Delegated authority never follows a moved operation association"))
+            {
+                return false;
+            }
+
+            const auto independent =
+                AuthorityGrant::Issue(movedOperation, fixture.Requirement()).value();
+            const std::array independentScope{std::cref(independent)};
+
+            if (!Check(CheckAuthority(movedOperation, fixture.Requirement(), independentScope) &&
+                           probe.Destroyed == 0 && probe.Calls == 0,
+                       "New explicit issuance is independent of the revoked association"))
+            {
+                return false;
+            }
+        }
+
+        return Check(probe.Destroyed == 1 && probe.Calls == 0,
+                     "Controlled state ownership does not duplicate target ownership");
+    }
+
+    bool TestRevocationObservationFailures()
+    {
+        const SFixture fixture;
+        SProbe probe;
+        auto operation = MakeOperation(fixture, probe).value();
+        auto first = authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                            {.DelegationDepth = 1})
+                         .value();
+        auto second = authority::SControlledAuthority::Issue(operation, fixture.Requirement(),
+                                                             {.DelegationDepth = 1})
+                          .value();
+        const auto firstChild = authority::SControlledAuthority::Delegate(first.Grant).value();
+        const auto secondChild = authority::SControlledAuthority::Delegate(second.Grant).value();
+        const std::array firstScope{std::cref(firstChild.Grant)};
+        const std::array secondScope{std::cref(secondChild.Grant)};
+        const auto invalid = ue::make_error_code(ue::EErrorCode::InvalidState);
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+        const auto before = probe.Checks;
+
+        probe.RevokeOnCheck = &first.Revoker;
+        probe.ZeroError = true;
+        const auto failed = CheckAuthority(operation, fixture.Requirement(), firstScope);
+        probe.ZeroError = false;
+        probe.RevokeOnCheck = nullptr;
+
+        if (!Check(HasError(failed, invalid) &&
+                       !firstChild.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                       HasError(CheckAuthority(operation, fixture.Requirement(), firstScope),
+                                denied) &&
+                       probe.Checks == before + 1,
+                   "Observation failure retains precedence while revocation remains effective"))
+        {
+            return false;
+        }
+
+        probe.RevokeOnCheck = &second.Revoker;
+        probe.Throw = true;
+        bool threw = false;
+
+        try
+        {
+            const auto result = CheckAuthority(operation, fixture.Requirement(), secondScope);
+
+            return Check(false, result ? "Unexpected successful authority check"
+                                       : "Expected a target observation exception");
+        }
+        catch (const std::runtime_error&)
+        {
+            threw = true;
+        }
+
+        probe.Throw = false;
+        probe.RevokeOnCheck = nullptr;
+
+        if (!Check(threw && !secondChild.Grant.IsApplicable(operation, fixture.Requirement()) &&
+                       HasError(CheckAuthority(operation, fixture.Requirement(), secondScope),
+                                denied) &&
+                       probe.Checks == before + 2,
+                   "An observation exception does not undo revocation"))
+        {
+            return false;
+        }
+
+        const auto independent = AuthorityGrant::Issue(operation, fixture.Requirement()).value();
+        const std::array scope{std::cref(independent)};
+
+        return Check(CheckAuthority(operation, fixture.Requirement(), scope) &&
+                         probe.Checks == before + 4 && probe.Calls == 0,
+                     "An independent grant remains usable after both failures");
+    }
 } // namespace
 
 int main()
 {
-    const std::array results{TestCreation(),   TestIssuance(),         TestScope(),
-                             TestGrantMove(),  TestAssociationMove(),  TestRequest(),
-                             TestLiveTarget(), TestLiveDeclarations(), TestCleanup()};
+    const std::array results{TestCreation(),
+                             TestIssuance(),
+                             TestScope(),
+                             TestGrantMove(),
+                             TestAssociationMove(),
+                             TestRequest(),
+                             TestLiveTarget(),
+                             TestLiveDeclarations(),
+                             TestCleanup(),
+                             TestControlledIssuance(),
+                             TestIndependentAuthority(),
+                             TestControlledLifetime(),
+                             TestRevocationDuringObservation(),
+                             TestDelegationDepth(),
+                             TestDelegatedRevocation(),
+                             TestDelegatedLifetime(),
+                             TestDelegatedExpiry(),
+                             TestMaximumDelegationChain(),
+                             TestDelegatedObservation(),
+                             TestDelegatedTransferAndAssociation(),
+                             TestRevocationObservationFailures()};
 
     for (const bool result : results)
     {
@@ -472,6 +1078,12 @@ int main()
               << ", alignment=" << alignof(ProtectedOperation) << '\n'
               << "AuthorityGrant: size=" << sizeof(AuthorityGrant)
               << ", alignment=" << alignof(AuthorityGrant) << '\n'
+              << "AuthorityRevoker: size=" << sizeof(authority::AuthorityRevoker)
+              << ", alignment=" << alignof(authority::AuthorityRevoker) << '\n'
+              << "SControlledAuthority: size=" << sizeof(authority::SControlledAuthority)
+              << ", alignment=" << alignof(authority::SControlledAuthority) << '\n'
+              << "SAuthorityRestrictions: size=" << sizeof(authority::SAuthorityRestrictions)
+              << ", alignment=" << alignof(authority::SAuthorityRestrictions) << '\n'
               << "AuthorityScopeView: size=" << sizeof(AuthorityScopeView)
               << ", alignment=" << alignof(AuthorityScopeView) << '\n'
               << "Protected authority association tests: OK\n";

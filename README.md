@@ -89,7 +89,11 @@ Development builds also provide exact protected-operation associations,
 move-only held grants, explicit authority scopes, complete effect mapping,
 and mediated protected invocation within the trusted native boundary.
 
-Delegation, restriction and issuer-controlled revocation remain under development.
+Development builds also provide controlled issuance, bounded delegation,
+monotonic expiry, explicit restriction and issuer-controlled revocation
+within the trusted synchronous native boundary.
+
+Integrated M03 qualification remains under development.
 
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
@@ -334,6 +338,7 @@ into the protected main branch.
 - [Resolution and Binding](docs/resolution-binding.md)
 - [Dynamic Invocation](docs/dynamic-invocation.md)
 - [Authority Enforcement](docs/authority-enforcement.md)
+- [Delegation, Restriction and Revocation](docs/delegation-restriction-revocation.md)
 
 ## License
 
