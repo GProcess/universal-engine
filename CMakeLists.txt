@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(
     UniversalEngine
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "A minimal, universal and extensible computing engine"
     LANGUAGES CXX
 )
@@ -154,6 +154,46 @@ if(UE_BUILD_BENCHMARKS)
     foreach(target IN ITEMS
         ue_invocation_benchmarks
         ue_invocation_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
+    add_executable(ue_dynamic_foundation_benchmarks
+        benchmarks/DynamicFoundationBenchmarks.cpp
+        benchmarks/DynamicFoundationBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_dynamic_foundation_allocation_benchmarks
+        benchmarks/DynamicFoundationBenchmarks.cpp
+        benchmarks/DynamicFoundationBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_dynamic_foundation_allocation_benchmarks PRIVATE
+        UE_DYNAMIC_FOUNDATION_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_dynamic_foundation_benchmarks
+        ue_dynamic_foundation_allocation_benchmarks
     )
         target_link_libraries(${target} PRIVATE ue::core)
 
@@ -1103,6 +1143,26 @@ if(BUILD_TESTING)
             "ue-resource-fixture.txt"
             "ue-authority-replacement-fixture.txt"
         WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+    )
+
+    add_executable(ue_dynamic_foundation_tests
+        tests/DynamicFoundationTests.cpp
+        examples/sdk-consumer/DynamicFoundation.cpp
+    )
+
+    target_include_directories(ue_dynamic_foundation_tests PRIVATE
+        examples/sdk-consumer
+    )
+
+    target_link_libraries(ue_dynamic_foundation_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_dynamic_foundation_tests)
+
+    add_test(
+        NAME ue.dynamic_foundation
+        COMMAND ue_dynamic_foundation_tests
     )
 
     add_executable(ue_resource_tests

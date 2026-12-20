@@ -215,6 +215,8 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/sdk-integration.md"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/CMakeLists.txt"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/Main.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.hpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.cpp"
 )
 
 file(GLOB_RECURSE documentation

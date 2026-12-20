@@ -80,10 +80,16 @@ if(UE_BUILD_APP)
     )
 endif()
 
+set(ue_sdk_consumer_dir
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+)
+
 install(
     FILES
-        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/CMakeLists.txt"
-        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/Main.cpp"
+        "${ue_sdk_consumer_dir}/CMakeLists.txt"
+        "${ue_sdk_consumer_dir}/Main.cpp"
+        "${ue_sdk_consumer_dir}/DynamicFoundation.hpp"
+        "${ue_sdk_consumer_dir}/DynamicFoundation.cpp"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
     COMPONENT SDK
 )

@@ -48,6 +48,15 @@ install the other components.
 
 ## External CMake Integration
 
+The shared dynamic foundation example consists of
+`DynamicFoundation.hpp` and `DynamicFoundation.cpp`.
+It is compiled by the external SDK consumer and the integrated
+test suite. It defines custom native representations, explicit
+conversion, executable contributions and mediated protected
+resource interactions without modifying the engine.
+See [Dynamic Foundation Qualification](dynamic-foundation-qualification.md)
+for the scenario matrix and limitations.
+
 A compatible independent project can consume the installed
 SDK through find_package.
 
@@ -56,7 +65,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(ExternalApplication LANGUAGES CXX)
 
-find_package(UniversalEngine 0.1.0 EXACT CONFIG REQUIRED)
+find_package(UniversalEngine 0.2.0 EXACT CONFIG REQUIRED)
 
 add_executable(external_app Main.cpp)
 
@@ -252,7 +261,7 @@ For example:
 ```shell
 cmake -S consumer-source -B consumer-build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DUE_REQUIRED_VERSION=0.1.0 \
+    -DUE_REQUIRED_VERSION=0.2.0 \
     -DUE_SDK_CONFIG_DIR=/path/to/sdk/lib/cmake/UniversalEngine
 
 cmake --build consumer-build

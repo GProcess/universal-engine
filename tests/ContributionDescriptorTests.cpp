@@ -44,6 +44,14 @@ namespace
     static_assert(!CRvalueKindAccessible<ContributionDescriptor>);
     static_assert(!CRvalueOriginAccessible<ContributionDescriptor>);
 
+    template <typename DescriptorType>
+    concept CUncheckedConstruction = requires {
+        DescriptorType({}, ContributionId{}, SVersion{}, ContributionKindId{},
+                       std::optional<ExtensionId>{});
+    };
+
+    static_assert(!CUncheckedConstruction<ContributionDescriptor>);
+
     bool Check(bool condition, std::string_view description)
     {
         if (!condition)
@@ -178,13 +186,52 @@ namespace
                          MatchesVersion(transferred.Version(), original.Version()),
                      "Move preserves all description metadata");
     }
+
+    bool TestOriginMoveStates()
+    {
+        const auto id = ContributionId::Parse("example.move").value();
+        const auto kind = ContributionKindId::Parse("example.behavior").value();
+
+        constexpr SVersion Version{4, 2, 1};
+
+        const std::array origins{
+            std::optional<ExtensionId>{}, std::optional{ExtensionId::Parse("a.b").value()},
+            std::optional{ExtensionId::Parse("example.long_extension_origin").value()}};
+
+        for (const auto& origin : origins)
+        {
+            auto created = ContributionDescriptor::Create(id, Version, kind, origin);
+
+            if (!Check(created && created->Origin() == origin, "Factory preserves optional origin"))
+            {
+                return false;
+            }
+
+            auto first = std::move(*created);
+            const auto second = std::move(first);
+
+            if (!Check(!created->HasValue() && !created->Origin() && !first.HasValue() &&
+                           !first.Origin() && !created->Id().HasValue() &&
+                           !created->Kind().HasValue() && !first.Id().HasValue() &&
+                           !first.Kind().HasValue() && second.HasValue() && second.Id() == id &&
+                           second.Kind() == kind && second.Origin() == origin &&
+                           MatchesVersion(second.Version(), Version),
+                       "Repeated transfer preserves origin and invalidates source"))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 } // namespace
 
 int main()
 {
     const std::array results{TestDirectDescription(),  TestDeclaredOrigin(),
                              TestInvalidDescription(), TestIndependentMetadata(),
-                             TestBoundaryVersions(),   TestDescriptionOwnership()};
+                             TestBoundaryVersions(),   TestDescriptionOwnership(),
+                             TestOriginMoveStates()};
 
     std::cout << "ContributionDescriptor: size=" << sizeof(ContributionDescriptor)
               << ", alignment=" << alignof(ContributionDescriptor) << " bytes\n";
