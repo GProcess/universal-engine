@@ -28,6 +28,9 @@
 #include <ue/information/SemanticValue.hpp>
 #include <ue/information/Value.hpp>
 #include <ue/information/ValueView.hpp>
+#include <ue/invocation/Invocation.hpp>
+#include <ue/invocation/InvocationEndpoint.hpp>
+#include <ue/invocation/InvocationOutputs.hpp>
 
 #include <array>
 #include <compare>
@@ -40,6 +43,7 @@
 #include <optional>
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 namespace
 {
@@ -1143,6 +1147,336 @@ int main()
         mismatchedDurationBinding ||
         mismatchedDurationBinding.error() !=
             std::make_error_code(std::errc::operation_not_supported))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto admissionDeclarations = ue::contract::ContractDeclarations::Create(
+        durationSignature->Descriptor(), {},
+        {.Effects = ue::contract::EDeclarationCoverage::Complete,
+         .Authority = ue::contract::EDeclarationCoverage::Complete});
+
+    if (!admissionDeclarations)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto admissionContract = ue::contract::ContractView::Create(
+        *durationSignature, {.Conditions = std::cref(*durationConditions),
+                             .Declarations = std::cref(*admissionDeclarations)});
+    const auto admissionDescriptor = ue::contributions::ContributionDescriptor::Create(
+        ue::information::ContributionId::Parse("example.admission.native").value(), {1, 0, 0},
+        ue::information::ContributionKindId::Parse("example.native").value());
+
+    if (!admissionContract || !admissionDescriptor)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto admissionContribution =
+        ue::contributions::ContributionView::Create(*admissionDescriptor, *admissionContract);
+
+    if (!admissionContribution)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto admissionBinding =
+        ue::contributions::ContributionBinding::Create(*admissionContract, *admissionContribution);
+    const int admissionState = 7;
+    const auto admissionEndpoint = ue::invocation::InvocationEndpoint::Create(
+        *admissionContribution,
+        [](ue::information::ValueView, ue::contract::ArgumentSequenceView,
+           ue::invocation::InvocationOutputWriter&) -> ue::TResult<void>
+        { return std::unexpected(std::make_error_code(std::errc::operation_not_supported)); },
+        ue::information::ValueView::Borrow(admissionState));
+
+    if (!admissionBinding || !admissionEndpoint ||
+        ue::invocation::CheckInvocationAdmission(*admissionBinding, *admissionEndpoint,
+                                                 durationArguments) ||
+        !ue::invocation::CheckInvocationAdmission(
+            *admissionBinding, *admissionEndpoint, durationArguments,
+            [](const ue::contributions::ContributionBinding& binding,
+               const ue::invocation::InvocationEndpoint& endpoint,
+               ue::contract::ArgumentSequenceView,
+               ue::contract::SArgumentValidationPolicy) -> ue::TResult<void>
+            {
+                const auto* state = endpoint.State().TryGet<int>();
+
+                if (state == nullptr || *state != 7 ||
+                    &binding.Contribution().Descriptor() != &endpoint.Contribution().Descriptor())
+                {
+                    return std::unexpected(std::make_error_code(std::errc::permission_denied));
+                }
+
+                return {};
+            }))
+    {
+        return EXIT_FAILURE;
+    }
+
+    ue::invocation::InvocationOutputBuilder durationOutputBuilder{*durationSignature};
+    auto ownedSeconds = ue::information::SemanticValue::Bind(
+        *secondsAssociation, ue::information::Value::Make<double>(seconds));
+
+    if (!ownedSeconds || !durationOutputBuilder.Writer().Add("seconds", std::move(*ownedSeconds)))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto ownedDurationOutputs = durationOutputBuilder.Finish();
+
+    if (!ownedDurationOutputs || ownedDurationOutputs->Arguments().size() != 1 ||
+        !admissionContract->ValidateAfter(durationArguments, ownedDurationOutputs->Arguments()))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto* ownedDurationOutput = ownedDurationOutputs->Find("seconds");
+
+    if (ownedDurationOutput == nullptr || ownedSeconds->HasValue() ||
+        ownedDurationOutput->Value.Association() != &*secondsAssociation)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto* ownedDurationSeconds = ownedDurationOutput->Value.NativeView().TryGet<double>();
+
+    if (ownedDurationSeconds == nullptr || *ownedDurationSeconds != seconds)
+    {
+        return EXIT_FAILURE;
+    }
+
+    ue::invocation::InvocationOutputBuilder missingDurationOutputs{*durationSignature};
+
+    const auto missingDurationResult = missingDurationOutputs.Finish();
+
+    if (missingDurationResult ||
+        missingDurationResult.error() != std::make_error_code(std::errc::invalid_argument))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto executableDurationEndpoint = ue::invocation::InvocationEndpoint::Create(
+        *admissionContribution,
+        [](ue::information::ValueView state, ue::contract::ArgumentSequenceView inputs,
+           ue::invocation::InvocationOutputWriter& writer) -> ue::TResult<void>
+        {
+            const auto* converter = state.TryGet<ue::information::NativeConversion>();
+
+            if (converter == nullptr || inputs.size() != 1)
+            {
+                return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+            }
+
+            auto converted = converter->Convert(inputs.front().Value);
+
+            if (!converted)
+            {
+                return std::unexpected(converted.error());
+            }
+
+            return writer.Add("seconds", std::move(*converted));
+        },
+        ue::information::ValueView::Borrow(*exactConverter));
+
+    if (!executableDurationEndpoint)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto refusedDurationInvocation =
+        ue::invocation::Invoke(*admissionBinding, *executableDurationEndpoint, durationArguments);
+
+    if (refusedDurationInvocation ||
+        refusedDurationInvocation.error().Phase != ue::invocation::EInvocationPhase::Admission ||
+        refusedDurationInvocation.error().Error !=
+            std::make_error_code(std::errc::permission_denied) ||
+        refusedDurationInvocation.error().BehaviorCalled())
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto invokedDuration = ue::invocation::Invoke(
+        *admissionBinding, *executableDurationEndpoint, durationArguments,
+        {.Admit = [](const ue::contributions::ContributionBinding& binding,
+                     const ue::invocation::InvocationEndpoint& endpoint,
+                     ue::contract::ArgumentSequenceView inputs,
+                     ue::contract::SArgumentValidationPolicy) -> ue::TResult<void>
+         {
+             if (endpoint.State().TryGet<ue::information::NativeConversion>() == nullptr ||
+                 &binding.Contribution().Descriptor() != &endpoint.Contribution().Descriptor() ||
+                 inputs.size() != 1 || inputs.front().Name != "milliseconds")
+             {
+                 return std::unexpected(std::make_error_code(std::errc::permission_denied));
+             }
+
+             return {};
+         }});
+
+    if (!invokedDuration || invokedDuration->Arguments().size() != 1)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto* invokedDurationOutput = invokedDuration->Find("seconds");
+    const auto* invokedSeconds = invokedDurationOutput == nullptr
+                                     ? nullptr
+                                     : invokedDurationOutput->Value.NativeView().TryGet<double>();
+
+    if (invokedSeconds == nullptr || *invokedSeconds != seconds)
+    {
+        return EXIT_FAILURE;
+    }
+
+    ue::contributions::ContributionCatalog invocationCatalog;
+
+    if (!invocationCatalog.Register(*admissionContribution,
+                                    ue::contributions::EContributionAvailability::Available))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const ue::contributions::SResolutionRequirements invocationRequirements{.Contract =
+                                                                                *admissionContract};
+    const auto resolvedInvocation =
+        ue::contributions::ResolveAutomatic(invocationCatalog.Entries(), invocationRequirements);
+
+    if (!resolvedInvocation)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto resolvedInvocationBinding = ue::contributions::ContributionBinding::Create(
+        *admissionContract, resolvedInvocation->Contribution);
+
+    if (!resolvedInvocationBinding)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const std::array invocationEndpoints{*executableDurationEndpoint};
+    const auto resolvedInvocationEndpoint =
+        ue::invocation::FindInvocationEndpoint(*resolvedInvocationBinding, invocationEndpoints);
+
+    if (!resolvedInvocationEndpoint)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const ue::invocation::SInvocationPolicy compositionPolicy{
+        .Admit = [](const ue::contributions::ContributionBinding& binding,
+                    const ue::invocation::InvocationEndpoint& endpoint,
+                    ue::contract::ArgumentSequenceView,
+                    ue::contract::SArgumentValidationPolicy) -> ue::TResult<void>
+        {
+            if (endpoint.State().TryGet<ue::information::NativeConversion>() == nullptr ||
+                &binding.Contribution().Descriptor() != &endpoint.Contribution().Descriptor())
+            {
+                return std::unexpected(std::make_error_code(std::errc::permission_denied));
+            }
+
+            return {};
+        }};
+
+    const auto composedSeconds =
+        ue::invocation::Invoke(*resolvedInvocationBinding, *resolvedInvocationEndpoint,
+                               durationArguments, compositionPolicy);
+
+    if (!composedSeconds)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto composedSignature = ue::contract::ContractSignature::Create(
+        ue::contract::ContractDescriptor::Create(
+            ue::information::ContractId::Parse("example.composed_duration").value(), {1, 0, 0})
+            .value(),
+        {ue::contract::InformationRequirement::Create("seconds", *secondsAssociation,
+                                                      ue::contract::EInformationPresence::Required)
+             .value()},
+        {ue::contract::InformationRequirement::Create("milliseconds", *nativeRepresentation,
+                                                      ue::contract::EInformationPresence::Required)
+             .value()});
+
+    if (!composedSignature)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto composedDeclarations = ue::contract::ContractDeclarations::Create(
+        composedSignature->Descriptor(), {},
+        {.Effects = ue::contract::EDeclarationCoverage::Complete,
+         .Authority = ue::contract::EDeclarationCoverage::Complete});
+
+    if (!composedDeclarations)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto composedContract = ue::contract::ContractView::Create(
+        *composedSignature, {.Declarations = std::cref(*composedDeclarations)});
+    const auto composedDescriptor = ue::contributions::ContributionDescriptor::Create(
+        ue::information::ContributionId::Parse("example.composed_duration.native").value(),
+        {1, 0, 0}, *durationContributionKind);
+
+    if (!composedContract || !composedDescriptor)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto composedContribution =
+        ue::contributions::ContributionView::Create(*composedDescriptor, *composedContract);
+
+    if (!composedContribution)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto composedBinding =
+        ue::contributions::ContributionBinding::Create(*composedContract, *composedContribution);
+    const auto composedEndpoint = ue::invocation::InvocationEndpoint::Create(
+        *composedContribution,
+        [](ue::information::ValueView state, ue::contract::ArgumentSequenceView inputs,
+           ue::invocation::InvocationOutputWriter& writer) -> ue::TResult<void>
+        {
+            const auto* converter = state.TryGet<ue::information::NativeConversion>();
+
+            if (converter == nullptr || inputs.size() != 1)
+            {
+                return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+            }
+
+            auto converted = converter->Convert(inputs.front().Value);
+
+            if (!converted)
+            {
+                return std::unexpected(converted.error());
+            }
+
+            return writer.Add("milliseconds", std::move(*converted));
+        },
+        ue::information::ValueView::Borrow(*reverseConverter));
+
+    if (!composedBinding || !composedEndpoint)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto composedMilliseconds = ue::invocation::Invoke(
+        *composedBinding, *composedEndpoint, composedSeconds->Arguments(), compositionPolicy);
+
+    if (!composedMilliseconds)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto* composedOutput = composedMilliseconds->Find("milliseconds");
+    const auto* composedValue = composedOutput == nullptr
+                                    ? nullptr
+                                    : composedOutput->Value.NativeView().TryGet<std::int64_t>();
+
+    if (composedValue == nullptr || *composedValue != milliseconds)
     {
         return EXIT_FAILURE;
     }

@@ -379,7 +379,8 @@ Task 036 establishes initial native resolution and direct structural
 binding, not dynamic invocation, effective authority enforcement,
 delegation, revocation or independent contract equivalence. General
 adaptation and specialized binding mechanisms remain extension paths.
-Tasks 037–039 address invocation and authority; Task 040 performs dynamic
+[Dynamic Invocation](dynamic-invocation.md) describes the initial Task 037
+native invocation mechanisms. Tasks 038–039 address authority; Task 040 performs dynamic
 foundation qualification. Binary reproducibility and final milestone
 qualification remain separate. No premature 0.2.0 release is claimed.
 

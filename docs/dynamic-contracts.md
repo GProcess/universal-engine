@@ -566,3 +566,4 @@ subject to the applicable architecture scenarios.
 - [Native Foundation Qualification](native-foundation-qualification.md)
 - [Contribution Registration and Discovery](contribution-discovery.md)
 - [Resolution and Binding](resolution-binding.md)
+- [Dynamic Invocation](dynamic-invocation.md)

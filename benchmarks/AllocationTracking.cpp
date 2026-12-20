@@ -10,6 +10,17 @@ namespace
 
     [[nodiscard]] void* Allocate(std::size_t size)
     {
+#if defined(UE_ALLOCATION_FAILURE_INJECTION)
+        if (ActiveStats != nullptr)
+        {
+            ++ActiveStats->Attempts;
+
+            if (ActiveStats->FailOnAttempt == ActiveStats->Attempts)
+            {
+                throw std::bad_alloc{};
+            }
+        }
+#endif
         const auto requested = size;
 
         if (size == 0)
@@ -54,6 +65,12 @@ namespace
 
 namespace ue::benchmarks
 {
+#if defined(UE_ALLOCATION_FAILURE_INJECTION)
+    void RecordInvocationEntry(unsigned int& calls) noexcept
+    {
+        ++calls;
+    }
+#endif
     AllocationScope::AllocationScope(SAllocationStats& stats) noexcept : Previous_(ActiveStats)
     {
         ActiveStats = &stats;

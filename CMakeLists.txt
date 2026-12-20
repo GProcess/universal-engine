@@ -99,6 +99,82 @@ if(UE_BUILD_APP)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
+    if(BUILD_TESTING)
+        add_executable(ue_invocation_allocation_failure_tests
+            tests/InvocationAllocationTests.cpp
+            benchmarks/AllocationTracking.cpp
+        )
+
+        target_include_directories(
+            ue_invocation_allocation_failure_tests PRIVATE
+            benchmarks
+        )
+
+        target_compile_definitions(
+            ue_invocation_allocation_failure_tests PRIVATE
+            UE_ALLOCATION_FAILURE_INJECTION=1
+        )
+
+        target_link_libraries(
+            ue_invocation_allocation_failure_tests PRIVATE
+            ue::core
+        )
+
+        ue_enable_warnings(ue_invocation_allocation_failure_tests)
+
+        set_target_properties(
+            ue_invocation_allocation_failure_tests PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        add_test(
+            NAME ue.invocation_allocation_failure
+            COMMAND ue_invocation_allocation_failure_tests
+            CONFIGURATIONS Release
+        )
+    endif()
+
+    add_executable(ue_invocation_benchmarks
+        benchmarks/InvocationBenchmarks.cpp
+        benchmarks/InvocationBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_invocation_allocation_benchmarks
+        benchmarks/InvocationBenchmarks.cpp
+        benchmarks/InvocationBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_invocation_allocation_benchmarks PRIVATE
+        UE_INVOCATION_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_invocation_benchmarks
+        ue_invocation_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_resolution_benchmarks
         benchmarks/ResolutionBenchmarks.cpp
         benchmarks/ResolutionBenchmarkOperations.cpp
@@ -864,6 +940,66 @@ if(BUILD_TESTING)
     add_test(
         NAME ue.contribution_binding
         COMMAND ue_contribution_binding_tests
+    )
+
+    add_executable(ue_invocation_endpoint_tests
+        tests/InvocationEndpointTests.cpp
+    )
+
+    target_link_libraries(ue_invocation_endpoint_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_invocation_endpoint_tests)
+
+    add_test(
+        NAME ue.invocation_endpoint
+        COMMAND ue_invocation_endpoint_tests
+    )
+
+    add_executable(ue_invocation_outputs_tests
+        tests/InvocationOutputsTests.cpp
+    )
+
+    target_link_libraries(ue_invocation_outputs_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_invocation_outputs_tests)
+
+    add_test(
+        NAME ue.invocation_outputs
+        COMMAND ue_invocation_outputs_tests
+    )
+
+    add_executable(ue_invocation_tests
+        tests/InvocationTests.cpp
+    )
+
+    target_link_libraries(ue_invocation_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_invocation_tests)
+
+    add_test(
+        NAME ue.invocation
+        COMMAND ue_invocation_tests
+    )
+
+    add_executable(ue_resolved_invocation_tests
+        tests/ResolvedInvocationTests.cpp
+    )
+
+    target_link_libraries(ue_resolved_invocation_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_resolved_invocation_tests)
+
+    add_test(
+        NAME ue.resolved_invocation
+        COMMAND ue_resolved_invocation_tests
     )
 
     add_executable(ue_resource_tests

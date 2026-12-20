@@ -82,7 +82,10 @@ associations, scoped registration and explicit discovery.
 Development builds also provide directional contract comparison,
 explicit and automatic contribution resolution, and direct structural binding.
 
-Dynamic invocation and effective authority enforcement remain under development.
+Development builds also provide checked synchronous native dynamic
+invocation, owned named outputs and explicit composition.
+
+Effective generalized authority enforcement remains under development.
 
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
@@ -156,7 +159,9 @@ composition.
 
 Contribution interfaces support scoped registration, exact
 lookup, reported availability, explicit discovery, scoped resolution and
-direct structural binding without invocation or implicit authority.
+direct structural binding without implicit authority.
+Checked native invocation uses explicit per-call admission, mandatory
+property assessment and validated owned outputs.
 
 ```cpp
 #include <ue/Version.hpp>
@@ -250,6 +255,8 @@ cmake --build build/benchmarks --target ue_run_contribution_benchmarks
 cmake --build build/benchmarks --target ue_run_contribution_allocation_benchmarks
 cmake --build build/benchmarks --target ue_run_resolution_benchmarks
 cmake --build build/benchmarks --target ue_run_resolution_allocation_benchmarks
+cmake --build build/benchmarks --target ue_run_invocation_benchmarks
+cmake --build build/benchmarks --target ue_run_invocation_allocation_benchmarks
 ```
 
 The process benchmark requires the standalone application
@@ -316,6 +323,7 @@ into the protected main branch.
 - [Dynamic Contracts](docs/dynamic-contracts.md)
 - [Contribution Registration and Discovery](docs/contribution-discovery.md)
 - [Resolution and Binding](docs/resolution-binding.md)
+- [Dynamic Invocation](docs/dynamic-invocation.md)
 
 ## License
 
