@@ -18,6 +18,7 @@
 #include <ue/contributions/ContributionQuery.hpp>
 #include <ue/contributions/ContributionResolution.hpp>
 #include <ue/contributions/ContributionView.hpp>
+#include <ue/execution/ExecutionLifecycle.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
 #include <ue/information/Compatibility.hpp>
@@ -265,6 +266,20 @@ namespace
 
 int main()
 {
+    {
+        using ue::execution::EExecutionState;
+        ue::execution::ExecutionLifecycle lifecycle;
+
+        const auto refused = lifecycle.Start();
+        if (refused || refused.error() != ue::make_error_code(ue::EErrorCode::InvalidState) ||
+            lifecycle.State() != EExecutionState::Requested || !lifecycle.Accept() ||
+            !lifecycle.MarkPending() || !lifecycle.Start() || !lifecycle.Terminate() ||
+            !lifecycle.IsTerminal() || lifecycle.State() != EExecutionState::Terminated)
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
     if (!sdk_example::RunDynamicFoundation("ue-sdk-fixture.txt",
                                            "ue-sdk-protected-second-fixture.txt"))
     {

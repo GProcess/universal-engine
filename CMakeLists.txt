@@ -215,6 +215,46 @@ if(UE_BUILD_BENCHMARKS)
         )
     endforeach()
 
+    add_executable(ue_execution_lifecycle_benchmarks
+        benchmarks/ExecutionLifecycleBenchmarks.cpp
+        benchmarks/ExecutionLifecycleBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_execution_lifecycle_allocation_benchmarks
+        benchmarks/ExecutionLifecycleBenchmarks.cpp
+        benchmarks/ExecutionLifecycleBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_execution_lifecycle_allocation_benchmarks PRIVATE
+        UE_EXECUTION_LIFECYCLE_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_execution_lifecycle_benchmarks
+        ue_execution_lifecycle_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_authority_benchmarks
         benchmarks/AuthorityBenchmarks.cpp
         benchmarks/AuthorityBenchmarkOperations.cpp
@@ -1163,6 +1203,21 @@ if(BUILD_TESTING)
     add_test(
         NAME ue.dynamic_foundation
         COMMAND ue_dynamic_foundation_tests
+    )
+
+    add_executable(ue_execution_lifecycle_tests
+        tests/ExecutionLifecycleTests.cpp
+    )
+
+    target_link_libraries(ue_execution_lifecycle_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_execution_lifecycle_tests)
+
+    add_test(
+        NAME ue.execution_lifecycle
+        COMMAND ue_execution_lifecycle_tests
     )
 
     add_executable(ue_resource_tests

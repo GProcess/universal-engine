@@ -58,7 +58,7 @@ It provides fundamental error and result semantics,
 resource ownership, native invocation, initial authority
 enforcement, a standalone CLI and an installable C++ SDK.
 
-The 0.2.0 development candidate introduces native dynamic
+Version 0.2.0 introduces native dynamic
 information representations with explicit borrowing,
 ownership, checked access and optional cloning.
 
@@ -97,12 +97,13 @@ The integrated dynamic foundation scenarios now demonstrate
 custom representation, explicit conversion, contribution resolution,
 checked invocation and restricted authority from an external SDK consumer.
 
-The M03 foundation has passed local integrated qualification.
-Version 0.2.0 is a development candidate. Official publication
-requires qualification of the final integrated revision and
-separate authorization.
+The M03 foundation is qualified and released as version 0.2.0.
 See [Dynamic Foundation Qualification](docs/dynamic-foundation-qualification.md)
-for evidence, scope and remaining release gates.
+for evidence and scope.
+
+Development builds add an optional native execution lifecycle record.
+It does not schedule or execute work or imply an outcome or authority.
+See [Execution Lifecycle](docs/execution-lifecycle.md) for the contract.
 
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
@@ -349,6 +350,7 @@ into the protected main branch.
 - [Authority Enforcement](docs/authority-enforcement.md)
 - [Delegation, Restriction and Revocation](docs/delegation-restriction-revocation.md)
 - [Dynamic Foundation Qualification](docs/dynamic-foundation-qualification.md)
+- [Execution Lifecycle](docs/execution-lifecycle.md)
 
 ## License
 
