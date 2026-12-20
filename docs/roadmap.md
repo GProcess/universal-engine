@@ -24,12 +24,13 @@ explicitly document justified revisions.
 
 | Property | Value |
 | --- | --- |
-| Current version | 0.1.0 |
+| Current development version | 0.2.0 |
+| Previously published version | 0.1.0 |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
 | Architecture documentation | Integrated |
 | Native foundation | Completed |
-| Dynamic and authorized invocation | In progress |
+| Dynamic and authorized invocation | Completed |
 | Approved architectural decisions | 214 |
 | Initial complete qualification targets | Windows and Linux |
 
@@ -56,7 +57,10 @@ Dynamic contracts, contribution resolution and checked native invocation
 are implemented. Mediated authority enforcement, controlled issuance,
 bounded delegation, restriction, expiry and issuer-controlled revocation
 are implemented within the trusted synchronous native boundary.
-Integrated M03 qualification remains under development.
+The M03 foundation has passed local integrated qualification.
+See [Dynamic Foundation Qualification](dynamic-foundation-qualification.md).
+The completion status describes the qualified foundation;
+official release publication is a separate gate.
 
 ## 3. Milestone Overview
 
@@ -65,7 +69,7 @@ Integrated M03 qualification remains under development.
 | M00 | Bootstrap | 0.0.1 | Completed |
 | M01 | Fundamental Architecture | 0.0.1 | Completed |
 | M02 | Native Foundation | 0.1.0 | Completed |
-| M03 | Dynamic and Authorized Invocation | 0.2.0 | In progress |
+| M03 | Dynamic and Authorized Invocation | 0.2.0 | Completed |
 | M04 | Execution and Interaction | 0.3.0 | Planned |
 | M05 | Native Extension and Integration | 0.4.0 | Planned |
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Planned |
@@ -240,7 +244,7 @@ contributions with effective authority enforcement.
 | 037 | Dynamic Invocation | Completed |
 | 038 | Authority Enforcement | Completed |
 | 039 | Delegation, Restriction and Revocation | Completed |
-| 040 | Dynamic Foundation Qualification | Planned |
+| 040 | Dynamic Foundation Qualification | Completed |
 
 ### 6.4. Exit Criteria
 
@@ -475,14 +479,14 @@ of each architecture qualification scenario.
 | Scenario | Planned milestone | Status |
 | --- | --- | --- |
 | Q-01 | M02 | Qualified |
-| Q-02 | M03 | Planned |
-| Q-03 | M03 | Planned |
+| Q-02 | M03 | Qualified |
+| Q-03 | M03 | Qualified |
 | Q-04 | M02 | Qualified |
-| Q-05 | M03 | Planned |
-| Q-06 | M03 | Planned |
-| Q-07 | M03 | Planned |
-| Q-08 | M03 | Planned |
-| Q-09 | M03 | Planned |
+| Q-05 | M03 | Qualified |
+| Q-06 | M03 | Qualified |
+| Q-07 | M03 | Qualified |
+| Q-08 | M03 | Qualified |
+| Q-09 | M03 | Qualified |
 | Q-10 | M05 | Planned |
 | Q-11 | M06 | Planned |
 | Q-12 | M06 | Planned |

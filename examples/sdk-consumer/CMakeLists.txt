@@ -84,6 +84,7 @@ endif()
 add_executable(
     ue-sdk-consumer
     Main.cpp
+    DynamicFoundation.cpp
 )
 
 target_link_libraries(

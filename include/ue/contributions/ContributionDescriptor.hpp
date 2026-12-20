@@ -13,7 +13,23 @@ namespace ue::contributions
 {
     class ContributionDescriptor final
     {
+        class ConstructionKey final
+        {
+            friend class ContributionDescriptor;
+
+            explicit ConstructionKey() noexcept = default;
+        };
+
     public:
+        // Only Create can supply the key required for in-place construction.
+        ContributionDescriptor(const ConstructionKey&, information::ContributionId id,
+                               SVersion version, information::ContributionKindId kind,
+                               std::optional<information::ExtensionId> origin) noexcept
+            : Id_(std::move(id)), Kind_(std::move(kind)), Version_(version),
+              Origin_(std::move(origin))
+        {
+        }
+
         ContributionDescriptor(const ContributionDescriptor&) = default;
 
         ContributionDescriptor(ContributionDescriptor&& other) noexcept
@@ -36,8 +52,9 @@ namespace ue::contributions
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));
             }
 
-            return ContributionDescriptor{std::move(id), version, std::move(kind),
-                                          std::move(origin)};
+            return TResult<ContributionDescriptor>{std::in_place,   ConstructionKey{},
+                                                   std::move(id),   version,
+                                                   std::move(kind), std::move(origin)};
         }
 
         [[nodiscard]] bool HasValue() const noexcept
@@ -72,14 +89,6 @@ namespace ue::contributions
         const std::optional<information::ExtensionId>& Origin() const&& = delete;
 
     private:
-        ContributionDescriptor(information::ContributionId id, SVersion version,
-                               information::ContributionKindId kind,
-                               std::optional<information::ExtensionId> origin) noexcept
-            : Id_(std::move(id)), Kind_(std::move(kind)), Version_(version),
-              Origin_(std::move(origin))
-        {
-        }
-
         information::ContributionId Id_;
         information::ContributionKindId Kind_;
         SVersion Version_;

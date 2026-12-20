@@ -1,3 +1,4 @@
+#include "DynamicFoundation.hpp"
 #include <ue/Version.hpp>
 #include <ue/authority/AuthorityGrant.hpp>
 #include <ue/authority/EffectBindings.hpp>
@@ -264,6 +265,12 @@ namespace
 
 int main()
 {
+    if (!sdk_example::RunDynamicFoundation("ue-sdk-fixture.txt",
+                                           "ue-sdk-protected-second-fixture.txt"))
+    {
+        return EXIT_FAILURE;
+    }
+
     const auto semanticType = ue::information::SemanticTypeId::Parse("ue.core.duration");
 
     const auto representation =
