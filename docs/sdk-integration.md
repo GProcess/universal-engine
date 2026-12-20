@@ -123,6 +123,9 @@ The initial public SDK provides:
 | ue/contract/ContractCompatibility.hpp | Directional contract comparison |
 | ue/contributions/ContributionResolution.hpp | Eligibility and scoped resolution |
 | ue/contributions/ContributionBinding.hpp | Checked borrowed structural binding |
+| ue/invocation/InvocationEndpoint.hpp | Native executable association, lookup and admission |
+| ue/invocation/InvocationOutputs.hpp | Checked construction and owned named outputs |
+| ue/invocation/Invocation.hpp | Checked invocation, policies and phase-aware outcomes |
 
 The information representation, dynamic contract and contribution headers are introduced
 during development toward version 0.2.0.
@@ -155,6 +158,10 @@ discovery, reported availability and lifetime requirements.
 
 See docs/resolution-binding.md in the source repository or the Complete
 distribution for comparison, selection, policies, binding and lifetime limits.
+
+See docs/dynamic-invocation.md in the source repository or the Complete
+distribution for executable association, admission, owned outputs,
+checked invocation, composition and lifetime requirements.
 
 Private implementation headers are not part of the SDK.
 
@@ -215,7 +222,10 @@ registration, exact lookup, collision rejection, removal,
 availability reports, discovery and consumer-defined metadata.
 
 It also demonstrates contract comparison, explicit and automatic resolution,
-ambiguity, explicit preference and direct structural binding without invocation.
+ambiguity, explicit preference and direct structural binding.
+The invocation example demonstrates admission refusal, checked native
+execution, resolved endpoint selection and explicit composition of
+owned duration-conversion results.
 
 Configure the example with UE_REQUIRED_VERSION set to the
 required engine version.
