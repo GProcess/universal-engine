@@ -57,6 +57,12 @@ resource interactions without modifying the engine.
 See [Dynamic Foundation Qualification](dynamic-foundation-qualification.md)
 for the scenario matrix and limitations.
 
+The installed SDK consumer also demonstrates the optional native
+execution lifecycle record, including refusal of an invalid transition.
+The record requires external synchronization for concurrent access
+involving a write. See [Execution Lifecycle](execution-lifecycle.md)
+for the state graph, ownership rules and limitations.
+
 A compatible independent project can consume the installed
 SDK through find_package.
 

@@ -285,7 +285,22 @@ mechanisms without imposing their costs on direct native paths.
 | Failure semantics | Partial and indeterminate results |
 | Qualification | Concurrency, lifetime and resource behavior |
 
-### 7.3. Exit Criteria
+### 7.3. Implementation Tasks
+
+| Task | Responsibility | Status |
+| --- | --- | --- |
+| 041 | Execution Lifecycle | Completed |
+| 042 | Execution Context | Planned |
+| 043 | Asynchronous Completion | Planned |
+| 044 | Cancellation and Temporal Semantics | Planned |
+| 045 | Concurrent Execution | Planned |
+| 046 | Messages | Planned |
+| 047 | Events | Planned |
+| 048 | Streams | Planned |
+| 049 | Flow Control and Failure Semantics | Planned |
+| 050 | Execution and Interaction Qualification | Planned |
+
+### 7.4. Exit Criteria
 
 - Synchronous and asynchronous execution are demonstrated.
 - Completion and lifetime guarantees are preserved.
