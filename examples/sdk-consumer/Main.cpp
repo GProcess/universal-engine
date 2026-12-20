@@ -1,5 +1,8 @@
 #include <ue/Version.hpp>
+#include <ue/authority/AuthorityGrant.hpp>
+#include <ue/authority/EffectBindings.hpp>
 #include <ue/authority/FileReadAccess.hpp>
+#include <ue/authority/ProtectedOperation.hpp>
 #include <ue/contract/ArgumentValidation.hpp>
 #include <ue/contract/ContractCompatibility.hpp>
 #include <ue/contract/ContractConditions.hpp>
@@ -31,6 +34,7 @@
 #include <ue/invocation/Invocation.hpp>
 #include <ue/invocation/InvocationEndpoint.hpp>
 #include <ue/invocation/InvocationOutputs.hpp>
+#include <ue/invocation/ProtectedInvocation.hpp>
 
 #include <array>
 #include <compare>
@@ -41,6 +45,7 @@
 #include <functional>
 #include <iostream>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -51,6 +56,31 @@ namespace
     {
         std::int64_t Milliseconds = 0;
     };
+
+    ue::TResult<void> CheckProtectedFileTarget(const ue::authority::FileReadAccess& target)
+    {
+        if (!target.IsValid())
+        {
+            return std::unexpected(std::make_error_code(std::errc::permission_denied));
+        }
+
+        return {};
+    }
+
+    ue::TResult<void> ReadProtectedFileTarget(ue::authority::FileReadAccess& target,
+                                              const std::span<char>& destination,
+                                              std::size_t& count)
+    {
+        const auto result = target.Read(destination);
+
+        if (!result)
+        {
+            return std::unexpected(result.error());
+        }
+
+        count = *result;
+        return {};
+    }
 
     ue::TResult<void> ValidatePositiveDuration(const SPositiveDuration& value)
     {
@@ -1573,6 +1603,321 @@ int main()
     const auto closed = access->Close();
 
     if (!closed || access->IsValid())
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedSignature = ue::contract::ContractSignature::Create(
+        ue::contract::ContractDescriptor::Create(
+            ue::information::ContractId::Parse("example.protected_read").value(), {1, 0, 0})
+            .value(),
+        {}, {});
+
+    if (!protectedSignature)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedDeclarations = ue::contract::ContractDeclarations::Create(
+        protectedSignature->Descriptor(),
+        {ue::contract::ContractProperty::Create(
+             ue::information::ContractPropertyId::Parse("example.effect.read").value(),
+             ue::contract::EContractPropertyKind::Effect)
+             .value(),
+         ue::contract::ContractProperty::Create(
+             ue::information::ContractPropertyId::Parse("example.authority.read").value(),
+             ue::contract::EContractPropertyKind::AuthorityRequirement)
+             .value(),
+         ue::contract::ContractProperty::Create(
+             ue::information::ContractPropertyId::Parse("example.authority.resource").value(),
+             ue::contract::EContractPropertyKind::AuthorityRequirement)
+             .value()},
+        {.Effects = ue::contract::EDeclarationCoverage::Complete,
+         .Authority = ue::contract::EDeclarationCoverage::Complete});
+
+    auto protectedFile = ue::authority::GrantFileRead("ue-sdk-fixture.txt");
+
+    if (!protectedDeclarations || !protectedFile)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedContract = ue::contract::ContractView::Create(
+        *protectedSignature, {.Declarations = std::cref(*protectedDeclarations)});
+    const auto protectedDescriptor = ue::contributions::ContributionDescriptor::Create(
+        ue::information::ContributionId::Parse("example.protected_read.native").value(), {1, 0, 0},
+        ue::information::ContributionKindId::Parse("example.native").value());
+
+    if (!protectedContract || !protectedDescriptor)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedContribution =
+        ue::contributions::ContributionView::Create(*protectedDescriptor, *protectedContract);
+
+    if (!protectedContribution)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedBinding =
+        ue::contributions::ContributionBinding::Create(*protectedContract, *protectedContribution);
+
+    const auto& readEffect = protectedDeclarations->Properties()[0];
+    const auto& readRequirement = protectedDeclarations->Properties()[1];
+    const auto& resourceRequirement = protectedDeclarations->Properties()[2];
+
+    auto protectedOperation =
+        ue::authority::ProtectedOperation::Create<ue::authority::FileReadAccess, std::span<char>,
+                                                  std::size_t, CheckProtectedFileTarget,
+                                                  ReadProtectedFileTarget>(
+            *protectedDeclarations, readEffect,
+            ue::information::Value::Make<ue::authority::FileReadAccess>(std::move(*protectedFile)));
+
+    if (!protectedBinding || !protectedOperation)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto missingAuthority =
+        ue::authority::CheckAuthority(*protectedOperation, readRequirement, {});
+
+    if (missingAuthority ||
+        missingAuthority.error() != std::make_error_code(std::errc::permission_denied))
+    {
+        return EXIT_FAILURE;
+    }
+
+    auto readGrant = ue::authority::AuthorityGrant::Issue(*protectedOperation, readRequirement);
+    const auto resourceGrant =
+        ue::authority::AuthorityGrant::Issue(*protectedOperation, resourceRequirement);
+
+    if (!readGrant || !resourceGrant)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto heldGrant = std::move(*readGrant);
+    const std::array readScope{std::cref(heldGrant)};
+    const std::array completeScope{std::cref(heldGrant), std::cref(*resourceGrant)};
+    std::span<char> protectedDestination{buffer};
+    std::size_t protectedCount = 0;
+
+    if (readGrant->HasValue() ||
+        !ue::authority::CheckAuthority(*protectedOperation, readRequirement, readScope) ||
+        !protectedOperation->CheckRequest(
+            ue::information::ValueView::Borrow(protectedDestination),
+            ue::information::MutableValueView::Borrow(protectedCount)))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const std::array effectRequirements{std::cref(readRequirement), std::cref(resourceRequirement)};
+    const std::array effectBinding{
+        ue::authority::SEffectBinding{*protectedOperation, effectRequirements}};
+
+    const auto effectMapping =
+        ue::authority::EffectBindings::Create(*protectedContribution, effectBinding);
+
+    if (!effectMapping || !effectMapping->CheckBinding(*protectedBinding))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto partialAuthority = effectMapping->CheckAuthority(readScope);
+
+    if (partialAuthority ||
+        partialAuthority.error() != std::make_error_code(std::errc::permission_denied) ||
+        !effectMapping->CheckAuthority(completeScope) ||
+        !effectMapping->CheckEffectAuthority(*protectedOperation, completeScope))
+    {
+        return EXIT_FAILURE;
+    }
+
+    struct SProtectedReadState
+    {
+        const ue::authority::ProtectedOperation* Operation;
+        std::span<char> Destination;
+        std::size_t* Count;
+    };
+
+    buffer.fill('\0');
+    const SProtectedReadState protectedState{&*protectedOperation, protectedDestination,
+                                             &protectedCount};
+
+    const auto protectedEndpoint = ue::invocation::ProtectedInvocationEndpoint::Create(
+        *effectMapping,
+        [](ue::information::ValueView state, ue::contract::ArgumentSequenceView,
+           ue::invocation::ProtectedEffectAccess& effects,
+           ue::invocation::InvocationOutputWriter&) -> ue::TResult<void>
+        {
+            const auto* readState = state.TryGet<SProtectedReadState>();
+
+            if (readState == nullptr)
+            {
+                return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+            }
+
+            return effects.Perform(*readState->Operation,
+                                   ue::information::ValueView::Borrow(readState->Destination),
+                                   ue::information::MutableValueView::Borrow(*readState->Count));
+        },
+        ue::information::ValueView::Borrow(protectedState));
+
+    if (!protectedEndpoint)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const ue::invocation::SProtectedInvocationPolicy protectedPolicy{
+        .Admit = [](const ue::contributions::ContributionBinding& binding,
+                    const ue::invocation::ProtectedInvocationEndpoint& endpoint,
+                    ue::contract::ArgumentSequenceView inputs, ue::authority::AuthorityScopeView,
+                    ue::contract::SArgumentValidationPolicy) -> ue::TResult<void>
+        {
+            if (!inputs.empty() || endpoint.State().TryGet<SProtectedReadState>() == nullptr ||
+                &binding.Contribution().Descriptor() !=
+                    &endpoint.Effects().Contribution().Descriptor())
+            {
+                return std::unexpected(std::make_error_code(std::errc::permission_denied));
+            }
+
+            return {};
+        }};
+
+    const auto deniedProtected = ue::invocation::InvokeProtected(
+        *protectedBinding, *protectedEndpoint, {}, readScope, protectedPolicy);
+
+    if (deniedProtected ||
+        deniedProtected.error().Phase != ue::invocation::EInvocationPhase::Admission ||
+        deniedProtected.error().Error != std::make_error_code(std::errc::permission_denied) ||
+        deniedProtected.error().BehaviorCalled() || protectedCount != 0 || buffer.front() != '\0')
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto allowedProtected = ue::invocation::InvokeProtected(
+        *protectedBinding, *protectedEndpoint, {}, completeScope, protectedPolicy);
+
+    if (!allowedProtected || !allowedProtected->Arguments().empty() ||
+        protectedCount != std::string_view{"Universal Engine"}.size() ||
+        std::string_view{buffer.data(), protectedCount} != "Universal Engine")
+    {
+        return EXIT_FAILURE;
+    }
+
+    auto protectedSecondFile = ue::authority::GrantFileRead("ue-sdk-protected-second-fixture.txt");
+
+    const auto protectedSecondDescriptor = ue::contributions::ContributionDescriptor::Create(
+        ue::information::ContributionId::Parse("example.protected_read.second").value(), {1, 0, 0},
+        ue::information::ContributionKindId::Parse("example.native").value());
+
+    if (!protectedSecondFile || !protectedSecondDescriptor)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedSecondContribution =
+        ue::contributions::ContributionView::Create(*protectedSecondDescriptor, *protectedContract);
+
+    ue::contributions::ContributionCatalog protectedCatalog;
+
+    if (!protectedSecondContribution ||
+        !protectedCatalog.Register(*protectedContribution,
+                                   ue::contributions::EContributionAvailability::Available) ||
+        !protectedCatalog.Register(*protectedSecondContribution,
+                                   ue::contributions::EContributionAvailability::Available))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedSecondResolved = ue::contributions::ResolveExplicit(
+        protectedCatalog.Entries(), protectedSecondDescriptor->Id(), {1, 0, 0},
+        {*protectedContract});
+
+    if (!protectedSecondResolved)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedSecondBinding = ue::contributions::ContributionBinding::Create(
+        *protectedContract, protectedSecondResolved->Contribution);
+
+    auto protectedSecondOperation =
+        ue::authority::ProtectedOperation::Create<ue::authority::FileReadAccess, std::span<char>,
+                                                  std::size_t, CheckProtectedFileTarget,
+                                                  ReadProtectedFileTarget>(
+            *protectedDeclarations, readEffect,
+            ue::information::Value::Make<ue::authority::FileReadAccess>(
+                std::move(*protectedSecondFile)));
+
+    if (!protectedSecondBinding || !protectedSecondOperation)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedSecondGrant =
+        ue::authority::AuthorityGrant::Issue(*protectedSecondOperation, readRequirement);
+    const auto protectedSecondResourceGrant =
+        ue::authority::AuthorityGrant::Issue(*protectedSecondOperation, resourceRequirement);
+
+    if (!protectedSecondGrant || !protectedSecondResourceGrant)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const std::array protectedSecondScope{std::cref(*protectedSecondGrant),
+                                          std::cref(*protectedSecondResourceGrant)};
+    const std::array protectedSecondMapping{
+        ue::authority::SEffectBinding{*protectedSecondOperation, effectRequirements}};
+    const auto protectedSecondEffects =
+        ue::authority::EffectBindings::Create(*protectedSecondContribution, protectedSecondMapping);
+
+    if (!protectedSecondEffects)
+    {
+        return EXIT_FAILURE;
+    }
+
+    std::array<char, 32> protectedSecondBuffer;
+    protectedSecondBuffer.fill('#');
+    const auto protectedSecondBefore = protectedSecondBuffer;
+    std::size_t protectedSecondCount = 99;
+
+    const SProtectedReadState protectedSecondState{
+        &*protectedSecondOperation, std::span<char>{protectedSecondBuffer}, &protectedSecondCount};
+    const auto protectedSecondEndpoint = ue::invocation::ProtectedInvocationEndpoint::Create(
+        *protectedSecondEffects, protectedEndpoint->Operation(),
+        ue::information::ValueView::Borrow(protectedSecondState));
+
+    if (!protectedSecondEndpoint)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedSecondDenied = ue::invocation::InvokeProtected(
+        *protectedSecondBinding, *protectedSecondEndpoint, {}, completeScope, protectedPolicy);
+
+    if (protectedSecondDenied ||
+        protectedSecondDenied.error().Phase != ue::invocation::EInvocationPhase::Admission ||
+        protectedSecondDenied.error().Error != std::errc::permission_denied ||
+        protectedSecondDenied.error().BehaviorCalled() ||
+        protectedSecondBuffer != protectedSecondBefore || protectedSecondCount != 99)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto protectedSecondAllowed =
+        ue::invocation::InvokeProtected(*protectedSecondBinding, *protectedSecondEndpoint, {},
+                                        protectedSecondScope, protectedPolicy);
+
+    constexpr std::string_view ProtectedSecondContent = "Replacement resource";
+
+    if (!protectedSecondAllowed || !protectedSecondAllowed->Arguments().empty() ||
+        protectedSecondCount != ProtectedSecondContent.size() ||
+        std::string_view{protectedSecondBuffer.data(), protectedSecondCount} !=
+            ProtectedSecondContent ||
+        protectedSecondBuffer[ProtectedSecondContent.size()] != '#')
     {
         return EXIT_FAILURE;
     }

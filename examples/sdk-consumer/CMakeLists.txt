@@ -97,3 +97,9 @@ file(
     "${CMAKE_CURRENT_BINARY_DIR}/ue-sdk-fixture.txt"
     "Universal Engine"
 )
+
+file(
+    WRITE
+    "${CMAKE_CURRENT_BINARY_DIR}/ue-sdk-protected-second-fixture.txt"
+    "Replacement resource"
+)

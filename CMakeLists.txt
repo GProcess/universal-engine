@@ -175,6 +175,46 @@ if(UE_BUILD_BENCHMARKS)
         )
     endforeach()
 
+    add_executable(ue_authority_benchmarks
+        benchmarks/AuthorityBenchmarks.cpp
+        benchmarks/AuthorityBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_authority_allocation_benchmarks
+        benchmarks/AuthorityBenchmarks.cpp
+        benchmarks/AuthorityBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_authority_allocation_benchmarks PRIVATE
+        UE_AUTHORITY_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_authority_benchmarks
+        ue_authority_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_resolution_benchmarks
         benchmarks/ResolutionBenchmarks.cpp
         benchmarks/ResolutionBenchmarkOperations.cpp
@@ -1000,6 +1040,69 @@ if(BUILD_TESTING)
     add_test(
         NAME ue.resolved_invocation
         COMMAND ue_resolved_invocation_tests
+    )
+
+    add_executable(ue_protected_authority_tests
+        tests/ProtectedAuthorityTests.cpp
+    )
+
+    target_link_libraries(ue_protected_authority_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_protected_authority_tests)
+
+    add_test(
+        NAME ue.protected_authority
+        COMMAND ue_protected_authority_tests
+    )
+
+    add_executable(ue_effect_bindings_tests
+        tests/EffectBindingsTests.cpp
+    )
+
+    target_link_libraries(ue_effect_bindings_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_effect_bindings_tests)
+
+    add_test(
+        NAME ue.effect_bindings
+        COMMAND ue_effect_bindings_tests
+    )
+
+    add_executable(ue_protected_invocation_tests
+        tests/ProtectedInvocationTests.cpp
+    )
+
+    target_link_libraries(ue_protected_invocation_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_protected_invocation_tests)
+
+    add_test(
+        NAME ue.protected_invocation
+        COMMAND ue_protected_invocation_tests
+    )
+
+    add_executable(ue_protected_resource_tests
+        tests/ProtectedResourceTests.cpp
+    )
+
+    target_link_libraries(ue_protected_resource_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_protected_resource_tests)
+
+    add_test(
+        NAME ue.protected_resource
+        COMMAND ue_protected_resource_tests
+            "ue-resource-fixture.txt"
+            "ue-authority-replacement-fixture.txt"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
     )
 
     add_executable(ue_resource_tests

@@ -442,9 +442,12 @@ Task 037 does not implement effective generalized authority, delegation,
 revocation, untrusted execution, remote or asynchronous invocation,
 automatic adaptation, cancellation, deadlines or a global scheduler.
 Existing direct native protected-access mechanisms are unchanged.
-Tasks 038 and 039 address authority; Task 040 qualifies and consolidates
-the dynamic foundation. No final milestone or reproducibility claim
-is made. The official version remains 0.1.0.
+Task 038 adds a distinct mediated protected invocation path; see
+[Authority Enforcement](authority-enforcement.md). Task 039 addresses
+delegation, restriction and revocation. Task 040 qualifies and consolidates
+the dynamic foundation.
+No final milestone or reproducibility claim is made. The official version
+remains 0.1.0.
 
 ## 14. References
 
