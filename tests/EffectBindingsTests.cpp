@@ -56,6 +56,8 @@ namespace
         bool Valid = true;
         unsigned int Checks = 0;
         unsigned int Calls = 0;
+        authority::AuthorityRevoker* RevokeOnCheck = nullptr;
+        unsigned int RevokeAtCheck = 0;
     };
 
     struct STarget
@@ -66,6 +68,15 @@ namespace
     ue::TResult<void> Observe(const STarget& target)
     {
         ++target.Probe->Checks;
+
+        if (target.Probe->RevokeOnCheck != nullptr &&
+            target.Probe->Checks == target.Probe->RevokeAtCheck)
+        {
+            if (const auto revoked = target.Probe->RevokeOnCheck->Revoke(); !revoked)
+            {
+                return revoked;
+            }
+        }
 
         if (!target.Probe->Valid)
         {
@@ -614,16 +625,137 @@ namespace
                          state.FirstResponse == 7 && state.SecondResponse == 7 && !state.Sticky,
                      "A new invocation independently checks restored target validity");
     }
+
+    bool TestControlledCoverage()
+    {
+        SFixture fixture;
+        SGrants grants(fixture);
+        auto controlled =
+            authority::SControlledAuthority::Issue(fixture.Second, fixture.PropertyAt(4)).value();
+        const auto mapping = EffectBindings::Create(fixture.Contribution, fixture.Bindings).value();
+        const std::array scope{std::cref(grants.FirstRead), std::cref(grants.FirstSpecific),
+                               std::cref(grants.SecondRead), std::cref(controlled.Grant)};
+        const std::array alternatives{std::cref(grants.FirstRead), std::cref(grants.FirstSpecific),
+                                      std::cref(grants.SecondRead), std::cref(controlled.Grant),
+                                      std::cref(grants.SecondSpecific)};
+        const auto denied = std::make_error_code(std::errc::permission_denied);
+        const auto firstChecks = fixture.FirstProbe.Checks;
+        const auto secondChecks = fixture.SecondProbe.Checks;
+
+        fixture.FirstProbe.RevokeOnCheck = &controlled.Revoker;
+        fixture.FirstProbe.RevokeAtCheck = firstChecks + 1;
+
+        if (!Check(HasError(mapping.CheckAuthority(scope), denied) &&
+                       fixture.FirstProbe.Checks == firstChecks + 1 &&
+                       fixture.SecondProbe.Checks == secondChecks &&
+                       HasError(mapping.CheckAuthority(scope), denied) &&
+                       HasError(mapping.CheckEffectAuthority(fixture.Second, scope), denied) &&
+                       fixture.FirstProbe.Checks == firstChecks + 1 &&
+                       fixture.SecondProbe.Checks == secondChecks,
+                   "Revocation during preflight stops further target observations"))
+        {
+            return false;
+        }
+
+        fixture.FirstProbe.RevokeOnCheck = nullptr;
+
+        return Check(mapping.CheckAuthority(alternatives) &&
+                         mapping.CheckEffectAuthority(fixture.Second, alternatives) &&
+                         fixture.FirstProbe.Checks == firstChecks + 2 &&
+                         fixture.SecondProbe.Checks == secondChecks + 2 &&
+                         fixture.FirstProbe.Calls == 0 && fixture.SecondProbe.Calls == 0,
+                     "Independent alternatives satisfy the original conjunctive mapping");
+    }
+
+    bool TestControlledInvocation()
+    {
+        SFixture fixture;
+        SGrants grants(fixture);
+        auto controlled =
+            authority::SControlledAuthority::Issue(fixture.Second, fixture.PropertyAt(4)).value();
+        const auto mapping = EffectBindings::Create(fixture.Contribution, fixture.Bindings).value();
+        const std::array scope{std::cref(grants.FirstRead), std::cref(grants.FirstSpecific),
+                               std::cref(grants.SecondRead), std::cref(controlled.Grant)};
+
+        SAuditState state{&fixture};
+        auto* statePointer = &state;
+        const auto endpoint =
+            invocation::ProtectedInvocationEndpoint::Create(
+                mapping, AuditExecute, information::ValueView::Borrow(statePointer))
+                .value();
+
+        constexpr invocation::SProtectedInvocationPolicy policy{
+            .Admit = [](const contributions::ContributionBinding& binding,
+                        const invocation::ProtectedInvocationEndpoint& selected,
+                        contracts::ArgumentSequenceView inputs, authority::AuthorityScopeView,
+                        contracts::SArgumentValidationPolicy) -> ue::TResult<void>
+            {
+                if (!inputs.empty() || selected.State().TryGet<SAuditState*>() == nullptr ||
+                    &binding.Contribution().Descriptor() !=
+                        &selected.Effects().Contribution().Descriptor())
+                {
+                    return std::unexpected(std::make_error_code(std::errc::permission_denied));
+                }
+
+                return {};
+            }};
+
+        fixture.SecondProbe.RevokeOnCheck = &controlled.Revoker;
+        fixture.SecondProbe.RevokeAtCheck = fixture.SecondProbe.Checks + 2;
+
+        using enum invocation::EInvocationPhase;
+
+        const auto refused =
+            invocation::InvokeProtected(fixture.Binding, endpoint, {}, scope, policy);
+
+        if (!Check(!refused && refused.error().Phase == Execution &&
+                       refused.error().Error == std::errc::permission_denied &&
+                       refused.error().BehaviorCalled() && state.Calls == 1 && state.Sticky &&
+                       state.FirstResponse == 7 && state.SecondResponse == -1 &&
+                       fixture.FirstProbe.Calls == 1 && fixture.SecondProbe.Calls == 0,
+                   "Effect-time revocation prevents execution and remains sticky"))
+        {
+            return false;
+        }
+
+        fixture.SecondProbe.RevokeOnCheck = nullptr;
+        state = SAuditState{&fixture};
+        const auto firstChecks = fixture.FirstProbe.Checks;
+        const auto secondChecks = fixture.SecondProbe.Checks;
+
+        const auto denied =
+            invocation::InvokeProtected(fixture.Binding, endpoint, {}, scope, policy);
+
+        if (!Check(!denied && denied.error().Phase == Admission &&
+                       denied.error().Error == std::errc::permission_denied &&
+                       !denied.error().BehaviorCalled() && state.Calls == 0 &&
+                       fixture.FirstProbe.Checks == firstChecks &&
+                       fixture.SecondProbe.Checks == secondChecks && state.FirstResponse == -1 &&
+                       state.SecondResponse == -1,
+                   "An already revoked grant fails admission before target observation"))
+        {
+            return false;
+        }
+
+        const auto recovered =
+            invocation::InvokeProtected(fixture.Binding, endpoint, {}, grants.Scope, policy);
+
+        return Check(recovered && recovered->Arguments().empty() && state.Calls == 1 &&
+                         !state.Sticky && state.FirstResponse == 7 && state.SecondResponse == 7 &&
+                         fixture.FirstProbe.Calls == 2 && fixture.SecondProbe.Calls == 1,
+                     "An independent direct scope can authorize a new invocation");
+    }
 } // namespace
 
 int main()
 {
-    const std::array results{TestCompleteMapping(),      TestCoverage(),
-                             TestMissingMappings(),      TestDuplicateMappings(),
-                             TestForeignAssociations(),  TestExactBinding(),
-                             TestAllOfPreflight(),       TestCurrentEffectCheck(),
-                             TestLiveTargets(),          TestLiveAssociations(),
-                             TestMultiEffectInvocation()};
+    const std::array results{TestCompleteMapping(),       TestCoverage(),
+                             TestMissingMappings(),       TestDuplicateMappings(),
+                             TestForeignAssociations(),   TestExactBinding(),
+                             TestAllOfPreflight(),        TestCurrentEffectCheck(),
+                             TestLiveTargets(),           TestLiveAssociations(),
+                             TestMultiEffectInvocation(), TestControlledCoverage(),
+                             TestControlledInvocation()};
 
     for (const bool result : results)
     {

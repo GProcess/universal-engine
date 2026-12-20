@@ -443,9 +443,9 @@ revocation, untrusted execution, remote or asynchronous invocation,
 automatic adaptation, cancellation, deadlines or a global scheduler.
 Existing direct native protected-access mechanisms are unchanged.
 Task 038 adds a distinct mediated protected invocation path; see
-[Authority Enforcement](authority-enforcement.md). Task 039 addresses
-delegation, restriction and revocation. Task 040 qualifies and consolidates
-the dynamic foundation.
+[Authority Enforcement](authority-enforcement.md). Task 039 extends it with
+[Delegation, Restriction and Revocation](delegation-restriction-revocation.md).
+Task 040 qualifies and consolidates the dynamic foundation.
 No final milestone or reproducibility claim is made. The official version
 remains 0.1.0.
 

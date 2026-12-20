@@ -620,6 +620,9 @@ by the presence of the public interface.
 The subsequent Task 038 introduces mediated dynamic protected effects
 while preserving this direct native mechanism. See
 [Authority Enforcement](authority-enforcement.md) for its scope and limits.
+Task 039 extends mediated authority with controlled delegation,
+restriction and revocation; see
+[Delegation, Restriction and Revocation](delegation-restriction-revocation.md).
 
 ## 16. Technical Decisions
 
