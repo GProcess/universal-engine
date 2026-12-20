@@ -99,6 +99,46 @@ if(UE_BUILD_APP)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
+    add_executable(ue_resolution_benchmarks
+        benchmarks/ResolutionBenchmarks.cpp
+        benchmarks/ResolutionBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_resolution_allocation_benchmarks
+        benchmarks/ResolutionBenchmarks.cpp
+        benchmarks/ResolutionBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_resolution_allocation_benchmarks PRIVATE
+        UE_RESOLUTION_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_resolution_benchmarks
+        ue_resolution_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_contribution_benchmarks
         benchmarks/ContributionBenchmarks.cpp
         benchmarks/ContributionBenchmarkOperations.cpp
@@ -779,6 +819,51 @@ if(BUILD_TESTING)
     add_test(
         NAME ue.contribution_extension
         COMMAND ue_contribution_extension_tests
+    )
+
+    add_executable(ue_contract_compatibility_tests
+        tests/ContractCompatibilityTests.cpp
+    )
+
+    target_link_libraries(ue_contract_compatibility_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contract_compatibility_tests)
+
+    add_test(
+        NAME ue.contract_compatibility
+        COMMAND ue_contract_compatibility_tests
+    )
+
+    add_executable(ue_contribution_resolution_tests
+        tests/ContributionResolutionTests.cpp
+    )
+
+    target_link_libraries(ue_contribution_resolution_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contribution_resolution_tests)
+
+    add_test(
+        NAME ue.contribution_resolution
+        COMMAND ue_contribution_resolution_tests
+    )
+
+    add_executable(ue_contribution_binding_tests
+        tests/ContributionBindingTests.cpp
+    )
+
+    target_link_libraries(ue_contribution_binding_tests PRIVATE
+        ue::core
+    )
+
+    ue_enable_warnings(ue_contribution_binding_tests)
+
+    add_test(
+        NAME ue.contribution_binding
+        COMMAND ue_contribution_binding_tests
     )
 
     add_executable(ue_resource_tests

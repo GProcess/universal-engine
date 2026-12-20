@@ -40,10 +40,14 @@ namespace
         const std::error_code unknown{999, error.category()};
         const std::error_code duplicate = ue::EErrorCode::AlreadyExists;
         const std::error_code missing = ue::EErrorCode::NotFound;
+        const std::error_code ambiguous = ue::EErrorCode::Ambiguous;
 
         if (!Check(duplicate.value() == 2 && duplicate.message() == "Already exists" &&
                        missing.value() == 3 && missing.message() == "Not found" &&
-                       duplicate != missing && &duplicate.category() == &error.category() &&
+                       ambiguous.value() == 4 && ambiguous.message() == "Ambiguous" &&
+                       ambiguous != missing && ambiguous != duplicate &&
+                       &ambiguous.category() == &error.category() && duplicate != missing &&
+                       &duplicate.category() == &error.category() &&
                        &missing.category() == &error.category(),
                    "Stable generic identity lookup errors"))
         {

@@ -79,8 +79,10 @@ Development builds also provide independently versioned
 contributions, open contribution kinds, optional contract
 associations, scoped registration and explicit discovery.
 
-Contribution resolution and authorized generic invocation
-remain under development.
+Development builds also provide directional contract comparison,
+explicit and automatic contribution resolution, and direct structural binding.
+
+Dynamic invocation and effective authority enforcement remain under development.
 
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
@@ -153,8 +155,8 @@ validation, conditions, declarations and optional borrowed
 composition.
 
 Contribution interfaces support scoped registration, exact
-lookup, reported availability and explicit discovery without
-automatic resolution or invocation.
+lookup, reported availability, explicit discovery, scoped resolution and
+direct structural binding without invocation or implicit authority.
 
 ```cpp
 #include <ue/Version.hpp>
@@ -246,6 +248,8 @@ cmake --build build/benchmarks --target ue_run_contract_benchmarks
 cmake --build build/benchmarks --target ue_run_contract_allocation_benchmarks
 cmake --build build/benchmarks --target ue_run_contribution_benchmarks
 cmake --build build/benchmarks --target ue_run_contribution_allocation_benchmarks
+cmake --build build/benchmarks --target ue_run_resolution_benchmarks
+cmake --build build/benchmarks --target ue_run_resolution_allocation_benchmarks
 ```
 
 The process benchmark requires the standalone application
@@ -311,6 +315,7 @@ into the protected main branch.
 - [Conversion and Compatibility](docs/conversion-compatibility.md)
 - [Dynamic Contracts](docs/dynamic-contracts.md)
 - [Contribution Registration and Discovery](docs/contribution-discovery.md)
+- [Resolution and Binding](docs/resolution-binding.md)
 
 ## License
 

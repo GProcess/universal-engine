@@ -5,6 +5,7 @@
 #include <ue/contributions/ContributionView.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
+#include <ue/information/Compatibility.hpp>
 #include <ue/information/Identity.hpp>
 
 #include <cstddef>
@@ -22,6 +23,64 @@ namespace ue::contributions
         EContributionAvailability Availability = EContributionAvailability::Unknown;
     };
 
+    namespace detail
+    {
+        [[nodiscard]] inline constexpr bool
+        IsValidContributionAvailability(EContributionAvailability availability) noexcept
+        {
+            return availability == EContributionAvailability::Unknown ||
+                   availability == EContributionAvailability::Unavailable ||
+                   availability == EContributionAvailability::Available;
+        }
+
+        [[nodiscard]] inline bool IsValidContributionQuery(const SContributionQuery& query) noexcept
+        {
+            return (!query.Id || query.Id->get().HasValue()) &&
+                   (!query.Kind || query.Kind->get().HasValue()) &&
+                   (!query.ContractIdentity || query.ContractIdentity->get().HasValue()) &&
+                   (!query.Availability || IsValidContributionAvailability(*query.Availability));
+        }
+
+        // Requires a valid query and live contribution associations.
+        [[nodiscard]] inline bool MatchesContributionQuery(const SContributionRegistration& entry,
+                                                           const SContributionQuery& query) noexcept
+        {
+            const auto& descriptor = entry.Contribution.Descriptor();
+
+            if ((query.Id && descriptor.Id() != query.Id->get()) ||
+                (query.Version &&
+                 !information::VersionsEqual(descriptor.Version(), *query.Version)) ||
+                (query.Kind && descriptor.Kind() != query.Kind->get()) ||
+                (query.Availability && entry.Availability != *query.Availability))
+            {
+                return false;
+            }
+
+            if (query.ContractIdentity || query.ContractVersion)
+            {
+                const auto contract = entry.Contribution.Contract();
+
+                if (!contract)
+                {
+                    return false;
+                }
+
+                const auto& contractDescriptor = contract->Signature().Descriptor();
+
+                if ((query.ContractIdentity &&
+                     contractDescriptor.Id() != query.ContractIdentity->get()) ||
+                    (query.ContractVersion &&
+                     !information::VersionsEqual(contractDescriptor.Version(),
+                                                 *query.ContractVersion)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    } // namespace detail
+
     // Owns registrations, not the definitions they reference.
     // Requires stable definitions and externally synchronized access.
     class ContributionCatalog final
@@ -38,7 +97,7 @@ namespace ue::contributions
         Register(ContributionView contribution,
                  EContributionAvailability availability = EContributionAvailability::Unknown)
         {
-            if (!IsValidAvailability(availability))
+            if (!detail::IsValidContributionAvailability(availability))
             {
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));
             }
@@ -127,7 +186,7 @@ namespace ue::contributions
                                                     SVersion version,
                                                     EContributionAvailability availability) noexcept
         {
-            if (!IsValidAvailability(availability))
+            if (!detail::IsValidContributionAvailability(availability))
             {
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));
             }
@@ -159,7 +218,7 @@ namespace ue::contributions
         [[nodiscard]] TResult<std::vector<SContributionRegistration>>
         Discover(const SContributionQuery& query = {}) const
         {
-            if (!IsValidQuery(query))
+            if (!detail::IsValidContributionQuery(query))
             {
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));
             }
@@ -173,7 +232,7 @@ namespace ue::contributions
                     return std::unexpected(checked.error());
                 }
 
-                if (Matches(entry, query))
+                if (detail::MatchesContributionQuery(entry, query))
                 {
                     matches.push_back(entry);
                 }
@@ -191,64 +250,6 @@ namespace ue::contributions
         std::span<const SContributionRegistration> Entries() const&& = delete;
 
     private:
-        [[nodiscard]] static constexpr bool
-        IsValidAvailability(EContributionAvailability availability) noexcept
-        {
-            return availability == EContributionAvailability::Unknown ||
-                   availability == EContributionAvailability::Unavailable ||
-                   availability == EContributionAvailability::Available;
-        }
-
-        [[nodiscard]] static constexpr bool VersionsEqual(SVersion first, SVersion second) noexcept
-        {
-            return first.Major == second.Major && first.Minor == second.Minor &&
-                   first.Patch == second.Patch;
-        }
-
-        [[nodiscard]] static bool IsValidQuery(const SContributionQuery& query) noexcept
-        {
-            return (!query.Id || query.Id->get().HasValue()) &&
-                   (!query.Kind || query.Kind->get().HasValue()) &&
-                   (!query.ContractIdentity || query.ContractIdentity->get().HasValue()) &&
-                   (!query.Availability || IsValidAvailability(*query.Availability));
-        }
-
-        [[nodiscard]] static bool Matches(const SContributionRegistration& entry,
-                                          const SContributionQuery& query) noexcept
-        {
-            const auto& descriptor = entry.Contribution.Descriptor();
-
-            if ((query.Id && descriptor.Id() != query.Id->get()) ||
-                (query.Version && !VersionsEqual(descriptor.Version(), *query.Version)) ||
-                (query.Kind && descriptor.Kind() != query.Kind->get()) ||
-                (query.Availability && entry.Availability != *query.Availability))
-            {
-                return false;
-            }
-
-            if (query.ContractIdentity || query.ContractVersion)
-            {
-                const auto contract = entry.Contribution.Contract();
-
-                if (!contract)
-                {
-                    return false;
-                }
-
-                const auto& contractDescriptor = contract->Signature().Descriptor();
-
-                if ((query.ContractIdentity &&
-                     contractDescriptor.Id() != query.ContractIdentity->get()) ||
-                    (query.ContractVersion &&
-                     !VersionsEqual(contractDescriptor.Version(), *query.ContractVersion)))
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
         [[nodiscard]] TResult<std::optional<std::size_t>>
         FindIndex(const information::ContributionId& id, SVersion version) const noexcept
         {
@@ -268,7 +269,8 @@ namespace ue::contributions
                     return std::unexpected(make_error_code(EErrorCode::InvalidState));
                 }
 
-                if (descriptor.Id() == id && VersionsEqual(descriptor.Version(), version))
+                if (descriptor.Id() == id &&
+                    information::VersionsEqual(descriptor.Version(), version))
                 {
                     index = i;
                 }

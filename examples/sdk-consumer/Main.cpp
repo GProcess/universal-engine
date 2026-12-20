@@ -1,15 +1,18 @@
 #include <ue/Version.hpp>
 #include <ue/authority/FileReadAccess.hpp>
 #include <ue/contract/ArgumentValidation.hpp>
+#include <ue/contract/ContractCompatibility.hpp>
 #include <ue/contract/ContractConditions.hpp>
 #include <ue/contract/ContractDeclarations.hpp>
 #include <ue/contract/ContractDescriptor.hpp>
 #include <ue/contract/ContractSignature.hpp>
 #include <ue/contract/ContractView.hpp>
 #include <ue/contract/InformationRequirement.hpp>
+#include <ue/contributions/ContributionBinding.hpp>
 #include <ue/contributions/ContributionCatalog.hpp>
 #include <ue/contributions/ContributionDescriptor.hpp>
 #include <ue/contributions/ContributionQuery.hpp>
+#include <ue/contributions/ContributionResolution.hpp>
 #include <ue/contributions/ContributionView.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
@@ -27,6 +30,7 @@
 #include <ue/information/ValueView.hpp>
 
 #include <array>
+#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -1035,6 +1039,110 @@ int main()
         !contractMatches || contractMatches->size() != 2 ||
         &(*contractMatches)[0].Contribution.Descriptor() != &*directContribution ||
         &(*contractMatches)[1].Contribution.Descriptor() != &*extensionContribution)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto exactContractComparison =
+        ue::contract::CompareContracts(*durationContractView, *durationContractView);
+
+    const auto independentSignature = *durationSignature;
+    const auto independentContractView = ue::contract::ContractView::Create(independentSignature);
+
+    if (!exactContractComparison || !independentContractView ||
+        !exactContractComparison->HasMatchingAssociations() ||
+        exactContractComparison->DirectCompatibility != ue::information::ECompatibility::Compatible)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto independentContractComparison =
+        ue::contract::CompareContracts(*durationContractView, *independentContractView);
+
+    const auto differentGuarantees =
+        ue::contract::CompareContracts(*durationContractView, *enforcedContractView);
+
+    if (!independentContractComparison || !differentGuarantees ||
+        !independentContractComparison->HasMatchingMetadata() ||
+        independentContractComparison->SameSignature ||
+        independentContractComparison->DirectCompatibility !=
+            ue::information::ECompatibility::Undetermined ||
+        differentGuarantees->SameDeclarations ||
+        differentGuarantees->DirectCompatibility != ue::information::ECompatibility::Undetermined)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const ue::contributions::SResolutionRequirements explicitResolutionRequirements{
+        *durationContractView,
+        {},
+        [](const ue::contributions::SContributionRegistration&,
+           const ue::contract::ContractDescriptor& descriptor,
+           const ue::contract::ContractProperty& property)
+        { return AssessDurationProperty(descriptor, property); }};
+
+    const auto resolvedDurationContribution =
+        ue::contributions::ResolveExplicit(customCatalog.Entries(), extensionContribution->Id(),
+                                           {2, 0, 0}, explicitResolutionRequirements);
+
+    const auto unavailableDurationContribution = ue::contributions::ResolveExplicit(
+        catalog.Entries(), directContribution->Id(), {1, 0, 0}, explicitResolutionRequirements);
+
+    const auto unassessedDurationContribution = ue::contributions::ResolveExplicit(
+        customCatalog.Entries(), extensionContribution->Id(), {2, 0, 0}, {*durationContractView});
+
+    if (!resolvedDurationContribution ||
+        &resolvedDurationContribution->Contribution.Descriptor() != &*extensionContribution ||
+        unavailableDurationContribution ||
+        unavailableDurationContribution.error() !=
+            std::make_error_code(std::errc::operation_not_supported) ||
+        unassessedDurationContribution ||
+        unassessedDurationContribution.error() !=
+            std::make_error_code(std::errc::operation_not_supported))
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto automaticDurationContribution =
+        ue::contributions::ResolveAutomatic(catalog.Entries(), explicitResolutionRequirements);
+
+    const auto ambiguousDurationContributions = ue::contributions::ResolveAutomatic(
+        customCatalog.Entries(), explicitResolutionRequirements);
+
+    const auto preferredDurationContribution = ue::contributions::ResolveAutomatic(
+        customCatalog.Entries(), explicitResolutionRequirements,
+        [](const ue::contributions::SContributionRegistration& first,
+           const ue::contributions::SContributionRegistration& second)
+            -> ue::TResult<std::weak_ordering>
+        {
+            return std::weak_ordering{first.Contribution.Descriptor().Version().Major <=>
+                                      second.Contribution.Descriptor().Version().Major};
+        });
+
+    if (!automaticDurationContribution || !preferredDurationContribution ||
+        ambiguousDurationContributions ||
+        ambiguousDurationContributions.error() != ue::make_error_code(ue::EErrorCode::Ambiguous) ||
+        &automaticDurationContribution->Contribution.Descriptor() != &*extensionContribution ||
+        &preferredDurationContribution->Contribution.Descriptor() != &*extensionContribution)
+    {
+        return EXIT_FAILURE;
+    }
+
+    const auto directDurationBinding = ue::contributions::ContributionBinding::Create(
+        *durationContractView, *directContributionView);
+    const auto selectedDurationBinding = ue::contributions::ContributionBinding::Create(
+        *durationContractView, preferredDurationContribution->Contribution);
+    const auto mismatchedDurationBinding = ue::contributions::ContributionBinding::Create(
+        *enforcedContractView, preferredDurationContribution->Contribution);
+
+    if (!directDurationBinding || !selectedDurationBinding ||
+        !directDurationBinding->CheckAssociations() ||
+        !selectedDurationBinding->CheckAssociations() ||
+        &selectedDurationBinding->RequestedContract().Signature() != &*durationSignature ||
+        &selectedDurationBinding->Contribution().Descriptor() != &*extensionContribution ||
+        mismatchedDurationBinding ||
+        mismatchedDurationBinding.error() !=
+            std::make_error_code(std::errc::operation_not_supported))
     {
         return EXIT_FAILURE;
     }

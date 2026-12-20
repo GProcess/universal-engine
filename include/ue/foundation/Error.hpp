@@ -10,7 +10,8 @@ namespace ue
         None = 0,
         InvalidState = 1,
         AlreadyExists = 2,
-        NotFound = 3
+        NotFound = 3,
+        Ambiguous = 4
     };
 
     // The returned code references a category owned by the core.

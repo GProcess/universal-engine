@@ -233,7 +233,7 @@ contributions with effective authority enforcement.
 | 033 | Conversion and Compatibility | Completed |
 | 034 | Dynamic Contracts | Completed |
 | 035 | Contribution Registration and Discovery | Completed |
-| 036 | Resolution and Binding | Planned |
+| 036 | Resolution and Binding | Completed |
 | 037 | Dynamic Invocation | Planned |
 | 038 | Authority Enforcement | Planned |
 | 039 | Delegation, Restriction and Revocation | Planned |
@@ -775,3 +775,4 @@ convention.
 - [Project Overview](../README.md)
 - [Dynamic Contracts](dynamic-contracts.md)
 - [Contribution Registration and Discovery](contribution-discovery.md)
+- [Resolution and Binding](resolution-binding.md)

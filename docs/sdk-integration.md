@@ -120,6 +120,9 @@ The initial public SDK provides:
 | ue/contributions/ContributionView.hpp | Borrowed common description and optional contract |
 | ue/contributions/ContributionCatalog.hpp | Scoped registration, removal and discovery |
 | ue/contributions/ContributionQuery.hpp | Availability and explicit discovery criteria |
+| ue/contract/ContractCompatibility.hpp | Directional contract comparison |
+| ue/contributions/ContributionResolution.hpp | Eligibility and scoped resolution |
+| ue/contributions/ContributionBinding.hpp | Checked borrowed structural binding |
 
 The information representation, dynamic contract and contribution headers are introduced
 during development toward version 0.2.0.
@@ -149,6 +152,9 @@ validation, declarations, composition and lifetime requirements.
 See docs/contribution-discovery.md in the source repository
 or the Complete distribution for scoped registration,
 discovery, reported availability and lifetime requirements.
+
+See docs/resolution-binding.md in the source repository or the Complete
+distribution for comparison, selection, policies, binding and lifetime limits.
 
 Private implementation headers are not part of the SDK.
 
@@ -207,6 +213,9 @@ demonstrates independent consumer-defined duration limits.
 The development example also demonstrates scoped contribution
 registration, exact lookup, collision rejection, removal,
 availability reports, discovery and consumer-defined metadata.
+
+It also demonstrates contract comparison, explicit and automatic resolution,
+ambiguity, explicit preference and direct structural binding without invocation.
 
 Configure the example with UE_REQUIRED_VERSION set to the
 required engine version.
