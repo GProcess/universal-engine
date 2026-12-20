@@ -565,3 +565,4 @@ subject to the applicable architecture scenarios.
 - [SDK Integration](sdk-integration.md)
 - [Native Foundation Qualification](native-foundation-qualification.md)
 - [Contribution Registration and Discovery](contribution-discovery.md)
+- [Resolution and Binding](resolution-binding.md)

@@ -30,6 +30,9 @@ namespace ue
                 case static_cast<int>(EErrorCode::NotFound):
                     return "Not found";
 
+                case static_cast<int>(EErrorCode::Ambiguous):
+                    return "Ambiguous";
+
                 default:
                     return "Unknown Universal Engine error";
                 }

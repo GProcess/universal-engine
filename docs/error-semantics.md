@@ -51,6 +51,7 @@ The category name is `universal_engine`.
 | `InvalidState` | 1 | The current state does not permit the requested behavior |
 | `AlreadyExists` | 2 | An element with the requested exact key already exists in the selected scope |
 | `NotFound` | 3 | No element with the requested exact key exists in the selected scope |
+| `Ambiguous` | 4 | More than one element satisfies the applicable selection criteria |
 
 Additional codes must be introduced according to actual
 semantic requirements.

@@ -32,8 +32,9 @@ flowchart LR
     Definition --> Native["Direct native use"]
 ```
 
-The dashed relationships identify subsequent responsibilities,
-not an implemented or mandatory execution pipeline.
+The dashed relationships identify responsibilities outside Task 035,
+not a mandatory execution pipeline. See [Resolution and Binding](resolution-binding.md)
+for the initial native resolution and structural binding mechanisms.
 Registration and discovery establish neither trust,
 compatibility, operational readiness nor authority.
 
@@ -438,7 +439,8 @@ Git whitespace validation complete successfully.
 Task 035 provides initial evidence for scoped contribution
 publication, discovery, extensibility, explicit lifetimes,
 resource efficiency and external native SDK integration.
-Generalized resolution and binding are addressed by Task 036.
+Initial native resolution and direct structural binding are described in
+[Resolution and Binding](resolution-binding.md).
 Invocation and authority enforcement remain subsequent tasks.
 Binary reproducibility and final milestone qualification
 are separate from the current local archive checks.

@@ -224,8 +224,9 @@ namespace ue::contract
         const ContractProperty* Find(EContractPropertyKind,
                                      const information::ContractPropertyId&) const&& = delete;
 
-        [[nodiscard]] TResult<void>
-        CheckMandatoryProperties(PropertyAssessmentOperation assess = nullptr) const
+        // Distinguishes an unsatisfied requirement from an assessment error.
+        template <typename AssessmentType>
+        [[nodiscard]] TResult<bool> AssessMandatoryProperties(AssessmentType&& assess) const
         {
             if (!HasValue() || !Descriptor_->HasValue())
             {
@@ -239,13 +240,7 @@ namespace ue::contract
                     continue;
                 }
 
-                if (assess == nullptr)
-                {
-                    return std::unexpected(
-                        std::make_error_code(std::errc::operation_not_supported));
-                }
-
-                const auto assessment = assess(*Descriptor_, property);
+                const TResult<SPropertyAssessment> assessment = assess(*Descriptor_, property);
 
                 if (!assessment)
                 {
@@ -254,9 +249,36 @@ namespace ue::contract
 
                 if (!Satisfies(property.Requirement(), *assessment))
                 {
-                    return std::unexpected(
-                        std::make_error_code(std::errc::operation_not_supported));
+                    return false;
                 }
+            }
+
+            return true;
+        }
+
+        [[nodiscard]] TResult<void>
+        CheckMandatoryProperties(PropertyAssessmentOperation assess = nullptr) const
+        {
+            const auto satisfied = AssessMandatoryProperties(
+                [assess](const ContractDescriptor& descriptor,
+                         const ContractProperty& property) -> TResult<SPropertyAssessment>
+                {
+                    if (assess == nullptr)
+                    {
+                        return SPropertyAssessment{};
+                    }
+
+                    return assess(descriptor, property);
+                });
+
+            if (!satisfied)
+            {
+                return std::unexpected(satisfied.error());
+            }
+
+            if (!*satisfied)
+            {
+                return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
             }
 
             return {};
