@@ -52,8 +52,10 @@ are implemented, including explicit conversion definitions,
 conditional guarantees, restrictive conversion policies
 and explicit conversion composition.
 
-Generalized dynamic contracts, contribution resolution
-and authorized generic invocation remain under development.
+Dynamic contracts, contribution resolution and checked native invocation
+are implemented. Initial mediated authority enforcement is implemented
+within the trusted synchronous native boundary. Delegation, restriction,
+revocation and integrated M03 qualification remain under development.
 
 ## 3. Milestone Overview
 
@@ -235,7 +237,7 @@ contributions with effective authority enforcement.
 | 035 | Contribution Registration and Discovery | Completed |
 | 036 | Resolution and Binding | Completed |
 | 037 | Dynamic Invocation | Completed |
-| 038 | Authority Enforcement | Planned |
+| 038 | Authority Enforcement | Completed |
 | 039 | Delegation, Restriction and Revocation | Planned |
 | 040 | Dynamic Foundation Qualification | Planned |
 
@@ -777,3 +779,4 @@ convention.
 - [Contribution Registration and Discovery](contribution-discovery.md)
 - [Resolution and Binding](resolution-binding.md)
 - [Dynamic Invocation](dynamic-invocation.md)
+- [Authority Enforcement](authority-enforcement.md)

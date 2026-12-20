@@ -126,6 +126,10 @@ The initial public SDK provides:
 | ue/invocation/InvocationEndpoint.hpp | Native executable association, lookup and admission |
 | ue/invocation/InvocationOutputs.hpp | Checked construction and owned named outputs |
 | ue/invocation/Invocation.hpp | Checked invocation, policies and phase-aware outcomes |
+| ue/authority/ProtectedOperation.hpp | Owned protected native operation association |
+| ue/authority/AuthorityGrant.hpp | Held grants and explicit borrowed authority scope |
+| ue/authority/EffectBindings.hpp | Complete effect mapping and authority checks |
+| ue/invocation/ProtectedInvocation.hpp | Mediated protected invocation and effect access |
 
 The information representation, dynamic contract and contribution headers are introduced
 during development toward version 0.2.0.
@@ -162,6 +166,10 @@ distribution for comparison, selection, policies, binding and lifetime limits.
 See docs/dynamic-invocation.md in the source repository or the Complete
 distribution for executable association, admission, owned outputs,
 checked invocation, composition and lifetime requirements.
+
+See docs/authority-enforcement.md in the source repository or the Complete
+distribution for protected operations, held authority, effect mappings,
+explicit composition, current enforcement and lifetime requirements.
 
 Private implementation headers are not part of the SDK.
 
@@ -273,6 +281,11 @@ GrantFileRead is contractually reserved for trusted issuance.
 
 The host must approve resource acquisition according to its
 applicable policy before granting access.
+
+Protected invocation requires explicit trusted issuance, an applicable
+borrowed scope and current authorization of each mapped effect.
+The included example uses two independently acquired files and verifies
+that grants for one do not authorize the other.
 
 The SDK does not provide effective isolation against hostile
 native code.

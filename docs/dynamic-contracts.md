@@ -567,3 +567,4 @@ subject to the applicable architecture scenarios.
 - [Contribution Registration and Discovery](contribution-discovery.md)
 - [Resolution and Binding](resolution-binding.md)
 - [Dynamic Invocation](dynamic-invocation.md)
+- [Authority Enforcement](authority-enforcement.md)

@@ -65,6 +65,75 @@ namespace ue::invocation
 
             return std::unexpected(SInvocationFailure{phase, error});
         }
+
+        // Internal pipeline shared by both invocation paths, after their entry gates.
+        template <typename EndpointType, typename PolicyType, typename ExecuteType>
+        [[nodiscard]] InvocationResult
+        InvokeAdmitted(const contributions::ContributionBinding& binding,
+                       const EndpointType& endpoint, contract::ArgumentSequenceView inputs,
+                       PolicyType policy, const ExecuteType& execute)
+        {
+            const auto requested = binding.RequestedContract();
+            const auto* declarations = requested.Declarations();
+
+            const auto satisfied = declarations->AssessMandatoryProperties(
+                [&endpoint, inputs,
+                 assess = policy.AssessProperty](const contract::ContractDescriptor& descriptor,
+                                                 const contract::ContractProperty& property)
+                    -> TResult<contract::SPropertyAssessment>
+                {
+                    if (assess == nullptr)
+                    {
+                        return contract::SPropertyAssessment{};
+                    }
+
+                    return assess(endpoint, descriptor, property, inputs);
+                });
+
+            if (!satisfied)
+            {
+                return InvocationFailure(EInvocationPhase::MandatoryProperties, satisfied.error());
+            }
+
+            if (!*satisfied)
+            {
+                return InvocationFailure(EInvocationPhase::MandatoryProperties,
+                                         std::make_error_code(std::errc::operation_not_supported));
+            }
+
+            const auto before = requested.ValidateBefore(inputs, policy.Arguments);
+
+            if (!before)
+            {
+                return InvocationFailure(EInvocationPhase::BeforeExecution, before.error());
+            }
+
+            InvocationOutputBuilder builder{requested.Signature(), policy.Arguments};
+
+            const auto executed = execute(builder.Writer());
+
+            if (!executed)
+            {
+                return InvocationFailure(EInvocationPhase::Execution, executed.error());
+            }
+
+            auto outputs = builder.Finish();
+
+            if (!outputs)
+            {
+                return InvocationFailure(EInvocationPhase::OutputConstruction, outputs.error());
+            }
+
+            const auto after =
+                requested.ValidateAfter(inputs, outputs->Arguments(), policy.Arguments);
+
+            if (!after)
+            {
+                return InvocationFailure(EInvocationPhase::AfterExecution, after.error());
+            }
+
+            return std::move(*outputs);
+        }
     } // namespace detail
 
     // Synchronous trusted-native invocation. All borrowed definitions and inputs
@@ -83,67 +152,8 @@ namespace ue::invocation
             return detail::InvocationFailure(EInvocationPhase::Admission, admitted.error());
         }
 
-        const auto requested = binding.RequestedContract();
-        const auto* declarations = requested.Declarations();
-
-        // Successful admission requires complete declarations and exact associations.
-        const auto satisfied = declarations->AssessMandatoryProperties(
-            [&endpoint, inputs,
-             assess = policy.AssessProperty](const contract::ContractDescriptor& descriptor,
-                                             const contract::ContractProperty& property)
-                -> TResult<contract::SPropertyAssessment>
-            {
-                if (assess == nullptr)
-                {
-                    return contract::SPropertyAssessment{};
-                }
-
-                return assess(endpoint, descriptor, property, inputs);
-            });
-
-        if (!satisfied)
-        {
-            return detail::InvocationFailure(EInvocationPhase::MandatoryProperties,
-                                             satisfied.error());
-        }
-
-        if (!*satisfied)
-        {
-            return detail::InvocationFailure(
-                EInvocationPhase::MandatoryProperties,
-                std::make_error_code(std::errc::operation_not_supported));
-        }
-
-        const auto before = requested.ValidateBefore(inputs, policy.Arguments);
-
-        if (!before)
-        {
-            return detail::InvocationFailure(EInvocationPhase::BeforeExecution, before.error());
-        }
-
-        InvocationOutputBuilder builder{requested.Signature(), policy.Arguments};
-
-        const auto executed = endpoint.Operation()(endpoint.State(), inputs, builder.Writer());
-
-        if (!executed)
-        {
-            return detail::InvocationFailure(EInvocationPhase::Execution, executed.error());
-        }
-
-        auto outputs = builder.Finish();
-
-        if (!outputs)
-        {
-            return detail::InvocationFailure(EInvocationPhase::OutputConstruction, outputs.error());
-        }
-
-        const auto after = requested.ValidateAfter(inputs, outputs->Arguments(), policy.Arguments);
-
-        if (!after)
-        {
-            return detail::InvocationFailure(EInvocationPhase::AfterExecution, after.error());
-        }
-
-        return std::move(*outputs);
+        return detail::InvokeAdmitted(
+            binding, endpoint, inputs, policy, [&endpoint, inputs](InvocationOutputWriter& writer)
+            { return endpoint.Operation()(endpoint.State(), inputs, writer); });
     }
 } // namespace ue::invocation

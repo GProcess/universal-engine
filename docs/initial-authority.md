@@ -617,6 +617,10 @@ The following protections remain outside this increment:
 No unsupported security guarantee is established merely
 by the presence of the public interface.
 
+The subsequent Task 038 introduces mediated dynamic protected effects
+while preserving this direct native mechanism. See
+[Authority Enforcement](authority-enforcement.md) for its scope and limits.
+
 ## 16. Technical Decisions
 
 | ID | Decision |

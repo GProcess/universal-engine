@@ -85,7 +85,11 @@ explicit and automatic contribution resolution, and direct structural binding.
 Development builds also provide checked synchronous native dynamic
 invocation, owned named outputs and explicit composition.
 
-Effective generalized authority enforcement remains under development.
+Development builds also provide exact protected-operation associations,
+move-only held grants, explicit authority scopes, complete effect mapping,
+and mediated protected invocation within the trusted native boundary.
+
+Delegation, restriction and issuer-controlled revocation remain under development.
 
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
@@ -162,6 +166,9 @@ lookup, reported availability, explicit discovery, scoped resolution and
 direct structural binding without implicit authority.
 Checked native invocation uses explicit per-call admission, mandatory
 property assessment and validated owned outputs.
+
+Protected invocation requires explicit held authority, complete mapping
+and current effect-time checks; it does not isolate hostile native code.
 
 ```cpp
 #include <ue/Version.hpp>
@@ -257,6 +264,8 @@ cmake --build build/benchmarks --target ue_run_resolution_benchmarks
 cmake --build build/benchmarks --target ue_run_resolution_allocation_benchmarks
 cmake --build build/benchmarks --target ue_run_invocation_benchmarks
 cmake --build build/benchmarks --target ue_run_invocation_allocation_benchmarks
+cmake --build build/benchmarks --target ue_run_authority_benchmarks
+cmake --build build/benchmarks --target ue_run_authority_allocation_benchmarks
 ```
 
 The process benchmark requires the standalone application
@@ -324,6 +333,7 @@ into the protected main branch.
 - [Contribution Registration and Discovery](docs/contribution-discovery.md)
 - [Resolution and Binding](docs/resolution-binding.md)
 - [Dynamic Invocation](docs/dynamic-invocation.md)
+- [Authority Enforcement](docs/authority-enforcement.md)
 
 ## License
 
