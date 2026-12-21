@@ -98,6 +98,10 @@ if(UE_BUILD_APP)
     ue_enable_warnings(ue_app)
 endif()
 
+if(UE_BUILD_BENCHMARKS OR BUILD_TESTING)
+    find_package(Threads REQUIRED)
+endif()
+
 if(UE_BUILD_BENCHMARKS)
     if(BUILD_TESTING)
         add_executable(ue_invocation_allocation_failure_tests
@@ -356,6 +360,46 @@ if(UE_BUILD_BENCHMARKS)
         ue_cancellation_temporal_allocation_benchmarks
     )
         target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
+    add_executable(ue_concurrent_execution_benchmarks
+        benchmarks/ConcurrentExecutionBenchmarks.cpp
+        benchmarks/ConcurrentExecutionBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_concurrent_execution_allocation_benchmarks
+        benchmarks/ConcurrentExecutionBenchmarks.cpp
+        benchmarks/ConcurrentExecutionBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_concurrent_execution_allocation_benchmarks PRIVATE
+        UE_CONCURRENT_EXECUTION_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_concurrent_execution_benchmarks
+        ue_concurrent_execution_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core Threads::Threads)
 
         ue_enable_warnings(${target})
 
@@ -1355,8 +1399,6 @@ if(BUILD_TESTING)
         COMMAND ue_execution_context_tests
     )
 
-    find_package(Threads REQUIRED)
-
     add_executable(ue_completion_tests
         tests/CompletionTests.cpp
     )
@@ -1390,6 +1432,23 @@ if(BUILD_TESTING)
         COMMAND ue_cancellation_temporal_tests
     )
     set_tests_properties(ue.cancellation_temporal PROPERTIES TIMEOUT 60)
+
+    add_executable(ue_concurrent_execution_tests
+        tests/ConcurrentExecutionTests.cpp
+    )
+
+    target_link_libraries(ue_concurrent_execution_tests PRIVATE
+        ue::core
+        Threads::Threads
+    )
+
+    ue_enable_warnings(ue_concurrent_execution_tests)
+
+    add_test(
+        NAME ue.concurrent_execution
+        COMMAND ue_concurrent_execution_tests
+    )
+    set_tests_properties(ue.concurrent_execution PROPERTIES TIMEOUT 60)
 
     add_executable(ue_resource_tests
         tests/ResourceTests.cpp

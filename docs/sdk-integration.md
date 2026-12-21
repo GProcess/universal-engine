@@ -75,6 +75,12 @@ The consumer also demonstrates an explicit stop request after an expired wait,
 worker acknowledgement and a nested cancellation outcome. See
 [Cancellation and Temporal Semantics](cancellation-temporal-semantics.md).
 
+The consumer also demonstrates a move-only native ExecutionWorker,
+stop-aware condition observation, explicit join and a separately published
+business result. Native concurrency users link Threads::Threads privately;
+ue::core does not impose a thread runtime on all consumers. See
+[Concurrent Execution](concurrent-execution.md).
+
 A compatible independent project can consume the installed
 SDK through find_package.
 

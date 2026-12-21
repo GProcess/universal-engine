@@ -2,6 +2,14 @@
 
 Workflow revisions are identified by Git commits and dated entries, not independent version numbers. See [unified versioning](VERSIONING.md).
 
+## 2026-12-21 — Remote configuration coverage
+
+- Task 045 transfers MSVC/Clang without-tests and MSVC/GCC library-only SDK
+  packaging to the existing Qualification jobs, preserving the established
+  configuration and distribution coverage without additional local handoffs.
+- Run the new concurrent timing cases separately from allocation tracking.
+  Shared runners establish observed samples, not controlled timing guarantees.
+
 ## 2026-12-21 — Impact-based qualification
 
 - Classify exact Git tree differences and retain qualified baseline evidence for narrowly scoped documentation-only changes.
