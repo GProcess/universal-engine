@@ -90,6 +90,8 @@ install(
         "${ue_sdk_consumer_dir}/Main.cpp"
         "${ue_sdk_consumer_dir}/DynamicFoundation.hpp"
         "${ue_sdk_consumer_dir}/DynamicFoundation.cpp"
+        "${ue_sdk_consumer_dir}/ExecutionInteraction.hpp"
+        "${ue_sdk_consumer_dir}/ExecutionInteraction.cpp"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
     COMPONENT SDK
 )

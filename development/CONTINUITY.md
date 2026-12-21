@@ -22,6 +22,6 @@ additional prospective products merely because the vision is recorded.
 
 ## Next material decision
 
-[Round 46 — Flow Control and Failure Semantics](decisions/049-flow-control.md) was approved by the maintainer. On main, the integrated roadmap and actual Task 049 PR evidence determine closure. After successful post-integration qualification, resume Task 050 — Execution and Interaction Qualification. Preserve earlier approved decisions; local synchronization may be grouped.
+[Round 46 — Flow Control and Failure Semantics](decisions/049-flow-control.md) was approved and qualified. Task 050 completes the M04 qualification scope without new public execution contracts. On main, the integrated roadmap and actual Task 050 PR evidence determine closure. Development version 0.3.0 is not an official release; obtain explicit publication approval after qualification. Then collaborate on the M05 native extension and integration contracts. Preserve earlier approved decisions; local synchronization may be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

@@ -87,6 +87,7 @@ add_executable(
     ue-sdk-consumer
     Main.cpp
     DynamicFoundation.cpp
+    ExecutionInteraction.cpp
 )
 
 target_link_libraries(

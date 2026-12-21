@@ -50,7 +50,7 @@ set(native_names
     contribution_discovery contribution_extension contract_compatibility
     contribution_resolution contribution_binding invocation_endpoint invocation_outputs
     invocation resolved_invocation protected_authority effect_bindings protected_invocation
-    protected_resource dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control resource
+    protected_resource dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control execution_interaction resource
     behavior authority
 )
 list(TRANSFORM native_names PREPEND "ue.")
@@ -179,6 +179,10 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_events_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_messages_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_concurrent_execution_benchmarks)
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_cancellation_temporal_benchmarks)
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_completion_benchmarks)
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_execution_context_benchmarks)
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_execution_lifecycle_benchmarks)
 elseif(testing)
     ue_run("${CMAKE_CTEST_COMMAND}" --test-dir "${UE_BUILD_DIR}" --output-on-failure --no-tests=error)
 elseif(app)
