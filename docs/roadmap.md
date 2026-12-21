@@ -353,7 +353,7 @@ and security decisions retain their separate approval gates.
 | 053 | Extension Discovery, Metadata and Trust | Metadata discovery without executing the extension, trust evaluation before loading, refusal without required protection | 051–052 | Completed |
 | 054 | Extension Dependencies | Deterministic required/optional dependency resolution and rejection of incompatible prerequisites | 052–053 | Completed |
 | 055 | Native Extension Loading | Controlled Windows and Linux native loading subject to trust and dependency prerequisites | 051–054 | Completed |
-| 056 | Extension Activation | Controlled initialization, failure cleanup and activation state | 054–055 | Planned |
+| 056 | Extension Activation | Controlled initialization, failure cleanup and activation state | 054–055 | Implemented, qualification pending |
 | 057 | Contribution Publication and Invocation | Coherent operational publication and invocation using existing dynamic contracts and authority mechanisms | 056, M03 | Planned |
 | 058 | Extension Lifetime and Removal | Active reference and callback lifetime protection, quiescence and safe unloading or refusal | 055–057 | Planned |
 | 059 | Controlled Extension Replacement | Representative substitution preserving applicable lifetime and operational invariants | 058 | Planned |

@@ -381,3 +381,7 @@ schema 2 and exact trust association of dependency declarations.
 consumer; Linux requires OpenSSL Crypto development files, Windows CNG.
 Core-only consumers do not require these dependencies. Load only under
 the documented trusted host environment and content-binding contract.
+
+[Extension activation](extension-activation.md) is a separate optional host
+adapter using the same native-loader example option. It adds no mandatory
+core dependency and does not expose operational contributions.
