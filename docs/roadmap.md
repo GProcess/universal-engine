@@ -296,7 +296,7 @@ mechanisms without imposing their costs on direct native paths.
 | 045 | Concurrent Execution | Completed |
 | 046 | Messages | Completed |
 | 047 | Events | Completed |
-| 048 | Streams | Planned |
+| 048 | Streams | Completed |
 | 049 | Flow Control and Failure Semantics | Planned |
 | 050 | Execution and Interaction Qualification | Planned |
 
