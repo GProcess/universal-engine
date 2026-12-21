@@ -18,6 +18,7 @@
 #include <ue/contributions/ContributionQuery.hpp>
 #include <ue/contributions/ContributionResolution.hpp>
 #include <ue/contributions/ContributionView.hpp>
+#include <ue/execution/ExecutionContextView.hpp>
 #include <ue/execution/ExecutionLifecycle.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
@@ -1955,6 +1956,20 @@ int main()
                                                  std::cref(protectedSecondChild->Grant),
                                                  std::cref(*protectedSecondResourceGrant)};
 
+    const ue::execution::ExecutionContextView context{
+        ue::information::ValueView::Borrow(protectedSecondCount), protectedSecondAlternatives};
+    const auto selectedContext = context.Restrict(protectedSecondScope, context.Information());
+    const auto completeContext = context.Restrict(protectedSecondAlternatives);
+    const auto refusedContext = context.Restrict(readScope);
+
+    if (!selectedContext || !completeContext || refusedContext ||
+        refusedContext.error() != std::errc::permission_denied ||
+        selectedContext->Information().TryGet<std::size_t>() != &protectedSecondCount ||
+        completeContext->Information().HasValue())
+    {
+        return EXIT_FAILURE;
+    }
+
     for (const auto scope : {ue::authority::AuthorityScopeView{protectedSecondExpiredScope},
                              ue::authority::AuthorityScopeView{protectedSecondReadOnlyScope}})
     {
@@ -1972,7 +1987,7 @@ int main()
 
     const auto protectedSecondAllowed =
         ue::invocation::InvokeProtected(*protectedSecondBinding, *protectedSecondEndpoint, {},
-                                        protectedSecondAlternatives, protectedPolicy);
+                                        completeContext->Authority(), protectedPolicy);
 
     constexpr std::string_view ProtectedSecondContent = "Replacement resource";
 
@@ -1997,7 +2012,7 @@ int main()
 
     const auto protectedSecondRevoked =
         ue::invocation::InvokeProtected(*protectedSecondBinding, *protectedSecondEndpoint, {},
-                                        protectedSecondScope, protectedPolicy);
+                                        selectedContext->Authority(), protectedPolicy);
 
     if (protectedSecondRevoked ||
         protectedSecondRevoked.error().Phase != ue::invocation::EInvocationPhase::Admission ||

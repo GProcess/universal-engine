@@ -11,6 +11,7 @@
 #include <ue/contributions/ContributionDescriptor.hpp>
 #include <ue/contributions/ContributionResolution.hpp>
 #include <ue/contributions/ContributionView.hpp>
+#include <ue/execution/ExecutionContextView.hpp>
 #include <ue/foundation/Result.hpp>
 #include <ue/information/Identity.hpp>
 #include <ue/information/MutableValueView.hpp>
@@ -308,6 +309,30 @@ namespace
         const std::array scopeA{std::cref(*grantA)};
         const std::array scopeB{std::cref(*grantB)};
         const std::array bothScopes{std::cref(*grantA), std::cref(*grantB)};
+        // Context restriction selects exact held objects, not equivalent grants.
+        auto equivalentGrant = authority::AuthorityGrant::Issue(*operationA, requirement);
+        if (!Check(equivalentGrant.has_value(), "Issue distinct grant for the same association"))
+        {
+            return false;
+        }
+
+        const std::array foreignScope{std::cref(*equivalentGrant)};
+        const std::string_view correlation = "protected-resource-context";
+        const ue::execution::ExecutionContextView parentContext{
+            information::ValueView::Borrow(correlation), bothScopes};
+        const auto childContextA = parentContext.Restrict(scopeA, parentContext.Information());
+        const auto childContextB = parentContext.Restrict(scopeB);
+        const auto foreignContext = parentContext.Restrict(foreignScope);
+
+        if (!Check(childContextA && childContextB &&
+                       childContextA->Information().TryGet<std::string_view>() == &correlation &&
+                       !childContextB->Information().HasValue() && !foreignContext &&
+                       foreignContext.error() == std::errc::permission_denied,
+                   "Context selects exact grants and explicit metadata"))
+        {
+            return false;
+        }
+
         const std::array requirements{std::cref(requirement)};
         const std::array mappingsA{authority::SEffectBinding{*operationA, requirements}};
         const std::array mappingsB{authority::SEffectBinding{*operationB, requirements}};
@@ -374,8 +399,10 @@ namespace
         }
 
         // 5. Both files still start at their first byte.
-        const auto firstA = invocation::InvokeProtected(*bindingA, *endpointA, {}, scopeA, Policy);
-        const auto firstB = invocation::InvokeProtected(*bindingB, *endpointB, {}, scopeB, Policy);
+        const auto firstA = invocation::InvokeProtected(*bindingA, *endpointA, {},
+                                                        childContextA->Authority(), Policy);
+        const auto firstB = invocation::InvokeProtected(*bindingB, *endpointB, {},
+                                                        childContextB->Authority(), Policy);
 
         if (!Check(ReadSucceeded(firstA, probeA, 'U', 2) && ReadSucceeded(firstB, probeB, 'R', 1),
                    "Independent reads prove earlier denials did not consume bytes"))
@@ -401,7 +428,7 @@ namespace
         }
 
         // 7. A separately supplied borrow allows the nested call.
-        nested.Scope = scopeB;
+        nested.Scope = childContextB->Authority();
         const auto composed =
             invocation::InvokeProtected(*bindingA, *endpointA, {}, scopeA, Policy);
         stateA.Nested = nullptr;
@@ -428,8 +455,8 @@ namespace
         // 8. A borrowed scope does not retain authority after its holder is moved from.
         probeB.Reset();
         const auto transferred = std::move(*grantB);
-        const auto movedFrom =
-            invocation::InvokeProtected(*bindingB, *endpointB, {}, scopeB, Policy);
+        const auto movedFrom = invocation::InvokeProtected(*bindingB, *endpointB, {},
+                                                           childContextB->Authority(), Policy);
 
         if (!Check(!grantB->HasValue() &&
                        Failed(movedFrom, Admission, std::errc::permission_denied) &&
@@ -486,11 +513,25 @@ namespace
         const std::array expiredScopeB{std::cref(expiredB->Grant)};
         const std::array delegatedScopes{std::cref(leafA->Grant), std::cref(childB->Grant)};
 
+        const std::array contextGrants{std::cref(leafA->Grant), std::cref(childB->Grant),
+                                       std::cref(siblingA->Grant), std::cref(expiredB->Grant)};
+        const ue::execution::ExecutionContextView delegatedContext{{}, contextGrants};
+        const auto leafContext = delegatedContext.Restrict(leafScopeA);
+        const auto siblingContext = delegatedContext.Restrict(siblingScopeA);
+        const auto nestedContext = delegatedContext.Restrict(childScopeB);
+        const auto expiredContext = delegatedContext.Restrict(expiredScopeB);
+
+        if (!Check(leafContext && siblingContext && nestedContext && expiredContext,
+                   "Structural selection does not imply live eligibility"))
+        {
+            return false;
+        }
+
         probeA.Reset();
         probeB.Reset();
 
-        const auto expiredRead =
-            invocation::InvokeProtected(*bindingB, *endpointB, {}, expiredScopeB, Policy);
+        const auto expiredRead = invocation::InvokeProtected(*bindingB, *endpointB, {},
+                                                             expiredContext->Authority(), Policy);
         const auto foreignRead =
             invocation::InvokeProtected(*bindingB, *endpointB, {}, leafScopeA, Policy);
 
@@ -516,7 +557,7 @@ namespace
             return false;
         }
 
-        nested.Scope = childScopeB;
+        nested.Scope = nestedContext->Authority();
 
         const auto delegatedRead =
             invocation::InvokeProtected(*bindingA, *endpointA, {}, leafScopeA, Policy);
@@ -538,8 +579,8 @@ namespace
             return false;
         }
 
-        const auto revokedLeaf =
-            invocation::InvokeProtected(*bindingA, *endpointA, {}, leafScopeA, Policy);
+        const auto revokedLeaf = invocation::InvokeProtected(*bindingA, *endpointA, {},
+                                                             leafContext->Authority(), Policy);
 
         if (!Check(Failed(revokedLeaf, Admission, std::errc::permission_denied) &&
                        Unchanged(probeA, 7) && Unchanged(probeB, 5) &&
@@ -567,8 +608,8 @@ namespace
         stateA.Nested = &nested;
         stateA.RevokeBeforeEffect = &rootA->Revoker;
 
-        const auto revokedDuringComposition =
-            invocation::InvokeProtected(*bindingA, *endpointA, {}, siblingScopeA, Policy);
+        const auto revokedDuringComposition = invocation::InvokeProtected(
+            *bindingA, *endpointA, {}, siblingContext->Authority(), Policy);
 
         stateA.RevokeBeforeEffect = nullptr;
         stateA.Nested = nullptr;

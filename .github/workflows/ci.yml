@@ -96,7 +96,7 @@ jobs:
             -DUE_WARNINGS_AS_ERRORS=ON
 
           cmake --build --preset "${{ matrix.preset }}"
-          ctest --preset "${{ matrix.preset }}"
+          cmake "-DUE_BUILD_DIR=build/Windows/${{ matrix.preset }}" -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
 
   linux:
     name: Linux / ${{ matrix.compiler }} / ${{ matrix.preset }}
@@ -146,7 +146,7 @@ jobs:
         run: cmake --build --preset "${{ matrix.preset }}"
 
       - name: Test
-        run: ctest --preset "${{ matrix.preset }}"
+        run: cmake "-DUE_BUILD_DIR=build/Linux/${{ matrix.preset }}" -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
 
   without-tests:
     name: Linux / GCC / Without tests
@@ -168,3 +168,6 @@ jobs:
 
       - name: Build
         run: cmake --build --preset release
+
+      - name: Verify empty test inventory
+        run: cmake -DUE_BUILD_DIR=build/Linux/release -DUE_QUALIFICATION=without-tests -P cmake/Qualification.cmake

@@ -63,6 +63,10 @@ The record requires external synchronization for concurrent access
 involving a write. See [Execution Lifecycle](execution-lifecycle.md)
 for the state graph, ownership rules and limitations.
 
+The consumer also demonstrates explicit execution context selection for a
+protected resource, including rejection of a foreign grant. See
+[Execution Context](execution-context.md) for borrowing and authority rules.
+
 A compatible independent project can consume the installed
 SDK through find_package.
 

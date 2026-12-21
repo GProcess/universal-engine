@@ -105,6 +105,10 @@ Development builds add an optional native execution lifecycle record.
 It does not schedule or execute work or imply an outcome or authority.
 See [Execution Lifecycle](docs/execution-lifecycle.md) for the contract.
 
+Development builds also add an optional borrowed execution context with explicit
+information and authority restriction. See [Execution Context](docs/execution-context.md)
+for the native interface, lifetime and qualification infrastructure.
+
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
 
@@ -351,6 +355,7 @@ into the protected main branch.
 - [Delegation, Restriction and Revocation](docs/delegation-restriction-revocation.md)
 - [Dynamic Foundation Qualification](docs/dynamic-foundation-qualification.md)
 - [Execution Lifecycle](docs/execution-lifecycle.md)
+- [Execution Context](docs/execution-context.md)
 
 ## License
 

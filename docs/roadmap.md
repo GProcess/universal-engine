@@ -70,7 +70,7 @@ official release publication is a separate gate.
 | M01 | Fundamental Architecture | 0.0.1 | Completed |
 | M02 | Native Foundation | 0.1.0 | Completed |
 | M03 | Dynamic and Authorized Invocation | 0.2.0 | Completed |
-| M04 | Execution and Interaction | 0.3.0 | Planned |
+| M04 | Execution and Interaction | 0.3.0 | In progress |
 | M05 | Native Extension and Integration | 0.4.0 | Planned |
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Planned |
 | M07 | Composition and Recursive Extension | 0.6.0 | Planned |
@@ -290,7 +290,7 @@ mechanisms without imposing their costs on direct native paths.
 | Task | Responsibility | Status |
 | --- | --- | --- |
 | 041 | Execution Lifecycle | Completed |
-| 042 | Execution Context | Planned |
+| 042 | Execution Context | Completed |
 | 043 | Asynchronous Completion | Planned |
 | 044 | Cancellation and Temporal Semantics | Planned |
 | 045 | Concurrent Execution | Planned |

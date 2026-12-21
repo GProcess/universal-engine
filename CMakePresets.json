@@ -31,6 +31,69 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "qualification-without-app",
+      "inherits": "release",
+      "cacheVariables": {
+        "UE_WARNINGS_AS_ERRORS": "ON",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF",
+        "UE_BUILD_BENCHMARKS": "OFF",
+        "UE_BUILD_APP": "OFF",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
+      "name": "qualification-library-only",
+      "inherits": "release",
+      "cacheVariables": {
+        "UE_WARNINGS_AS_ERRORS": "ON",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF",
+        "UE_BUILD_BENCHMARKS": "OFF",
+        "UE_BUILD_APP": "OFF",
+        "BUILD_TESTING": "OFF"
+      }
+    },
+    {
+      "name": "qualification-benchmarks",
+      "inherits": "release",
+      "cacheVariables": {
+        "UE_WARNINGS_AS_ERRORS": "ON",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF",
+        "UE_BUILD_BENCHMARKS": "ON",
+        "UE_BUILD_APP": "ON",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
+      "name": "sanitizers-msvc",
+      "inherits": "base",
+      "cacheVariables": {
+        "UE_WARNINGS_AS_ERRORS": "ON",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF",
+        "UE_BUILD_BENCHMARKS": "OFF",
+        "UE_BUILD_APP": "OFF",
+        "BUILD_TESTING": "ON",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "/O2 /Ob2 /DNDEBUG /Zi /fsanitize=address",
+        "CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO": "/DEBUG /INCREMENTAL:NO",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO": "OFF"
+      }
+    },
+    {
+      "name": "sanitizers-linux",
+      "inherits": "base",
+      "cacheVariables": {
+        "UE_WARNINGS_AS_ERRORS": "ON",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF",
+        "UE_BUILD_BENCHMARKS": "OFF",
+        "UE_BUILD_APP": "OFF",
+        "BUILD_TESTING": "ON",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O1 -g -DNDEBUG -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO": "-fsanitize=address,undefined",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO": "OFF"
+      }
     }
   ],
   "buildPresets": [
