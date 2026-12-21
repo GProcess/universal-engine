@@ -1,8 +1,8 @@
-# Workflow 4.0 — Repository-Native Autonomous Development
+# Development workflow — Repository-Native Autonomous Development
 
-Version: 4.0.0  
-Approved: 2026-12-21  
-Scope: Universal Engine development and integration, independent of the product version.
+Approved: 2026-12-21
+Scope: Universal Engine development and integration.
+Revision: the Git commit containing this file. See [unified versioning](VERSIONING.md).
 
 ## 1. Principles and authorization
 
@@ -18,7 +18,7 @@ Continue through every accessible authorized action until a real dependency. Wor
 
 Read AGENTS.md, this workflow, CONTINUITY.md and the relevant roadmap/decisions at a single verified main revision. Reconcile against current refs, PRs and workflow runs. Read historical evidence only as needed. Main describes integrated state; in-flight work is recorded in its branch, PR and linked decision record. A PR body or comment may capture a pending gate without modifying main or retriggering builds just to store evidence. A subsequent PR can consolidate durable evidence of preceding integrations. Never require a new chat to replay completed operations.
 
-Use immutable commit/tree identifiers, artifact hashes and exact decision IDs when material. Keep concise durable public evidence of qualification that would otherwise expire (including limitations); do not copy private logs or local absolute paths into the public repository. Historical evidence is not a new verification. Product version and workflow version evolve independently. Record workflow changes in CHANGELOG.md; major changes alter operating policy, minor changes add compatible procedures, patches clarify or repair procedure. No extra product release or tag is required for a workflow change.
+Use immutable commit/tree identifiers, artifact hashes and exact decision IDs when material. Keep concise durable public evidence of qualification that would otherwise expire (including limitations); do not copy private logs or local absolute paths into the public repository. Historical evidence is not a new verification. The public version follows [unified versioning](VERSIONING.md). Record material workflow changes by date and Git/PR reference in CHANGELOG.md. Workflow revisions have no independent version number; procedural changes do not by themselves require a product release or tag.
 
 ## 3. Development model
 
@@ -41,7 +41,7 @@ Measure performance and allocations with equivalent standard/reference workloads
 
 ## 5. Existing coverage and transition safeguards
 
-Workflow 4.0 changes ownership and scheduling of work immediately, not the technical quality bar. Existing CI files, protection settings and required checks remain unchanged at migration. The existing per-candidate baseline is six full MSVC/GCC/Clang Debug/Release builds; nine optional builds (without-app, without-tests, library-only on all three); three sanitizer builds, three benchmark configurations, installed SDK tests, five package operations (three normal Release plus MSVC/GCC library-only), eleven profiles/archives in total. Distinguish this overall coverage from the current 17 remote jobs in each PR/main phase. Use actual matrices rather than hardcoded historic test counts.
+Repository-native development changes ownership and scheduling of work, not the technical quality bar. Existing CI files, protection settings and required checks remain unchanged at migration. The existing per-candidate baseline is six full MSVC/GCC/Clang Debug/Release builds; nine optional builds (without-app, without-tests, library-only on all three); three sanitizer builds, three benchmark configurations, installed SDK tests, five package operations (three normal Release plus MSVC/GCC library-only), eleven profiles/archives in total. Distinguish this overall coverage from the current 17 remote jobs in each PR/main phase. Use actual matrices rather than hardcoded historic test counts.
 
 Current remote coverage includes six normal builds, GCC without-tests, all three without-app/library-only and benchmark gates, sanitizers and three complete distribution builds. MSVC/Clang without-tests, MSVC/GCC library-only packaging and local environment-specific or controlled timing evidence are not automatically supplied by these remote jobs. For changes affecting these guarantees, obtain the missing evidence through the current tools, a qualified equivalent remote configuration, or a necessary consolidated local handoff. Do not silently drop them. For governance-only changes, justify which unchanged product/configuration proofs remain valid and check that operational files do not enter runtime or SDK packaging.
 
