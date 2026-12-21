@@ -25,7 +25,7 @@ explicitly document justified revisions.
 | Property | Value |
 | --- | --- |
 | Current development version | 0.3.0 |
-| Latest published version | 0.2.0 |
+| Latest published version | 0.3.0 |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
 | Architecture documentation | Integrated |
@@ -340,7 +340,49 @@ versioned C ABI.
 | Removal | Safe unloading or refusal |
 | Qualification | Binary interoperability and failure handling |
 
-### 8.3. Exit Criteria
+### 8.3. Implementation Tasks
+
+Approved by the maintainer on 2026-12-21. The complete plan is
+recorded before Task 051 implementation. Task-specific public contracts
+and security decisions retain their separate approval gates.
+
+| Task | Responsibility | Expected deliverable and scope | Prerequisites | Status |
+| --- | --- | --- | --- | --- |
+| 051 | Native C ABI Foundation | Minimal public C-compatible binary contract and independently compiled producer/consumer; no native loader | M04 | Planned |
+| 052 | ABI Compatibility and Negotiation | Explicit version, structure and interface compatibility validation and negotiation | 051 | Planned |
+| 053 | Extension Discovery, Metadata and Trust | Metadata discovery without executing the extension, trust evaluation before loading, refusal without required protection | 051–052 | Planned |
+| 054 | Extension Dependencies | Deterministic required/optional dependency resolution and rejection of incompatible prerequisites | 052–053 | Planned |
+| 055 | Native Extension Loading | Controlled Windows and Linux native loading subject to trust and dependency prerequisites | 051–054 | Planned |
+| 056 | Extension Activation | Controlled initialization, failure cleanup and activation state | 054–055 | Planned |
+| 057 | Contribution Publication and Invocation | Coherent operational publication and invocation using existing dynamic contracts and authority mechanisms | 056, M03 | Planned |
+| 058 | Extension Lifetime and Removal | Active reference and callback lifetime protection, quiescence and safe unloading or refusal | 055–057 | Planned |
+| 059 | Controlled Extension Replacement | Representative substitution preserving applicable lifetime and operational invariants | 058 | Planned |
+| 060 | Native Extension and Integration Qualification | Integrated qualification of all M05 exit criteria and development candidate 0.4.0; official release remains separate | 051–059 | Planned |
+
+Execute in task order. Independent documentation and test preparation
+may be grouped where dependencies permit; trust precedes native
+loading, and lifetime protection precedes replacement. No mandatory
+hostile-code confinement or distributed transport is introduced by
+M05; refuse untrusted native execution without effective protection.
+
+| Exit criterion | Planned qualification evidence |
+| --- | --- |
+| Independent native extensions | 051, 052, 055, 060: independently compiled producers/consumers and native loading |
+| Documented versioned C ABI | 051, 052, 060: C/C++ compilation, layout, version and negotiation tests |
+| Explicit ownership and release | 051, 058, 060: boundary ownership, active reference and release tests |
+| Trust before execution | 053, 055, 060: discovery without execution and refusal before loading |
+| Invalid dependencies and incompatible interfaces rejected | 052, 054, 060: negative compatibility and dependency tests |
+| No partial operational publication | 056, 057, 060: initialization failure and publication consistency |
+| Representative replacement | 059, 060: substitution and invariant preservation |
+| Unsafe unloading prevented | 058, 060: active references, callbacks and refusal |
+| No untrusted execution without effective confinement | 053, 055, 060: negative trust/protection cases |
+
+The approved plan and Round 47 scope are recorded in
+`development/decisions/m05-task-plan.md` and
+`development/decisions/051-native-c-abi-foundation.md`.
+Material plan changes require maintainer approval.
+
+### 8.4. Exit Criteria
 
 - Independently built native extensions can be integrated.
 - The applicable C ABI is documented and versioned.
