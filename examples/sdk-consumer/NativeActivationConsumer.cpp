@@ -312,7 +312,6 @@ namespace
     bool Measure(Operation operation, SMeasurements& result, std::size_t sample)
     {
 #if defined(UE_NATIVE_ACTIVATION_ALLOCATION_BENCHMARK)
-        (void)sample;
         ue::benchmarks::SAllocationStats stats{};
         bool success = false;
         {
@@ -322,6 +321,8 @@ namespace
         result.Allocations += stats.Allocations;
         result.Bytes += stats.RequestedBytes;
         result.Releases += stats.Deallocations;
+        if (sample != 0 && result.Attempts != stats.Attempts)
+            return false;
         result.Attempts = stats.Attempts;
         return success && stats.Allocations == stats.Deallocations;
 #else
@@ -395,9 +396,7 @@ namespace
         if (control.Allocations != 1 || control.Deallocations != 1 || engine.Attempts == 0 ||
             engine.Allocations != reference.Allocations || engine.Bytes != reference.Bytes)
             return false;
-        const auto attempts = engine.Attempts / engine.Time.size();
-        if (attempts == 0 || attempts * engine.Time.size() != engine.Attempts)
-            return false;
+        const auto attempts = engine.Attempts;
         for (std::uint64_t attempt = 1; attempt <= attempts; ++attempt)
         {
             const std::array assessments{Assess(metadata)};
