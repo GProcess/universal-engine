@@ -31,12 +31,13 @@ namespace
     };
     SProbe Probe;
 
-    ue_abi_status UE_ABI_CALL ProbeQuery(std::uint32_t major, std::uint32_t minor, std::uint32_t capacity,
-                                   ue_abi_extension_descriptor* output) noexcept
+    ue_abi_status UE_ABI_CALL ProbeQuery(std::uint32_t major, std::uint32_t minor,
+                                         std::uint32_t capacity,
+                                         ue_abi_extension_descriptor* output) noexcept
     {
         ++Probe.Calls;
-        Probe.ArgumentsValid = Probe.ArgumentsValid && major == 1 && minor == 0 &&
-                               capacity == 12 && output != nullptr;
+        Probe.ArgumentsValid =
+            Probe.ArgumentsValid && major == 1 && minor == 0 && capacity == 12 && output != nullptr;
         if (Probe.Write && output != nullptr)
         {
             *output = Probe.Output;
@@ -50,8 +51,8 @@ namespace
     {
         return !result && result.error().Phase == phase && result.error().Reason == reason &&
                result.error().Status == status && result.error().Attempts == attempts &&
-               result.error().Requested ==
-                   (attempts == 0 ? std::optional<SAbiVersion>{} : std::optional<SAbiVersion>{AbiV1});
+               result.error().Requested == (attempts == 0 ? std::optional<SAbiVersion>{}
+                                                          : std::optional<SAbiVersion>{AbiV1});
     }
 
     bool Run()
@@ -81,15 +82,15 @@ namespace
             return false;
         }
 
-        for (const auto status : {UE_ABI_INCOMPATIBLE_VERSION, UE_ABI_INVALID_ARGUMENT,
-                                  UE_ABI_INSUFFICIENT_CAPACITY, UE_ABI_RESOURCE_EXHAUSTED,
-                                  UE_ABI_INTERNAL_ERROR, UINT32_C(6),
-                                  std::numeric_limits<std::uint32_t>::max()})
+        for (const auto status :
+             {UE_ABI_INCOMPATIBLE_VERSION, UE_ABI_INVALID_ARGUMENT, UE_ABI_INSUFFICIENT_CAPACITY,
+              UE_ABI_RESOURCE_EXHAUSTED, UE_ABI_INTERNAL_ERROR, UINT32_C(6),
+              std::numeric_limits<std::uint32_t>::max()})
         {
             Probe = {status, {}, false};
             const auto reason = status == UE_ABI_INCOMPATIBLE_VERSION ? IncompatibleVersion
-                                : status <= UE_ABI_INTERNAL_ERROR    ? ProducerFailure
-                                                                     : UnknownStatus;
+                                : status <= UE_ABI_INTERNAL_ERROR     ? ProducerFailure
+                                                                      : UnknownStatus;
             if (!Failed(NegotiateAbi(&ProbeQuery, Preferences), Query, reason, status, 1) ||
                 Probe.Calls != 1 || !Probe.ArgumentsValid)
             {
@@ -97,9 +98,9 @@ namespace
             }
         }
 
-        for (const auto modified : {ue_abi_extension_descriptor{1, 0, 0},
-                                    ue_abi_extension_descriptor{0, 1, 0},
-                                    ue_abi_extension_descriptor{0, 0, 1}})
+        for (const auto modified :
+             {ue_abi_extension_descriptor{1, 0, 0}, ue_abi_extension_descriptor{0, 1, 0},
+              ue_abi_extension_descriptor{0, 0, 1}})
         {
             Probe = {UE_ABI_INCOMPATIBLE_VERSION, modified, true};
             if (!Failed(NegotiateAbi(&ProbeQuery, Preferences), Validation, ModifiedFailureOutput,
@@ -110,23 +111,24 @@ namespace
             }
         }
 
-        for (const auto invalidSize : {UINT32_C(0), UINT32_C(11), UINT32_C(13),
-                                       std::numeric_limits<std::uint32_t>::max()})
+        for (const auto invalidSize :
+             {UINT32_C(0), UINT32_C(11), UINT32_C(13), std::numeric_limits<std::uint32_t>::max()})
         {
             Probe = {UE_ABI_OK, {invalidSize, 1, 0}, true};
-            if (!Failed(NegotiateAbi(&ProbeQuery, Preferences), Validation, InvalidSize, UE_ABI_OK, 1) ||
+            if (!Failed(NegotiateAbi(&ProbeQuery, Preferences), Validation, InvalidSize, UE_ABI_OK,
+                        1) ||
                 Probe.Calls != 1)
             {
                 return false;
             }
         }
 
-        for (const auto invalid : {ue_abi_extension_descriptor{12, 2, 0},
-                                   ue_abi_extension_descriptor{12, 1, 1}})
+        for (const auto invalid :
+             {ue_abi_extension_descriptor{12, 2, 0}, ue_abi_extension_descriptor{12, 1, 1}})
         {
             Probe = {UE_ABI_OK, invalid, true};
-            if (!Failed(NegotiateAbi(&ProbeQuery, Preferences), Validation, VersionMismatch, UE_ABI_OK,
-                        1) ||
+            if (!Failed(NegotiateAbi(&ProbeQuery, Preferences), Validation, VersionMismatch,
+                        UE_ABI_OK, 1) ||
                 Probe.Calls != 1)
             {
                 return false;
