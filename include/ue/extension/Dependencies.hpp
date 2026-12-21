@@ -106,7 +106,8 @@ namespace ue::extension
             for (std::size_t i = 1; i < count; ++i)
             {
                 if (sorted[i - 1]->Candidate().Id() == sorted[i]->Candidate().Id())
-                    return std::unexpected(Failure(AmbiguousIdentity, sorted[i]->Candidate().Id().Text()));
+                    return std::unexpected(
+                        Failure(AmbiguousIdentity, sorted[i]->Candidate().Id().Text()));
             }
 
             try
@@ -132,7 +133,8 @@ namespace ue::extension
                         continue;
                     auto copy = candidate->Candidate().Clone();
                     if (!copy)
-                        return std::unexpected(Failure(ResourceExhausted, candidate->Candidate().Id().Text()));
+                        return std::unexpected(
+                            Failure(ResourceExhausted, candidate->Candidate().Id().Text()));
                     plan.Candidates_.push_back(std::move(*copy));
                 }
 
@@ -154,7 +156,8 @@ namespace ue::extension
                                     reach[i] |= reach[k];
                         for (std::size_t i = 0; i < n; ++i)
                             if (reach[i].test(i))
-                                return std::unexpected(Failure(Cycle, plan.Candidates_[i].Id().Text()));
+                                return std::unexpected(
+                                    Failure(Cycle, plan.Candidates_[i].Id().Text()));
                     }
                     for (std::size_t i = 0; i < n; ++i)
                     {
@@ -165,14 +168,17 @@ namespace ue::extension
                             const auto& dep = deps[d];
                             if (dep.Kind != kind)
                                 continue;
-                            const auto target = std::ranges::lower_bound(plan.Candidates_, dep.Id,
-                                                                        {}, [](const ExtensionMetadata& metadata) -> const information::ExtensionId& { return metadata.Id(); });
+                            const auto target = std::ranges::lower_bound(
+                                plan.Candidates_, dep.Id, {},
+                                [](const ExtensionMetadata& metadata)
+                                    -> const information::ExtensionId& { return metadata.Id(); });
                             std::optional<EDependencyError> failure;
                             std::size_t j = 0;
                             if (target == plan.Candidates_.end() || target->Id() != dep.Id)
                             {
-                                const auto observed = std::ranges::find_if(sorted, [&](const auto* a)
-                                    { return a->Candidate().Id() == dep.Id; });
+                                const auto observed =
+                                    std::ranges::find_if(sorted, [&](const auto* a)
+                                                         { return a->Candidate().Id() == dep.Id; });
                                 failure = observed == sorted.end() ? Missing : Unapproved;
                             }
                             else
@@ -186,7 +192,8 @@ namespace ue::extension
                             if (failure)
                             {
                                 if (kind == EDependencyKind::Required)
-                                    return std::unexpected(Failure(*failure, source.Id().Text(), dep.Id.Text()));
+                                    return std::unexpected(
+                                        Failure(*failure, source.Id().Text(), dep.Id.Text()));
                                 plan.Omitted_.push_back({i, d, *failure});
                                 continue;
                             }
@@ -233,7 +240,8 @@ namespace ue::extension
         DependencyPlan() = default;
 
         [[nodiscard]] static SDependencyFailure Failure(EDependencyError reason,
-            std::string_view source = {}, std::string_view target = {}) noexcept
+                                                        std::string_view source = {},
+                                                        std::string_view target = {}) noexcept
         {
             SDependencyFailure failure{reason};
             std::ranges::copy(source, failure.Source.begin());

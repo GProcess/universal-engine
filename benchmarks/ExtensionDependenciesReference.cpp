@@ -34,20 +34,21 @@ namespace ue::benchmarks
                 }
                 else
                 {
-                    const auto& target = nodes[i+1].Candidate();
+                    const auto& target = nodes[i + 1].Candidate();
                     if (deps.size() != 1 || deps[0].Kind != EDependencyKind::Required ||
                         deps[0].Id != target.Id() || !deps[0].Constraint.Accepts(target.Version()))
                         return false;
-                    edges.push_back({i, i+1, EDependencyKind::Required});
+                    edges.push_back({i, i + 1, EDependencyKind::Required});
                 }
             }
             for (std::size_t i = nodes.size(); i > 0; --i)
-                order.push_back(i-1);
+                order.push_back(i - 1);
             for (std::size_t i = 0; i < nodes.size(); ++i)
             {
-                if (!copies[i].Matches(nodes[i].Candidate()) || order[i] != nodes.size()-i-1)
+                if (!copies[i].Matches(nodes[i].Candidate()) || order[i] != nodes.size() - i - 1)
                     return false;
-                if (i+1 < nodes.size() && edges[i] != SResolvedDependency{i,i+1,EDependencyKind::Required})
+                if (i + 1 < nodes.size() &&
+                    edges[i] != SResolvedDependency{i, i + 1, EDependencyKind::Required})
                     return false;
             }
             return omitted.empty();
@@ -57,4 +58,4 @@ namespace ue::benchmarks
             return false;
         }
     }
-}
+} // namespace ue::benchmarks

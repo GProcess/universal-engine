@@ -41,18 +41,19 @@ namespace
         {
             const auto name = "demo.node_" + std::to_string(1000 + i);
             const auto target = "demo.node_" + std::to_string(1001 + i);
-            const std::array deps{SDependencyDeclaration{target, EDependencyKind::Required,
-                {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
-            auto candidate = ExtensionMetadata::Create(2, name, {1, 0, 0}, Abi, Digest,
-                i + 1 == size ? std::span<const SDependencyDeclaration>{} :
-                                std::span<const SDependencyDeclaration>{deps});
+            const std::array deps{SDependencyDeclaration{
+                target, EDependencyKind::Required, {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
+            auto candidate = ExtensionMetadata::Create(
+                2, name, {1, 0, 0}, Abi, Digest,
+                i + 1 == size ? std::span<const SDependencyDeclaration>{}
+                              : std::span<const SDependencyDeclaration>{deps});
             if (!candidate)
                 std::abort();
             auto observation = candidate->Clone();
             if (!observation)
                 std::abort();
-            nodes.push_back(TrustAssessment::Evaluate(std::move(*candidate), {&*observation, Digest},
-                                                       {&Approve, nullptr}));
+            nodes.push_back(TrustAssessment::Evaluate(
+                std::move(*candidate), {&*observation, Digest}, {&Approve, nullptr}));
         }
         return nodes;
     }
@@ -60,15 +61,17 @@ namespace
     bool Engine(std::span<const TrustAssessment> nodes) noexcept
     {
         auto plan = DependencyPlan::Resolve(nodes);
-        if (!plan || plan->Candidates().size() != nodes.size() || plan->Order().size() != nodes.size() ||
-            plan->Relations().size() + 1 != nodes.size() || !plan->Omitted().empty())
+        if (!plan || plan->Candidates().size() != nodes.size() ||
+            plan->Order().size() != nodes.size() || plan->Relations().size() + 1 != nodes.size() ||
+            !plan->Omitted().empty())
             return false;
         for (std::size_t i = 0; i < nodes.size(); ++i)
         {
             if (plan->Order()[i] != nodes.size() - i - 1 ||
                 !plan->Candidates()[i].Matches(nodes[i].Candidate()))
                 return false;
-            if (i + 1 < nodes.size() && plan->Relations()[i] != SResolvedDependency{i, i+1, EDependencyKind::Required})
+            if (i + 1 < nodes.size() &&
+                plan->Relations()[i] != SResolvedDependency{i, i + 1, EDependencyKind::Required})
                 return false;
         }
         return true;
@@ -96,7 +99,8 @@ namespace
             const benchmarks::AllocationScope scope{stats};
             ok = batch();
         }
-        std::cout << "  C++ allocations: " << stats.Allocations << ", bytes: " << stats.RequestedBytes
+        std::cout << "  C++ allocations: " << stats.Allocations
+                  << ", bytes: " << stats.RequestedBytes
                   << ", deallocations: " << stats.Deallocations << '\n';
         return ok && stats.Allocations == stats.Deallocations &&
                stats.Allocations <= iterations * (4 + 3 * nodes.size());
@@ -115,7 +119,7 @@ namespace
         }
         std::ranges::sort(samples);
         std::cout << "  Minimum/median/maximum (ns/plan): " << samples.front() << '/'
-                  << samples[samples.size()/2] << '/' << samples.back() << '\n';
+                  << samples[samples.size() / 2] << '/' << samples.back() << '\n';
         return true;
 #endif
     }
@@ -157,7 +161,7 @@ namespace
         return true;
     }
 #endif
-}
+} // namespace
 
 int main()
 {

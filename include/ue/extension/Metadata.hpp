@@ -28,14 +28,25 @@ namespace ue::extension
     inline constexpr std::size_t MaxDependencyMetadataBytes = 8192;
     inline constexpr std::size_t MaxExtensionDependencies = 16;
 
-    enum class EDependencyKind { Required, Optional };
-    enum class EVersionConstraint { Exact, Range };
+    enum class EDependencyKind
+    {
+        Required,
+        Optional
+    };
+    enum class EVersionConstraint
+    {
+        Exact,
+        Range
+    };
 
     [[nodiscard]] constexpr int CompareVersions(SVersion a, SVersion b) noexcept
     {
-        if (a.Major != b.Major) return a.Major < b.Major ? -1 : 1;
-        if (a.Minor != b.Minor) return a.Minor < b.Minor ? -1 : 1;
-        if (a.Patch != b.Patch) return a.Patch < b.Patch ? -1 : 1;
+        if (a.Major != b.Major)
+            return a.Major < b.Major ? -1 : 1;
+        if (a.Minor != b.Minor)
+            return a.Minor < b.Minor ? -1 : 1;
+        if (a.Patch != b.Patch)
+            return a.Patch < b.Patch ? -1 : 1;
         return 0;
     }
 
@@ -53,9 +64,10 @@ namespace ue::extension
 
         [[nodiscard]] constexpr bool Accepts(SVersion version) const noexcept
         {
-            return IsValid() && (Kind == EVersionConstraint::Exact
-                ? CompareVersions(version, Lower) == 0
-                : CompareVersions(version, Lower) >= 0 && CompareVersions(version, Upper) < 0);
+            return IsValid() &&
+                   (Kind == EVersionConstraint::Exact ? CompareVersions(version, Lower) == 0
+                                                      : CompareVersions(version, Lower) >= 0 &&
+                                                            CompareVersions(version, Upper) < 0);
         }
 
         [[nodiscard]] constexpr bool operator==(const SVersionConstraint& other) const noexcept
@@ -136,7 +148,8 @@ namespace ue::extension
                 const auto& dep = dependencies[i];
                 if (dep.Id == id || dep.Id.size() > MaxExtensionIdBytes ||
                     !dep.Constraint.IsValid() ||
-                    (dep.Kind != EDependencyKind::Required && dep.Kind != EDependencyKind::Optional))
+                    (dep.Kind != EDependencyKind::Required &&
+                     dep.Kind != EDependencyKind::Optional))
                 {
                     return std::unexpected(EMetadataError::InvalidDependencies);
                 }
@@ -185,8 +198,8 @@ namespace ue::extension
                     owned.push_back({std::move(*target), dep.Kind, dep.Constraint});
                 }
                 std::ranges::sort(owned, {}, &SExtensionDependency::Id);
-                return ExtensionMetadata{schema, std::move(*parsed), version, versions, digest,
-                                         std::move(owned)};
+                return ExtensionMetadata{schema, std::move(*parsed), version, versions,
+                                         digest, std::move(owned)};
             }
             catch (const std::bad_alloc&)
             {
@@ -340,8 +353,8 @@ namespace ue::extension
     DiscoverExtension(std::string_view text) noexcept
     {
         using enum EMetadataError;
-        const auto limit = text.starts_with("schema=2\n") ? MaxDependencyMetadataBytes
-                                                          : MaxMetadataBytes;
+        const auto limit =
+            text.starts_with("schema=2\n") ? MaxDependencyMetadataBytes : MaxMetadataBytes;
         if (text.size() > limit)
         {
             return std::unexpected(SizeLimit);
@@ -425,7 +438,8 @@ namespace ue::extension
                     return std::unexpected(InvalidDependencies);
                 auto& dep = dependencies[i];
                 dep.Id = target;
-                dep.Kind = kind == "required" ? EDependencyKind::Required : EDependencyKind::Optional;
+                dep.Kind =
+                    kind == "required" ? EDependencyKind::Required : EDependencyKind::Optional;
                 std::array<std::uint32_t, 3> lower{}, upper{};
                 if (mode == "exact")
                 {
@@ -435,7 +449,8 @@ namespace ue::extension
                 }
                 else if (mode == "range")
                 {
-                    if (!detail::ParseVersion(token(), lower) || !detail::ParseVersion(*field, upper))
+                    if (!detail::ParseVersion(token(), lower) ||
+                        !detail::ParseVersion(*field, upper))
                         return std::unexpected(InvalidDependencies);
                     dep.Constraint.Kind = EVersionConstraint::Range;
                 }
