@@ -56,8 +56,11 @@ was approved. Task 056 implements [controlled activation](../docs/extension-acti
 [qualified and closed (PR 48)](https://github.com/GProcess/universal-engine/pull/48#issuecomment-7929323582).
 [Round 53 — Contribution Publication and Invocation](decisions/057-contribution-publication-invocation.md)
 was approved. Task 057 implements [native publication and invocation](../docs/extension-publication.md),
+[qualified and closed (PR 49)](https://github.com/GProcess/universal-engine/pull/49#issuecomment-7930312777).
+[Round 54 — Extension Lifetime and Removal](decisions/058-extension-lifetime-removal.md)
+was approved. Task 058 implements [controlled native lifetime and removal](../docs/extension-lifetime.md),
 subject to actual integration and qualification evidence. After closure,
-collaborate on Task 058 — Extension Lifetime and Removal.
+collaborate on Task 059 — Controlled Extension Replacement.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

@@ -139,14 +139,23 @@ flowchart LR
 ```
 
 Coordinator-wide atomic exclusion refuses overlapping or reentrant
-mutating/native calls without blocking. Catalog enumeration and discovery
-require external synchronization with publication. Keep the coordinator,
+mutating/native calls without blocking. Catalog enumeration and discovery,
+publication owner construction and destruction require external
+synchronization against coordinator operations. Keep the coordinator,
 publication owner, canonical definitions, input values, grants and
 host mappings alive for applicable borrowers and calls. Do not retain
-the C bridge or any invocation output pointer. Native modules and
-instance state remain retained under Task 056. Complete quiescence,
-removal, outstanding-reference tracking and unloading are Task 058;
-there is no forced interruption or safe-release claim here.
+the C bridge or any invocation output pointer.
+
+[Native lifetime and removal](extension-lifetime.md) extends this
+contract with tracked contribution leases and coherent withdrawal.
+Legacy enumeration/discovery borrows permanently disqualify OS reference
+release for the exposed instance; borrowed descriptors remain stable
+until the publication owner is destroyed. Enumeration spans are still
+invalidated by mutation. Prefer Count for observation without borrowing
+and Acquire for tracked references. A lease also owns descriptor storage,
+but its canonical contract definitions must remain alive. Stale bindings
+cannot invoke after quiescence. No forced interruption or unqualified
+native unload is permitted.
 
 ## Qualification
 

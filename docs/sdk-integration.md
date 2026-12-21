@@ -390,3 +390,9 @@ core dependency and does not expose operational contributions.
 uses the same optional native-loader example option. Build
 `ue-native-publication-consumer-run` to exercise the independently compiled
 C producer, M03 contracts and mediated authority using the installed SDK.
+
+[Native extension lifetime and removal](extension-lifetime.md) uses the
+same optional native-loader example option. Build
+`ue-native-lifetime-consumer-run` to qualify the separate C lifecycle
+interface, leases, quiescence, producer release and conditional OS
+reference release from the installed SDK.

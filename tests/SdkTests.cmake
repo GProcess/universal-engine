@@ -232,3 +232,5 @@ RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-native-act
 message(STATUS "Installed SDK native extension activation: OK")
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-native-publication-consumer-run)
 message(STATUS "Installed SDK native contribution publication: OK")
+RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-native-lifetime-consumer-run)
+message(STATUS "Installed SDK native extension lifetime: OK")

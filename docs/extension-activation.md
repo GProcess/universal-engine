@@ -43,9 +43,9 @@ is called for an invalid interface, and arbitrary effects may remain.
 Successful instances are owned logically by the coordinator. Their opaque
 state and any residual state after failed cleanup remain associated with
 the exact retained native attempt, even if the coordinator is destroyed.
-The host must preserve coordinator lifetime for operational use until safe
-release is defined in Task 058. Destruction does not call native cleanup,
-release or unload. The retained opaque value is not a usable pointer after
+The host must preserve coordinator lifetime for operational use.
+[Controlled removal](extension-lifetime.md) is explicit and separately
+authorized. Destruction does not call native cleanup, release or unload. The retained opaque value is not a usable pointer after
 failed cleanup. Retention is bounded by the existing native attempt limit,
 not a bound on producer-owned allocations or arbitrary effects.
 
@@ -53,8 +53,9 @@ A coordinator-wide atomic exclusion gate refuses concurrent and reentrant
 mutating requests without waiting. State snapshots use atomic values.
 Host code must keep the coordinator alive during all calls and serialize
 incompatible access to the same producer across separate coordinators. No global
-activation registry, background worker, automatic publication, operational
-invocation, deactivation or unloading is introduced.
+activation registry, background worker or automatic publication is
+introduced by activation itself. Publication and removal use separate
+adapters and share coordinator-wide exclusion.
 
 The independent C fixtures cover load-only compatibility, valid activation,
 invalid interface size and version, unknown query status, modified failed

@@ -173,4 +173,7 @@ if(UE_BUILD_NATIVE_LOADER_EXAMPLE)
     include("${CMAKE_CURRENT_SOURCE_DIR}/NativePublication.cmake")
     ue_add_native_publication_example(ue-native-publication-consumer
         "${CMAKE_CURRENT_SOURCE_DIR}" "${ue_loader_includes}" ON "")
+    include("${CMAKE_CURRENT_SOURCE_DIR}/NativeLifetime.cmake")
+    ue_add_native_lifetime_example(ue-native-lifetime-consumer
+        "${CMAKE_CURRENT_SOURCE_DIR}" "${ue_loader_includes}" ON "")
 endif()
