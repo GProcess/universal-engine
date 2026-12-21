@@ -175,6 +175,8 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/abi/Extension.h"
     "${UE_INCLUDE_DIR}/ue/abi/Activation.h"
     "${UE_INCLUDE_DIR}/ue/extension/Activation.hpp"
+    "${UE_INCLUDE_DIR}/ue/abi/Contribution.h"
+    "${UE_INCLUDE_DIR}/ue/extension/NativePublication.hpp"
     "${UE_INCLUDE_DIR}/ue/abi/Compatibility.hpp"
     "${UE_INCLUDE_DIR}/ue/extension/Metadata.hpp"
     "${UE_INCLUDE_DIR}/ue/extension/Trust.hpp"
@@ -241,6 +243,7 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/extension-dependencies.md"
     "${UE_DATA_INSTALL_DIR}/native-extension-loading.md"
     "${UE_DATA_INSTALL_DIR}/extension-activation.md"
+    "${UE_DATA_INSTALL_DIR}/extension-publication.md"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/CMakeLists.txt"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/Main.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.hpp"
@@ -261,6 +264,10 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativeActivationConsumer.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativeActivationProducer.c"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativeActivationRun.cmake"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativePublication.cmake"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativePublicationConsumer.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativePublicationProducer.c"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativePublicationRun.cmake"
 )
 
 file(GLOB_RECURSE documentation
