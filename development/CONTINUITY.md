@@ -1,0 +1,17 @@
+# Development continuity
+
+Workflow: [4.0.0](WORKFLOW.md). This is a minimal entry point, not a second roadmap or a duplicate Git log.
+
+## Resume
+
+Read AGENTS.md and WORKFLOW.md at the verified main revision, check the [roadmap](../docs/roadmap.md), actual open PRs, refs, and applicable workflow results. Use the latest verified state, not the last written status if they differ. If a candidate is open, resume its unresolved qualification or implementation gate; do not recreate it. If the migration PR is still open, finish its qualification before starting product work.
+
+## Migration baseline
+
+Product main at migration start: 6eb5a7f0351aef6bc45a0fb712cf1af5e7bd2037. [PR 28](https://github.com/GProcess/universal-engine/pull/28) integrated Task 044. Local synchronization was reported successful by the maintainer and reconciled with public main. Development and official product version were 0.2.0; M03 complete, M04 4/10, 44/90 tasks closed. These are historical snapshot values, not dynamic counters. The [roadmap](../docs/roadmap.md), releases and Git history supersede this snapshot.
+
+## Next material decision
+
+[Round 42 — Concurrent Execution](decisions/045-concurrent-execution.md) remains proposed, not approved by workflow approval. Following successful migration, obtain approval of its material contracts, then implement Task 045 directly on a dedicated branch under Workflow 4.0. Preserve earlier approved decisions. No need to synchronize the local checkout solely to approve a round.
+
+No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

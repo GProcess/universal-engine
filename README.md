@@ -367,6 +367,15 @@ into the protected main branch.
 - [Asynchronous Completion](docs/asynchronous-completion.md)
 - [Cancellation and Temporal Semantics](docs/cancellation-temporal-semantics.md)
 
+## Development workflow
+
+The repository is the operational source of truth for development and continuity.
+See [AGENTS.md](AGENTS.md), the [active workflow](development/WORKFLOW.md),
+[development continuity](development/CONTINUITY.md) and the
+[workflow changelog](development/CHANGELOG.md). The workflow version is
+independent of the product version. Material architectural decisions remain
+collaborative; implementation and qualified integration use dedicated branches.
+
 ## License
 
 Universal Engine is licensed under the Apache License, Version 2.0.
