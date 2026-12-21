@@ -168,6 +168,10 @@ namespace ue::extension
                 if (relation.Source == index && State(relation.Target) != EActivationState::Active)
                     return std::unexpected(SActivationFailure{DependencyInactive});
 
+            auto* retained = slot.Module->Retained_;
+            if (!retained || retained->Module != slot.Module->Module_ || retained->Instance)
+                return std::unexpected(SActivationFailure{InvalidState});
+
             auto candidate = slot.Module->Metadata().Clone();
             if (!candidate)
                 return std::unexpected(SActivationFailure{ResourceExhausted});
@@ -198,12 +202,14 @@ namespace ue::extension
                 return Fail(slot,
                             {InvalidInterface, true, EActivationCleanup::Unconfirmed, status});
 
-            const auto initialized = initialize(&slot.Instance);
-            if (initialized != UE_ABI_OK || !slot.Instance)
+            void* instance = nullptr;
+            const auto initialized = initialize(&instance);
+            retained->Instance = instance;
+            if (initialized != UE_ABI_OK || !instance)
             {
-                const auto cleaned = cleanup(slot.Instance);
+                const auto cleaned = cleanup(instance);
                 if (cleaned == UE_ABI_OK)
-                    slot.Instance = nullptr;
+                    retained->Instance = nullptr;
                 return Fail(slot, {InitializationFailed, true,
                                    cleaned == UE_ABI_OK ? EActivationCleanup::Confirmed
                                                         : EActivationCleanup::Unconfirmed,
@@ -218,7 +224,6 @@ namespace ue::extension
         struct SSlot
         {
             std::optional<LoadedNativeModule> Module;
-            void* Instance = nullptr;
             std::atomic<int> State{0};
         };
 

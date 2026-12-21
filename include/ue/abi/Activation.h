@@ -26,10 +26,12 @@ extern "C"
 
     // Output initially contains NULL. The producer owns all instance memory.
     // On failure, return any partial state through output for cleanup.
+    // Never retain the output pointer or throw across the C boundary.
     typedef ue_abi_status(UE_ABI_CALL* ue_activation_initialize_fn)(void** output) UE_ABI_NOEXCEPT;
 
     // Called exactly once following failed initialization (including NULL).
     // OK confirms contract cleanup, not rollback of arbitrary external effects.
+    // Do not call for a successfully activated instance. No retry on failure.
     typedef ue_abi_status(UE_ABI_CALL* ue_activation_cleanup_fn)(void* partial) UE_ABI_NOEXCEPT;
 
     UE_ABI_API ue_abi_status UE_ABI_CALL

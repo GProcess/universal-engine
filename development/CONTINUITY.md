@@ -50,8 +50,7 @@ was approved. Task 054 implements [dependency planning](../docs/extension-depend
 qualified and closed (PR 46).
 [Round 51 — Native Extension Loading](decisions/055-native-extension-loading.md)
 was approved. Task 055 implements [native loading](../docs/native-extension-loading.md),
-subject to actual integration and qualification evidence. After closure,
-collaborate on Task 056 — Extension Activation.
+qualified and closed (PR 47).
 [Round 52 — Extension Activation](decisions/056-extension-activation.md)
 was approved. Task 056 implements [controlled activation](../docs/extension-activation.md),
 subject to actual integration and qualification evidence. After closure,

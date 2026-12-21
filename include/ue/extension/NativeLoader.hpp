@@ -64,6 +64,11 @@ namespace ue::extension::detail
 namespace ue::extension
 {
     class NativeLoader;
+
+    namespace detail
+    {
+        struct SRetainedNativeAttempt;
+    }
     class ActivationCoordinator;
 
     class PreparedNativeArtifact final
@@ -125,13 +130,16 @@ namespace ue::extension
         friend class NativeLoader;
         friend class ActivationCoordinator;
         LoadedNativeModule(ExtensionMetadata metadata, detail::NativeModuleHandle module,
-                           ue_abi_extension_descriptor descriptor) noexcept
-            : Metadata_(std::move(metadata)), Module_(module), Descriptor_(descriptor)
+                           ue_abi_extension_descriptor descriptor,
+                           detail::SRetainedNativeAttempt* retained) noexcept
+            : Metadata_(std::move(metadata)), Module_(module), Descriptor_(descriptor),
+              Retained_(retained)
         {
         }
         ExtensionMetadata Metadata_;
         [[maybe_unused]] detail::NativeModuleHandle Module_;
         ue_abi_extension_descriptor Descriptor_;
+        detail::SRetainedNativeAttempt* Retained_;
     };
 
     namespace detail
@@ -143,6 +151,9 @@ namespace ue::extension
         {
             NativeFileHandle File = InvalidNativeFile;
             NativeModuleHandle Module = nullptr;
+            // Producer-owned state, retained with its exact native attempt.
+            // A failed cleanup may leave an opaque, unusable residual value.
+            void* Instance = nullptr;
         };
 
         struct SNativeRetention
@@ -294,7 +305,7 @@ namespace ue::extension
             ++Next_;
             Failed_ = false;
             return LoadedNativeModule{std::move(prepared.Metadata_), *module,
-                                      negotiated->Descriptor};
+                                      negotiated->Descriptor, slot};
         }
 
     private:

@@ -22,7 +22,7 @@ function(ue_add_native_activation_example target source_dir include_dirs strict)
     elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
     endif()
-    foreach(kind IN ITEMS good load_only bad_interface partial dirty bad_version null_instance)
+    foreach(kind IN ITEMS good load_only bad_interface partial dirty bad_version null_instance bad_status changed_failure no_state)
         add_library(${target}-${kind} SHARED "${source_dir}/NativeActivationProducer.c")
         target_include_directories(${target}-${kind} PRIVATE "${include_dirs}")
         target_compile_definitions(${target}-${kind} PRIVATE UE_ABI_EXPORT_EXTENSION)
@@ -44,6 +44,10 @@ function(ue_add_native_activation_example target source_dir include_dirs strict)
             "-DUE_ACTIVATION_DIRTY=$<TARGET_FILE:${target}-dirty>"
             "-DUE_ACTIVATION_BAD_VERSION=$<TARGET_FILE:${target}-bad_version>"
             "-DUE_ACTIVATION_NULL_INSTANCE=$<TARGET_FILE:${target}-null_instance>"
+            "-DUE_ACTIVATION_BAD_STATUS=$<TARGET_FILE:${target}-bad_status>"
+            "-DUE_ACTIVATION_CHANGED_FAILURE=$<TARGET_FILE:${target}-changed_failure>"
+            "-DUE_ACTIVATION_NO_STATE=$<TARGET_FILE:${target}-no_state>"
+            "-DUE_ACTIVATION_MARKER=$<TARGET_FILE_DIR:${target}>/${target}.marker"
             -P "${source_dir}/NativeActivationRun.cmake"
         DEPENDS ${target}
         VERBATIM USES_TERMINAL)
