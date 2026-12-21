@@ -42,9 +42,9 @@ namespace
         void operator()(std::stop_token) && noexcept;
     };
 
-    template <typename T> concept CCanStart = requires(T&& callable) {
-        ExecutionWorker::Start(std::forward<T>(callable));
-    };
+    template <typename T>
+    concept CCanStart =
+        requires(T&& callable) { ExecutionWorker::Start(std::forward<T>(callable)); };
 
     static_assert(std::is_nothrow_default_constructible_v<ExecutionWorker>);
     static_assert(std::is_nothrow_move_constructible_v<ExecutionWorker>);
@@ -199,9 +199,9 @@ namespace
         const auto canceled = WaitForCondition(condition, unlocked, token, expired, pending);
         const auto timeout = WaitForCondition(condition, unlocked, {}, expired, pending);
         const auto reused = WaitForCondition(condition, unlocked, {}, {}, ready);
-        const auto limit = MakeDeadline(MonotonicClock::now(),
-                                        std::chrono::duration_cast<MonotonicDuration>(
-                                            std::chrono::milliseconds{1}));
+        const auto limit = MakeDeadline(
+            MonotonicClock::now(),
+            std::chrono::duration_cast<MonotonicDuration>(std::chrono::milliseconds{1}));
         if (!Check(limit.has_value(), "Construct positive wait deadline"))
         {
             return false;
@@ -294,11 +294,11 @@ namespace
                 CancellationAcknowledgement acknowledgement{token};
                 const auto accepted = acknowledgement.Acknowledge();
                 lock.unlock();
-                auto outcome = running && IsError(wait, std::errc::operation_canceled) &&
-                                       accepted && *accepted
-                                   ? ue::TResult<int>{std::unexpected(
-                                         std::make_error_code(std::errc::operation_canceled))}
-                                   : ue::TResult<int>{17};
+                auto outcome =
+                    running && IsError(wait, std::errc::operation_canceled) && accepted && *accepted
+                        ? ue::TResult<int>{std::unexpected(
+                              std::make_error_code(std::errc::operation_canceled))}
+                        : ue::TResult<int>{17};
                 published = producer.Publish(std::move(outcome)).has_value();
             });
         if (!Check(worker.has_value(), "Start composed execution"))

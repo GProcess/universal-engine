@@ -25,11 +25,10 @@ namespace ue::execution
     // The predicate must not block, re-lock the mutex or invalidate state.
     // A successful return is an observation under lock, not a consumed item.
     template <CConditionPredicate TPredicate>
-    [[nodiscard]] TResult<void> WaitForCondition(std::condition_variable_any& condition,
-                                                std::unique_lock<std::mutex>& lock,
-                                                std::stop_token token,
-                                                const OptionalDeadline& deadline,
-                                                TPredicate&& predicate)
+    [[nodiscard]] TResult<void>
+    WaitForCondition(std::condition_variable_any& condition, std::unique_lock<std::mutex>& lock,
+                     std::stop_token token, const OptionalDeadline& deadline,
+                     TPredicate&& predicate)
     {
         if (lock.mutex() == nullptr || !lock.owns_lock())
         {
