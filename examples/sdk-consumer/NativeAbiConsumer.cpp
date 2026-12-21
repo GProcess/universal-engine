@@ -59,10 +59,11 @@ namespace
                 return false;
             }
         }
-        for (const auto major : {UINT32_C(0), UINT32_C(2), std::numeric_limits<std::uint32_t>::max()})
+        for (const auto major :
+             {UINT32_C(0), UINT32_C(2), std::numeric_limits<std::uint32_t>::max()})
         {
-            if (query(major, UE_ABI_MINOR, UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE, &output.Descriptor) !=
-                    UE_ABI_INCOMPATIBLE_VERSION ||
+            if (query(major, UE_ABI_MINOR, UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE,
+                      &output.Descriptor) != UE_ABI_INCOMPATIBLE_VERSION ||
                 !Equals(output.Descriptor, Sentinel) || output.Tail != Guard)
             {
                 return false;
@@ -70,15 +71,15 @@ namespace
         }
         for (const auto minor : {UINT32_C(1), std::numeric_limits<std::uint32_t>::max()})
         {
-            if (query(UE_ABI_MAJOR, minor, UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE, &output.Descriptor) !=
-                    UE_ABI_INCOMPATIBLE_VERSION ||
+            if (query(UE_ABI_MAJOR, minor, UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE,
+                      &output.Descriptor) != UE_ABI_INCOMPATIBLE_VERSION ||
                 !Equals(output.Descriptor, Sentinel) || output.Tail != Guard)
             {
                 return false;
             }
         }
-        const ue_abi_extension_descriptor expected{UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE, UE_ABI_MAJOR,
-                                                   UE_ABI_MINOR};
+        const ue_abi_extension_descriptor expected{UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE,
+                                                   UE_ABI_MAJOR, UE_ABI_MINOR};
         for (const auto capacity : {sizeof(output.Descriptor), sizeof(output)})
         {
             output.Descriptor = Sentinel;

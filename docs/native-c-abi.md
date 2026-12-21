@@ -112,5 +112,5 @@ uses only scalar checks and caller-owned assignment. These tests do
 not measure dynamic-loading costs or guarantee real-time behavior.
 
 See [SDK integration](sdk-integration.md) and
-[implementation architecture](implementation-architecture.md#93-versioned-c-abi)
+[implementation architecture](https://github.com/GProcess/universal-engine/blob/main/docs/implementation-architecture.md#93-versioned-c-abi)
 for the surrounding contracts.

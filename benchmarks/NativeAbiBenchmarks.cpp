@@ -80,7 +80,8 @@ namespace
             const ue::benchmarks::AllocationScope scope{stats};
             valid = RunBatch(query, capacity, expected);
         }
-        std::cout << "  C++ allocations: " << stats.Allocations << ", bytes: " << stats.RequestedBytes
+        std::cout << "  C++ allocations: " << stats.Allocations
+                  << ", bytes: " << stats.RequestedBytes
                   << ", deallocations: " << stats.Deallocations << '\n';
         return valid && stats.Allocations == 0 && stats.RequestedBytes == 0 &&
                stats.Deallocations == 0;
