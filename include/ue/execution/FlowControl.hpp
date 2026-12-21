@@ -55,7 +55,7 @@ namespace ue::execution
 
         template <typename TResultType>
         [[nodiscard]] TResultType NotifyOnSuccess(std::condition_variable_any& condition,
-                                                 TResultType result) noexcept
+                                                  TResultType result) noexcept
         {
             if (result)
             {
@@ -151,7 +151,8 @@ namespace ue::execution
             }
             try
             {
-                return std::unique_ptr<TWaitingMessageChannel>{new TWaitingMessageChannel(std::move(*owner))};
+                return std::unique_ptr<TWaitingMessageChannel>{
+                    new TWaitingMessageChannel(std::move(*owner))};
             }
             catch (const std::bad_alloc&)
             {
@@ -240,7 +241,8 @@ namespace ue::execution
             }
             try
             {
-                return std::unique_ptr<TWaitingEventSource>{new TWaitingEventSource(std::move(*owner))};
+                return std::unique_ptr<TWaitingEventSource>{
+                    new TWaitingEventSource(std::move(*owner))};
             }
             catch (const std::bad_alloc&)
             {
@@ -315,7 +317,8 @@ namespace ue::execution
                 [&]() noexcept { return Source_->PublishLocked(event); });
         }
 
-        [[nodiscard]] TResult<Event> Receive(const Subscription& subscription, std::stop_token token,
+        [[nodiscard]] TResult<Event> Receive(const Subscription& subscription,
+                                             std::stop_token token,
                                              const OptionalDeadline& deadline) noexcept
         {
             return detail::WaitAndApply(

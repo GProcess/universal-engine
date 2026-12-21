@@ -236,9 +236,8 @@ namespace ue::execution
             }
             if (queue->Count == 0)
             {
-                return std::unexpected(
-                    std::make_error_code(Closed_ ? std::errc::broken_pipe
-                                                 : std::errc::resource_unavailable_try_again));
+                return std::unexpected(std::make_error_code(
+                    Closed_ ? std::errc::broken_pipe : std::errc::resource_unavailable_try_again));
             }
             received.swap(queue->Events[queue->Head]);
             Advance(queue->Head);
@@ -259,7 +258,8 @@ namespace ue::execution
             std::size_t Count = 0;
         };
 
-        bool DetachLocked(const Subscription& subscription, std::unique_ptr<SQueue>& retired) noexcept
+        bool DetachLocked(const Subscription& subscription,
+                          std::unique_ptr<SQueue>& retired) noexcept
         {
             if (Find(subscription) == nullptr)
             {

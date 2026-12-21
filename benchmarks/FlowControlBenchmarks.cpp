@@ -137,49 +137,52 @@ namespace
         const auto* identity = value.get();
         for (const bool wait : {false, true})
         {
-            Measure(wait ? "Standard message wait-ready" : "Standard message direct",
-                    [&]()
-                    {
-                        return standard.Send(value, wait) && !value &&
-                               standard.Receive(value, wait) && value.get() == identity;
-                    },
-                    false);
+            Measure(
+                wait ? "Standard message wait-ready" : "Standard message direct",
+                [&]()
+                {
+                    return standard.Send(value, wait) && !value && standard.Receive(value, wait) &&
+                           value.get() == identity;
+                },
+                false);
         }
         auto direct = TMessageChannel<int>::Create(1);
         auto optional = TWaitingMessageChannel<int>::Create(1);
         Require(direct && optional, "Message creation failed");
-        Measure("Message direct",
-                [&]()
+        Measure(
+            "Message direct",
+            [&]()
+            {
+                if (!(*direct)->TrySend(value) || value)
                 {
-                    if (!(*direct)->TrySend(value) || value)
-                    {
-                        return false;
-                    }
-                    auto result = (*direct)->TryReceive();
-                    if (!result)
-                    {
-                        return false;
-                    }
-                    value = std::move(*result);
-                    return value.get() == identity;
-                },
-                true);
-        Measure("Message wait-ready",
-                [&]()
+                    return false;
+                }
+                auto result = (*direct)->TryReceive();
+                if (!result)
                 {
-                    if (!(*optional)->Send(value, {}, {}) || value)
-                    {
-                        return false;
-                    }
-                    auto result = (*optional)->Receive({}, {});
-                    if (!result)
-                    {
-                        return false;
-                    }
-                    value = std::move(*result);
-                    return value.get() == identity;
-                },
-                true);
+                    return false;
+                }
+                value = std::move(*result);
+                return value.get() == identity;
+            },
+            true);
+        Measure(
+            "Message wait-ready",
+            [&]()
+            {
+                if (!(*optional)->Send(value, {}, {}) || value)
+                {
+                    return false;
+                }
+                auto result = (*optional)->Receive({}, {});
+                if (!result)
+                {
+                    return false;
+                }
+                value = std::move(*result);
+                return value.get() == identity;
+            },
+            true);
     }
 
     void Events()
@@ -188,14 +191,15 @@ namespace
         const auto event = std::make_shared<const int>(7);
         for (const bool wait : {false, true})
         {
-            Measure(wait ? "Standard event wait-ready" : "Standard event direct",
-                    [&]()
-                    {
-                        auto copy = event;
-                        return standard.Send(copy, wait) && standard.Receive(copy, wait) &&
-                               copy.get() == event.get();
-                    },
-                    false);
+            Measure(
+                wait ? "Standard event wait-ready" : "Standard event direct",
+                [&]()
+                {
+                    auto copy = event;
+                    return standard.Send(copy, wait) && standard.Receive(copy, wait) &&
+                           copy.get() == event.get();
+                },
+                false);
         }
         auto direct = TEventSource<int>::Create(1, 1);
         auto optional = TWaitingEventSource<int>::Create(1, 1);
@@ -203,22 +207,24 @@ namespace
         const auto a = (*direct)->Subscribe();
         const auto b = (*optional)->Subscribe();
         Require(a && b, "Subscription failed");
-        Measure("Event direct",
-                [&]()
-                {
-                    const auto count = (*direct)->TryPublish(event);
-                    const auto result = (*direct)->TryReceive(*a);
-                    return count && *count == 1 && result && result->get() == event.get();
-                },
-                true);
-        Measure("Event wait-ready",
-                [&]()
-                {
-                    const auto count = (*optional)->Publish(event, {}, {});
-                    const auto result = (*optional)->Receive(*b, {}, {});
-                    return count && *count == 1 && result && result->get() == event.get();
-                },
-                true);
+        Measure(
+            "Event direct",
+            [&]()
+            {
+                const auto count = (*direct)->TryPublish(event);
+                const auto result = (*direct)->TryReceive(*a);
+                return count && *count == 1 && result && result->get() == event.get();
+            },
+            true);
+        Measure(
+            "Event wait-ready",
+            [&]()
+            {
+                const auto count = (*optional)->Publish(event, {}, {});
+                const auto result = (*optional)->Receive(*b, {}, {});
+                return count && *count == 1 && result && result->get() == event.get();
+            },
+            true);
     }
 
     void Streams()
@@ -226,64 +232,70 @@ namespace
         TReferenceSlot<Byte> standard;
         for (const bool wait : {false, true})
         {
-            Measure(wait ? "Standard stream wait-ready" : "Standard stream direct",
-                    [&]()
-                    {
-                        Byte input{7};
-                        Byte output{};
-                        return standard.Send(input, wait) && standard.Receive(output, wait) &&
-                               output == Byte{7};
-                    },
-                    false);
+            Measure(
+                wait ? "Standard stream wait-ready" : "Standard stream direct",
+                [&]()
+                {
+                    Byte input{7};
+                    Byte output{};
+                    return standard.Send(input, wait) && standard.Receive(output, wait) &&
+                           output == Byte{7};
+                },
+                false);
         }
         auto direct = ByteStream::Create(1);
         auto optional = WaitingByteStream::Create(1);
         Require(direct && optional, "Stream creation failed");
         const std::array input{Byte{7}};
         std::array<Byte, 1> output{};
-        Measure("Stream direct",
-                [&]()
-                {
-                    const auto count = (*direct)->TryWrite(input);
-                    const auto result = (*direct)->TryRead(output);
-                    return count && *count == 1 && result && *result == 1 && output == input;
-                },
-                true);
-        Measure("Stream wait-ready",
-                [&]()
-                {
-                    const auto count = (*optional)->Write(input, {}, {});
-                    const auto result = (*optional)->Read(output, {}, {});
-                    return count && *count == 1 && result && *result == 1 && output == input;
-                },
-                true);
+        Measure(
+            "Stream direct",
+            [&]()
+            {
+                const auto count = (*direct)->TryWrite(input);
+                const auto result = (*direct)->TryRead(output);
+                return count && *count == 1 && result && *result == 1 && output == input;
+            },
+            true);
+        Measure(
+            "Stream wait-ready",
+            [&]()
+            {
+                const auto count = (*optional)->Write(input, {}, {});
+                const auto result = (*optional)->Read(output, {}, {});
+                return count && *count == 1 && result && *result == 1 && output == input;
+            },
+            true);
         const OptionalDeadline expired{Deadline::min()};
-        Measure("Stream expired empty",
-                [&]()
-                {
-                    const auto result = (*optional)->Read(output, {}, expired);
-                    return !result && result.error() == std::errc::timed_out;
-                },
-                true);
+        Measure(
+            "Stream expired empty",
+            [&]()
+            {
+                const auto result = (*optional)->Read(output, {}, expired);
+                return !result && result.error() == std::errc::timed_out;
+            },
+            true);
         std::stop_source stop;
         static_cast<void>(stop.request_stop());
-        Measure("Stream cancelled empty",
-                [&]()
-                {
-                    const auto result = (*optional)->Read(output, stop.get_token(), {});
-                    return !result && result.error() == std::errc::operation_canceled;
-                },
-                true);
-        Measure("Stream composed ready",
-                [&]()
-                {
-                    const auto count = (*optional)->WriteAll(input, {}, {});
-                    const auto read = (*optional)->ReadAll(output, {}, {});
-                    return count.Stop == ETransferStop::Completed && count.Transferred == 1 &&
-                           read.Stop == ETransferStop::Completed && read.Transferred == 1 &&
-                           output == input;
-                },
-                true);
+        Measure(
+            "Stream cancelled empty",
+            [&]()
+            {
+                const auto result = (*optional)->Read(output, stop.get_token(), {});
+                return !result && result.error() == std::errc::operation_canceled;
+            },
+            true);
+        Measure(
+            "Stream composed ready",
+            [&]()
+            {
+                const auto count = (*optional)->WriteAll(input, {}, {});
+                const auto read = (*optional)->ReadAll(output, {}, {});
+                return count.Stop == ETransferStop::Completed && count.Transferred == 1 &&
+                       read.Stop == ETransferStop::Completed && read.Transferred == 1 &&
+                       output == input;
+            },
+            true);
     }
 
 #if defined(UE_FLOW_CONTROL_ALLOCATION_BENCHMARK)
