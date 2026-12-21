@@ -84,9 +84,8 @@ namespace ue::extension
             if (::dlerror() || !symbol)
                 return nullptr;
             Dl_info info{};
-            if (::dladdr(symbol, &info) == 0 ||
-                reinterpret_cast<std::uintptr_t>(info.dli_fbase) !=
-                    static_cast<std::uintptr_t>(map->l_addr))
+            if (::dladdr(symbol, &info) == 0 || reinterpret_cast<std::uintptr_t>(info.dli_fbase) !=
+                                                    static_cast<std::uintptr_t>(map->l_addr))
                 return nullptr;
             return std::bit_cast<Function>(symbol);
 #else
@@ -122,12 +121,13 @@ namespace ue::extension
         }
 
         [[nodiscard]] std::expected<PreparedNativeArtifact, SNativeLoadFailure>
-        PrepareNext(const std::filesystem::path& path, SNativeEnvironmentPolicy environment) noexcept
+        PrepareNext(const std::filesystem::path& path,
+                    SNativeEnvironmentPolicy environment) noexcept
         {
             const BusyScope scope{Busy_};
             if (!scope.Acquired)
-                return std::unexpected(detail::NativeFailure(ENativeLoadPhase::Selection,
-                                                             ENativeLoadReason::Busy));
+                return std::unexpected(
+                    detail::NativeFailure(ENativeLoadPhase::Selection, ENativeLoadReason::Busy));
             return Loader_.PrepareNext(path, environment);
         }
 
@@ -138,8 +138,8 @@ namespace ue::extension
         {
             const BusyScope scope{Busy_};
             if (!scope.Acquired)
-                return std::unexpected(detail::NativeFailure(ENativeLoadPhase::Selection,
-                                                             ENativeLoadReason::Busy));
+                return std::unexpected(
+                    detail::NativeFailure(ENativeLoadPhase::Selection, ENativeLoadReason::Busy));
             const auto position = Loader_.LoadedCount();
             auto loaded = Loader_.LoadNext(std::move(prepared), observed, trust, environment);
             if (!loaded)
@@ -195,7 +195,8 @@ namespace ue::extension
             if (status != UE_ABI_OK || descriptor.struct_size != UE_ACTIVATION_DESCRIPTOR_V1_SIZE ||
                 descriptor.abi_major != UE_ACTIVATION_ABI_MAJOR ||
                 descriptor.abi_minor != UE_ACTIVATION_ABI_MINOR)
-                return Fail(slot, {InvalidInterface, true, EActivationCleanup::Unconfirmed, status});
+                return Fail(slot,
+                            {InvalidInterface, true, EActivationCleanup::Unconfirmed, status});
 
             const auto initialized = initialize(&slot.Instance);
             if (initialized != UE_ABI_OK || !slot.Instance)
