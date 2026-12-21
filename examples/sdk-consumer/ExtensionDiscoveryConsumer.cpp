@@ -75,7 +75,7 @@ namespace
 
         using enum EMetadataError;
         if (!Reject(std::string(MaxMetadataBytes + 1, 'x'), SizeLimit) || !Reject("", Malformed) ||
-            !Reject(Change("schema=1", "schema=2"), UnsupportedSchema) ||
+            !Reject(Change("schema=1", "schema=3"), UnsupportedSchema) ||
             !Reject(Change("schema=1", "schema=01"), Malformed) ||
             !Reject(Change("demo.native_extension", "demo..bad"), InvalidIdentity) ||
             !Reject(Change("demo.native_extension", "Demo.bad"), InvalidIdentity) ||

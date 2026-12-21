@@ -111,6 +111,11 @@ if(BUILD_TESTING)
     target_link_libraries(ue_extension_discovery_tests PRIVATE ue::core)
     ue_enable_warnings(ue_extension_discovery_tests)
     add_test(NAME ue.extension_discovery COMMAND ue_extension_discovery_tests)
+
+    add_executable(ue_extension_dependencies_tests examples/sdk-consumer/ExtensionDependenciesConsumer.cpp)
+    target_link_libraries(ue_extension_dependencies_tests PRIVATE ue::core)
+    ue_enable_warnings(ue_extension_dependencies_tests)
+    add_test(NAME ue.extension_dependencies COMMAND ue_extension_dependencies_tests)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
@@ -189,6 +194,38 @@ if(UE_BUILD_BENCHMARKS)
         UE_EXTENSION_DISCOVERY_ALLOCATION_BENCHMARK=1
     )
     foreach(target IN ITEMS ue_extension_discovery_benchmarks ue_extension_discovery_allocation_benchmarks)
+        target_link_libraries(${target} PRIVATE ue::core)
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+endif()
+
+if(UE_BUILD_BENCHMARKS)
+    add_executable(ue_extension_dependencies_benchmarks
+        benchmarks/ExtensionDependenciesBenchmarks.cpp
+        benchmarks/ExtensionDependenciesReference.cpp
+    )
+    add_executable(ue_extension_dependencies_allocation_benchmarks
+        benchmarks/ExtensionDependenciesBenchmarks.cpp
+        benchmarks/ExtensionDependenciesReference.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+    target_compile_definitions(ue_extension_dependencies_allocation_benchmarks PRIVATE
+        UE_EXTENSION_DEPENDENCIES_ALLOCATION_BENCHMARK=1
+        UE_ALLOCATION_FAILURE_INJECTION=1
+    )
+    foreach(target IN ITEMS ue_extension_dependencies_benchmarks ue_extension_dependencies_allocation_benchmarks)
         target_link_libraries(${target} PRIVATE ue::core)
         ue_enable_warnings(${target})
         set_target_properties(${target} PROPERTIES

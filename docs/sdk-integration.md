@@ -370,3 +370,8 @@ consumer; no new native loader or mandatory core dependency is added.
 selected declaration bytes and host-established observations, independent
 of the optional C producer. Its installed C++ consumer does not load
 any native extension. An approval is not a path loading permit.
+
+[Extension dependency planning](extension-dependencies.md) resolves an
+explicit host inventory into an owned prerequisites-first plan without
+loading or activating extensions. Its installed example also exercises
+schema 2 and exact trust association of dependency declarations.
