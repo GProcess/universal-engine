@@ -96,11 +96,15 @@ native code's allocations or OS imports. There is no general shared
 state guarantee between separate DSOs each linking their own copy.
 The adapter is intended to be linked once in the trusted host.
 Before a load attempt, destruction releases preparation resources.
-After an attempt, it retains the file and any returned module reference
-until process exit, even on failure. No FreeLibrary/dlclose, no arbitrary
-unloading. A failed attempted load poisons the session; no retry or
-rollback of native effects. Earlier successes remain loaded.
-Task 058 will address safe removal. Diagnostics identify phase,
+After an attempt, it retains the protected file and attempt slot until
+process exit, including failure. The separate [lifetime adapter](extension-lifetime.md)
+can release a successful activated module's OS reference only after
+controlled producer release and an explicit safety attestation.
+Load-only and uncertain attempts retain their references. No arbitrary
+unloading or reuse of protected path identities. A failed attempted load
+poisons the session; no retry or rollback of native effects.
+Earlier successes remain loaded until explicit controlled removal.
+Diagnostics identify phase,
 reason, native error domain/code or bounded dynamic-loader text, and
 ABI details where applicable. NativeCodeMayHaveRun is conservative.
 

@@ -154,6 +154,10 @@ if(BUILD_TESTING)
     ue_add_native_publication_example(ue_native_publication_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
         "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}" ue.native_publication)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeLifetime.cmake")
+    ue_add_native_lifetime_example(ue_native_lifetime_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}" ue.native_lifetime)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
@@ -334,6 +338,23 @@ if(UE_BUILD_BENCHMARKS)
     add_custom_target(ue_run_native_publication_benchmarks DEPENDS ue_native_publication_benchmarks-run)
     add_custom_target(ue_run_native_publication_allocation_benchmarks
         DEPENDS ue_native_publication_allocation_benchmarks-run)
+
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeLifetime.cmake")
+    ue_add_native_lifetime_example(ue_native_lifetime_benchmarks
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}" "")
+    ue_add_native_lifetime_example(ue_native_lifetime_allocation_benchmarks
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}" "")
+    target_sources(ue_native_lifetime_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
+    target_include_directories(ue_native_lifetime_allocation_benchmarks PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks")
+    target_compile_definitions(ue_native_lifetime_benchmarks PRIVATE UE_NATIVE_LIFETIME_BENCHMARK=1)
+    target_compile_definitions(ue_native_lifetime_allocation_benchmarks PRIVATE
+        UE_NATIVE_LIFETIME_ALLOCATION_BENCHMARK=1 UE_ALLOCATION_FAILURE_INJECTION=1)
+    add_custom_target(ue_run_native_lifetime_benchmarks DEPENDS ue_native_lifetime_benchmarks-run)
+    add_custom_target(ue_run_native_lifetime_allocation_benchmarks
+        DEPENDS ue_native_lifetime_allocation_benchmarks-run)
 endif()
 
 if(UE_BUILD_APP)
