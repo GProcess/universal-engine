@@ -176,12 +176,12 @@ namespace
                 const auto first = (*stream)->TryWrite(std::span{input}.first(2));
                 stagedSuccess = first && *first == 2;
                 staged.count_down();
-                SInterrupted outcome{{0, ETransferStop::Failed,
-                                      std::make_error_code(std::errc::io_error)}, false};
+                SInterrupted outcome{
+                    {0, ETransferStop::Failed, std::make_error_code(std::errc::io_error)}, false};
                 if (stagedSuccess)
                 {
-                    outcome.Progress = (*stream)->WriteAll(std::span{input}.subspan(2), token,
-                                                           deadline);
+                    outcome.Progress =
+                        (*stream)->WriteAll(std::span{input}.subspan(2), token, deadline);
                     outcome.Progress.Transferred += 2;
                     CancellationAcknowledgement acknowledgement{token};
                     if (outcome.Progress.Stop == ETransferStop::Cancelled)
@@ -219,9 +219,9 @@ namespace
         const auto terminated = lifecycle.Terminate();
         std::array output{Byte{99}, Byte{99}, Byte{99}};
         const auto read = (*stream)->ReadAll(output, {}, deadline);
-        return valid && joined && terminated && lifecycle.IsTerminal() &&
-               read.Transferred == 2 && read.Stop == ETransferStop::EndOfStream &&
-               !read.Error && output == std::array{Byte{1}, Byte{2}, Byte{99}};
+        return valid && joined && terminated && lifecycle.IsTerminal() && read.Transferred == 2 &&
+               read.Stop == ETransferStop::EndOfStream && !read.Error &&
+               output == std::array{Byte{1}, Byte{2}, Byte{99}};
     }
 
     bool Abandonment()
@@ -244,8 +244,7 @@ namespace
         const auto ready = completion->Observer.IsReady();
         const auto result = completion->Observer.Consume();
         const SInteractionObservation unknown{};
-        return ready && *ready && !result &&
-               result.error() == std::future_errc::broken_promise &&
+        return ready && *ready && !result && result.error() == std::future_errc::broken_promise &&
                unknown.Outcome == EObservedOutcome::Indeterminate &&
                unknown.Effects == EObservedEffects::Indeterminate;
     }
