@@ -38,8 +38,11 @@ The [complete M05 task plan](decisions/m05-task-plan.md) and
 were approved and the planning gate was qualified on main at
 2ed07bf2a57ff7cf4430e6d0ea8e851aa3e7c2b6 (PR 42). Task 051 establishes
 the initial [C ABI foundation](../docs/native-c-abi.md), subject to its
-actual integration and qualification evidence. After Task 051 closure,
-collaborate on Task 052 — ABI Compatibility and Negotiation. Local
-synchronization can be grouped.
+actual integration and qualification evidence (PR 43). Task 051 closed.
+[Round 48 — ABI Compatibility and Negotiation](decisions/052-abi-compatibility-negotiation.md)
+was approved. Task 052 implements the [ABI negotiation adapter](../docs/abi-compatibility.md),
+subject to actual integration and qualification evidence. After closure,
+collaborate on Task 053 — Extension Discovery, Metadata and Trust.
+Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

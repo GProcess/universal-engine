@@ -360,3 +360,8 @@ from the C++ API. Enable `UE_BUILD_ABI_EXAMPLE=ON` in the installed
 example to compile a C11 shared producer and a C++23 consumer.
 This example requires a C compiler; ordinary C++ SDK consumption does not.
 No arbitrary extension loader or authority transfer is introduced.
+
+The optional [ABI negotiation adapter](abi-compatibility.md) validates
+known compatible responses from already approved native producers.
+The installed ABI example also builds and runs a separate negotiation
+consumer; no new native loader or mandatory core dependency is added.

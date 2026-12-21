@@ -101,6 +101,11 @@ if(BUILD_TESTING)
     target_link_libraries(ue_native_abi_tests PRIVATE ue_abi_fixture)
     ue_enable_warnings(ue_native_abi_tests)
     add_test(NAME ue.native_abi COMMAND ue_native_abi_tests)
+
+    add_executable(ue_abi_negotiation_tests examples/sdk-consumer/AbiNegotiationConsumer.cpp)
+    target_link_libraries(ue_abi_negotiation_tests PRIVATE ue_abi_fixture)
+    ue_enable_warnings(ue_abi_negotiation_tests)
+    add_test(NAME ue.abi_negotiation COMMAND ue_abi_negotiation_tests)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
@@ -117,6 +122,37 @@ if(UE_BUILD_BENCHMARKS)
         UE_NATIVE_ABI_ALLOCATION_BENCHMARK=1
     )
     foreach(target IN ITEMS ue_native_abi_benchmarks ue_native_abi_allocation_benchmarks)
+        target_link_libraries(${target} PRIVATE ue_abi_fixture)
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+endif()
+
+if(UE_BUILD_BENCHMARKS)
+    add_executable(ue_abi_negotiation_benchmarks
+        benchmarks/AbiNegotiationBenchmarks.cpp
+        benchmarks/AbiNegotiationReference.cpp
+    )
+    add_executable(ue_abi_negotiation_allocation_benchmarks
+        benchmarks/AbiNegotiationBenchmarks.cpp
+        benchmarks/AbiNegotiationReference.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+    target_compile_definitions(ue_abi_negotiation_allocation_benchmarks PRIVATE
+        UE_ABI_NEGOTIATION_ALLOCATION_BENCHMARK=1
+    )
+    foreach(target IN ITEMS ue_abi_negotiation_benchmarks ue_abi_negotiation_allocation_benchmarks)
         target_link_libraries(${target} PRIVATE ue_abi_fixture)
         ue_enable_warnings(${target})
         set_target_properties(${target} PROPERTIES
