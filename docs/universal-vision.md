@@ -261,6 +261,60 @@ physics, real-time guarantees, platform permissions, privacy, legal and
 safety requirements. No claim of compatibility with all unknown future
 technologies is possible in advance.
 
+### 8.1. Conceptual review before V1 (2026-12-21)
+
+The twelve strategic dimensions are an open planning taxonomy, not the
+complete set of architectural requirements. The [Fundamental Model](fundamental-model.md)
+already defines a finer-grained coverage inventory, six semantic families
+(Information, Resource, Behavior, Contract, Authority and Extension), and
+restrictive counterexamples. The [Operational Architecture](operational-architecture.md)
+and [Implementation Architecture](implementation-architecture.md) define
+applicable contracts, neutrality and qualification boundaries.
+
+A conceptual cross-check finds no necessary conflict between these
+principles and the all-level strategic objective. It does not establish
+implementation coverage. In particular, retain these cross-cutting
+constraints rather than equating each dimension with a product:
+
+| Cross-cutting concern | Counterexample and architectural implication |
+| --- | --- |
+| Time and causality | Unsynchronized clocks, event ordering, real-time and asynchronous observation: no compulsory global clock or total ordering. |
+| Resources and environment | Finite memory, energy, bandwidth, no dynamic allocation, no OS and no network: no compulsory host service or execution model. |
+| State and consistency | Local, distributed, persistent, ephemeral or non-copyable state: no compulsory storage, transaction or consistency mechanism. |
+| Identity and provenance | Contextual identities, independently administered domains and untrusted contributions: no global identity authority; preserve origin and trust boundaries. |
+| Effects and uncertainty | Irreversible physical effects, partial results and unknowable remote outcomes: no compulsory rollback, exactly-once or definitive success guarantee. |
+| Observability and privacy | Confidential or inaccessible state and mandatory authorized audit: no compulsory introspection or telemetry. |
+| Autonomy and topology | Offline and independently cooperating instances: no compulsory coordinator, discovery service or network. |
+| Physical and safety constraints | Hardware-specific, constrained and safety-critical control: explicit timing, resource, assurance and authorization boundaries; integration is not certification. |
+| Semantics and adaptation | Incompatible representations, lossy conversions and opaque data: describe guarantees or refuse incompatible operations; never promise universal lossless conversion. |
+| Unfamiliar paradigms | Quantum, analog, neuromorphic and other emerging mechanisms may have distinct observation, copying, resource and execution semantics; do not force a classical digital representation or universal executor. |
+
+```mermaid
+flowchart TD
+    G["Open universality objective"]
+    T["12 strategic dimensions (extensible)"]
+    C["Coverage axes and counterexamples"]
+    F["6 semantic families (extensible mechanisms)"]
+    E["Applicable contracts and environmental constraints"]
+    P["Representative implementation and evidence"]
+    G --> T
+    G --> C
+    T --> F
+    C --> F
+    F --> E --> P
+    P -->|"New gap: revise or extend"| C
+```
+
+Products and integration mechanisms follow from demonstrated needs,
+not from a closed catalog. The current native hosted C++23 implementation
+is one starting environment; optional threads, standard futures and
+monotonic clocks do not constitute a bare-metal or universal execution
+guarantee. Future restrictions may justify alternative mechanisms or an
+explicitly approved architectural revision. No new V1 task or requirement
+is introduced by this conceptual review.
+
+### 8.2. Review of demonstrated universality at V1
+
 At V1, jointly conduct a universality review before adopting any new
 post-V1 implementation plan. This is a strategic review, not a new
 pre-V1 product gate or a silent change to the existing release criteria.

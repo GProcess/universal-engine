@@ -14,8 +14,10 @@ Product main at migration start: 6eb5a7f0351aef6bc45a0fb712cf1af5e7bd2037. [PR 2
 
 The approved [Universal Ecosystem vision](../docs/universal-vision.md)
 consolidates the long-term scope, naming, twelve dimensions and prospective
-post-V1 horizons. Finish the current V1 roadmap first. At V1, jointly
-review universality coverage and choose future directions; do not start
+post-V1 horizons. The pre-V1 conceptual review is recorded in section 8.1
+of the vision; it found no demonstrated architectural blocker and is not
+a proof of total coverage. Finish the current V1 roadmap first. At V1,
+jointly review actual coverage and choose future directions; do not start
 additional prospective products merely because the vision is recorded.
 
 ## Next material decision
