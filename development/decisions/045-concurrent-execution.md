@@ -1,6 +1,6 @@
 # Round 42 — Concurrent Execution (Task 045)
 
-Status: proposed, awaiting user approval of 12 material decisions. Workflow approval does not approve these product contracts. Foundation main 6eb5a7f0351aef6bc45a0fb712cf1af5e7bd2037; Task 044 integrated and local synchronization reported successful. Relevant canonical architecture: docs/operational-architecture.md section 6.6 and OA-12-03, OA-12-08, OA-15-01, OA-15-05–10, OA-15-16–17; docs/implementation-architecture.md native concurrency and synchronization; docs/roadmap.md M04 Task045; actual ExecutionLifecycle.hpp, ExecutionContextView.hpp, Completion.hpp, Cancellation.hpp, Temporal.hpp. Existing contracts retain their ownership, synchronization and cancellation semantics.
+Status: all 12 material decisions explicitly approved by the maintainer on 2026-12-21. Implementation and qualification are tracked in the dedicated Task 045 pull request. Foundation main 6eb5a7f0351aef6bc45a0fb712cf1af5e7bd2037; Task 044 integrated and local synchronization reported successful. Relevant canonical architecture: docs/operational-architecture.md section 6.6 and OA-12-03, OA-12-08, OA-15-01, OA-15-05–10, OA-15-16–17; docs/implementation-architecture.md native concurrency and synchronization; docs/roadmap.md M04 Task045; actual ExecutionLifecycle.hpp, ExecutionContextView.hpp, Completion.hpp, Cancellation.hpp, Temporal.hpp. Existing contracts retain their ownership, synchronization and cancellation semantics.
 
 ## Decisions
 

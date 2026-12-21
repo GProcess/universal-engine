@@ -20,8 +20,10 @@
 #include <ue/contributions/ContributionView.hpp>
 #include <ue/execution/Cancellation.hpp>
 #include <ue/execution/Completion.hpp>
+#include <ue/execution/ConditionWait.hpp>
 #include <ue/execution/ExecutionContextView.hpp>
 #include <ue/execution/ExecutionLifecycle.hpp>
+#include <ue/execution/ExecutionWorker.hpp>
 #include <ue/execution/Temporal.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
@@ -45,6 +47,7 @@
 #include <array>
 #include <chrono>
 #include <compare>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -52,8 +55,10 @@
 #include <functional>
 #include <initializer_list>
 #include <iostream>
+#include <mutex>
 #include <optional>
 #include <span>
+#include <stop_token>
 #include <string_view>
 #include <system_error>
 #include <thread>
@@ -271,6 +276,47 @@ namespace
 
 int main()
 {
+    {
+        using namespace ue::execution;
+        auto channel = TCompletionChannel<ue::TResult<int>>::Create();
+        if (!channel)
+        {
+            return EXIT_FAILURE;
+        }
+        std::mutex mutex;
+        std::condition_variable_any condition;
+        bool published = false;
+        auto worker = ExecutionWorker::Start(
+            [producer = std::move(channel->Producer), &mutex, &condition,
+             &published](std::stop_token token) mutable noexcept
+            {
+                std::unique_lock lock{mutex};
+                const auto waited =
+                    WaitForCondition(condition, lock, token, {}, []() noexcept { return false; });
+                lock.unlock();
+                auto outcome = !waited && waited.error() == std::errc::operation_canceled
+                                   ? ue::TResult<int>{std::unexpected(waited.error())}
+                                   : ue::TResult<int>{73};
+                published = producer.Publish(std::move(outcome)).has_value();
+            });
+        if (!worker)
+        {
+            return EXIT_FAILURE;
+        }
+        const auto requested = worker->RequestStop();
+        const auto joined = worker->Join();
+        if (!joined)
+        {
+            return EXIT_FAILURE;
+        }
+        const auto outcome = channel->Observer.Consume();
+        if (!requested || !*requested || !published || !outcome || *outcome ||
+            outcome->error() != std::errc::operation_canceled)
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
     {
         using namespace ue::execution;
         auto source = CancellationSource::Create();

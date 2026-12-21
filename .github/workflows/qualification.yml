@@ -70,5 +70,23 @@ jobs:
           }
           Invoke-Qualification "qualification-without-app" "without-app"
           Invoke-Qualification "qualification-library-only" "library-only"
+          if ($env:UE_COMPILER -ne "g++-14") {
+              $build = "build/ci-without-tests"
+              cmake --preset release -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" -DUE_WARNINGS_AS_ERRORS=ON -DUE_BUILD_APP=ON -DBUILD_TESTING=OFF -DUE_BUILD_BENCHMARKS=OFF
+              cmake --build $build --parallel 2 --verbose
+              cmake "-DUE_BUILD_DIR=$build" -DUE_QUALIFICATION=without-tests -P cmake/Qualification.cmake
+          }
+          if ($env:UE_COMPILER -ne "clang++-19") {
+              cmake --build build/ci-library-only --target ue_package
+          }
           Invoke-Qualification "qualification-benchmarks" "benchmarks"
           if (git status --porcelain) { throw "Qualification changed the source tree." }
+      - name: Upload qualified library-only SDK
+        if: matrix.toolchain != 'Clang'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: universal-engine-library-only-${{ matrix.toolchain }}-${{ github.run_attempt }}
+          path: build/ci-library-only/distribution/Release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
