@@ -116,8 +116,17 @@ observations, candidate mismatch, dependency ordering, moved-from
 module, protected-file substitution, missing symbol, invalid ABI and
 failed-session refusal. On Windows a write open while prepared must
 fail; on Linux a changed source must not affect the sealed bytes.
-No arbitrary untrusted binary is executed. Timing uses seven separate
-preparations and loads of known fixtures with distinct paths, setup
-outside the samples, preparation and load/ABI measured separately.
-No timing threshold, general loader performance or native allocation
-guarantee; the fixture loads may initialize native runtime components.
+An invalid non-executable file exercises native loader failure and its
+error domain. Resource limits include oversized files and independent
+reservation tests. No arbitrary untrusted executable is executed.
+Paired timing compares seven preparations and loads of known fixtures
+with distinct paths against a manually orchestrated single-candidate
+reference using the same protected platform primitives and owned
+storage, setup outside the samples. Preparation and load/ABI are
+measured separately. A separate allocation-tracking executable checks
+a positive control, balanced tracked C++ allocations/releases and a
+bounded overhead against the reference. Both paths verify descriptors
+and actual load markers. This reference does not implement a general
+multi-candidate session. No timing threshold, general loader
+performance or native allocation guarantee; native APIs and OpenSSL
+allocators are not exhaustively intercepted.

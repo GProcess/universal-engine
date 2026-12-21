@@ -261,8 +261,20 @@ if(UE_BUILD_BENCHMARKS)
     ue_add_native_loader_example(ue_native_loader_benchmarks
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
         "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}")
+    ue_add_native_loader_example(ue_native_loader_allocation_benchmarks
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}")
+    foreach(target IN ITEMS ue_native_loader_benchmarks ue_native_loader_allocation_benchmarks)
+        target_sources(${target} PRIVATE benchmarks/NativeLoaderReference.cpp)
+        target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks")
+    endforeach()
+    target_sources(ue_native_loader_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
     target_compile_definitions(ue_native_loader_benchmarks PRIVATE UE_NATIVE_LOADER_BENCHMARK=1)
+    target_compile_definitions(ue_native_loader_allocation_benchmarks PRIVATE
+        UE_NATIVE_LOADER_ALLOCATION_BENCHMARK=1)
     add_custom_target(ue_run_native_loader_benchmarks DEPENDS ue_native_loader_benchmarks-run)
+    add_custom_target(ue_run_native_loader_allocation_benchmarks
+        DEPENDS ue_native_loader_allocation_benchmarks-run)
 endif()
 
 if(UE_BUILD_APP)

@@ -25,22 +25,38 @@ namespace ue::extension::detail
     class NativeFd final
     {
     public:
-        explicit NativeFd(int fd = -1) noexcept : Fd_(fd) {}
-        ~NativeFd() { if (Fd_ >= 0) ::close(Fd_); }
+        explicit NativeFd(int fd = -1) noexcept : Fd_(fd)
+        {
+        }
+        ~NativeFd()
+        {
+            if (Fd_ >= 0)
+                ::close(Fd_);
+        }
         NativeFd(const NativeFd&) = delete;
         NativeFd& operator=(const NativeFd&) = delete;
-        NativeFd(NativeFd&& other) noexcept : Fd_(other.Release()) {}
+        NativeFd(NativeFd&& other) noexcept : Fd_(other.Release())
+        {
+        }
         NativeFd& operator=(NativeFd&& other) noexcept
         {
             if (this != &other)
             {
-                if (Fd_ >= 0) ::close(Fd_);
+                if (Fd_ >= 0)
+                    ::close(Fd_);
                 Fd_ = other.Release();
             }
             return *this;
         }
-        [[nodiscard]] int Get() const noexcept { return Fd_; }
-        [[nodiscard]] int Release() noexcept { return std::exchange(Fd_, -1); }
+        [[nodiscard]] int Get() const noexcept
+        {
+            return Fd_;
+        }
+        [[nodiscard]] int Release() noexcept
+        {
+            return std::exchange(Fd_, -1);
+        }
+
     private:
         int Fd_;
     };
@@ -67,9 +83,12 @@ namespace ue::extension::detail
                 return std::unexpected(PosixFailure(Preparation, NativeFailureReason(), errno));
             if (!S_ISREG(status.st_mode))
                 return std::unexpected(detail::NativeFailure(Preparation, InvalidPath));
+            if (status.st_size > static_cast<off_t>(MaxNativeArtifactBytes))
+                return std::unexpected(detail::NativeFailure(Preparation, ArtifactLimit));
 
             NativeFile file;
-            file.Fd_ = NativeFd{::memfd_create("ue-native-extension", MFD_CLOEXEC | MFD_ALLOW_SEALING)};
+            file.Fd_ =
+                NativeFd{::memfd_create("ue-native-extension", MFD_CLOEXEC | MFD_ALLOW_SEALING)};
             if (file.Fd_.Get() < 0)
                 return std::unexpected(PosixFailure(Preparation, ProtectionUnavailable, errno));
 
@@ -79,18 +98,22 @@ namespace ue::extension::detail
                 const auto received = ::read(source.Get(), buffer.data(), buffer.size());
                 if (received < 0)
                 {
-                    if (errno == EINTR) continue;
+                    if (errno == EINTR)
+                        continue;
                     return std::unexpected(PosixFailure(Preparation, NativeFailureReason(), errno));
                 }
-                if (received == 0) break;
+                if (received == 0)
+                    break;
                 const auto count = static_cast<std::size_t>(received);
                 if (count > MaxNativeArtifactBytes - file.Size_)
                     return std::unexpected(detail::NativeFailure(Preparation, ArtifactLimit));
                 std::size_t offset = 0;
                 while (offset < count)
                 {
-                    const auto written = ::write(file.Fd_.Get(), buffer.data() + offset, count - offset);
-                    if (written < 0 && errno == EINTR) continue;
+                    const auto written =
+                        ::write(file.Fd_.Get(), buffer.data() + offset, count - offset);
+                    if (written < 0 && errno == EINTR)
+                        continue;
                     if (written <= 0)
                         return std::unexpected(PosixFailure(Preparation, NativeFailureReason(),
                                                             written == 0 ? EIO : errno));
@@ -103,7 +126,7 @@ namespace ue::extension::detail
             if (::fcntl(file.Fd_.Get(), F_ADD_SEALS, RequiredSeals) != 0)
                 return std::unexpected(PosixFailure(Preparation, ProtectionUnavailable, errno));
             const int printed = std::snprintf(file.LoadPath_.data(), file.LoadPath_.size(),
-                                               "/proc/self/fd/%d", file.Fd_.Get());
+                                              "/proc/self/fd/%d", file.Fd_.Get());
             if (printed <= 0 || static_cast<std::size_t>(printed) >= file.LoadPath_.size())
                 return std::unexpected(detail::NativeFailure(Preparation, ProtectionUnavailable));
             if (const auto protection = file.Check(); !protection)
@@ -111,19 +134,21 @@ namespace ue::extension::detail
 
             // Hash the sealed object, not the mutable source or the copy buffer.
             ERR_clear_error();
-            const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> hash{
-                EVP_MD_CTX_new(), &EVP_MD_CTX_free};
+            const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> hash{EVP_MD_CTX_new(),
+                                                                               &EVP_MD_CTX_free};
             if (!hash || EVP_DigestInit_ex(hash.get(), EVP_sha256(), nullptr) != 1)
                 return std::unexpected(CryptoFailure());
             std::size_t offset = 0;
             while (offset < file.Size_)
             {
                 const auto read = ::pread(file.Fd_.Get(), buffer.data(),
-                    std::min(buffer.size(), file.Size_ - offset), static_cast<off_t>(offset));
-                if (read < 0 && errno == EINTR) continue;
+                                          std::min(buffer.size(), file.Size_ - offset),
+                                          static_cast<off_t>(offset));
+                if (read < 0 && errno == EINTR)
+                    continue;
                 if (read <= 0)
-                    return std::unexpected(PosixFailure(Integrity, NativeFailureReason(),
-                                                        read == 0 ? EIO : errno));
+                    return std::unexpected(
+                        PosixFailure(Integrity, NativeFailureReason(), read == 0 ? EIO : errno));
                 const auto count = static_cast<std::size_t>(read);
                 if (EVP_DigestUpdate(hash.get(), buffer.data(), count) != 1)
                     return std::unexpected(CryptoFailure());
@@ -138,9 +163,18 @@ namespace ue::extension::detail
             return file;
         }
 
-        [[nodiscard]] bool HasValue() const noexcept { return Fd_.Get() >= 0; }
-        [[nodiscard]] std::size_t Size() const noexcept { return Size_; }
-        [[nodiscard]] std::string_view Digest() const noexcept { return {Digest_.data(), Digest_.size()}; }
+        [[nodiscard]] bool HasValue() const noexcept
+        {
+            return Fd_.Get() >= 0;
+        }
+        [[nodiscard]] std::size_t Size() const noexcept
+        {
+            return Size_;
+        }
+        [[nodiscard]] std::string_view Digest() const noexcept
+        {
+            return {Digest_.data(), Digest_.size()};
+        }
 
         [[nodiscard]] std::expected<void, SNativeLoadFailure> Check() const noexcept
         {
@@ -154,8 +188,8 @@ namespace ue::extension::detail
             struct stat held{}, named{};
             if (::fstat(Fd_.Get(), &held) != 0 || ::stat(LoadPath_.data(), &named) != 0)
                 return std::unexpected(PosixFailure(Preparation, ProtectionUnavailable, errno));
-            if (!S_ISREG(held.st_mode) || held.st_dev != named.st_dev || held.st_ino != named.st_ino ||
-                held.st_size != static_cast<off_t>(Size_))
+            if (!S_ISREG(held.st_mode) || held.st_dev != named.st_dev ||
+                held.st_ino != named.st_ino || held.st_size != static_cast<off_t>(Size_))
                 return std::unexpected(detail::NativeFailure(Preparation, ProtectionUnavailable));
             return {};
         }
@@ -166,7 +200,8 @@ namespace ue::extension::detail
             ::dlerror();
             void* module = ::dlopen(LoadPath_.data(), RTLD_NOW | RTLD_LOCAL);
             if (!module)
-                return std::unexpected(LoaderFailure(ENativeLoadPhase::Load, ENativeLoadReason::NativeFailure));
+                return std::unexpected(
+                    LoaderFailure(ENativeLoadPhase::Load, ENativeLoadReason::NativeFailure));
             return module;
         }
 
@@ -187,32 +222,47 @@ namespace ue::extension::detail
             void* symbol = ::dlsym(module, "ue_extension_query");
             const char* error = ::dlerror();
             if (error || !symbol)
-                return std::unexpected(detail::NativeFailure(Symbol, MissingSymbol, ENativeErrorDomain::DynamicLoader,
-                                                     0, error ? error : ""));
+                return std::unexpected(detail::NativeFailure(Symbol, MissingSymbol,
+                                                             ENativeErrorDomain::DynamicLoader, 0,
+                                                             error ? error : ""));
             Dl_info info{};
-            if (::dladdr(symbol, &info) == 0 ||
-                reinterpret_cast<std::uintptr_t>(info.dli_fbase) != static_cast<std::uintptr_t>(map->l_addr))
+            if (::dladdr(symbol, &info) == 0 || reinterpret_cast<std::uintptr_t>(info.dli_fbase) !=
+                                                    static_cast<std::uintptr_t>(map->l_addr))
                 return std::unexpected(detail::NativeFailure(Symbol, ForeignSymbol));
             return std::bit_cast<ue_abi_extension_query_fn>(symbol);
         }
 
-        [[nodiscard]] NativeFileHandle Release() noexcept { return Fd_.Release(); }
+        [[nodiscard]] NativeFileHandle Release() noexcept
+        {
+            return Fd_.Release();
+        }
 
     private:
         NativeFile() = default;
-        static constexpr int RequiredSeals = F_SEAL_WRITE | F_SEAL_GROW | F_SEAL_SHRINK | F_SEAL_SEAL;
+        static constexpr int RequiredSeals =
+            F_SEAL_WRITE | F_SEAL_GROW | F_SEAL_SHRINK | F_SEAL_SEAL;
         static constexpr ENativeLoadReason NativeFailureReason() noexcept
-        { return ENativeLoadReason::NativeFailure; }
+        {
+            return ENativeLoadReason::NativeFailure;
+        }
         static SNativeLoadFailure PosixFailure(ENativeLoadPhase phase, ENativeLoadReason reason,
-                                              int code) noexcept
-        { return detail::NativeFailure(phase, reason, ENativeErrorDomain::Posix, static_cast<std::uint64_t>(code)); }
+                                               int code) noexcept
+        {
+            return detail::NativeFailure(phase, reason, ENativeErrorDomain::Posix,
+                                         static_cast<std::uint64_t>(code));
+        }
         static SNativeLoadFailure CryptoFailure() noexcept
-        { return detail::NativeFailure(ENativeLoadPhase::Integrity, ENativeLoadReason::NativeFailure,
-                               ENativeErrorDomain::OpenSsl, ERR_get_error()); }
-        static SNativeLoadFailure LoaderFailure(ENativeLoadPhase phase, ENativeLoadReason reason) noexcept
+        {
+            return detail::NativeFailure(ENativeLoadPhase::Integrity,
+                                         ENativeLoadReason::NativeFailure,
+                                         ENativeErrorDomain::OpenSsl, ERR_get_error());
+        }
+        static SNativeLoadFailure LoaderFailure(ENativeLoadPhase phase,
+                                                ENativeLoadReason reason) noexcept
         {
             const char* error = ::dlerror();
-            return detail::NativeFailure(phase, reason, ENativeErrorDomain::DynamicLoader, 0, error ? error : "");
+            return detail::NativeFailure(phase, reason, ENativeErrorDomain::DynamicLoader, 0,
+                                         error ? error : "");
         }
         NativeFd Fd_;
         std::array<char, 64> LoadPath_{};
