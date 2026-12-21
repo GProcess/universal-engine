@@ -81,6 +81,11 @@ business result. Native concurrency users link Threads::Threads privately;
 ue::core does not impose a thread runtime on all consumers. See
 [Concurrent Execution](concurrent-execution.md).
 
+The consumer also demonstrates a bounded local message channel, retained
+ownership on full rejection, permanent close and FIFO drain. See
+[Messages](messages.md). The optional native channel uses private thread
+linkage when required by the platform; the core does not impose it.
+
 A compatible independent project can consume the installed
 SDK through find_package.
 
