@@ -1,4 +1,8 @@
+#include <ue/execution/Cancellation.hpp>
 #include <ue/execution/Completion.hpp>
+#include <ue/execution/ExecutionLifecycle.hpp>
+
+#include <chrono>
 
 #include <cstdlib>
 #include <expected>
@@ -251,12 +255,169 @@ namespace
                      "Worker abandonment is not cancellation");
     }
 
+    bool TestTimedObservation()
+    {
+        using namespace ue::execution;
+        const MonotonicDuration tick{1};
+        const auto shortWait =
+            std::chrono::duration_cast<MonotonicDuration>(std::chrono::milliseconds{1});
+        TCompletionObserver<int> invalid;
+        auto channel = TCompletionChannel<int>::Create();
+        if (!Check(channel && Invalid(invalid.WaitUntil(Deadline::min())) &&
+                       Invalid(invalid.WaitFor(MonotonicDuration::zero())),
+                   "Invalid timed observers are refused"))
+        {
+            return false;
+        }
+
+        const auto negative = channel->Observer.WaitFor(-tick);
+        const auto expired = channel->Observer.WaitUntil(Deadline::min());
+        const auto zero = channel->Observer.WaitFor(MonotonicDuration::zero());
+        const auto pending = channel->Observer.WaitFor(shortWait);
+        if (!Check(!negative && negative.error() == std::errc::invalid_argument && !expired &&
+                       expired.error() == std::errc::timed_out && !zero &&
+                       zero.error() == std::errc::timed_out && !pending &&
+                       pending.error() == std::errc::timed_out && channel->Observer.IsValid() &&
+                       channel->Producer.IsValid(),
+                   "Invalid durations and expired waits preserve the channel") ||
+            !Check(channel->Producer.Publish(29).has_value(), "Publish after timeout"))
+        {
+            return false;
+        }
+
+        // Even a deadline in the past permits observing an already-ready state.
+        const auto readyPast = channel->Observer.WaitUntil(Deadline::min());
+        const auto readyMax = channel->Observer.WaitUntil(Deadline::max());
+        const auto readyZero = channel->Observer.WaitFor(MonotonicDuration::zero());
+        const auto badReady = channel->Observer.WaitFor(-tick);
+        const auto result = channel->Observer.Consume();
+        if (!Check(readyPast && readyMax && readyZero && !badReady &&
+                       badReady.error() == std::errc::invalid_argument && result && *result == 29 &&
+                       Invalid(channel->Observer.WaitFor(tick)) &&
+                       Invalid(channel->Observer.WaitUntil(Deadline{})),
+                   "Readiness wins over elapsed deadline, not invalid input"))
+        {
+            return false;
+        }
+
+        TCompletionObserver<void> observer;
+        {
+            auto abandoned = TCompletionChannel<void>::Create();
+            if (!Check(abandoned.has_value(), "Create timed abandonment channel"))
+            {
+                return false;
+            }
+            observer = std::move(abandoned->Observer);
+        }
+        const auto ready = observer.WaitUntil(Deadline::min());
+        const auto broken = observer.Consume();
+        return Check(ready && !broken && broken.error() == std::future_errc::broken_promise,
+                     "Timed readiness also covers abandoned producers");
+    }
+
+    bool TestCooperativeTimedCompletion()
+    {
+        using namespace ue::execution;
+        auto source = CancellationSource::Create();
+        auto channel = TCompletionChannel<ue::TResult<int>>::Create();
+        ExecutionLifecycle lifecycle;
+        if (!Check(source && channel && lifecycle.Accept() && lifecycle.Start(),
+                   "Create independent cancellation, lifecycle and completion"))
+        {
+            return false;
+        }
+
+        std::latch entered{1};
+        std::latch handle{1};
+        std::latch handled{1};
+        std::latch finish{1};
+        bool acknowledged = false;
+        bool published = false;
+        const auto token = source->GetToken();
+        std::jthread worker{[producer = std::move(channel->Producer), token, &entered, &handle,
+                             &handled, &finish, &acknowledged, &published]() mutable
+                            {
+                                auto owned = std::move(producer);
+                                CancellationAcknowledgement acknowledgement{token};
+                                entered.count_down();
+                                handle.wait();
+                                const auto result = acknowledgement.Acknowledge();
+                                acknowledged = result && *result;
+                                handled.count_down();
+                                finish.wait();
+                                auto outcome =
+                                    acknowledged
+                                        ? ue::TResult<int>{std::unexpected(
+                                              std::make_error_code(std::errc::operation_canceled))}
+                                        : ue::TResult<int>{71};
+                                published = owned.Publish(std::move(outcome)).has_value();
+                            }};
+
+        entered.wait();
+        const auto timeout = channel->Observer.WaitFor(MonotonicDuration::zero());
+        const bool noAutomaticStop = !token.stop_requested() && !lifecycle.IsTerminal();
+        const auto requested = source->RequestStop();
+        const auto pendingAfterRequest = channel->Observer.WaitUntil(Deadline::min());
+        // Always release both gates before joining, even when assertions fail.
+        handle.count_down();
+        handled.wait();
+        const bool handledWhileRunning = acknowledged && !lifecycle.IsTerminal();
+        const auto pendingAfterAcknowledgement =
+            channel->Observer.WaitFor(MonotonicDuration::zero());
+        finish.count_down();
+        worker.join();
+        const auto ended = lifecycle.Terminate();
+        const auto ready = channel->Observer.WaitUntil(Deadline::min());
+        const auto outcome = channel->Observer.Consume();
+        return Check(!timeout && timeout.error() == std::errc::timed_out && noAutomaticStop &&
+                         requested && *requested && token.stop_requested() &&
+                         !pendingAfterRequest &&
+                         pendingAfterRequest.error() == std::errc::timed_out &&
+                         handledWhileRunning && !pendingAfterAcknowledgement &&
+                         pendingAfterAcknowledgement.error() == std::errc::timed_out && ended &&
+                         lifecycle.IsTerminal() && published && ready && outcome && !*outcome &&
+                         outcome->error() == std::errc::operation_canceled,
+                     "Timeout, request, acknowledgement, termination and business outcome differ");
+    }
+
+    bool TestTimedDeferredSuccess()
+    {
+        using namespace ue::execution;
+        auto channel = TCompletionChannel<void>::Create();
+        if (!Check(channel.has_value(), "Create deferred timed channel"))
+        {
+            return false;
+        }
+        std::latch entered{1};
+        std::latch release{1};
+        bool published = false;
+        std::jthread worker{
+            [producer = std::move(channel->Producer), &entered, &release, &published]() mutable
+            {
+                auto owned = std::move(producer);
+                entered.count_down();
+                release.wait();
+                published = owned.Publish().has_value();
+            }};
+        entered.wait();
+        const auto pending = channel->Observer.WaitUntil(Deadline::min());
+        release.count_down();
+        const auto limit = std::chrono::duration_cast<MonotonicDuration>(std::chrono::seconds{30});
+        const auto waited = channel->Observer.WaitFor(limit);
+        worker.join();
+        const auto consumed = channel->Observer.Consume();
+        return Check(!pending && pending.error() == std::errc::timed_out && waited && published &&
+                         consumed,
+                     "A later bounded wait observes deferred success");
+    }
+
 } // namespace
 
 int main()
 {
     if (!TestImmediate() || !TestMoveOnly() || !TestAbandonment() ||
-        !TestVoidAndBusinessOutcome() || !TestDeferred() || !TestDeferredFailureAndAbandonment())
+        !TestVoidAndBusinessOutcome() || !TestDeferred() || !TestDeferredFailureAndAbandonment() ||
+        !TestTimedObservation() || !TestCooperativeTimedCompletion() || !TestTimedDeferredSuccess())
     {
         return EXIT_FAILURE;
     }

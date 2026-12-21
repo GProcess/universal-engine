@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ue/execution/Temporal.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
 
@@ -150,6 +151,59 @@ namespace ue::execution
             {
                 return std::unexpected(error.code());
             }
+        }
+
+        // Observes readiness, without consuming the state. Expiration is
+        // neither cancellation nor proof of actual execution termination.
+        template <std::same_as<Deadline> TInstant>
+        [[nodiscard]] TResult<void> WaitUntil(TInstant deadline) const
+        {
+            const auto ready = IsReady();
+            if (!ready)
+            {
+                return std::unexpected(ready.error());
+            }
+            if (*ready)
+            {
+                return {};
+            }
+            if (IsExpired(deadline, MonotonicClock::now()))
+            {
+                return std::unexpected(std::make_error_code(std::errc::timed_out));
+            }
+            try
+            {
+                const auto status = Future_.wait_until(deadline);
+                if (status == std::future_status::ready)
+                {
+                    return {};
+                }
+                if (status == std::future_status::timeout)
+                {
+                    return std::unexpected(std::make_error_code(std::errc::timed_out));
+                }
+                // A promise-backed channel cannot contain deferred work.
+                return std::unexpected(make_error_code(EErrorCode::InvalidState));
+            }
+            catch (const std::future_error& error)
+            {
+                return std::unexpected(error.code());
+            }
+        }
+
+        template <std::same_as<MonotonicDuration> TDuration>
+        [[nodiscard]] TResult<void> WaitFor(TDuration duration) const
+        {
+            if (!IsValid())
+            {
+                return std::unexpected(make_error_code(EErrorCode::InvalidState));
+            }
+            const auto deadline = MakeDeadline(MonotonicClock::now(), duration);
+            if (!deadline)
+            {
+                return std::unexpected(deadline.error());
+            }
+            return WaitUntil(*deadline);
         }
 
         [[nodiscard]] TResult<T> Consume()

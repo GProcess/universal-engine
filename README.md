@@ -113,6 +113,10 @@ Development builds add optional native one-shot asynchronous completion.
 See [Asynchronous Completion](docs/asynchronous-completion.md) for typed
 outcomes, explicit worker ownership and observation semantics.
 
+Development builds add cooperative cancellation and monotonic deadlines.
+See [Cancellation and Temporal Semantics](docs/cancellation-temporal-semantics.md)
+for explicit stop requests, acknowledgement and non-consuming timed waits.
+
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
 
@@ -361,6 +365,7 @@ into the protected main branch.
 - [Execution Lifecycle](docs/execution-lifecycle.md)
 - [Execution Context](docs/execution-context.md)
 - [Asynchronous Completion](docs/asynchronous-completion.md)
+- [Cancellation and Temporal Semantics](docs/cancellation-temporal-semantics.md)
 
 ## License
 

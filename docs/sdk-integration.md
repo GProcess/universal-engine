@@ -71,6 +71,10 @@ The consumer demonstrates immediate and deferred native completion with
 an explicitly owned worker, linked privately to Threads::Threads. See
 [Asynchronous Completion](asynchronous-completion.md) for result and lifetime rules.
 
+The consumer also demonstrates an explicit stop request after an expired wait,
+worker acknowledgement and a nested cancellation outcome. See
+[Cancellation and Temporal Semantics](cancellation-temporal-semantics.md).
+
 A compatible independent project can consume the installed
 SDK through find_package.
 

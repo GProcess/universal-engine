@@ -292,7 +292,7 @@ mechanisms without imposing their costs on direct native paths.
 | 041 | Execution Lifecycle | Completed |
 | 042 | Execution Context | Completed |
 | 043 | Asynchronous Completion | Completed |
-| 044 | Cancellation and Temporal Semantics | Planned |
+| 044 | Cancellation and Temporal Semantics | Completed |
 | 045 | Concurrent Execution | Planned |
 | 046 | Messages | Planned |
 | 047 | Events | Planned |
