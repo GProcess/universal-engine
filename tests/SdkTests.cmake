@@ -166,6 +166,7 @@ RunChecked(
     "-DCMAKE_BUILD_TYPE=${UE_CONFIG}"
     "-DUE_REQUIRED_VERSION=${UE_EXPECTED_VERSION}"
     "-DUE_SDK_CONFIG_DIR=${package_dir}"
+    "-DUE_BUILD_ABI_EXAMPLE=ON"
 )
 
 RunChecked(
@@ -206,6 +207,9 @@ if(NOT "${actual_stderr}" STREQUAL "")
         "Unexpected SDK consumer diagnostic: ${actual_stderr}"
     )
 endif()
+
+RunChecked("${consumer_build}/ue-abi-consumer${UE_EXECUTABLE_SUFFIX}")
+message(STATUS "Installed SDK C ABI producer/consumer: OK")
 
 message(STATUS "Installed SDK consumption: OK")
 message(STATUS "SDK version validation: OK")

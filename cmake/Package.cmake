@@ -172,6 +172,7 @@ set(runtime_files
 set(sdk_files
     "${UE_LIB_DIR}/${UE_LIBRARY_NAME}"
     "${UE_INCLUDE_DIR}/ue/Version.hpp"
+    "${UE_INCLUDE_DIR}/ue/abi/Extension.h"
     "${UE_INCLUDE_DIR}/ue/foundation/Error.hpp"
     "${UE_INCLUDE_DIR}/ue/foundation/Result.hpp"
     "${UE_INCLUDE_DIR}/ue/execution/ByteStream.hpp"
@@ -224,12 +225,16 @@ set(sdk_files
     "${UE_PACKAGE_INSTALL_DIR}/UniversalEngineTargets.cmake"
     "${UE_PACKAGE_INSTALL_DIR}/UniversalEngineTargets-${config_name}.cmake"
     "${UE_DATA_INSTALL_DIR}/sdk-integration.md"
+    "${UE_DATA_INSTALL_DIR}/native-c-abi.md"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/CMakeLists.txt"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/Main.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.hpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExecutionInteraction.hpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExecutionInteraction.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativeAbi.cmake"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativeAbiProducer.c"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativeAbiConsumer.cpp"
 )
 
 file(GLOB_RECURSE documentation

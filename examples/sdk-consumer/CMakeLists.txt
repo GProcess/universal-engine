@@ -108,3 +108,28 @@ file(
     "${CMAKE_CURRENT_BINARY_DIR}/ue-sdk-protected-second-fixture.txt"
     "Replacement resource"
 )
+
+# The ordinary C++ SDK example does not need a C compiler.
+option(UE_BUILD_ABI_EXAMPLE "Build the independent C ABI producer and consumer" OFF)
+if(UE_BUILD_ABI_EXAMPLE)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/NativeAbi.cmake")
+    get_target_property(ue_abi_include_dirs ue::core INTERFACE_INCLUDE_DIRECTORIES)
+    add_library(ue-abi-producer SHARED NativeAbiProducer.c)
+    target_include_directories(ue-abi-producer PUBLIC "${ue_abi_include_dirs}")
+    target_compile_definitions(ue-abi-producer
+        PRIVATE UE_ABI_EXPORT_EXTENSION
+        INTERFACE UE_ABI_IMPORT_EXTENSION
+    )
+    set_target_properties(ue-abi-producer PROPERTIES C_VISIBILITY_PRESET hidden)
+    ue_configure_abi_c(ue-abi-producer ON)
+
+    add_executable(ue-abi-consumer NativeAbiConsumer.cpp)
+    target_compile_features(ue-abi-consumer PRIVATE cxx_std_23)
+    target_link_libraries(ue-abi-consumer PRIVATE ue-abi-producer)
+    set_target_properties(ue-abi-consumer PROPERTIES COMPILE_WARNING_AS_ERROR ON)
+    if(MSVC)
+        target_compile_options(ue-abi-consumer PRIVATE /W4 /permissive-)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+        target_compile_options(ue-abi-consumer PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endif()

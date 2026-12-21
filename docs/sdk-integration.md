@@ -355,5 +355,8 @@ Consumers should explicitly request the required version.
 
 Version matching does not replace ABI qualification.
 
-The versioned C ABI and additional integration mechanisms
-will be introduced by subsequent implementation milestones.
+The initial optional [C ABI](native-c-abi.md) is available separately
+from the C++ API. Enable `UE_BUILD_ABI_EXAMPLE=ON` in the installed
+example to compile a C11 shared producer and a C++23 consumer.
+This example requires a C compiler; ordinary C++ SDK consumption does not.
+No arbitrary extension loader or authority transfer is introduced.

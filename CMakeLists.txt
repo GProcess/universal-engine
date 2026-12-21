@@ -82,6 +82,58 @@ target_compile_definitions(ue_core PRIVATE
 
 ue_enable_warnings(ue_core)
 
+# The reference producer is a test/benchmark fixture, never part of ue_core.
+if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeAbi.cmake")
+    add_library(ue_abi_fixture STATIC
+        examples/sdk-consumer/NativeAbiProducer.c
+    )
+    target_include_directories(ue_abi_fixture PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    )
+    ue_configure_abi_c(ue_abi_fixture "${UE_WARNINGS_AS_ERRORS}")
+endif()
+
+if(BUILD_TESTING)
+    add_executable(ue_native_abi_tests
+        examples/sdk-consumer/NativeAbiConsumer.cpp
+    )
+    target_link_libraries(ue_native_abi_tests PRIVATE ue_abi_fixture)
+    ue_enable_warnings(ue_native_abi_tests)
+    add_test(NAME ue.native_abi COMMAND ue_native_abi_tests)
+endif()
+
+if(UE_BUILD_BENCHMARKS)
+    add_executable(ue_native_abi_benchmarks
+        benchmarks/NativeAbiBenchmarks.cpp
+        benchmarks/NativeAbiReference.cpp
+    )
+    add_executable(ue_native_abi_allocation_benchmarks
+        benchmarks/NativeAbiBenchmarks.cpp
+        benchmarks/NativeAbiReference.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+    target_compile_definitions(ue_native_abi_allocation_benchmarks PRIVATE
+        UE_NATIVE_ABI_ALLOCATION_BENCHMARK=1
+    )
+    foreach(target IN ITEMS ue_native_abi_benchmarks ue_native_abi_allocation_benchmarks)
+        target_link_libraries(${target} PRIVATE ue_abi_fixture)
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+endif()
+
 if(UE_BUILD_APP)
     add_executable(ue_app
         app/Main.cpp
