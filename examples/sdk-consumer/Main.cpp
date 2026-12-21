@@ -21,8 +21,8 @@
 #include <ue/execution/Cancellation.hpp>
 #include <ue/execution/Completion.hpp>
 #include <ue/execution/ConditionWait.hpp>
-#include <ue/execution/ExecutionContextView.hpp>
 #include <ue/execution/EventSource.hpp>
+#include <ue/execution/ExecutionContextView.hpp>
 #include <ue/execution/ExecutionLifecycle.hpp>
 #include <ue/execution/ExecutionWorker.hpp>
 #include <ue/execution/MessageChannel.hpp>
@@ -297,9 +297,9 @@ int main()
         const auto rejected = (*source)->TryPublish(event);
         const auto retired = (*source)->Unsubscribe(*b);
         const auto closed = (*source)->Close();
-        if (!published || *published != 2 || !first || first->get() != event.get() ||
-            rejected || rejected.error() != std::errc::no_buffer_space ||
-            !retired || *retired != 1 || !closed || !*closed)
+        if (!published || *published != 2 || !first || first->get() != event.get() || rejected ||
+            rejected.error() != std::errc::no_buffer_space || !retired || *retired != 1 ||
+            !closed || !*closed)
         {
             return EXIT_FAILURE;
         }

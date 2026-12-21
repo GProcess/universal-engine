@@ -75,15 +75,15 @@ namespace
         const auto b = (*foreign)->Subscribe();
         int borrowed = 9;
         const Source::Event alias{Source::Event{}, &borrowed};
-        if (!Check(zero && *zero == 0 && a && b &&
-                       IsError((*source)->Subscribe(), std::errc::no_buffer_space) &&
-                       IsError((*source)->TryPublish({}), std::errc::invalid_argument) &&
-                       IsError((*source)->TryPublish(alias), std::errc::invalid_argument) &&
-                       Invalid((*source)->TryReceive({})) &&
-                       Invalid((*source)->TryReceive(*b)) &&
-                       Invalid((*source)->Unsubscribe(*b)) &&
-                       IsError((*source)->TryReceive(*a), std::errc::resource_unavailable_try_again),
-                   "No history, bounded subscriptions, owning payload and foreign identity"))
+        if (!Check(
+                zero && *zero == 0 && a && b &&
+                    IsError((*source)->Subscribe(), std::errc::no_buffer_space) &&
+                    IsError((*source)->TryPublish({}), std::errc::invalid_argument) &&
+                    IsError((*source)->TryPublish(alias), std::errc::invalid_argument) &&
+                    Invalid((*source)->TryReceive({})) && Invalid((*source)->TryReceive(*b)) &&
+                    Invalid((*source)->Unsubscribe(*b)) &&
+                    IsError((*source)->TryReceive(*a), std::errc::resource_unavailable_try_again),
+                "No history, bounded subscriptions, owning payload and foreign identity"))
         {
             return false;
         }
@@ -91,8 +91,7 @@ namespace
         const auto retired = (*source)->Unsubscribe(*a);
         const auto fresh = (*source)->Subscribe();
         if (!Check(published && *published == 1 && retired && *retired == 1 && fresh &&
-                       Invalid((*source)->TryReceive(*a)) &&
-                       Invalid((*source)->Unsubscribe(*a)) &&
+                       Invalid((*source)->TryReceive(*a)) && Invalid((*source)->Unsubscribe(*a)) &&
                        IsError((*source)->TryReceive(*fresh),
                                std::errc::resource_unavailable_try_again),
                    "Stale identity never addresses reused slot"))
@@ -130,11 +129,11 @@ namespace
         const auto a1 = (*source)->TryReceive(*a);
         const auto rejected = (*source)->TryPublish(three);
         const auto a2 = (*source)->TryReceive(*a);
-        if (!Check(p1 && *p1 == 2 && p2 && *p2 == 2 && a1 && a1->get() == one.get() &&
-                       IsError(rejected, std::errc::no_buffer_space) && a2 &&
-                       a2->get() == two.get() &&
-                       IsError((*source)->TryReceive(*a), std::errc::resource_unavailable_try_again),
-                   "Saturated subscriber rejects all admissions"))
+        if (!Check(
+                p1 && *p1 == 2 && p2 && *p2 == 2 && a1 && a1->get() == one.get() &&
+                    IsError(rejected, std::errc::no_buffer_space) && a2 && a2->get() == two.get() &&
+                    IsError((*source)->TryReceive(*a), std::errc::resource_unavailable_try_again),
+                "Saturated subscriber rejects all admissions"))
         {
             return false;
         }
@@ -144,9 +143,9 @@ namespace
         const auto b2 = (*source)->TryReceive(*b);
         const auto b3 = (*source)->TryReceive(*b);
         const auto a3 = (*source)->TryReceive(*a);
-        return Check(b1 && b1->get() == one.get() && p3 && *p3 == 2 && closed && *closed &&
-                         b2 && b2->get() == two.get() && b3 && b3->get() == three.get() &&
-                         a3 && a3->get() == three.get() &&
+        return Check(b1 && b1->get() == one.get() && p3 && *p3 == 2 && closed && *closed && b2 &&
+                         b2->get() == two.get() && b3 && b3->get() == three.get() && a3 &&
+                         a3->get() == three.get() &&
                          IsError((*source)->TryReceive(*a), std::errc::broken_pipe),
                      "Wraparound, common FIFO and close/drain");
     }
@@ -186,6 +185,8 @@ namespace
         {
             return false;
         }
+        bool reentered = false;
+        bool allowReentry = false;
         auto other = Source::Create(1, 1);
         if (!other)
         {
@@ -196,13 +197,15 @@ namespace
         {
             return false;
         }
-        bool reentered = false;
         Source::Event custom{new int{8}, [&](const int* value) noexcept
                              {
                                  delete value;
                                  // Retirement must not hold the source mutex.
-                                 const auto result = (*other)->TryReceive(*sub);
-                                 reentered = Invalid(result);
+                                 if (allowReentry)
+                                 {
+                                     const auto result = (*other)->TryReceive(*sub);
+                                     reentered = Invalid(result);
+                                 }
                              }};
         if (!(*other)->TryPublish(custom))
         {
@@ -210,7 +213,9 @@ namespace
             return false;
         }
         custom.reset();
+        allowReentry = true;
         const auto retired = (*other)->Unsubscribe(*sub);
+        allowReentry = false;
         return Check(retired && *retired == 1 && reentered,
                      "Last payload deleter runs after retirement outside lock");
     }
@@ -284,10 +289,10 @@ namespace
         };
         left = false;
         right = false;
-        auto r = ExecutionWorker::Start(
-            [&](std::stop_token) noexcept { receive(*a, first, left); });
-        auto s = ExecutionWorker::Start(
-            [&](std::stop_token) noexcept { receive(*b, second, right); });
+        auto r =
+            ExecutionWorker::Start([&](std::stop_token) noexcept { receive(*a, first, left); });
+        auto s =
+            ExecutionWorker::Start([&](std::stop_token) noexcept { receive(*b, second, right); });
         receiveStart.count_down();
         if (!r || !s)
         {
@@ -309,9 +314,10 @@ namespace
             }
             seen[static_cast<std::size_t>(value)] = true;
         }
-        return Check(IsError((*source)->TryReceive(*a), std::errc::resource_unavailable_try_again) &&
-                         IsError((*source)->TryReceive(*b), std::errc::resource_unavailable_try_again),
-                     "Concurrent publishers give both subscribers the same complete order");
+        return Check(
+            IsError((*source)->TryReceive(*a), std::errc::resource_unavailable_try_again) &&
+                IsError((*source)->TryReceive(*b), std::errc::resource_unavailable_try_again),
+            "Concurrent publishers give both subscribers the same complete order");
     }
 
     bool TestRetirementRace()
@@ -350,12 +356,11 @@ namespace
         const auto jp = p->Join();
         const auto jr = r->Join();
         const auto fresh = (*source)->Subscribe();
-        return Check(jp && jr && publication && retirement && *publication <= 1 &&
-                         *publication == *retirement && fresh &&
-                         Invalid((*source)->TryReceive(*sub)) &&
-                         IsError((*source)->TryReceive(*fresh),
-                                 std::errc::resource_unavailable_try_again),
-                     "Publish/retire linearization and no history in replacement");
+        return Check(
+            jp && jr && publication && retirement && *publication <= 1 &&
+                *publication == *retirement && fresh && Invalid((*source)->TryReceive(*sub)) &&
+                IsError((*source)->TryReceive(*fresh), std::errc::resource_unavailable_try_again),
+            "Publish/retire linearization and no history in replacement");
     }
 
     bool TestCloseRace()

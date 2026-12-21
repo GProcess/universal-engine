@@ -42,8 +42,7 @@ namespace
     }
 
     template <typename TPrepare, typename TRun>
-    void Measure(std::string_view name, EEventPhase phase, bool native, TPrepare prepare,
-                 TRun run)
+    void Measure(std::string_view name, EEventPhase phase, bool native, TPrepare prepare, TRun run)
     {
         const std::size_t repetitions = IsRepeatable(phase) ? 64U : 1U;
         const auto expected = static_cast<std::uint64_t>(StateCount * repetitions);
@@ -149,8 +148,8 @@ int main()
 #endif
         std::cout << "Standard source size/alignment: " << sizeof(bench::ReferenceEventSource)
                   << '/' << alignof(bench::ReferenceEventSource) << '\n'
-                  << "Native source size/alignment: " << sizeof(bench::NativeEventSource)
-                  << '/' << alignof(bench::NativeEventSource) << '\n'
+                  << "Native source size/alignment: " << sizeof(bench::NativeEventSource) << '/'
+                  << alignof(bench::NativeEventSource) << '\n'
                   << "Benchmark capacity: 8; maximum subscriptions: 4\nBenchmark cases: 20\n";
 #if defined(UE_EVENTS_ALLOCATION_BENCHMARK)
         bench::SAllocationStats creation{};
