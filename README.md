@@ -15,6 +15,11 @@ by external systems or composed from existing capabilities.
 The engine is designed to be universal by construction rather than through
 the accumulation of domain-specific functionality.
 
+The approved [Universal Ecosystem vision](docs/universal-vision.md) defines
+long-term universality dimensions and prospective post-1.0 directions.
+The current [implementation roadmap](docs/roadmap.md) through 1.0 remains
+unchanged; prospective products do not expand its scope.
+
 ## Principles
 
 - Universal abstraction.

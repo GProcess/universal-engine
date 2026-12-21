@@ -10,6 +10,14 @@ Read AGENTS.md and WORKFLOW.md at the verified main revision, check the [roadmap
 
 Product main at migration start: 6eb5a7f0351aef6bc45a0fb712cf1af5e7bd2037. [PR 28](https://github.com/GProcess/universal-engine/pull/28) integrated Task 044. Local synchronization was reported successful by the maintainer and reconciled with public main. Development and official product version were 0.2.0; M03 complete, M04 4/10, 44/90 tasks closed. These are historical snapshot values, not dynamic counters. The [roadmap](../docs/roadmap.md), releases and Git history supersede this snapshot.
 
+## Strategic direction
+
+The approved [Universal Ecosystem vision](../docs/universal-vision.md)
+consolidates the long-term scope, naming, twelve dimensions and prospective
+post-V1 horizons. Finish the current V1 roadmap first. At V1, jointly
+review universality coverage and choose future directions; do not start
+additional prospective products merely because the vision is recorded.
+
 ## Next material decision
 
 [Round 42 — Concurrent Execution](decisions/045-concurrent-execution.md) remains proposed, not approved by workflow approval. Following successful migration, obtain approval of its material contracts, then implement Task 045 directly on a dedicated branch under the active workflow. Preserve earlier approved decisions. No need to synchronize the local checkout solely to approve a round.
