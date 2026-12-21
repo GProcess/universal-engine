@@ -62,6 +62,69 @@ For all other changes preserve the existing full pre/post remote qualification a
 
 If an indispensable local check, a new material decision, an unresolved mandatory failure or a concrete access/session limit blocks progress, report the exact dependency and next executable step. No artificial handoffs.
 
+### 6.1. Maintainer-local official publication
+
+Approved on 2026-12-21 following successful v0.3.0 publication. Use a
+consolidated PowerShell handoff from the maintainer's local checkout
+and GitHub CLI. Publication is not authorized by successful qualification
+alone. Do not introduce a new development-tool product or change CI
+or protection settings to enable publication.
+
+1. Establish the exact release version, fully qualified integrated
+   commit, applicable workflow receipts and independently audited
+   distribution archive SHA-256 values. Confirm the current release
+   and that the intended tag/release does not already exist. Never
+   move an existing tag or overwrite an existing published asset.
+2. Encapsulate every executable PowerShell handoff in an invocation
+   or dot-sourced script block and call Enable-MSVC before environment
+   checks, builds or publication. Stop on PowerShell and native
+   command failures. Check repository identity, clean working tree,
+   fetch/prune, switch to main, fast-forward only and verify the
+   exact qualified revision. Preserve local changes and branches.
+3. Obtain the applicable local MSVC qualification in one handoff:
+   Debug/Release, optional configurations, native sanitizers, timing
+   and allocation benchmarks, installed SDK and normal/library-only
+   packaging. Reuse valid evidence rather than repeating completed
+   gates. If necessary, supply /EHsc through the temporary CXXFLAGS
+   environment and refresh the affected build caches; retain warnings
+   as errors and restore the original environment. Keep local builds
+   separate from existing build directories. Local qualification
+   supplements, but does not replace, the official distribution audit.
+4. Download the original normal distribution artifacts of the
+   successful push workflow at the exact qualified source revision.
+   For the current matrix, publish MSVC Windows and GCC/Clang Linux
+   Runtime, SDK and Complete archives with SHA-256 sidecars (nine
+   archives and nine sidecars). Derive the inventory from the applicable
+   qualified matrix; do not substitute local rebuilds. Verify every
+   archive against its independently recorded digest and exact sidecar,
+   reject missing, duplicate or unexpected assets, and compute the
+   digest of each asset including sidecars. Do not republish from an
+   expired or unverified artifact without establishing equivalent
+   release qualification and provenance.
+5. Prepare accurate English release notes, including scope, qualified
+   platforms, evidence links, limitations and the full changelog.
+   Display the exact release tag, target revision and verified asset
+   inventory. Obtain explicit maintainer approval by entering
+   PUBLIER vX.Y.Z with the actual version.
+6. Create a GitHub release draft targeting the exact qualified commit.
+   Upload only the verified assets. Check draft identity, target and
+   tag, exact remote inventory and each remote SHA-256 digest. If
+   anything disagrees, stop with the draft and files preserved for
+   inspection; do not overwrite, delete or silently retry publication.
+7. Recheck that the intended remote tag has not appeared unexpectedly,
+   then publish the verified draft as the official stable/latest release.
+   Fetch its tag locally, verify the resolved commit, published release
+   state and every asset digest, and check local HEAD and working tree.
+   Record the publication receipt with version, revision, URL, inventory,
+   digests and qualification evidence. Keep local paths, private logs
+   and credentials out of public Git.
+
+The [v0.3.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.3.0)
+and [Task 050 qualification](https://github.com/GProcess/universal-engine/pull/39)
+are the first validated instance of this procedure. Local commands and
+release-specific values are generated for the actual qualified revision,
+not hardcoded from historical releases.
+
 ## 7. Traceability, security and public documentation
 
 For each real increment, record every added/modified/deleted/renamed path, exact before/after diff ranges and line totals derived from actual Git differences; distinguish planned from applied content. Explain relevant ownership, failure modes, tradeoffs, test scope and limitations. Keep canonical architecture, roadmap, SDK and documentation consistent, with diagrams where useful. No repeated identical visuals just for ceremony; counting diagrams is not rendering.
