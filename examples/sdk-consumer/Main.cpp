@@ -1,4 +1,5 @@
 #include "DynamicFoundation.hpp"
+#include "ExecutionInteraction.hpp"
 #include <ue/Version.hpp>
 #include <ue/authority/AuthorityGrant.hpp>
 #include <ue/authority/EffectBindings.hpp>
@@ -559,6 +560,11 @@ int main()
         {
             return EXIT_FAILURE;
         }
+    }
+
+    if (!sdk_example::RunExecutionInteraction())
+    {
+        return EXIT_FAILURE;
     }
 
     if (!sdk_example::RunDynamicFoundation("ue-sdk-fixture.txt",

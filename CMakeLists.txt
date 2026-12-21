@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(
     UniversalEngine
-    VERSION 0.2.0
+    VERSION 0.3.0
     DESCRIPTION "A minimal, universal and extensible computing engine"
     LANGUAGES CXX
 )
@@ -1678,6 +1678,28 @@ if(BUILD_TESTING)
         COMMAND ue_flow_control_tests
     )
     set_tests_properties(ue.flow_control PROPERTIES TIMEOUT 60)
+
+    add_executable(ue_execution_interaction_tests
+        tests/ExecutionInteractionTests.cpp
+        examples/sdk-consumer/ExecutionInteraction.cpp
+    )
+
+    target_include_directories(ue_execution_interaction_tests PRIVATE
+        examples/sdk-consumer
+    )
+
+    target_link_libraries(ue_execution_interaction_tests PRIVATE
+        ue::core
+        Threads::Threads
+    )
+
+    ue_enable_warnings(ue_execution_interaction_tests)
+
+    add_test(
+        NAME ue.execution_interaction
+        COMMAND ue_execution_interaction_tests
+    )
+    set_tests_properties(ue.execution_interaction PROPERTIES TIMEOUT 60)
 
     add_executable(ue_resource_tests
         tests/ResourceTests.cpp

@@ -228,6 +228,8 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/Main.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.hpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExecutionInteraction.hpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExecutionInteraction.cpp"
 )
 
 file(GLOB_RECURSE documentation

@@ -142,6 +142,10 @@ Optional waiting variants add backpressure, cancellation and deadlines.
 See [Flow Control](docs/flow-control.md) for known progress and explicit
 outcome and effect observations.
 
+Development version 0.3.0 targets the M04 foundation.
+See [Execution and Interaction Qualification](docs/execution-interaction-qualification.md)
+for the integrated scenarios and scope. Official release publication is separate.
+
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
 
@@ -396,6 +400,7 @@ into the protected main branch.
 - [Events](docs/events.md)
 - [Streams](docs/streams.md)
 - [Flow Control](docs/flow-control.md)
+- [Execution and Interaction Qualification](docs/execution-interaction-qualification.md)
 
 ## Development workflow
 

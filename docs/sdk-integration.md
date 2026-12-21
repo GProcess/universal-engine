@@ -96,6 +96,8 @@ partial reads and stable EOF after draining. See [Streams](streams.md).
 The consumer also demonstrates optional waiting messages, events and
 streams, an expired wait, exact partial progress and indeterminate
 observations. See [Flow Control](flow-control.md).
+The shared [execution and interaction qualification](https://github.com/GProcess/universal-engine/blob/main/docs/execution-interaction-qualification.md)
+scenario also runs in the independent SDK consumer.
 
 A compatible independent project can consume the installed
 SDK through find_package.
@@ -105,7 +107,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(ExternalApplication LANGUAGES CXX)
 
-find_package(UniversalEngine 0.2.0 EXACT CONFIG REQUIRED)
+find_package(UniversalEngine 0.3.0 EXACT CONFIG REQUIRED)
 
 add_executable(external_app Main.cpp)
 
@@ -301,7 +303,7 @@ For example:
 ```shell
 cmake -S consumer-source -B consumer-build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DUE_REQUIRED_VERSION=0.2.0 \
+    -DUE_REQUIRED_VERSION=0.3.0 \
     -DUE_SDK_CONFIG_DIR=/path/to/sdk/lib/cmake/UniversalEngine
 
 cmake --build consumer-build

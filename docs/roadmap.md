@@ -24,8 +24,8 @@ explicitly document justified revisions.
 
 | Property | Value |
 | --- | --- |
-| Current development version | 0.2.0 |
-| Previously published version | 0.1.0 |
+| Current development version | 0.3.0 |
+| Latest published version | 0.2.0 |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
 | Architecture documentation | Integrated |
@@ -70,7 +70,7 @@ official release publication is a separate gate.
 | M01 | Fundamental Architecture | 0.0.1 | Completed |
 | M02 | Native Foundation | 0.1.0 | Completed |
 | M03 | Dynamic and Authorized Invocation | 0.2.0 | Completed |
-| M04 | Execution and Interaction | 0.3.0 | In progress |
+| M04 | Execution and Interaction | 0.3.0 | Completed |
 | M05 | Native Extension and Integration | 0.4.0 | Planned |
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Planned |
 | M07 | Composition and Recursive Extension | 0.6.0 | Planned |
@@ -298,7 +298,7 @@ mechanisms without imposing their costs on direct native paths.
 | 047 | Events | Completed |
 | 048 | Streams | Completed |
 | 049 | Flow Control and Failure Semantics | Completed |
-| 050 | Execution and Interaction Qualification | Planned |
+| 050 | Execution and Interaction Qualification | Completed |
 
 ### 7.4. Exit Criteria
 
@@ -310,6 +310,9 @@ mechanisms without imposing their costs on direct native paths.
 - Continuous interaction does not require complete materialization.
 - Required resource limits and saturation strategies are enforced.
 - Relevant concurrency and failure tests succeed.
+
+See [Execution and Interaction Qualification](execution-interaction-qualification.md)
+for the integrated scenario matrix and applicable limits.
 
 ## 8. M05 - Native Extension and Integration
 
