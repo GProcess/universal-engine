@@ -93,8 +93,9 @@ shared payload identity, collective rejection and retirement. See
 The consumer also demonstrates a bounded byte stream with partial writes,
 partial reads and stable EOF after draining. See [Streams](streams.md).
 
-The consumer also demonstrates optional flow control with an expired wait
-and exact partial progress. See [Flow Control](flow-control.md).
+The consumer also demonstrates optional waiting messages, events and
+streams, an expired wait, exact partial progress and indeterminate
+observations. See [Flow Control](flow-control.md).
 
 A compatible independent project can consume the installed
 SDK through find_package.
