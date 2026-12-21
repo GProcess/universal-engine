@@ -91,6 +91,12 @@ namespace
             return false;
         }
 
+        auto qualified = ExecutionWorker::Start(SMoveOnly{});
+        if (!Check(qualified && qualified->Join(), "Lvalue-qualified callable executes"))
+        {
+            return false;
+        }
+
         int value = 0;
         bool stopped = true;
         auto started = ExecutionWorker::Start(

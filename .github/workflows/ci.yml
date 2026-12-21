@@ -52,8 +52,15 @@ jobs:
 
           "$formatter" --version
 
-          git ls-files -z -- '*.cpp' '*.hpp' '*.c' '*.h' |
-            xargs -0 -r "$formatter" --dry-run --Werror
+          if ! git ls-files -z -- '*.cpp' '*.hpp' '*.c' '*.h' |
+            xargs -0 -r "$formatter" --dry-run --Werror; then
+            # Emit the exact reference-format patch on failure, not a second
+            # successful gate or a commit. The runner is disposable.
+            git ls-files -z -- '*.cpp' '*.hpp' '*.c' '*.h' |
+              xargs -0 -r "$formatter" -i
+            git diff --no-ext-diff
+            exit 1
+          fi
 
   msvc-debug:
     name: Windows / MSVC / debug

@@ -44,11 +44,10 @@ namespace ue::execution
         {
             try
             {
-                return ExecutionWorker{
-                    std::jthread{[work = std::decay_t<TCallable>(
-                                      std::forward<TCallable>(callable))](
-                                     std::stop_token token) mutable noexcept
-                                 { std::invoke(work, std::move(token)); }}};
+                auto entry = [work = std::decay_t<TCallable>(std::forward<TCallable>(callable))](
+                                 std::stop_token token) mutable noexcept
+                { std::invoke(work, std::move(token)); };
+                return ExecutionWorker{std::jthread{std::move(entry)}};
             }
             catch (const std::system_error& error)
             {
