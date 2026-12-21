@@ -133,7 +133,12 @@ namespace ue::extension
                 Coordinator_.RemovalStarted_ = true;
                 ActivationCoordinator::SetState(*slot, EActivationState::Quiescing);
                 for (auto& [owner, catalog] : staged)
+                {
                     owner->Catalog_.swap(catalog);
+                    for (auto& entry : owner->Entries_)
+                        if (entry->Index == index)
+                            entry->Invoke = nullptr;
+                }
                 return {};
             }
             catch (const std::bad_alloc&)

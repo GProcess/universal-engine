@@ -162,7 +162,7 @@ namespace ue::extension
                 try
                 {
                     if (!pin)
-                        pin = std::make_shared<const unsigned char>(0);
+                        pin = std::make_shared<const unsigned char>(static_cast<unsigned char>(0));
                     if (pin.use_count() > static_cast<long>(MaxNativeContributionLeases))
                         return std::unexpected(std::make_error_code(std::errc::no_buffer_space));
                     return ContributionLease{pin, entry, registration->Contribution};

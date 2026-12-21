@@ -210,3 +210,67 @@ UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_contribution_invoke(
     return UE_ABI_OK;
 }
 #endif
+
+#if defined(UE_TEST_LIFETIME) && !defined(UE_LIFETIME_LEGACY)
+#include <ue/abi/Lifetime.h>
+
+_Static_assert(sizeof(ue_lifetime_descriptor) == UE_LIFETIME_DESCRIPTOR_V1_SIZE,
+               "Lifetime descriptor layout");
+_Static_assert(offsetof(ue_lifetime_descriptor, flags) == 12, "Lifetime flags offset");
+
+UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_lifetime_query(
+    void* instance, uint32_t major, uint32_t minor, uint32_t capacity,
+    ue_lifetime_descriptor* output)
+{
+    Mark('L');
+    if (!Valid(instance) || !output)
+        return UE_ABI_INVALID_ARGUMENT;
+    if (major != UE_LIFETIME_ABI_MAJOR || minor != UE_LIFETIME_ABI_MINOR)
+        return UE_ABI_INCOMPATIBLE_VERSION;
+    if (capacity < UE_LIFETIME_DESCRIPTOR_V1_SIZE)
+        return UE_ABI_INSUFFICIENT_CAPACITY;
+#if defined(UE_LIFETIME_BAD_STATUS)
+    return UINT32_C(999);
+#else
+    output->struct_size = UE_LIFETIME_DESCRIPTOR_V1_SIZE;
+    output->abi_major = UE_LIFETIME_ABI_MAJOR;
+    output->abi_minor = UE_LIFETIME_ABI_MINOR;
+    output->flags = UE_LIFETIME_MODULE_RELEASE_ELIGIBLE;
+#if defined(UE_LIFETIME_BAD_FLAGS)
+    output->flags = UINT32_C(2);
+#elif defined(UE_LIFETIME_BAD_VERSION)
+    output->abi_minor = UINT32_C(99);
+#elif defined(UE_LIFETIME_RETAIN)
+    output->flags = UINT32_C(0);
+#endif
+    return UE_ABI_OK;
+#endif
+}
+
+UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_lifetime_deactivate(void* instance)
+{
+    Mark('D');
+    if (!Valid(instance))
+        return UE_ABI_INVALID_ARGUMENT;
+#if defined(UE_LIFETIME_BAD_DEACTIVATE)
+    return UE_ABI_INTERNAL_ERROR;
+#else
+    *(int*)instance = 18;
+    return UE_ABI_OK;
+#endif
+}
+
+UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_lifetime_release(void* instance)
+{
+    Mark('R');
+    if (!instance || *(int*)instance != 18)
+        return UE_ABI_INVALID_ARGUMENT;
+    free(instance);
+#if defined(UE_LIFETIME_BAD_RELEASE)
+    // The host cannot know whether memory was released; it must not retry.
+    return UE_ABI_INTERNAL_ERROR;
+#else
+    return UE_ABI_OK;
+#endif
+}
+#endif
