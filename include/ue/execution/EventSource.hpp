@@ -18,8 +18,8 @@
 namespace ue::execution
 {
     template <typename T>
-    concept CEventPayload = std::is_object_v<T> && !std::is_array_v<T> &&
-                            requires { sizeof(T); } && std::is_nothrow_destructible_v<T>;
+    concept CEventPayload = std::is_object_v<T> && !std::is_array_v<T> && requires { sizeof(T); } &&
+                            std::is_nothrow_destructible_v<T>;
 
     // Optional bounded local fan-out. The owner ends all concurrent use before
     // destruction. Published objects and borrowed state must remain stable.
@@ -204,8 +204,9 @@ namespace ue::execution
                 }
                 if (queue->Count == 0)
                 {
-                    return std::unexpected(std::make_error_code(
-                        Closed_ ? std::errc::broken_pipe : std::errc::resource_unavailable_try_again));
+                    return std::unexpected(
+                        std::make_error_code(Closed_ ? std::errc::broken_pipe
+                                                     : std::errc::resource_unavailable_try_again));
                 }
                 received.swap(queue->Events[queue->Head]);
                 Advance(queue->Head);

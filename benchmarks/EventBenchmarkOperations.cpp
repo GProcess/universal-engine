@@ -99,8 +99,9 @@ namespace ue::benchmarks
             {
                 if (slot->Count == 0)
                 {
-                    return std::unexpected(std::make_error_code(
-                        Closed_ ? std::errc::broken_pipe : std::errc::resource_unavailable_try_again));
+                    return std::unexpected(
+                        std::make_error_code(Closed_ ? std::errc::broken_pipe
+                                                     : std::errc::resource_unavailable_try_again));
                 }
                 auto received = std::move(slot->Events[slot->Head]);
                 slot->Head = (slot->Head + 1) % Capacity_;
@@ -117,8 +118,8 @@ namespace ue::benchmarks
         return !std::exchange(Closed_, true);
     }
 
-    TResult<std::unique_ptr<NativeEventSource>>
-    TryCreateNativeEvent(std::size_t maximum, std::size_t capacity) noexcept
+    TResult<std::unique_ptr<NativeEventSource>> TryCreateNativeEvent(std::size_t maximum,
+                                                                     std::size_t capacity) noexcept
     {
         return NativeEventSource::Create(maximum, capacity);
     }
@@ -152,10 +153,10 @@ namespace ue::benchmarks
             const auto count = phase == EEventPhase::Zero || phase == EEventPhase::Subscribe ||
                                        phase == EEventPhase::Close
                                    ? 0U
-                                   : phase == EEventPhase::Four || phase == EEventPhase::Reuse ||
-                                             phase == EEventPhase::Saturated
-                                         ? 4U
-                                         : 1U;
+                               : phase == EEventPhase::Four || phase == EEventPhase::Reuse ||
+                                       phase == EEventPhase::Saturated
+                                   ? 4U
+                                   : 1U;
             for (std::size_t i = 0; i < count; ++i)
             {
                 auto subscription = source.Subscribe();
@@ -205,7 +206,7 @@ namespace ue::benchmarks
             case EEventPhase::Four:
             {
                 const auto result = source.TryPublish(state.Event);
-                const auto count = phase == EEventPhase::Zero ? 0U
+                const auto count = phase == EEventPhase::Zero  ? 0U
                                    : phase == EEventPhase::One ? 1U
                                                                : 4U;
                 return result && *result == count ? 1U : 0U;
