@@ -1,0 +1,295 @@
+# Universal Ecosystem — Long-term vision
+
+Status: strategic direction approved on 2026-12-21. The twelve dimensions,
+meta-universality, expansion directions, naming convention and prospective
+horizons are adopted as a planning framework, not as qualified product
+capabilities or fixed implementation contracts.
+
+## 1. Purpose and scope
+
+Universal Engine is the generic, minimal and extensible computing
+foundation of a possible broader Universal ecosystem. The long-term
+objective is universality at every computing level, from physical
+infrastructure to human and machine interaction, across functional
+domains and technologies. Integrate and compose existing implementations
+where appropriate; develop specialized implementations where justified.
+Do not require every component, privilege or domain in the mandatory core.
+
+Complete the approved [Version 1.0 roadmap](roadmap.md) first.
+No new pre-1.0 product, tool, OS, kernel, firmware, hardware program or
+expanded implementation milestone is authorized by this vision.
+The existing V1 requirements remain binding. Necessary representative
+providers, helpers, interfaces and extensions already within that scope
+remain in scope. Security and quality begin now, not after V1.
+
+```mermaid
+flowchart TD
+    H["Human, organization, software and AI interaction"]
+    A["Applications, interfaces and helpers"]
+    E["Services, tools and extensions"]
+    U["Universal Engine: common foundation"]
+    R["Runtime, OS and virtualization"]
+    K["Kernel, drivers and firmware"]
+    P["Hardware and physical systems"]
+    H <--> A
+    A <--> E
+    E <--> U
+    U <--> R
+    R <--> K
+    K <--> P
+```
+
+This is a conceptual map, not a mandatory stack, dependency order or
+claim that the engine currently operates at every level.
+
+## 2. Twelve dimensions of universality
+
+The following adopted taxonomy consolidates earlier strategic discussions.
+It is open to revision when gaps are discovered; it is not a mathematical
+proof of completeness. The dimensions overlap and are not separate products.
+
+| ID | Dimension | Scope and representative directions |
+| --- | --- | --- |
+| U-01 | Functional | Arbitrary compatible domains and capabilities; applications, services, scientific and business functions |
+| U-02 | Informational | Data, types, states, representations, knowledge, metadata, formats and transformations |
+| U-03 | Execution | Synchronous, asynchronous, concurrent, parallel, distributed, specialized and constrained execution; computation models and acceleration |
+| U-04 | Compositional | Programming, orchestration, declarative composition, workflows, visual nodes, domain-specific languages and recursive combination |
+| U-05 | Extensibility | Providers, adapters, extensions, custom contracts, extension points and recursive extension mechanisms |
+| U-06 | Interoperability | Languages, libraries, APIs, ABIs, protocols, formats, external programs and heterogeneous technologies |
+| U-07 | Interaction | Human, machine and AI interfaces; CLI, API, GUI, web, mobile, accessibility, multimodal and generative interfaces |
+| U-08 | Platforms | Operating systems, processor architectures, embedded environments, portable deployment and platform-specific integration |
+| U-09 | Infrastructure | Local, networked, decentralized, cloud, edge, virtualized and multi-instance cooperation; storage, networking and orchestration |
+| U-10 | Physical and hardware | Devices, drivers, firmware, bare metal, accelerators, microcontrollers, robotics and cyberphysical integration |
+| U-11 | Security and governance | Authority, isolation, trust, integrity, privacy, administration, auditing, protection and policy; cross-cutting constraints |
+| U-12 | Evolution | Compatibility, migration, replacement, maintenance, new technologies, paradigms, computation and interaction models |
+
+```mermaid
+flowchart TB
+    U["Universal ecosystem"]
+    U --> F["U-01 Functional"]
+    U --> I["U-02 Informational"]
+    U --> X["U-03 Execution"]
+    U --> C["U-04 Compositional"]
+    U --> E["U-05 Extensibility"]
+    U --> O["U-06 Interoperability"]
+    U --> N["U-07 Interaction"]
+    U --> P["U-08 Platforms"]
+    U --> D["U-09 Infrastructure"]
+    U --> H["U-10 Physical and hardware"]
+    U --> S["U-11 Security and governance"]
+    U --> V["U-12 Evolution"]
+```
+
+## 3. Meta-universality
+
+Meta-universality is the capacity to evolve the mechanisms of universality
+themselves under explicit contracts, authority, compatibility and qualified
+boundaries. It encompasses future representations, technologies,
+architectures, computation, communications and intelligence models.
+It does not imply arbitrary self-modification, automatic authority
+inheritance, unlimited resources or permission to violate isolation.
+
+```mermaid
+flowchart TD
+    A["Add a capability"]
+    B["Add a representation, contract or execution model"]
+    C["Extend the extension mechanisms"]
+    D["Revise the universal framework when justified"]
+    A --> B --> C --> D
+    D -->|"Explicit decisions and qualification"| A
+```
+
+## 4. Expansion directions
+
+| Direction | Meaning |
+| --- | --- |
+| Internal | Improve fundamental mechanisms, implementation quality, guarantees, resource efficiency and portability |
+| Horizontal | Expand compatible domains, providers, integrations and extensions |
+| Vertical upward | Extend interaction, interfaces, helpers, services, applications, tools and AI |
+| Vertical downward | Extend execution infrastructure, OS integration, virtualization, kernel, firmware and physical systems |
+
+```mermaid
+flowchart TB
+    U["Universal Engine"]
+    U --> A["Upward: applications, interfaces, helpers, intelligence"]
+    U --> B["Horizontal: domains and integrations"]
+    U --> C["Downward: runtime, OS, virtualization, hardware"]
+    U --> D["Internal: foundations and guarantees"]
+```
+
+The directions may progress in parallel after V1 when dependencies and
+qualification allow. No fixed layer must be replaced merely to achieve
+universality; an existing system can be integrated rather than rewritten.
+
+## 5. Component responsibilities and prospective products
+
+The naming convention for ecosystem products is **Universal + descriptive
+name** (for example, Universal Engine). Use clear English names; internal
+technical identifiers and standardized terms need not be renamed.
+Product boundaries, repository layout, existence and release scope remain
+future decisions. The following names are illustrative directions, not
+promises that each will become an independent product.
+
+| Candidate product | Prospective responsibility |
+| --- | --- |
+| Universal Engine | Shared computing foundation, native library, host, SDK and execution/integration mechanisms |
+| Universal Toolkit | Reusable tools, utilities and supporting components |
+| Universal Development | Development environment, engineering tools and automation; formerly discussed under the provisional name UE Dev |
+| Universal Interface | Human, programmatic and machine-facing interaction |
+| Universal Runtime | Specialized execution environments and hosting |
+| Universal OS | Integrated system environment and potentially a distribution |
+| Universal Kernel | Low-level system mechanisms, if justified by requirements |
+| Universal Infrastructure | Local and distributed infrastructure, deployment and cooperation |
+| Universal Security | Specialized protection and trust mechanisms |
+
+Names remain provisional, including the expansion of the earlier UE Dev
+label to Universal Development. A dedicated kernel, hypervisor, firmware
+or chip is not an end in itself. Choose integration or implementation
+according to evidence, portability, cost, security and benefit.
+
+| Role | Responsibility |
+| --- | --- |
+| Core | Indispensable common primitives |
+| Provider | Expose compatible capabilities |
+| Adapter or connector | Bridge existing technologies and boundaries |
+| Extension | Add capabilities or extend integration mechanisms |
+| Helper | Simplify interaction, configuration or composition |
+| Interface | Enable human or programmatic interaction |
+| Service | Offer persistent or remote responsibilities |
+| Runtime or host | Supply an execution environment |
+| Application | Address a concrete user or domain need |
+| Toolkit | Organize reusable tools and components |
+
+```mermaid
+flowchart TD
+    I["CLI / GUI / web / mobile / API / AI"]
+    A["Helpers, applications and composition"]
+    U["Universal Engine"]
+    P["Providers"]
+    C["Adapters and connectors"]
+    E["Extensions"]
+    I --> A --> U
+    U <--> P
+    U <--> C
+    U <--> E
+```
+
+The diagram is illustrative, not a mandatory hierarchy. Interfaces can
+use discoverable contracts, metadata and capabilities without adding a
+new hard-coded core feature for each domain.
+
+## 6. Security and governance across all horizons
+
+Security is a cross-cutting responsibility, not a future optional
+foundation. Preserve least privilege, explicit authority, isolation,
+integrity, privacy, portability, transparent resource ownership and
+secure-by-default behavior.
+
+Prospective specialized domains include code signing, integrity and
+provenance, anti-tampering, anti-cheat, anti-debugging and obfuscation
+where appropriate, cryptography, sandboxing, execution protection,
+secure boot, attestation, hardware roots of trust, network protection
+and system policies. These are categories for future design, not
+current security guarantees or permission to monitor arbitrary users.
+Choose providers, extensions, helpers or services with explicit trust
+boundaries; privileged OS/kernel mechanisms require separate
+justification, review, platform compatibility and qualification.
+Do not require intrusive monitoring, kernel privileges or protected-code
+mechanisms of every consumer. Respect accessibility, privacy, legal
+constraints and authorized use. Critical and regulated physical systems
+may require independent safety assurance or certification.
+
+## 7. Roadmap: current commitment and prospective horizons
+
+The [implementation roadmap](roadmap.md) remains the sole authoritative
+plan through V1. Current official product release at adoption: 0.2.0.
+The qualified V1 foundation includes native and external integration,
+effective isolation and authority, asynchronous execution, representative
+local/remote communication, multi-instance cooperation, programmable
+composition and recursive extensibility, subject to all established
+qualification requirements.
+
+```mermaid
+flowchart TD
+    I["Horizon I: 0.x to 1.0 - qualified universal foundation"]
+    A["Horizon II: software platform and ecosystem"]
+    B["Horizon III: systemic universality"]
+    C["Horizon IV: physical and evolving universality"]
+    F["Open-ended evolution"]
+    I --> A
+    I --> B
+    I --> C
+    A <--> B
+    B <--> C
+    A --> F
+    B --> F
+    C --> F
+    F -->|"New requirements"| F
+```
+
+| Horizon | Prospective focus |
+| --- | --- |
+| I — Foundation | Complete the existing 0.x through 1.0 roadmap, representative mechanisms, assurance and qualification |
+| II — Software platform | Industrialization, ergonomics, performance, complete interfaces, helpers, toolkits, development tools, extension catalog, remote services, data, knowledge, DSLs, visual composition, generative UI and AI |
+| III — Systemic | Distributed infrastructure, networking, specialized computation, accelerated execution, runtime and virtualized environments, advanced security, OS integration and potentially OS and kernel implementations |
+| IV — Physical and evolving | Firmware, bare metal, devices, hardware abstraction, embedded systems, robotics, cyberphysical domains and emerging paradigms |
+
+These are strategic directions, not fixed schedules or major-version
+assignments. The earlier prospective sequence from V1.x through V2–V14+
+and V-infinity is superseded as a numbering scheme, but its subjects
+are retained by the horizons: stabilization, software platform,
+information and interoperability, distributed infrastructure,
+specialized computation, AI, advanced security, system integration,
+virtualization, OS, embedded/firmware, hardware, cyberphysical systems
+and emerging paradigms. V-infinity symbolizes open-ended evolution;
+it is not a literal release or completion promise.
+
+Use the [unified versioning policy](../development/VERSIONING.md).
+Available participating products share a coordinated semantic release
+version; API, ABI, protocol and format contracts retain their technical
+identities where necessary. No annual or domain-to-major-version
+mapping is imposed.
+
+## 8. Universality claims and V1 review
+
+Distinguish conceptual scope (representability), architectural capability
+(explicit supported mechanisms), operational implementation and demonstrated
+coverage (qualified representative use). A broad taxonomy is not proof
+that every possible domain is supported. Universality is relative to
+defined contracts and constraints, including computability, resources,
+physics, real-time guarantees, platform permissions, privacy, legal and
+safety requirements. No claim of compatibility with all unknown future
+technologies is possible in advance.
+
+At V1, jointly conduct a universality review before adopting any new
+post-V1 implementation plan. This is a strategic review, not a new
+pre-V1 product gate or a silent change to the existing release criteria.
+For each dimension and relevant combination, identify:
+
+- defined scope, existing qualified mechanism and actual evidence;
+- untested, unsupported, incompatible and impossible cases;
+- gaps, constraints, security and interoperability tradeoffs;
+- whether an extension, integration or architectural revision is justified;
+- representative scenarios and measurable acceptance criteria for future work.
+
+Update the taxonomy if the review discovers missing dimensions.
+Select future milestones collaboratively according to needs and
+dependencies. Preserve the minimal core and the existing architectural
+decisions unless a justified, explicitly approved revision is required.
+
+## 9. Strategic decision record
+
+Approved: foundation first; all-level long-term universality; the twelve
+dimensions as an extensible taxonomy; meta-universality; four expansion
+directions; component-role distinctions; future ecosystem candidates
+with Universal + descriptive naming; security across all levels;
+unmodified V1 roadmap; prospective horizons instead of fixed major
+versions; common semantic release version; universality review at V1.
+
+The exact future products, interfaces, implementations, repositories,
+milestones, resource requirements, dates and guarantees remain undecided.
+This document consolidates the useful strategic substance recovered from
+earlier discussions, not a verbatim transcript or a claim that every
+historical detail was retrieved. It is the approved reference going
+forward. Resume the current implementation plan rather than beginning
+a prospective product prematurely.
