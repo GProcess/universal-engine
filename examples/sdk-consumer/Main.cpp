@@ -24,6 +24,7 @@
 #include <ue/execution/ExecutionContextView.hpp>
 #include <ue/execution/ExecutionLifecycle.hpp>
 #include <ue/execution/ExecutionWorker.hpp>
+#include <ue/execution/MessageChannel.hpp>
 #include <ue/execution/Temporal.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
@@ -55,6 +56,7 @@
 #include <functional>
 #include <initializer_list>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <span>
@@ -276,6 +278,32 @@ namespace
 
 int main()
 {
+    {
+        using ue::execution::TMessageChannel;
+        auto channel = TMessageChannel<int>::Create(1);
+        if (!channel)
+        {
+            return EXIT_FAILURE;
+        }
+        auto message = std::make_unique<int>(73);
+        auto rejected = std::make_unique<int>(74);
+        const auto* identity = message.get();
+        if (!(*channel)->TrySend(message) || message)
+        {
+            return EXIT_FAILURE;
+        }
+        const auto full = (*channel)->TrySend(rejected);
+        const auto closed = (*channel)->Close();
+        const auto received = (*channel)->TryReceive();
+        const auto drained = (*channel)->TryReceive();
+        if (full || full.error() != std::errc::no_buffer_space || !rejected || *rejected != 74 ||
+            !closed || !*closed || !received || received->get() != identity || **received != 73 ||
+            drained || drained.error() != std::errc::broken_pipe)
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
     {
         using namespace ue::execution;
         auto channel = TCompletionChannel<ue::TResult<int>>::Create();

@@ -1,8 +1,9 @@
 # Round 43 — Messages (Task 046)
 
 Status: all twelve decisions approved by the maintainer on 2026-12-21.
-Implementation and qualification pending. This branch is the authorized
-Task 046 candidate, not an integrated or qualified change.
+The representative implementation is submitted for qualification in the
+Task 046 pull request. Consult its evidence and integrated main revision
+for the actual completion status.
 
 Base: 68f0d2dfa08e54feb2aa8c668bd1f7607cd37d17. Task 045 was integrated in PR 34.
 Resume implementation on this branch rather than asking for Round 43

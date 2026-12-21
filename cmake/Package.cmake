@@ -178,6 +178,7 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/execution/Completion.hpp"
     "${UE_INCLUDE_DIR}/ue/execution/ConditionWait.hpp"
     "${UE_INCLUDE_DIR}/ue/execution/ExecutionWorker.hpp"
+    "${UE_INCLUDE_DIR}/ue/execution/MessageChannel.hpp"
     "${UE_INCLUDE_DIR}/ue/execution/Temporal.hpp"
     "${UE_INCLUDE_DIR}/ue/execution/ExecutionLifecycle.hpp"
     "${UE_INCLUDE_DIR}/ue/execution/ExecutionContextView.hpp"
