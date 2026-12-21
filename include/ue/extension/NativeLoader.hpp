@@ -71,6 +71,7 @@ namespace ue::extension
     }
     class ActivationCoordinator;
     class NativePublication;
+    class NativeLifetime;
 
     class PreparedNativeArtifact final
     {
@@ -103,7 +104,7 @@ namespace ue::extension
     };
 
     // Move-only logical ownership of a negotiated module. The underlying OS
-    // reference is intentionally retained until process exit (Task 058).
+    // reference is retained unless explicitly released by NativeLifetime.
     // No query pointer or generic native handle escapes this API.
     class LoadedNativeModule final
     {
@@ -131,6 +132,7 @@ namespace ue::extension
         friend class NativeLoader;
         friend class ActivationCoordinator;
         friend class NativePublication;
+        friend class NativeLifetime;
         LoadedNativeModule(ExtensionMetadata metadata, detail::NativeModuleHandle module,
                            ue_abi_extension_descriptor descriptor,
                            detail::SRetainedNativeAttempt* retained) noexcept
@@ -313,6 +315,7 @@ namespace ue::extension
     private:
         friend class ActivationCoordinator;
         friend class NativePublication;
+        friend class NativeLifetime;
         struct BusyScope
         {
             explicit BusyScope(bool& value) noexcept : Value(value)

@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <bit>
+#include <memory>
 #include <type_traits>
 
 namespace ue::extension
@@ -17,7 +18,11 @@ namespace ue::extension
         Loaded = 1,
         Activating,
         Active,
-        ActivationFailed
+        ActivationFailed,
+        Quiescing,
+        Deactivating,
+        Retired,
+        RemovalFailed
     };
 
     enum class EActivationReason
@@ -98,7 +103,7 @@ namespace ue::extension
 
     // Owns one exact plan through its loader. The coordinator is the logical
     // noncopyable instance token owner; no producer pointer escapes. Keep it
-    // alive while instances are in use. Task 058 will define safe release.
+    // alive while instances are in use. NativeLifetime controls explicit removal.
     class ActivationCoordinator final
     {
     public:
@@ -128,6 +133,9 @@ namespace ue::extension
             if (!scope.Acquired)
                 return std::unexpected(
                     detail::NativeFailure(ENativeLoadPhase::Selection, ENativeLoadReason::Busy));
+            if (RemovalStarted_)
+                return std::unexpected(detail::NativeFailure(ENativeLoadPhase::Selection,
+                                                             ENativeLoadReason::SessionFailed));
             return Loader_.PrepareNext(path, environment);
         }
 
@@ -140,6 +148,9 @@ namespace ue::extension
             if (!scope.Acquired)
                 return std::unexpected(
                     detail::NativeFailure(ENativeLoadPhase::Selection, ENativeLoadReason::Busy));
+            if (RemovalStarted_)
+                return std::unexpected(detail::NativeFailure(ENativeLoadPhase::Selection,
+                                                             ENativeLoadReason::SessionFailed));
             const auto position = Loader_.LoadedCount();
             auto loaded = Loader_.LoadNext(std::move(prepared), observed, trust, environment);
             if (!loaded)
@@ -222,11 +233,16 @@ namespace ue::extension
 
     private:
         friend class NativePublication;
+        friend class NativeLifetime;
 
         struct SSlot
         {
             std::optional<LoadedNativeModule> Module;
             std::atomic<int> State{0};
+            // Created only when a tracked lease is requested; the owner keeps
+            // one reference. Once quiescing, the count can only decrease.
+            std::shared_ptr<const unsigned char> LeaseAnchor;
+            std::atomic_bool UntrackedBorrow{false};
         };
 
         struct BusyScope
@@ -261,5 +277,8 @@ namespace ue::extension
         NativeLoader Loader_;
         std::array<SSlot, MaxDependencyCandidates> Slots_{};
         std::atomic_flag Busy_{};
+        // Publication owner construction/destruction is externally serialized.
+        NativePublication* Publications_ = nullptr;
+        bool RemovalStarted_ = false;
     };
 } // namespace ue::extension
