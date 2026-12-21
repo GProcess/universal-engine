@@ -130,6 +130,10 @@ Development builds also provide optional bounded local message channels with
 explicit ownership transfer. See [Messages](docs/messages.md) for admission,
 reception, FIFO ordering, saturation and closure semantics.
 
+Development builds also provide optional bounded local event sources.
+See [Events](docs/events.md) for shared payloads, explicit subscriptions,
+atomic admission and retirement semantics.
+
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
 
@@ -381,6 +385,7 @@ into the protected main branch.
 - [Cancellation and Temporal Semantics](docs/cancellation-temporal-semantics.md)
 - [Concurrent Execution](docs/concurrent-execution.md)
 - [Messages](docs/messages.md)
+- [Events](docs/events.md)
 
 ## Development workflow
 

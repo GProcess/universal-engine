@@ -295,7 +295,7 @@ mechanisms without imposing their costs on direct native paths.
 | 044 | Cancellation and Temporal Semantics | Completed |
 | 045 | Concurrent Execution | Completed |
 | 046 | Messages | Completed |
-| 047 | Events | Planned |
+| 047 | Events | Completed |
 | 048 | Streams | Planned |
 | 049 | Flow Control and Failure Semantics | Planned |
 | 050 | Execution and Interaction Qualification | Planned |

@@ -22,6 +22,7 @@
 #include <ue/execution/Completion.hpp>
 #include <ue/execution/ConditionWait.hpp>
 #include <ue/execution/ExecutionContextView.hpp>
+#include <ue/execution/EventSource.hpp>
 #include <ue/execution/ExecutionLifecycle.hpp>
 #include <ue/execution/ExecutionWorker.hpp>
 #include <ue/execution/MessageChannel.hpp>
@@ -278,6 +279,32 @@ namespace
 
 int main()
 {
+    {
+        auto source = ue::execution::TEventSource<int>::Create(2, 1);
+        if (!source)
+        {
+            return EXIT_FAILURE;
+        }
+        const auto a = (*source)->Subscribe();
+        const auto b = (*source)->Subscribe();
+        const auto event = std::make_shared<const int>(73);
+        if (!a || !b)
+        {
+            return EXIT_FAILURE;
+        }
+        const auto published = (*source)->TryPublish(event);
+        const auto first = (*source)->TryReceive(*a);
+        const auto rejected = (*source)->TryPublish(event);
+        const auto retired = (*source)->Unsubscribe(*b);
+        const auto closed = (*source)->Close();
+        if (!published || *published != 2 || !first || first->get() != event.get() ||
+            rejected || rejected.error() != std::errc::no_buffer_space ||
+            !retired || *retired != 1 || !closed || !*closed)
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
     {
         using ue::execution::TMessageChannel;
         auto channel = TMessageChannel<int>::Create(1);

@@ -22,6 +22,6 @@ additional prospective products merely because the vision is recorded.
 
 ## Next material decision
 
-[Round 43 — Messages](decisions/046-messages.md) was approved by the maintainer. On main, the integrated roadmap and actual Task 046 PR evidence determine closure. After successful post-integration qualification, resume Task 047 — Events with collaborative material contract decisions. Preserve earlier approved decisions; local synchronization may be grouped.
+[Round 44 — Events](decisions/047-events.md) was approved by the maintainer. On main, the integrated roadmap and actual Task 047 PR evidence determine closure. After successful post-integration qualification, resume Task 048 — Streams with collaborative material contract decisions. Preserve earlier approved decisions; local synchronization may be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
