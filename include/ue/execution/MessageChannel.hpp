@@ -33,8 +33,8 @@ namespace ue::execution
         TMessageChannel& operator=(TMessageChannel&&) = delete;
         ~TMessageChannel() = default;
 
-        [[nodiscard]] static TResult<std::unique_ptr<TMessageChannel>> Create(
-            std::size_t capacity) noexcept
+        [[nodiscard]] static TResult<std::unique_ptr<TMessageChannel>>
+        Create(std::size_t capacity) noexcept
         {
             if (capacity == 0)
             {
@@ -101,9 +101,9 @@ namespace ue::execution
                 const std::lock_guard lock{Mutex_};
                 if (Count_ == 0)
                 {
-                    return std::unexpected(std::make_error_code(
-                        Closed_ ? std::errc::broken_pipe
-                                : std::errc::resource_unavailable_try_again));
+                    return std::unexpected(
+                        std::make_error_code(Closed_ ? std::errc::broken_pipe
+                                                     : std::errc::resource_unavailable_try_again));
                 }
                 received.swap(Slots_[Head_]);
                 Advance(Head_);
