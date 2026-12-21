@@ -35,10 +35,11 @@ successful. The publication procedure is recorded in
 
 The [complete M05 task plan](decisions/m05-task-plan.md) and
 [Round 47 — Native C ABI Foundation](decisions/051-native-c-abi-foundation.md)
-were approved by the maintainer. Record and qualify the planning increment
-before implementing Task 051. Once the planning gate is satisfied on main,
-implement the approved Task 051 scope autonomously. No Task 051 product
-implementation is included in the planning increment. Local synchronization
-can be grouped.
+were approved and the planning gate was qualified on main at
+2ed07bf2a57ff7cf4430e6d0ea8e851aa3e7c2b6 (PR 42). Task 051 establishes
+the initial [C ABI foundation](../docs/native-c-abi.md), subject to its
+actual integration and qualification evidence. After Task 051 closure,
+collaborate on Task 052 — ABI Compatibility and Negotiation. Local
+synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

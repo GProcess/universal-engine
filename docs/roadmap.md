@@ -71,7 +71,7 @@ official release publication is a separate gate.
 | M02 | Native Foundation | 0.1.0 | Completed |
 | M03 | Dynamic and Authorized Invocation | 0.2.0 | Completed |
 | M04 | Execution and Interaction | 0.3.0 | Completed |
-| M05 | Native Extension and Integration | 0.4.0 | Planned |
+| M05 | Native Extension and Integration | 0.4.0 | In progress |
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Planned |
 | M07 | Composition and Recursive Extension | 0.6.0 | Planned |
 | M08 | Universal Foundation Qualification | 1.0.0 | Planned |
@@ -348,7 +348,7 @@ and security decisions retain their separate approval gates.
 
 | Task | Responsibility | Expected deliverable and scope | Prerequisites | Status |
 | --- | --- | --- | --- | --- |
-| 051 | Native C ABI Foundation | Minimal public C-compatible binary contract and independently compiled producer/consumer; no native loader | M04 | Planned |
+| 051 | Native C ABI Foundation | Minimal public C-compatible binary contract and independently compiled producer/consumer; no native loader | M04 | Completed |
 | 052 | ABI Compatibility and Negotiation | Explicit version, structure and interface compatibility validation and negotiation | 051 | Planned |
 | 053 | Extension Discovery, Metadata and Trust | Metadata discovery without executing the extension, trust evaluation before loading, refusal without required protection | 051–052 | Planned |
 | 054 | Extension Dependencies | Deterministic required/optional dependency resolution and rejection of incompatible prerequisites | 052–053 | Planned |
