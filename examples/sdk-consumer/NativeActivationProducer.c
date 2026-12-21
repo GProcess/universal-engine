@@ -41,8 +41,8 @@ static void Mark(char event)
     DWORD length = GetEnvironmentVariableW(L"UE_NATIVE_ACTIVATION_MARKER", path, 4096);
     if (length > 0 && length < 4096)
     {
-        HANDLE file = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                                  NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        HANDLE file = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                                  OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
         if (file != INVALID_HANDLE_VALUE)
         {
             DWORD written = 0;
@@ -85,10 +85,12 @@ UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_activation_query(uint32_t majo
     output->struct_size = 0;
 #elif defined(UE_ACTIVATION_BAD_VERSION)
     output->abi_minor = 99;
-#elif defined(UE_ACTIVATION_CHANGED_FAILURE)
-    return UE_ABI_INTERNAL_ERROR;
 #endif
+#if defined(UE_ACTIVATION_CHANGED_FAILURE)
+    return UE_ABI_INTERNAL_ERROR;
+#else
     return UE_ABI_OK;
+#endif
 #endif
 }
 
