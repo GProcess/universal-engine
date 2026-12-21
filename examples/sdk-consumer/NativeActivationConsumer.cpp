@@ -4,8 +4,8 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
-#include <string>
 #include <latch>
+#include <string>
 #include <thread>
 #include <type_traits>
 
@@ -45,7 +45,8 @@ namespace
         return false;
     }
 
-    [[maybe_unused]] ETrustDecision Deny(const ExtensionMetadata&, const SHostEvidence&, void*) noexcept
+    [[maybe_unused]] ETrustDecision Deny(const ExtensionMetadata&, const SHostEvidence&,
+                                         void*) noexcept
     {
         return ETrustDecision::Denied;
     }
@@ -242,7 +243,7 @@ namespace
     // Reference: manually orchestrate the single-candidate protocol using the
     // same protected loader and symbol provenance checks; setup is not timed.
     detail::SRetainedNativeAttempt* LoadReference(const std::filesystem::path& path,
-                                             const ExtensionMetadata& metadata)
+                                                  const ExtensionMetadata& metadata)
     {
         auto file = detail::NativeFile::Prepare(path);
         if (!file || file->Digest() != metadata.DeclaredSha256() || !file->Check())
@@ -261,7 +262,8 @@ namespace
         return slot;
     }
 
-    bool ReferenceActivate(detail::SRetainedNativeAttempt& retained, const ExtensionMetadata& metadata)
+    bool ReferenceActivate(detail::SRetainedNativeAttempt& retained,
+                           const ExtensionMetadata& metadata)
     {
         const auto module = retained.Module;
         auto candidate = metadata.Clone();
@@ -434,21 +436,21 @@ int main(int argc, char** argv)
     const bool success = Benchmark(argv[1], argv[2], marker);
 #else
     using enum EActivationCleanup;
-    const bool success = Success(argv[1], argv[2], marker) &&
-                         Concurrent(argv[1], argv[2], marker) &&
-                         Failure(argv[3], argv[4], InterfaceUnavailable, Unconfirmed, marker, "") &&
-                         Failure(argv[5], argv[6], InvalidInterface, Unconfirmed, marker, "Q") &&
-                         Failure(argv[7], argv[8], InitializationFailed, Confirmed, marker, "QIC",
-                                 UE_ABI_INTERNAL_ERROR) &&
-                         Failure(argv[9], argv[10], InitializationFailed, Unconfirmed, marker, "QIC",
-                                 UE_ABI_INTERNAL_ERROR, UE_ABI_INTERNAL_ERROR) &&
-                         Failure(argv[11], argv[12], InvalidInterface, Unconfirmed, marker, "Q") &&
-                         Failure(argv[13], argv[14], InitializationFailed, Confirmed, marker, "QIC") &&
-                         Failure(argv[15], argv[16], InvalidInterface, Unconfirmed, marker, "Q", 999) &&
-                         Failure(argv[17], argv[18], InvalidInterface, Unconfirmed, marker, "Q",
-                                 UE_ABI_INTERNAL_ERROR) &&
-                         Failure(argv[19], argv[20], InitializationFailed, Confirmed, marker, "QIC",
-                                 UE_ABI_RESOURCE_EXHAUSTED);
+    const bool success =
+        Success(argv[1], argv[2], marker) && Concurrent(argv[1], argv[2], marker) &&
+        Failure(argv[3], argv[4], InterfaceUnavailable, Unconfirmed, marker, "") &&
+        Failure(argv[5], argv[6], InvalidInterface, Unconfirmed, marker, "Q") &&
+        Failure(argv[7], argv[8], InitializationFailed, Confirmed, marker, "QIC",
+                UE_ABI_INTERNAL_ERROR) &&
+        Failure(argv[9], argv[10], InitializationFailed, Unconfirmed, marker, "QIC",
+                UE_ABI_INTERNAL_ERROR, UE_ABI_INTERNAL_ERROR) &&
+        Failure(argv[11], argv[12], InvalidInterface, Unconfirmed, marker, "Q") &&
+        Failure(argv[13], argv[14], InitializationFailed, Confirmed, marker, "QIC") &&
+        Failure(argv[15], argv[16], InvalidInterface, Unconfirmed, marker, "Q", 999) &&
+        Failure(argv[17], argv[18], InvalidInterface, Unconfirmed, marker, "Q",
+                UE_ABI_INTERNAL_ERROR) &&
+        Failure(argv[19], argv[20], InitializationFailed, Confirmed, marker, "QIC",
+                UE_ABI_RESOURCE_EXHAUSTED);
 #endif
     std::cout << "Native activation: " << (success ? "OK" : "FAILED") << '\n';
     return success ? 0 : 1;
