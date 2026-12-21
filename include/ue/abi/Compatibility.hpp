@@ -91,8 +91,7 @@ namespace ue::abi
     // Unknown versions are skipped. Duplicate known preferences are attempted once.
     // ABI 1.0 is the sole implemented contract; no future layouts are inferred.
     [[nodiscard]] inline AbiNegotiationResult
-    NegotiateAbi(ue_abi_extension_query_fn query,
-                 std::span<const SAbiVersion> preferences) noexcept
+    NegotiateAbi(ue_abi_extension_query_fn query, std::span<const SAbiVersion> preferences) noexcept
     {
         using enum EAbiFailurePhase;
         using enum EAbiFailureReason;
@@ -111,8 +110,8 @@ namespace ue::abi
             }
 
             ue_abi_extension_descriptor output{};
-            const auto status = query(version.Major, version.Minor,
-                                      UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE, &output);
+            const auto status =
+                query(version.Major, version.Minor, UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE, &output);
 
             if (status != UE_ABI_OK)
             {
@@ -124,10 +123,9 @@ namespace ue::abi
 
                 // Once more contracts exist, only an explicit compatibility refusal
                 // permits continuing to another distinct, known preference.
-                const auto reason =
-                    status == UE_ABI_INCOMPATIBLE_VERSION ? IncompatibleVersion
-                    : status <= UE_ABI_INTERNAL_ERROR     ? ProducerFailure
-                                                          : UnknownStatus;
+                const auto reason = status == UE_ABI_INCOMPATIBLE_VERSION ? IncompatibleVersion
+                                    : status <= UE_ABI_INTERNAL_ERROR     ? ProducerFailure
+                                                                          : UnknownStatus;
                 return std::unexpected(SAbiFailure{Query, reason, version, status, 1});
             }
 
@@ -135,7 +133,8 @@ namespace ue::abi
                 ValidateAbiDescriptor(version, UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE, output);
             if (!checked)
             {
-                return std::unexpected(SAbiFailure{Validation, checked.error(), version, status, 1});
+                return std::unexpected(
+                    SAbiFailure{Validation, checked.error(), version, status, 1});
             }
 
             return SAbiNegotiation{output, 1};

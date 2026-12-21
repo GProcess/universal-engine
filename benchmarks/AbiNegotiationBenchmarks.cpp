@@ -22,14 +22,14 @@ namespace ue::benchmarks
     ue_abi_status UE_ABI_CALL RefuseAbi(std::uint32_t, std::uint32_t, std::uint32_t,
                                         ue_abi_extension_descriptor*) noexcept;
     ue_abi_status UE_ABI_CALL MalformAbi(std::uint32_t, std::uint32_t, std::uint32_t,
-                                        ue_abi_extension_descriptor*) noexcept;
+                                         ue_abi_extension_descriptor*) noexcept;
 } // namespace ue::benchmarks
 
 namespace
 {
     using namespace ue::abi;
     using Operation = AbiNegotiationResult (*)(ue_abi_extension_query_fn,
-                                                std::span<const SAbiVersion>) noexcept;
+                                               std::span<const SAbiVersion>) noexcept;
     constexpr std::array Preferences{SAbiVersion{2, 0}, AbiV1, AbiV1};
 
 #if defined(UE_ABI_NEGOTIATION_ALLOCATION_BENCHMARK)
@@ -94,7 +94,8 @@ namespace
             const ue::benchmarks::AllocationScope scope{stats};
             valid = RunBatch(operation, query, reason);
         }
-        std::cout << "  C++ allocations: " << stats.Allocations << ", bytes: " << stats.RequestedBytes
+        std::cout << "  C++ allocations: " << stats.Allocations
+                  << ", bytes: " << stats.RequestedBytes
                   << ", deallocations: " << stats.Deallocations << '\n';
         return valid && stats.Allocations == 0 && stats.RequestedBytes == 0 &&
                stats.Deallocations == 0;

@@ -3,8 +3,9 @@
 namespace ue::benchmarks
 {
     // Independent manual equivalent for a single known preference (ABI 1.0).
-    abi::AbiNegotiationResult ReferenceNegotiate(ue_abi_extension_query_fn query,
-                                                 std::span<const abi::SAbiVersion> preferences) noexcept
+    abi::AbiNegotiationResult
+    ReferenceNegotiate(ue_abi_extension_query_fn query,
+                       std::span<const abi::SAbiVersion> preferences) noexcept
     {
         using namespace abi;
         using enum EAbiFailurePhase;
@@ -26,7 +27,8 @@ namespace ue::benchmarks
             {
                 if (descriptor.struct_size != 12)
                 {
-                    return std::unexpected(SAbiFailure{Validation, InvalidSize, version, status, 1});
+                    return std::unexpected(
+                        SAbiFailure{Validation, InvalidSize, version, status, 1});
                 }
                 if (descriptor.abi_major != 1 || descriptor.abi_minor != 0)
                 {
@@ -40,7 +42,7 @@ namespace ue::benchmarks
                 return std::unexpected(
                     SAbiFailure{Validation, ModifiedFailureOutput, version, status, 1});
             }
-            const auto reason = status == 2 ? IncompatibleVersion
+            const auto reason = status == 2   ? IncompatibleVersion
                                 : status <= 5 ? ProducerFailure
                                               : UnknownStatus;
             return std::unexpected(SAbiFailure{Query, reason, version, status, 1});
@@ -55,7 +57,7 @@ namespace ue::benchmarks
     }
 
     ue_abi_status UE_ABI_CALL MalformAbi(std::uint32_t, std::uint32_t, std::uint32_t,
-                                        ue_abi_extension_descriptor* output) noexcept
+                                         ue_abi_extension_descriptor* output) noexcept
     {
         *output = {13, 1, 0};
         return UE_ABI_OK;
