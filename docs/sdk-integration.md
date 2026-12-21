@@ -90,6 +90,9 @@ The consumer also demonstrates a bounded event source, explicit subscriptions,
 shared payload identity, collective rejection and retirement. See
 [Events](events.md).
 
+The consumer also demonstrates a bounded byte stream with partial writes,
+partial reads and stable EOF after draining. See [Streams](streams.md).
+
 A compatible independent project can consume the installed
 SDK through find_package.
 

@@ -501,6 +501,47 @@ if(UE_BUILD_BENCHMARKS)
         )
     endforeach()
 
+    add_executable(ue_streams_benchmarks
+        benchmarks/StreamBenchmarks.cpp
+        benchmarks/StreamBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_streams_allocation_benchmarks
+        benchmarks/StreamBenchmarks.cpp
+        benchmarks/StreamBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_streams_allocation_benchmarks PRIVATE
+        UE_STREAMS_ALLOCATION_BENCHMARK=1
+        UE_ALLOCATION_FAILURE_INJECTION=1
+    )
+
+    foreach(target IN ITEMS
+        ue_streams_benchmarks
+        ue_streams_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core Threads::Threads)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_authority_benchmarks
         benchmarks/AuthorityBenchmarks.cpp
         benchmarks/AuthorityBenchmarkOperations.cpp
@@ -1565,6 +1606,23 @@ if(BUILD_TESTING)
         COMMAND ue_events_tests
     )
     set_tests_properties(ue.events PROPERTIES TIMEOUT 60)
+
+    add_executable(ue_streams_tests
+        tests/ByteStreamTests.cpp
+    )
+
+    target_link_libraries(ue_streams_tests PRIVATE
+        ue::core
+        Threads::Threads
+    )
+
+    ue_enable_warnings(ue_streams_tests)
+
+    add_test(
+        NAME ue.streams
+        COMMAND ue_streams_tests
+    )
+    set_tests_properties(ue.streams PROPERTIES TIMEOUT 60)
 
     add_executable(ue_resource_tests
         tests/ResourceTests.cpp

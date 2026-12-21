@@ -18,6 +18,7 @@
 #include <ue/contributions/ContributionQuery.hpp>
 #include <ue/contributions/ContributionResolution.hpp>
 #include <ue/contributions/ContributionView.hpp>
+#include <ue/execution/ByteStream.hpp>
 #include <ue/execution/Cancellation.hpp>
 #include <ue/execution/Completion.hpp>
 #include <ue/execution/ConditionWait.hpp>
@@ -279,6 +280,27 @@ namespace
 
 int main()
 {
+    {
+        auto stream = ue::execution::ByteStream::Create(2);
+        if (!stream)
+        {
+            return EXIT_FAILURE;
+        }
+        const std::array input{std::byte{1}, std::byte{2}, std::byte{3}};
+        std::array output{std::byte{0}, std::byte{0}, std::byte{99}};
+        const auto written = (*stream)->TryWrite(input);
+        const auto full = (*stream)->TryWrite(input);
+        const auto closed = (*stream)->Close();
+        const auto read = (*stream)->TryRead(output);
+        const auto eof = (*stream)->TryRead(output);
+        if (!written || *written != 2 || full || full.error() != std::errc::no_buffer_space ||
+            !closed || !*closed || !read || *read != 2 || !eof || *eof != 0 ||
+            output != std::array{std::byte{1}, std::byte{2}, std::byte{99}})
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
     {
         auto source = ue::execution::TEventSource<int>::Create(2, 1);
         if (!source)

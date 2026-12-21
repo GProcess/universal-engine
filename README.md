@@ -134,6 +134,10 @@ Development builds also provide optional bounded local event sources.
 See [Events](docs/events.md) for shared payloads, explicit subscriptions,
 atomic admission and retirement semantics.
 
+Development builds also provide optional bounded local byte streams.
+See [Streams](docs/streams.md) for partial transfers, progressive FIFO
+exchange and explicit end-of-stream semantics.
+
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
 
@@ -386,6 +390,7 @@ into the protected main branch.
 - [Concurrent Execution](docs/concurrent-execution.md)
 - [Messages](docs/messages.md)
 - [Events](docs/events.md)
+- [Streams](docs/streams.md)
 
 ## Development workflow
 
