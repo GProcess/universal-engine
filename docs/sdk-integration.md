@@ -86,6 +86,10 @@ ownership on full rejection, permanent close and FIFO drain. See
 [Messages](messages.md). The optional native channel uses private thread
 linkage when required by the platform; the core does not impose it.
 
+The consumer also demonstrates a bounded event source, explicit subscriptions,
+shared payload identity, collective rejection and retirement. See
+[Events](events.md).
+
 A compatible independent project can consume the installed
 SDK through find_package.
 

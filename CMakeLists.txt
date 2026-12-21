@@ -460,6 +460,47 @@ if(UE_BUILD_BENCHMARKS)
         )
     endforeach()
 
+    add_executable(ue_events_benchmarks
+        benchmarks/EventBenchmarks.cpp
+        benchmarks/EventBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_events_allocation_benchmarks
+        benchmarks/EventBenchmarks.cpp
+        benchmarks/EventBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_events_allocation_benchmarks PRIVATE
+        UE_EVENTS_ALLOCATION_BENCHMARK=1
+        UE_ALLOCATION_FAILURE_INJECTION=1
+    )
+
+    foreach(target IN ITEMS
+        ue_events_benchmarks
+        ue_events_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core Threads::Threads)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_authority_benchmarks
         benchmarks/AuthorityBenchmarks.cpp
         benchmarks/AuthorityBenchmarkOperations.cpp
@@ -1507,6 +1548,23 @@ if(BUILD_TESTING)
         COMMAND ue_messages_tests
     )
     set_tests_properties(ue.messages PROPERTIES TIMEOUT 60)
+
+    add_executable(ue_events_tests
+        tests/EventSourceTests.cpp
+    )
+
+    target_link_libraries(ue_events_tests PRIVATE
+        ue::core
+        Threads::Threads
+    )
+
+    ue_enable_warnings(ue_events_tests)
+
+    add_test(
+        NAME ue.events
+        COMMAND ue_events_tests
+    )
+    set_tests_properties(ue.events PROPERTIES TIMEOUT 60)
 
     add_executable(ue_resource_tests
         tests/ResourceTests.cpp
