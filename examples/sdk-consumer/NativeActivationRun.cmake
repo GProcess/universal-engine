@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 set(arguments)
-foreach(kind IN ITEMS GOOD LOAD_ONLY BAD_INTERFACE PARTIAL DIRTY)
+foreach(kind IN ITEMS GOOD LOAD_ONLY BAD_INTERFACE PARTIAL DIRTY BAD_VERSION NULL_INSTANCE)
     file(SHA256 "${UE_ACTIVATION_${kind}}" digest)
     list(APPEND arguments "${UE_ACTIVATION_${kind}}" "${digest}")
 endforeach()

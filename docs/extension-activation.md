@@ -48,13 +48,26 @@ explicit lifetime protocol applies. No forced interruption is attempted.
 
 A coordinator-wide atomic exclusion gate refuses concurrent and reentrant
 mutating requests without waiting. State snapshots use atomic values.
-Host code must keep the coordinator alive during all calls. No global
+Host code must keep the coordinator alive during all calls and serialize
+incompatible access to the same producer across separate coordinators. No global
 activation registry, background worker, automatic publication, operational
 invocation, deactivation or unloading is introduced.
 
 The independent C fixtures cover load-only compatibility, valid activation,
-invalid interface, partial initialization and confirmed/unconfirmed cleanup.
-The C++ consumer checks required dependency ordering, trust and authority
-refusals, reentrant refusal and double activation. Full qualification,
-including paired timing/allocation measurements and injected failures,
-is required before integration.
+invalid interface size and version, null successful instance, partial
+initialization and confirmed/unconfirmed cleanup. The C++ consumer checks
+required and selected optional dependency ordering, trust and authority
+refusals, deterministic concurrent and reentrant refusal, and double
+activation.
+
+Paired benchmarks compare seven activation-only operations against a
+manually orchestrated single-candidate reference using the same protected
+loader, trust clone, symbol provenance checks, negotiation and producer
+callbacks. Loading and setup are outside each sample, with alternating
+measurement order. Timing and allocation tracking use separate executables,
+verify success and expected state, and check a positive allocation control.
+Allocation-failure injection checks each observed activation allocation
+before native attempt and verifies retry is possible. Native producer
+allocations are not comprehensively instrumented. No timing threshold
+or general rollback, memory-safety or concurrency guarantee is claimed.
+Full pre/post integration qualification remains required.

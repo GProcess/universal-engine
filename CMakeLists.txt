@@ -142,6 +142,8 @@ if(BUILD_TESTING)
             "-DUE_ACTIVATION_BAD_INTERFACE=$<TARGET_FILE:ue_native_activation_tests-bad_interface>"
             "-DUE_ACTIVATION_PARTIAL=$<TARGET_FILE:ue_native_activation_tests-partial>"
             "-DUE_ACTIVATION_DIRTY=$<TARGET_FILE:ue_native_activation_tests-dirty>"
+            "-DUE_ACTIVATION_BAD_VERSION=$<TARGET_FILE:ue_native_activation_tests-bad_version>"
+            "-DUE_ACTIVATION_NULL_INSTANCE=$<TARGET_FILE:ue_native_activation_tests-null_instance>"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeActivationRun.cmake")
 endif()
 
@@ -289,6 +291,23 @@ if(UE_BUILD_BENCHMARKS)
     add_custom_target(ue_run_native_loader_benchmarks DEPENDS ue_native_loader_benchmarks-run)
     add_custom_target(ue_run_native_loader_allocation_benchmarks
         DEPENDS ue_native_loader_allocation_benchmarks-run)
+
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeActivation.cmake")
+    ue_add_native_activation_example(ue_native_activation_benchmarks
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}")
+    ue_add_native_activation_example(ue_native_activation_allocation_benchmarks
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}")
+    target_sources(ue_native_activation_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
+    target_include_directories(ue_native_activation_allocation_benchmarks PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks")
+    target_compile_definitions(ue_native_activation_benchmarks PRIVATE UE_NATIVE_ACTIVATION_BENCHMARK=1)
+    target_compile_definitions(ue_native_activation_allocation_benchmarks PRIVATE
+        UE_NATIVE_ACTIVATION_ALLOCATION_BENCHMARK=1 UE_ALLOCATION_FAILURE_INJECTION=1)
+    add_custom_target(ue_run_native_activation_benchmarks DEPENDS ue_native_activation_benchmarks-run)
+    add_custom_target(ue_run_native_activation_allocation_benchmarks
+        DEPENDS ue_native_activation_allocation_benchmarks-run)
 endif()
 
 if(UE_BUILD_APP)
