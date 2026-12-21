@@ -34,8 +34,8 @@ namespace ue::extension
         std::string_view ObservedSha256;
     };
 
-    using TrustPolicyOperation = ETrustDecision (*)(const ExtensionMetadata&,
-                                                    const SHostEvidence&, void*) noexcept;
+    using TrustPolicyOperation = ETrustDecision (*)(const ExtensionMetadata&, const SHostEvidence&,
+                                                    void*) noexcept;
 
     struct STrustPolicy
     {
@@ -54,8 +54,8 @@ namespace ue::extension
         TrustAssessment& operator=(TrustAssessment&&) noexcept = default;
 
         [[nodiscard]] static TrustAssessment Evaluate(ExtensionMetadata candidate,
-                                                       const SHostEvidence& evidence,
-                                                       STrustPolicy policy = {}) noexcept
+                                                      const SHostEvidence& evidence,
+                                                      STrustPolicy policy = {}) noexcept
         {
             using enum ETrustDecision;
             using enum ETrustReason;

@@ -34,8 +34,7 @@ namespace
     {
         auto& probe = *static_cast<SPolicyProbe*>(context);
         ++probe.Calls;
-        if (candidate.Id().Text() != "demo.native_extension" ||
-            evidence.ObservedSha256 != Digest)
+        if (candidate.Id().Text() != "demo.native_extension" || evidence.ObservedSha256 != Digest)
         {
             return ETrustDecision::Denied;
         }
@@ -75,12 +74,13 @@ namespace
         }
 
         using enum EMetadataError;
-        if (!Reject(std::string(MaxMetadataBytes + 1, 'x'), SizeLimit) ||
-            !Reject("", Malformed) || !Reject(Change("schema=1", "schema=2"), UnsupportedSchema) ||
+        if (!Reject(std::string(MaxMetadataBytes + 1, 'x'), SizeLimit) || !Reject("", Malformed) ||
+            !Reject(Change("schema=1", "schema=2"), UnsupportedSchema) ||
             !Reject(Change("schema=1", "schema=01"), Malformed) ||
             !Reject(Change("demo.native_extension", "demo..bad"), InvalidIdentity) ||
             !Reject(Change("demo.native_extension", "Demo.bad"), InvalidIdentity) ||
-            !Reject(Change("demo.native_extension", "a." + std::string(254, 'b')), InvalidIdentity) ||
+            !Reject(Change("demo.native_extension", "a." + std::string(254, 'b')),
+                    InvalidIdentity) ||
             !Reject(Change("3.2.1", "4294967296.0.0"), Malformed) ||
             !Reject(Change("3.2.1", "03.2.1"), Malformed) ||
             !Reject(Change("3.2.1", "3.2.1.0"), Malformed) ||
@@ -88,11 +88,11 @@ namespace
             !Reject(Change("1.0,2.1", "1.0,1.0"), InvalidAbiVersions) ||
             !Reject(Change("1.0,2.1", "0.0"), InvalidAbiVersions) ||
             !Reject(Change("1.0,2.1", "1.0,"), InvalidAbiVersions) ||
-            !Reject(Change("1.0,2.1", "1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0"),
-                    InvalidAbiVersions) ||
+            !Reject(Change("1.0,2.1", "1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0"), InvalidAbiVersions) ||
             !Reject(Change(Digest, "bad"), InvalidDigest) ||
-            !Reject(Change(Digest, "A123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
-                    InvalidDigest) ||
+            !Reject(
+                Change(Digest, "A123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
+                InvalidDigest) ||
             !Reject(Change("version=", "id=demo.native_extension\nversion="), Malformed) ||
             !Reject(Change("abi=", "unknown=x\nabi="), Malformed) ||
             !Reject(Declaration.substr(0, Declaration.size() - 1), Malformed) ||
@@ -111,8 +111,8 @@ namespace
         }
 
         const std::array versions{ue::abi::AbiV1, ue::abi::SAbiVersion{2, 1}};
-        auto typed = ExtensionMetadata::Create(1, "demo.native_extension", {3, 2, 1},
-                                               versions, Digest);
+        auto typed =
+            ExtensionMetadata::Create(1, "demo.native_extension", {3, 2, 1}, versions, Digest);
         if (!typed || !metadata->Matches(*typed))
         {
             return false;
@@ -137,8 +137,8 @@ namespace
         using enum ETrustReason;
 
         const auto check = [&](const SHostEvidence& supplied, STrustPolicy evaluator,
-                               ETrustDecision decision, ETrustReason reason,
-                               unsigned calls, std::string_view declaration = Declaration)
+                               ETrustDecision decision, ETrustReason reason, unsigned calls,
+                               std::string_view declaration = Declaration)
         {
             auto candidate = DiscoverExtension(declaration);
             if (!candidate)

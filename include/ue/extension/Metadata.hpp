@@ -38,8 +38,8 @@ namespace ue::extension
     [[nodiscard]] constexpr bool IsSha256Hex(std::string_view value) noexcept
     {
         return value.size() == Sha256HexBytes &&
-               std::all_of(value.begin(), value.end(), [](char c)
-                           { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
+               std::all_of(value.begin(), value.end(),
+                           [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
     }
 
     // Owned, validated metadata, independent of the declaration format.
@@ -181,8 +181,8 @@ namespace ue::extension
         [[nodiscard]] inline bool ParseUnsigned(std::string_view text,
                                                 std::uint32_t& value) noexcept
         {
-            if (text.empty() || (text.size() > 1 && text.front() == '0') ||
-                text.front() < '0' || text.front() > '9')
+            if (text.empty() || (text.size() > 1 && text.front() == '0') || text.front() < '0' ||
+                text.front() > '9')
             {
                 return false;
             }
