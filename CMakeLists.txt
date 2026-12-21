@@ -129,6 +129,20 @@ if(BUILD_TESTING)
             "-DUE_LOADER_MALFORMED=$<TARGET_FILE:ue_native_loader_tests-malformed>"
             "-DUE_LOADER_MARKER=$<TARGET_FILE_DIR:ue_native_loader_tests>/ue-native-loader-tests.marker"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeLoaderRun.cmake")
+
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeActivation.cmake")
+    ue_add_native_activation_example(ue_native_activation_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}")
+    add_test(NAME ue.native_activation
+        COMMAND "${CMAKE_COMMAND}"
+            "-DUE_ACTIVATION_EXE=$<TARGET_FILE:ue_native_activation_tests>"
+            "-DUE_ACTIVATION_GOOD=$<TARGET_FILE:ue_native_activation_tests-good>"
+            "-DUE_ACTIVATION_LOAD_ONLY=$<TARGET_FILE:ue_native_activation_tests-load_only>"
+            "-DUE_ACTIVATION_BAD_INTERFACE=$<TARGET_FILE:ue_native_activation_tests-bad_interface>"
+            "-DUE_ACTIVATION_PARTIAL=$<TARGET_FILE:ue_native_activation_tests-partial>"
+            "-DUE_ACTIVATION_DIRTY=$<TARGET_FILE:ue_native_activation_tests-dirty>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeActivationRun.cmake")
 endif()
 
 if(UE_BUILD_BENCHMARKS)

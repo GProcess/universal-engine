@@ -64,6 +64,7 @@ namespace ue::extension::detail
 namespace ue::extension
 {
     class NativeLoader;
+    class ActivationCoordinator;
 
     class PreparedNativeArtifact final
     {
@@ -122,6 +123,7 @@ namespace ue::extension
 
     private:
         friend class NativeLoader;
+        friend class ActivationCoordinator;
         LoadedNativeModule(ExtensionMetadata metadata, detail::NativeModuleHandle module,
                            ue_abi_extension_descriptor descriptor) noexcept
             : Metadata_(std::move(metadata)), Module_(module), Descriptor_(descriptor)
@@ -296,6 +298,7 @@ namespace ue::extension
         }
 
     private:
+        friend class ActivationCoordinator;
         struct BusyScope
         {
             explicit BusyScope(bool& value) noexcept : Value(value)

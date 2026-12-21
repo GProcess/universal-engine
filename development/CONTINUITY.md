@@ -52,6 +52,10 @@ qualified and closed (PR 46).
 was approved. Task 055 implements [native loading](../docs/native-extension-loading.md),
 subject to actual integration and qualification evidence. After closure,
 collaborate on Task 056 — Extension Activation.
+[Round 52 — Extension Activation](decisions/056-extension-activation.md)
+was approved. Task 056 implements [controlled activation](../docs/extension-activation.md),
+subject to actual integration and qualification evidence. After closure,
+collaborate on Task 057 — Contribution Publication and Invocation.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
