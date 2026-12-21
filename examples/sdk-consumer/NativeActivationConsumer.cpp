@@ -2,7 +2,16 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <latch>
+#include <thread>
 #include <type_traits>
+
+#if defined(UE_NATIVE_ACTIVATION_ALLOCATION_BENCHMARK)
+#include "AllocationTracking.hpp"
+#include <new>
+#elif defined(UE_NATIVE_ACTIVATION_BENCHMARK)
+#include <chrono>
+#endif
 
 namespace
 {
@@ -100,21 +109,26 @@ namespace
         return state.Refused;
     }
 
-    bool Success(const std::filesystem::path& path, std::string_view digest)
+    [[maybe_unused]] bool Success(const std::filesystem::path& path, std::string_view digest)
     {
         const std::array dependencies{
             SDependencyDeclaration{"demo.base", EDependencyKind::Required,
+                                   {EVersionConstraint::Exact, {1, 0, 0}, {}}},
+            SDependencyDeclaration{"demo.optional", EDependencyKind::Optional,
                                    {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
         auto base = Metadata("demo.base", digest);
+        auto optional = Metadata("demo.optional", digest);
         auto dependent = Metadata("demo.dependent", digest, dependencies);
-        const std::array assessments{Assess(dependent), Assess(base)};
+        const std::array assessments{Assess(dependent), Assess(base), Assess(optional)};
         ActivationCoordinator coordinator{Resolve(assessments)};
         if (coordinator.State(0) ||
             !ErrorIs(coordinator.Activate(0, Evidence(base), Trust, Policy), NotLoaded))
             return false;
         const auto first = Load(coordinator, path, base);
+        const auto opt = Load(coordinator, path, optional);
         const auto second = Load(coordinator, path, dependent);
         if (coordinator.State(first) != Loaded || coordinator.State(second) != Loaded ||
+            coordinator.State(opt) != Loaded ||
             !ErrorIs(coordinator.Activate(second, Evidence(dependent), Trust, Policy),
                      DependencyInactive) ||
             !ErrorIs(coordinator.Activate(first, Evidence(base), {}, Policy), TrustRefused) ||
@@ -127,12 +141,15 @@ namespace
         if (!coordinator.Activate(first, Evidence(base), Trust, {&Reentrant, &reentrant}) ||
             !reentrant.Refused || coordinator.State(first) != Active ||
             !ErrorIs(coordinator.Activate(first, Evidence(base), Trust, Policy), InvalidState) ||
+            !ErrorIs(coordinator.Activate(second, Evidence(dependent), Trust, Policy),
+                     DependencyInactive) ||
+            !coordinator.Activate(opt, Evidence(optional), Trust, Policy) ||
             !coordinator.Activate(second, Evidence(dependent), Trust, Policy))
             return false;
         return coordinator.State(second) == Active;
     }
 
-    bool Failure(const std::filesystem::path& path, std::string_view digest, EActivationReason reason,
+    [[maybe_unused]] bool Failure(const std::filesystem::path& path, std::string_view digest, EActivationReason reason,
                  EActivationCleanup cleanup)
     {
         auto metadata = Metadata("demo.failure", digest);
@@ -144,19 +161,230 @@ namespace
                coordinator.State(index) == ActivationFailed &&
                ErrorIs(coordinator.Activate(index, Evidence(metadata), Trust, Policy), InvalidState);
     }
+
+    struct SBlockingPolicy
+    {
+        std::latch Entered{1};
+        std::latch Proceed{1};
+    };
+
+    bool Block(const ExtensionMetadata&, void* context) noexcept
+    {
+        auto& gate = *static_cast<SBlockingPolicy*>(context);
+        gate.Entered.count_down();
+        gate.Proceed.wait();
+        return true;
+    }
+
+    [[maybe_unused]] bool Concurrent(const std::filesystem::path& path, std::string_view digest)
+    {
+        auto metadata = Metadata("demo.concurrent", digest);
+        const std::array assessments{Assess(metadata)};
+        ActivationCoordinator coordinator{Resolve(assessments)};
+        const auto index = Load(coordinator, path, metadata);
+        SBlockingPolicy gate;
+        bool activated = false;
+        std::thread worker{[&]
+                           {
+                               activated = coordinator
+                                               .Activate(index, Evidence(metadata), Trust,
+                                                         {&Block, &gate})
+                                               .has_value();
+                           }};
+        gate.Entered.wait();
+        const bool refused =
+            coordinator.State(index) == Loaded &&
+            ErrorIs(coordinator.Activate(index, Evidence(metadata), Trust, Policy), Busy);
+        gate.Proceed.count_down();
+        worker.join();
+        return refused && activated && coordinator.State(index) == Active;
+    }
+
+#if defined(UE_NATIVE_ACTIVATION_BENCHMARK) || defined(UE_NATIVE_ACTIVATION_ALLOCATION_BENCHMARK)
+    // Reference: manually orchestrate the single-candidate protocol using the
+    // same protected loader and symbol provenance checks; setup is not timed.
+    detail::NativeModuleHandle LoadReference(const std::filesystem::path& path,
+                                              const ExtensionMetadata& metadata)
+    {
+        auto file = detail::NativeFile::Prepare(path);
+        if (!file || file->Digest() != metadata.DeclaredSha256() || !file->Check())
+            std::abort();
+        auto* slot = detail::NativeRetention().Reserve(file->Size());
+        if (!slot)
+            std::abort();
+        auto module = file->Load();
+        if (!module)
+            std::abort();
+        slot->Module = *module;
+        auto query = file->Query(*module);
+        slot->File = file->Release();
+        if (!query || !ue::abi::NegotiateAbi(*query, metadata.AbiVersions()))
+            std::abort();
+        return *module;
+    }
+
+    bool ReferenceActivate(detail::NativeModuleHandle module, const ExtensionMetadata& metadata)
+    {
+        auto candidate = metadata.Clone();
+        if (!candidate ||
+            !TrustAssessment::Evaluate(std::move(*candidate), Evidence(metadata), Trust)
+                 .IsApproved() ||
+            !Policy.Authorize(metadata, Policy.Context))
+            return false;
+        const auto query = detail::ActivationSymbol<ue_activation_query_fn>(
+            module, "ue_extension_activation_query");
+        const auto initialize = detail::ActivationSymbol<ue_activation_initialize_fn>(
+            module, "ue_extension_activation_initialize");
+        const auto cleanup = detail::ActivationSymbol<ue_activation_cleanup_fn>(
+            module, "ue_extension_activation_cleanup");
+        if (!query || !initialize || !cleanup)
+            return false;
+        ue_activation_descriptor descriptor{};
+        if (query(UE_ACTIVATION_ABI_MAJOR, UE_ACTIVATION_ABI_MINOR,
+                  UE_ACTIVATION_DESCRIPTOR_V1_SIZE, &descriptor) != UE_ABI_OK ||
+            descriptor.struct_size != UE_ACTIVATION_DESCRIPTOR_V1_SIZE ||
+            descriptor.abi_major != UE_ACTIVATION_ABI_MAJOR ||
+            descriptor.abi_minor != UE_ACTIVATION_ABI_MINOR)
+            return false;
+        void* instance = nullptr;
+        if (initialize(&instance) != UE_ABI_OK || !instance)
+        {
+            (void)cleanup(instance);
+            return false;
+        }
+        // Producer owns the successful instance until process exit.
+        return true;
+    }
+
+    struct SMeasurements
+    {
+        std::array<double, 7> Time{};
+        std::uint64_t Allocations = 0;
+        std::uint64_t Bytes = 0;
+        std::uint64_t Releases = 0;
+        std::uint64_t Attempts = 0;
+    };
+
+    template <typename Operation>
+    bool Measure(Operation operation, SMeasurements& result, std::size_t sample)
+    {
+#if defined(UE_NATIVE_ACTIVATION_ALLOCATION_BENCHMARK)
+        (void)sample;
+        ue::benchmarks::SAllocationStats stats{};
+        bool success = false;
+        {
+            const ue::benchmarks::AllocationScope scope{stats};
+            success = operation();
+        }
+        result.Allocations += stats.Allocations;
+        result.Bytes += stats.RequestedBytes;
+        result.Releases += stats.Deallocations;
+        result.Attempts = stats.Attempts;
+        return success && stats.Allocations == stats.Deallocations;
+#else
+        using Clock = std::chrono::steady_clock;
+        const auto start = Clock::now();
+        const bool success = operation();
+        const auto end = Clock::now();
+        result.Time[sample] = std::chrono::duration<double, std::micro>(end - start).count();
+        return success && result.Time[sample] > 0;
+#endif
+    }
+
+    void Report(std::string_view name, SMeasurements& result)
+    {
+#if defined(UE_NATIVE_ACTIVATION_ALLOCATION_BENCHMARK)
+        std::cout << name << ": 7 activations, C++ allocations " << result.Allocations
+                  << ", bytes " << result.Bytes << ", releases " << result.Releases << '\n';
+#else
+        std::ranges::sort(result.Time);
+        std::cout << name << " activation min/median/max (us): " << result.Time.front() << '/'
+                  << result.Time[3] << '/' << result.Time.back() << '\n';
+#endif
+    }
+
+    bool Benchmark(const std::filesystem::path& path, std::string_view digest)
+    {
+        auto metadata = Metadata("demo.activation.benchmark.long_identity_for_allocation", digest);
+        SMeasurements reference{}, engine{};
+        for (std::size_t sample = 0; sample < engine.Time.size(); ++sample)
+        {
+            const std::array assessments{Assess(metadata)};
+            ActivationCoordinator coordinator{Resolve(assessments)};
+            const auto index = Load(coordinator, path, metadata);
+            const auto module = LoadReference(path, metadata);
+            const auto measureEngine = [&]
+            {
+                return Measure(
+                    [&] { return coordinator.Activate(index, Evidence(metadata), Trust, Policy)
+                                     .has_value(); },
+                    engine, sample);
+            };
+            const auto measureReference = [&]
+            {
+                return Measure([&] { return ReferenceActivate(module, metadata); }, reference,
+                               sample);
+            };
+            const bool success = sample % 2 == 0 ? measureReference() && measureEngine()
+                                                 : measureEngine() && measureReference();
+            if (!success || coordinator.State(index) != Active)
+                return false;
+        }
+        Report("Reference", reference);
+        Report("Universal Engine", engine);
+#if defined(UE_NATIVE_ACTIVATION_ALLOCATION_BENCHMARK)
+        ue::benchmarks::SAllocationStats control{};
+        {
+            const ue::benchmarks::AllocationScope scope{control};
+            void* allocation = ::operator new(64);
+            ::operator delete(allocation);
+        }
+        if (control.Allocations != 1 || control.Deallocations != 1 || engine.Attempts == 0 ||
+            engine.Allocations != reference.Allocations || engine.Bytes != reference.Bytes)
+            return false;
+        for (std::uint64_t attempt = 1; attempt <= engine.Attempts; ++attempt)
+        {
+            const std::array assessments{Assess(metadata)};
+            ActivationCoordinator coordinator{Resolve(assessments)};
+            const auto index = Load(coordinator, path, metadata);
+            ue::benchmarks::SAllocationStats stats{};
+            stats.FailOnAttempt = attempt;
+            bool refused = false;
+            {
+                const ue::benchmarks::AllocationScope scope{stats};
+                refused = ErrorIs(coordinator.Activate(index, Evidence(metadata), Trust, Policy),
+                                  ResourceExhausted);
+            }
+            if (!refused || coordinator.State(index) != Loaded ||
+                stats.Allocations != stats.Deallocations ||
+                !coordinator.Activate(index, Evidence(metadata), Trust, Policy))
+                return false;
+        }
+        std::cout << "Injected pre-attempt allocation failures: " << engine.Attempts << '/'
+                  << engine.Attempts << '\n';
+#endif
+        return true;
+    }
+#endif
 } // namespace
 
 int main(int argc, char** argv)
 {
-    if (argc != 11)
+    if (argc != 15)
         return 1;
+#if defined(UE_NATIVE_ACTIVATION_BENCHMARK) || defined(UE_NATIVE_ACTIVATION_ALLOCATION_BENCHMARK)
+    const bool success = Benchmark(argv[1], argv[2]);
+#else
     using enum EActivationCleanup;
     const bool success =
-        Success(argv[1], argv[2]) &&
+        Success(argv[1], argv[2]) && Concurrent(argv[1], argv[2]) &&
         Failure(argv[3], argv[4], InterfaceUnavailable, Unconfirmed) &&
         Failure(argv[5], argv[6], InvalidInterface, Unconfirmed) &&
         Failure(argv[7], argv[8], InitializationFailed, Confirmed) &&
-        Failure(argv[9], argv[10], InitializationFailed, Unconfirmed);
+        Failure(argv[9], argv[10], InitializationFailed, Unconfirmed) &&
+        Failure(argv[11], argv[12], InvalidInterface, Unconfirmed) &&
+        Failure(argv[13], argv[14], InitializationFailed, Confirmed);
+#endif
     std::cout << "Native activation: " << (success ? "OK" : "FAILED") << '\n';
     return success ? 0 : 1;
 }

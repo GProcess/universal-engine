@@ -3,6 +3,8 @@ function(ue_add_native_activation_example target source_dir include_dirs strict)
     add_executable(${target} "${source_dir}/NativeActivationConsumer.cpp")
     target_include_directories(${target} PRIVATE "${include_dirs}")
     target_compile_features(${target} PRIVATE cxx_std_23)
+    find_package(Threads REQUIRED)
+    target_link_libraries(${target} PRIVATE Threads::Threads)
     set_target_properties(${target} PROPERTIES
         COMPILE_WARNING_AS_ERROR "${strict}"
         INTERPROCEDURAL_OPTIMIZATION OFF
@@ -20,7 +22,7 @@ function(ue_add_native_activation_example target source_dir include_dirs strict)
     elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
     endif()
-    foreach(kind IN ITEMS good load_only bad_interface partial dirty)
+    foreach(kind IN ITEMS good load_only bad_interface partial dirty bad_version null_instance)
         add_library(${target}-${kind} SHARED "${source_dir}/NativeActivationProducer.c")
         target_include_directories(${target}-${kind} PRIVATE "${include_dirs}")
         target_compile_definitions(${target}-${kind} PRIVATE UE_ABI_EXPORT_EXTENSION)
@@ -40,6 +42,8 @@ function(ue_add_native_activation_example target source_dir include_dirs strict)
             "-DUE_ACTIVATION_BAD_INTERFACE=$<TARGET_FILE:${target}-bad_interface>"
             "-DUE_ACTIVATION_PARTIAL=$<TARGET_FILE:${target}-partial>"
             "-DUE_ACTIVATION_DIRTY=$<TARGET_FILE:${target}-dirty>"
+            "-DUE_ACTIVATION_BAD_VERSION=$<TARGET_FILE:${target}-bad_version>"
+            "-DUE_ACTIVATION_NULL_INSTANCE=$<TARGET_FILE:${target}-null_instance>"
             -P "${source_dir}/NativeActivationRun.cmake"
         DEPENDS ${target}
         VERBATIM USES_TERMINAL)
