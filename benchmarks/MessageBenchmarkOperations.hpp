@@ -43,6 +43,9 @@ namespace ue::benchmarks
 
     using NativeMessageChannel = execution::TMessageChannel<int>;
 
+    [[nodiscard]] TResult<std::unique_ptr<NativeMessageChannel>> TryCreateNativeMessage(
+        std::size_t capacity) noexcept;
+
     struct SMessageState
     {
         std::unique_ptr<ReferenceMessageChannel> Standard;

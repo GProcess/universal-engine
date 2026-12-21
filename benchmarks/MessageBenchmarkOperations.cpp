@@ -56,6 +56,12 @@ namespace ue::benchmarks
         return !std::exchange(Closed_, true);
     }
 
+    TResult<std::unique_ptr<NativeMessageChannel>> TryCreateNativeMessage(
+        std::size_t capacity) noexcept
+    {
+        return NativeMessageChannel::Create(capacity);
+    }
+
     namespace
     {
         constexpr std::size_t Capacity = 8;
@@ -63,7 +69,7 @@ namespace ue::benchmarks
 
         std::unique_ptr<NativeMessageChannel> CreateNative()
         {
-            auto result = NativeMessageChannel::Create(Capacity);
+            auto result = TryCreateNativeMessage(Capacity);
             if (!result)
             {
                 throw std::runtime_error("Native channel creation failed");
