@@ -138,6 +138,10 @@ Development builds also provide optional bounded local byte streams.
 See [Streams](docs/streams.md) for partial transfers, progressive FIFO
 exchange and explicit end-of-stream semantics.
 
+Optional waiting variants add backpressure, cancellation and deadlines.
+See [Flow Control](docs/flow-control.md) for known progress and explicit
+outcome and effect observations.
+
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
 
@@ -391,6 +395,7 @@ into the protected main branch.
 - [Messages](docs/messages.md)
 - [Events](docs/events.md)
 - [Streams](docs/streams.md)
+- [Flow Control](docs/flow-control.md)
 
 ## Development workflow
 
