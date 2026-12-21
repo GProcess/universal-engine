@@ -7,8 +7,8 @@
 #include <stddef.h>
 
 UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_query(uint32_t major, uint32_t minor,
-                                                       uint32_t capacity,
-                                                       ue_abi_extension_descriptor* output)
+                                                        uint32_t capacity,
+                                                        ue_abi_extension_descriptor* output)
 {
     if (!output)
         return UE_ABI_INVALID_ARGUMENT;
@@ -28,9 +28,9 @@ static int instances[128];
 static unsigned int next_instance;
 #endif
 
-UE_ABI_API ue_abi_status UE_ABI_CALL
-ue_extension_activation_query(uint32_t major, uint32_t minor, uint32_t capacity,
-                              ue_activation_descriptor* output)
+UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_activation_query(uint32_t major, uint32_t minor,
+                                                                   uint32_t capacity,
+                                                                   ue_activation_descriptor* output)
 {
     if (!output)
         return UE_ABI_INVALID_ARGUMENT;

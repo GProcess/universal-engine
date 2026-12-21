@@ -26,8 +26,8 @@ namespace
         return ETrustDecision::Approved;
     }
 
-    bool Environment(ENativeEnvironmentStage, const ExtensionMetadata&, const std::filesystem::path&,
-                     void*) noexcept
+    bool Environment(ENativeEnvironmentStage, const ExtensionMetadata&,
+                     const std::filesystem::path&, void*) noexcept
     {
         return true;
     }
@@ -78,7 +78,8 @@ namespace
         auto prepared = coordinator.PrepareNext(path, NativeEnvironment);
         if (!prepared)
             std::abort();
-        auto loaded = coordinator.LoadNext(std::move(*prepared), metadata, Trust, NativeEnvironment);
+        auto loaded =
+            coordinator.LoadNext(std::move(*prepared), metadata, Trust, NativeEnvironment);
         if (!loaded)
             std::abort();
         return *loaded;
@@ -88,8 +89,8 @@ namespace
                  bool attempted = false,
                  EActivationCleanup cleanup = EActivationCleanup::NotRequired)
     {
-        return !result && result.error().Reason == reason && result.error().Attempted == attempted &&
-               result.error().Cleanup == cleanup;
+        return !result && result.error().Reason == reason &&
+               result.error().Attempted == attempted && result.error().Cleanup == cleanup;
     }
 
     struct SReentrant
@@ -103,18 +104,18 @@ namespace
     bool Reentrant(const ExtensionMetadata&, void* context) noexcept
     {
         auto& state = *static_cast<SReentrant*>(context);
-        state.Refused =
-            ErrorIs(state.Coordinator.Activate(state.Index, Evidence(state.Metadata), Trust, Policy),
-                    Busy);
+        state.Refused = ErrorIs(
+            state.Coordinator.Activate(state.Index, Evidence(state.Metadata), Trust, Policy), Busy);
         return state.Refused;
     }
 
     [[maybe_unused]] bool Success(const std::filesystem::path& path, std::string_view digest)
     {
         const std::array dependencies{
-            SDependencyDeclaration{"demo.base", EDependencyKind::Required,
-                                   {EVersionConstraint::Exact, {1, 0, 0}, {}}},
-            SDependencyDeclaration{"demo.optional", EDependencyKind::Optional,
+            SDependencyDeclaration{
+                "demo.base", EDependencyKind::Required, {EVersionConstraint::Exact, {1, 0, 0}, {}}},
+            SDependencyDeclaration{"demo.optional",
+                                   EDependencyKind::Optional,
                                    {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
         auto base = Metadata("demo.base", digest);
         auto optional = Metadata("demo.optional", digest);
@@ -149,8 +150,8 @@ namespace
         return coordinator.State(second) == Active;
     }
 
-    [[maybe_unused]] bool Failure(const std::filesystem::path& path, std::string_view digest, EActivationReason reason,
-                 EActivationCleanup cleanup)
+    [[maybe_unused]] bool Failure(const std::filesystem::path& path, std::string_view digest,
+                                  EActivationReason reason, EActivationCleanup cleanup)
     {
         auto metadata = Metadata("demo.failure", digest);
         const std::array assessments{Assess(metadata)};
@@ -159,7 +160,8 @@ namespace
         return ErrorIs(coordinator.Activate(index, Evidence(metadata), Trust, Policy), reason, true,
                        cleanup) &&
                coordinator.State(index) == ActivationFailed &&
-               ErrorIs(coordinator.Activate(index, Evidence(metadata), Trust, Policy), InvalidState);
+               ErrorIs(coordinator.Activate(index, Evidence(metadata), Trust, Policy),
+                       InvalidState);
     }
 
     struct SBlockingPolicy
@@ -184,13 +186,12 @@ namespace
         const auto index = Load(coordinator, path, metadata);
         SBlockingPolicy gate;
         bool activated = false;
-        std::thread worker{[&]
-                           {
-                               activated = coordinator
-                                               .Activate(index, Evidence(metadata), Trust,
-                                                         {&Block, &gate})
-                                               .has_value();
-                           }};
+        std::thread worker{
+            [&]
+            {
+                activated = coordinator.Activate(index, Evidence(metadata), Trust, {&Block, &gate})
+                                .has_value();
+            }};
         gate.Entered.wait();
         const bool refused =
             coordinator.State(index) == Loaded &&
@@ -204,7 +205,7 @@ namespace
     // Reference: manually orchestrate the single-candidate protocol using the
     // same protected loader and symbol provenance checks; setup is not timed.
     detail::NativeModuleHandle LoadReference(const std::filesystem::path& path,
-                                              const ExtensionMetadata& metadata)
+                                             const ExtensionMetadata& metadata)
     {
         auto file = detail::NativeFile::Prepare(path);
         if (!file || file->Digest() != metadata.DeclaredSha256() || !file->Check())
@@ -294,8 +295,8 @@ namespace
     void Report(std::string_view name, SMeasurements& result)
     {
 #if defined(UE_NATIVE_ACTIVATION_ALLOCATION_BENCHMARK)
-        std::cout << name << ": 7 activations, C++ allocations " << result.Allocations
-                  << ", bytes " << result.Bytes << ", releases " << result.Releases << '\n';
+        std::cout << name << ": 7 activations, C++ allocations " << result.Allocations << ", bytes "
+                  << result.Bytes << ", releases " << result.Releases << '\n';
 #else
         std::ranges::sort(result.Time);
         std::cout << name << " activation min/median/max (us): " << result.Time.front() << '/'
@@ -316,8 +317,11 @@ namespace
             const auto measureEngine = [&]
             {
                 return Measure(
-                    [&] { return coordinator.Activate(index, Evidence(metadata), Trust, Policy)
-                                     .has_value(); },
+                    [&]
+                    {
+                        return coordinator.Activate(index, Evidence(metadata), Trust, Policy)
+                            .has_value();
+                    },
                     engine, sample);
             };
             const auto measureReference = [&]
@@ -342,7 +346,10 @@ namespace
         if (control.Allocations != 1 || control.Deallocations != 1 || engine.Attempts == 0 ||
             engine.Allocations != reference.Allocations || engine.Bytes != reference.Bytes)
             return false;
-        for (std::uint64_t attempt = 1; attempt <= engine.Attempts; ++attempt)
+        const auto attempts = engine.Attempts / engine.Time.size();
+        if (attempts == 0 || attempts * engine.Time.size() != engine.Attempts)
+            return false;
+        for (std::uint64_t attempt = 1; attempt <= attempts; ++attempt)
         {
             const std::array assessments{Assess(metadata)};
             ActivationCoordinator coordinator{Resolve(assessments)};
@@ -360,8 +367,8 @@ namespace
                 !coordinator.Activate(index, Evidence(metadata), Trust, Policy))
                 return false;
         }
-        std::cout << "Injected pre-attempt allocation failures: " << engine.Attempts << '/'
-                  << engine.Attempts << '\n';
+        std::cout << "Injected pre-attempt allocation failures: " << attempts << '/' << attempts
+                  << '\n';
 #endif
         return true;
     }
@@ -376,14 +383,13 @@ int main(int argc, char** argv)
     const bool success = Benchmark(argv[1], argv[2]);
 #else
     using enum EActivationCleanup;
-    const bool success =
-        Success(argv[1], argv[2]) && Concurrent(argv[1], argv[2]) &&
-        Failure(argv[3], argv[4], InterfaceUnavailable, Unconfirmed) &&
-        Failure(argv[5], argv[6], InvalidInterface, Unconfirmed) &&
-        Failure(argv[7], argv[8], InitializationFailed, Confirmed) &&
-        Failure(argv[9], argv[10], InitializationFailed, Unconfirmed) &&
-        Failure(argv[11], argv[12], InvalidInterface, Unconfirmed) &&
-        Failure(argv[13], argv[14], InitializationFailed, Confirmed);
+    const bool success = Success(argv[1], argv[2]) && Concurrent(argv[1], argv[2]) &&
+                         Failure(argv[3], argv[4], InterfaceUnavailable, Unconfirmed) &&
+                         Failure(argv[5], argv[6], InvalidInterface, Unconfirmed) &&
+                         Failure(argv[7], argv[8], InitializationFailed, Confirmed) &&
+                         Failure(argv[9], argv[10], InitializationFailed, Unconfirmed) &&
+                         Failure(argv[11], argv[12], InvalidInterface, Unconfirmed) &&
+                         Failure(argv[13], argv[14], InitializationFailed, Confirmed);
 #endif
     std::cout << "Native activation: " << (success ? "OK" : "FAILED") << '\n';
     return success ? 0 : 1;

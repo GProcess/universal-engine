@@ -35,10 +35,10 @@ extern "C"
     UE_ABI_API ue_abi_status UE_ABI_CALL
     ue_extension_activation_query(uint32_t major, uint32_t minor, uint32_t capacity,
                                   ue_activation_descriptor* output) UE_ABI_NOEXCEPT;
-    UE_ABI_API ue_abi_status UE_ABI_CALL
-    ue_extension_activation_initialize(void** output) UE_ABI_NOEXCEPT;
-    UE_ABI_API ue_abi_status UE_ABI_CALL
-    ue_extension_activation_cleanup(void* partial) UE_ABI_NOEXCEPT;
+    UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_activation_initialize(void** output)
+        UE_ABI_NOEXCEPT;
+    UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_activation_cleanup(void* partial)
+        UE_ABI_NOEXCEPT;
 
 #ifdef __cplusplus
 }
