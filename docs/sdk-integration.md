@@ -365,3 +365,8 @@ The optional [ABI negotiation adapter](abi-compatibility.md) validates
 known compatible responses from already approved native producers.
 The installed ABI example also builds and runs a separate negotiation
 consumer; no new native loader or mandatory core dependency is added.
+
+[Extension discovery and trust](extension-discovery.md) accepts explicitly
+selected declaration bytes and host-established observations, independent
+of the optional C producer. Its installed C++ consumer does not load
+any native extension. An approval is not a path loading permit.

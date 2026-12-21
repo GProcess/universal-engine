@@ -41,8 +41,11 @@ the initial [C ABI foundation](../docs/native-c-abi.md), subject to its
 actual integration and qualification evidence (PR 43). Task 051 closed.
 [Round 48 — ABI Compatibility and Negotiation](decisions/052-abi-compatibility-negotiation.md)
 was approved. Task 052 implements the [ABI negotiation adapter](../docs/abi-compatibility.md),
+qualified and closed (PR 44).
+[Round 49 — Extension Discovery, Metadata and Trust](decisions/053-extension-discovery-trust.md)
+was approved. Task 053 implements [owned metadata and trust evaluation](../docs/extension-discovery.md),
 subject to actual integration and qualification evidence. After closure,
-collaborate on Task 053 — Extension Discovery, Metadata and Trust.
+collaborate on Task 054 — Extension Dependencies.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

@@ -350,7 +350,7 @@ and security decisions retain their separate approval gates.
 | --- | --- | --- | --- | --- |
 | 051 | Native C ABI Foundation | Minimal public C-compatible binary contract and independently compiled producer/consumer; no native loader | M04 | Completed |
 | 052 | ABI Compatibility and Negotiation | Explicit version, structure and interface compatibility validation and negotiation | 051 | Completed |
-| 053 | Extension Discovery, Metadata and Trust | Metadata discovery without executing the extension, trust evaluation before loading, refusal without required protection | 051–052 | Planned |
+| 053 | Extension Discovery, Metadata and Trust | Metadata discovery without executing the extension, trust evaluation before loading, refusal without required protection | 051–052 | Completed |
 | 054 | Extension Dependencies | Deterministic required/optional dependency resolution and rejection of incompatible prerequisites | 052–053 | Planned |
 | 055 | Native Extension Loading | Controlled Windows and Linux native loading subject to trust and dependency prerequisites | 051–054 | Planned |
 | 056 | Extension Activation | Controlled initialization, failure cleanup and activation state | 054–055 | Planned |

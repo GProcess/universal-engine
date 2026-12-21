@@ -212,6 +212,8 @@ RunChecked("${consumer_build}/ue-abi-consumer${UE_EXECUTABLE_SUFFIX}")
 message(STATUS "Installed SDK C ABI producer/consumer: OK")
 RunChecked("${consumer_build}/ue-abi-negotiation-consumer${UE_EXECUTABLE_SUFFIX}")
 message(STATUS "Installed SDK ABI negotiation: OK")
+RunChecked("${consumer_build}/ue-extension-discovery-consumer${UE_EXECUTABLE_SUFFIX}")
+message(STATUS "Installed SDK extension discovery and trust: OK")
 
 message(STATUS "Installed SDK consumption: OK")
 message(STATUS "SDK version validation: OK")

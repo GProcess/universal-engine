@@ -174,6 +174,8 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/Version.hpp"
     "${UE_INCLUDE_DIR}/ue/abi/Extension.h"
     "${UE_INCLUDE_DIR}/ue/abi/Compatibility.hpp"
+    "${UE_INCLUDE_DIR}/ue/extension/Metadata.hpp"
+    "${UE_INCLUDE_DIR}/ue/extension/Trust.hpp"
     "${UE_INCLUDE_DIR}/ue/foundation/Error.hpp"
     "${UE_INCLUDE_DIR}/ue/foundation/Result.hpp"
     "${UE_INCLUDE_DIR}/ue/execution/ByteStream.hpp"
@@ -228,6 +230,7 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/sdk-integration.md"
     "${UE_DATA_INSTALL_DIR}/native-c-abi.md"
     "${UE_DATA_INSTALL_DIR}/abi-compatibility.md"
+    "${UE_DATA_INSTALL_DIR}/extension-discovery.md"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/CMakeLists.txt"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/Main.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.hpp"
@@ -238,6 +241,7 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativeAbiProducer.c"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativeAbiConsumer.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/AbiNegotiationConsumer.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExtensionDiscoveryConsumer.cpp"
 )
 
 file(GLOB_RECURSE documentation
