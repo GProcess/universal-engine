@@ -136,9 +136,8 @@ namespace ue::execution
             Pointer received;
             if (Count_ == 0)
             {
-                return std::unexpected(
-                    std::make_error_code(Closed_ ? std::errc::broken_pipe
-                                                 : std::errc::resource_unavailable_try_again));
+                return std::unexpected(std::make_error_code(
+                    Closed_ ? std::errc::broken_pipe : std::errc::resource_unavailable_try_again));
             }
             received.swap(Slots_[Head_]);
             Advance(Head_);

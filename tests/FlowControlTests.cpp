@@ -218,8 +218,7 @@ namespace
         {
             return false;
         }
-        Events::Event event{new int{1},
-                            [&](const int* payload) noexcept
+        Events::Event event{new int{1}, [&](const int* payload) noexcept
                             {
                                 if (armed)
                                 {
