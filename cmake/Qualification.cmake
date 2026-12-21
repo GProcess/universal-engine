@@ -50,7 +50,7 @@ set(native_names
     contribution_discovery contribution_extension contract_compatibility
     contribution_resolution contribution_binding invocation_endpoint invocation_outputs
     invocation resolved_invocation protected_authority effect_bindings protected_invocation
-    protected_resource dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control execution_interaction native_abi abi_negotiation extension_discovery extension_dependencies resource
+    protected_resource dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control execution_interaction native_abi abi_negotiation extension_discovery extension_dependencies native_loader resource
     behavior authority
 )
 list(TRANSFORM native_names PREPEND "ue.")
@@ -176,6 +176,7 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
     endforeach()
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_allocation_benchmarks)
     message(STATUS "Allocation benchmark programs: 23/23")
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_native_loader_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_extension_dependencies_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_extension_discovery_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_abi_negotiation_benchmarks)

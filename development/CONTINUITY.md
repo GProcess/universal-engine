@@ -47,8 +47,11 @@ was approved. Task 053 implements [owned metadata and trust evaluation](../docs/
 qualified and closed (PR 45).
 [Round 50 — Extension Dependencies](decisions/054-extension-dependencies.md)
 was approved. Task 054 implements [dependency planning](../docs/extension-dependencies.md),
+qualified and closed (PR 46).
+[Round 51 — Native Extension Loading](decisions/055-native-extension-loading.md)
+was approved. Task 055 implements [native loading](../docs/native-extension-loading.md),
 subject to actual integration and qualification evidence. After closure,
-collaborate on Task 055 — Native Extension Loading.
+collaborate on Task 056 — Extension Activation.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

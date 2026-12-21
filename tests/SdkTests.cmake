@@ -167,6 +167,7 @@ RunChecked(
     "-DUE_REQUIRED_VERSION=${UE_EXPECTED_VERSION}"
     "-DUE_SDK_CONFIG_DIR=${package_dir}"
     "-DUE_BUILD_ABI_EXAMPLE=ON"
+    "-DUE_BUILD_NATIVE_LOADER_EXAMPLE=ON"
 )
 
 RunChecked(
@@ -216,6 +217,8 @@ RunChecked("${consumer_build}/ue-extension-discovery-consumer${UE_EXECUTABLE_SUF
 message(STATUS "Installed SDK extension discovery and trust: OK")
 RunChecked("${consumer_build}/ue-extension-dependencies-consumer${UE_EXECUTABLE_SUFFIX}")
 message(STATUS "Installed SDK extension dependencies: OK")
+RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-native-loader-consumer-run)
+message(STATUS "Installed SDK native extension loading: OK")
 
 message(STATUS "Installed SDK consumption: OK")
 message(STATUS "SDK version validation: OK")

@@ -375,3 +375,9 @@ any native extension. An approval is not a path loading permit.
 explicit host inventory into an owned prerequisites-first plan without
 loading or activating extensions. Its installed example also exercises
 schema 2 and exact trust association of dependency declarations.
+
+[Native extension loading](native-extension-loading.md) is optional. Enable
+`UE_BUILD_NATIVE_LOADER_EXAMPLE=ON` for its independent fixture and
+consumer; Linux requires OpenSSL Crypto development files, Windows CNG.
+Core-only consumers do not require these dependencies. Load only under
+the documented trusted host environment and content-binding contract.
