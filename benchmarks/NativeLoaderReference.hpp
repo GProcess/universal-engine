@@ -20,7 +20,9 @@ namespace ue::benchmarks
         ue_abi_extension_descriptor Value;
 
         [[nodiscard]] std::optional<ue_abi_extension_descriptor> Descriptor() const noexcept
-        { return Metadata.HasValue() ? std::optional{Value} : std::nullopt; }
+        {
+            return Metadata.HasValue() ? std::optional{Value} : std::nullopt;
+        }
     };
 
     std::expected<SReferencePreparation, extension::SNativeLoadFailure>

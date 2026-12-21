@@ -223,19 +223,22 @@ namespace
                ErrorIs(loader.PrepareNext(path, Environment), SessionFailed);
     }
 
-
     [[maybe_unused]] bool TestLimitsAndNativeError(const std::filesystem::path& invalid,
                                                    std::string_view digest,
                                                    const std::filesystem::path& marker)
     {
         auto observed = Metadata("demo.invalid", digest);
         NativeLoader loader{Plan(observed)};
-        const auto missing = loader.PrepareNext(invalid.parent_path() / "ue-file-does-not-exist", Environment);
+        const auto missing =
+            loader.PrepareNext(invalid.parent_path() / "ue-file-does-not-exist", Environment);
         if (missing || missing.error().NativeCodeMayHaveRun() ||
             missing.error().Domain == ENativeErrorDomain::None || missing.error().NativeCode == 0)
             return false;
         const auto oversized = invalid.parent_path() / "ue-oversized-fixture";
-        { std::ofstream out{oversized, std::ios::binary}; out << 'x'; }
+        {
+            std::ofstream out{oversized, std::ios::binary};
+            out << 'x';
+        }
         std::filesystem::resize_file(oversized, MaxNativeArtifactBytes + 1);
         const auto tooLarge = loader.PrepareNext(oversized, Environment);
         std::filesystem::remove(oversized);
@@ -259,8 +262,8 @@ namespace
         const auto before = MarkerSize(marker);
         const auto result = loader.LoadNext(std::move(*prepared), observed, Trust, Environment);
         return ErrorIs(result, NativeFailure, true) &&
-               result.error().Domain != ENativeErrorDomain::None &&
-               MarkerSize(marker) == before && loader.LoadedCount() == 0 &&
+               result.error().Domain != ENativeErrorDomain::None && MarkerSize(marker) == before &&
+               loader.LoadedCount() == 0 &&
                ErrorIs(loader.PrepareNext(invalid, Environment), SessionFailed);
     }
 
@@ -286,8 +289,7 @@ namespace
             if (!prepared)
                 return false;
             auto loaded = load(std::move(*prepared));
-            if (!loaded || !loaded->Descriptor() ||
-                loaded->Descriptor()->abi_major != UE_ABI_MAJOR)
+            if (!loaded || !loaded->Descriptor() || loaded->Descriptor()->abi_major != UE_ABI_MAJOR)
                 return false;
         }
         measurements.Allocations += stats.Allocations;
@@ -317,15 +319,15 @@ namespace
     {
 #if defined(UE_NATIVE_LOADER_ALLOCATION_BENCHMARK)
         std::cout << name << ": 7 preparations and loads, C++ allocations: " << results.Allocations
-                  << ", bytes: " << results.Bytes << ", deallocations: " << results.Releases << '\n';
+                  << ", bytes: " << results.Bytes << ", deallocations: " << results.Releases
+                  << '\n';
 #else
         std::ranges::sort(results.Preparation);
         std::ranges::sort(results.Loading);
-        std::cout << name << " preparation min/median/max (us): "
-                  << results.Preparation.front() << '/' << results.Preparation[3] << '/'
-                  << results.Preparation.back() << '\n';
-        std::cout << name << " load and ABI min/median/max (us): " << results.Loading.front()
-                  << '/' << results.Loading[3] << '/' << results.Loading.back() << '\n';
+        std::cout << name << " preparation min/median/max (us): " << results.Preparation.front()
+                  << '/' << results.Preparation[3] << '/' << results.Preparation.back() << '\n';
+        std::cout << name << " load and ABI min/median/max (us): " << results.Loading.front() << '/'
+                  << results.Loading[3] << '/' << results.Loading.back() << '\n';
 #endif
     }
 
@@ -349,19 +351,28 @@ namespace
             NativeLoader loader{Plan(observed)};
             const auto referencePlan = Plan(observed);
             const auto& candidate = referencePlan.Candidates()[referencePlan.Order()[0]];
-            const auto referenceCopy = path.parent_path() /
+            const auto referenceCopy =
+                path.parent_path() /
                 ("ue-loader-reference-" + std::to_string(i) + path.extension().string());
-            const auto engineCopy = path.parent_path() /
-                ("ue-loader-engine-" + std::to_string(i) + path.extension().string());
-            std::filesystem::copy_file(path, referenceCopy, std::filesystem::copy_options::overwrite_existing);
-            std::filesystem::copy_file(path, engineCopy, std::filesystem::copy_options::overwrite_existing);
-            if (!MeasureOne([&] { return benchmarks::ReferencePrepare(candidate, referenceCopy, Environment); },
-                            [&](auto prepared) { return benchmarks::ReferenceLoad(std::move(prepared), candidate,
-                                                                observed, Trust, Environment); },
-                            reference, i) ||
-                !MeasureOne([&] { return loader.PrepareNext(engineCopy, Environment); },
-                            [&](auto prepared) { return loader.LoadNext(std::move(prepared), observed, Trust, Environment); },
-                            engine, i))
+            const auto engineCopy = path.parent_path() / ("ue-loader-engine-" + std::to_string(i) +
+                                                          path.extension().string());
+            std::filesystem::copy_file(path, referenceCopy,
+                                       std::filesystem::copy_options::overwrite_existing);
+            std::filesystem::copy_file(path, engineCopy,
+                                       std::filesystem::copy_options::overwrite_existing);
+            if (!MeasureOne(
+                    [&]
+                    { return benchmarks::ReferencePrepare(candidate, referenceCopy, Environment); },
+                    [&](auto prepared)
+                    {
+                        return benchmarks::ReferenceLoad(std::move(prepared), candidate, observed,
+                                                         Trust, Environment);
+                    },
+                    reference, i) ||
+                !MeasureOne(
+                    [&] { return loader.PrepareNext(engineCopy, Environment); }, [&](auto prepared)
+                    { return loader.LoadNext(std::move(prepared), observed, Trust, Environment); },
+                    engine, i))
                 return false;
         }
         Report("Reference", reference);
