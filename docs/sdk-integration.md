@@ -67,6 +67,10 @@ The consumer also demonstrates explicit execution context selection for a
 protected resource, including rejection of a foreign grant. See
 [Execution Context](execution-context.md) for borrowing and authority rules.
 
+The consumer demonstrates immediate and deferred native completion with
+an explicitly owned worker, linked privately to Threads::Threads. See
+[Asynchronous Completion](asynchronous-completion.md) for result and lifetime rules.
+
 A compatible independent project can consume the installed
 SDK through find_package.
 

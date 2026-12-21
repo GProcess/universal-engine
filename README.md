@@ -109,6 +109,10 @@ Development builds also add an optional borrowed execution context with explicit
 information and authority restriction. See [Execution Context](docs/execution-context.md)
 for the native interface, lifetime and qualification infrastructure.
 
+Development builds add optional native one-shot asynchronous completion.
+See [Asynchronous Completion](docs/asynchronous-completion.md) for typed
+outcomes, explicit worker ownership and observation semantics.
+
 Universal compatibility is a design objective that must be demonstrated through
 representative implementations and conformance tests.
 
@@ -356,6 +360,7 @@ into the protected main branch.
 - [Dynamic Foundation Qualification](docs/dynamic-foundation-qualification.md)
 - [Execution Lifecycle](docs/execution-lifecycle.md)
 - [Execution Context](docs/execution-context.md)
+- [Asynchronous Completion](docs/asynchronous-completion.md)
 
 ## License
 

@@ -81,6 +81,8 @@ else()
     endif()
 endif()
 
+find_package(Threads REQUIRED)
+
 add_executable(
     ue-sdk-consumer
     Main.cpp
@@ -91,6 +93,7 @@ target_link_libraries(
     ue-sdk-consumer
     PRIVATE
         ue::core
+        Threads::Threads
 )
 
 file(
