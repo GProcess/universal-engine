@@ -297,7 +297,7 @@ mechanisms without imposing their costs on direct native paths.
 | 046 | Messages | Completed |
 | 047 | Events | Completed |
 | 048 | Streams | Completed |
-| 049 | Flow Control and Failure Semantics | Planned |
+| 049 | Flow Control and Failure Semantics | Completed |
 | 050 | Execution and Interaction Qualification | Planned |
 
 ### 7.4. Exit Criteria

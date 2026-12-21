@@ -18,6 +18,8 @@
 
 namespace ue::execution
 {
+    class WaitingByteStream;
+
     // Optional bounded native byte stream. The owner ends all concurrent use
     // before destruction. Caller buffers must remain valid during the call.
     class ByteStream final
@@ -69,25 +71,7 @@ namespace ue::execution
             try
             {
                 const std::lock_guard lock{Mutex_};
-                if (Closed_)
-                {
-                    return std::unexpected(std::make_error_code(std::errc::broken_pipe));
-                }
-                if (Count_ == Capacity())
-                {
-                    return std::unexpected(std::make_error_code(std::errc::no_buffer_space));
-                }
-                const auto count = std::min(input.size(), Capacity() - Count_);
-                const auto first = std::min(count, Capacity() - Tail_);
-                const auto second = count - first;
-                std::memcpy(Bytes_.data() + Tail_, input.data(), first);
-                if (second != 0)
-                {
-                    std::memcpy(Bytes_.data(), input.data() + first, second);
-                }
-                Tail_ = first == Capacity() - Tail_ ? second : Tail_ + first;
-                Count_ += count;
-                return count;
+                return WriteLocked(input);
             }
             catch (const std::system_error& error)
             {
@@ -106,26 +90,7 @@ namespace ue::execution
             try
             {
                 const std::lock_guard lock{Mutex_};
-                if (Count_ == 0)
-                {
-                    if (Closed_)
-                    {
-                        return std::size_t{0};
-                    }
-                    return std::unexpected(
-                        std::make_error_code(std::errc::resource_unavailable_try_again));
-                }
-                const auto count = std::min(output.size(), Count_);
-                const auto first = std::min(count, Capacity() - Head_);
-                const auto second = count - first;
-                std::memcpy(output.data(), Bytes_.data() + Head_, first);
-                if (second != 0)
-                {
-                    std::memcpy(output.data() + first, Bytes_.data(), second);
-                }
-                Head_ = first == Capacity() - Head_ ? second : Head_ + first;
-                Count_ -= count;
-                return count;
+                return ReadLocked(output);
             }
             catch (const std::system_error& error)
             {
@@ -148,6 +113,55 @@ namespace ue::execution
         }
 
     private:
+        friend class WaitingByteStream;
+
+        [[nodiscard]] TResult<std::size_t> WriteLocked(std::span<const std::byte> input) noexcept
+        {
+            if (Closed_)
+            {
+                return std::unexpected(std::make_error_code(std::errc::broken_pipe));
+            }
+            if (Count_ == Capacity())
+            {
+                return std::unexpected(std::make_error_code(std::errc::no_buffer_space));
+            }
+            const auto count = std::min(input.size(), Capacity() - Count_);
+            const auto first = std::min(count, Capacity() - Tail_);
+            const auto second = count - first;
+            std::memcpy(Bytes_.data() + Tail_, input.data(), first);
+            if (second != 0)
+            {
+                std::memcpy(Bytes_.data(), input.data() + first, second);
+            }
+            Tail_ = first == Capacity() - Tail_ ? second : Tail_ + first;
+            Count_ += count;
+            return count;
+        }
+
+        [[nodiscard]] TResult<std::size_t> ReadLocked(std::span<std::byte> output) noexcept
+        {
+            if (Count_ == 0)
+            {
+                if (Closed_)
+                {
+                    return std::size_t{0};
+                }
+                return std::unexpected(
+                    std::make_error_code(std::errc::resource_unavailable_try_again));
+            }
+            const auto count = std::min(output.size(), Count_);
+            const auto first = std::min(count, Capacity() - Head_);
+            const auto second = count - first;
+            std::memcpy(output.data(), Bytes_.data() + Head_, first);
+            if (second != 0)
+            {
+                std::memcpy(output.data() + first, Bytes_.data(), second);
+            }
+            Head_ = first == Capacity() - Head_ ? second : Head_ + first;
+            Count_ -= count;
+            return count;
+        }
+
         explicit ByteStream(std::size_t capacity) : Bytes_(capacity)
         {
         }

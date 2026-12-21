@@ -26,6 +26,7 @@
 #include <ue/execution/ExecutionContextView.hpp>
 #include <ue/execution/ExecutionLifecycle.hpp>
 #include <ue/execution/ExecutionWorker.hpp>
+#include <ue/execution/FlowControl.hpp>
 #include <ue/execution/MessageChannel.hpp>
 #include <ue/execution/Temporal.hpp>
 #include <ue/foundation/Error.hpp>
@@ -280,6 +281,27 @@ namespace
 
 int main()
 {
+    {
+        auto stream = ue::execution::WaitingByteStream::Create(1);
+        if (!stream)
+        {
+            return EXIT_FAILURE;
+        }
+        const std::array input{std::byte{1}, std::byte{2}};
+        const ue::execution::OptionalDeadline expired{ue::execution::Deadline::min()};
+        const auto progress = (*stream)->WriteAll(input, {}, expired);
+        const auto closed = (*stream)->Close();
+        std::array output{std::byte{0}, std::byte{99}};
+        const auto read = (*stream)->ReadAll(output, {}, expired);
+        if (progress.Transferred != 1 || progress.Stop != ue::execution::ETransferStop::Expired ||
+            progress.Error != std::errc::timed_out || !closed || !*closed ||
+            read.Transferred != 1 || read.Stop != ue::execution::ETransferStop::EndOfStream ||
+            output != std::array{std::byte{1}, std::byte{99}})
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
     {
         auto stream = ue::execution::ByteStream::Create(2);
         if (!stream)

@@ -20,6 +20,8 @@ namespace ue::execution
     concept CMessagePayload = std::is_object_v<T> && !std::is_array_v<T> &&
                               requires { sizeof(T); } && std::is_nothrow_destructible_v<T>;
 
+    template <CMessagePayload T> class TWaitingMessageChannel;
+
     // Optional native local MPMC channel. The owner must end all concurrent
     // uses before destruction. Only pointer ownership moves under the mutex.
     template <CMessagePayload T> class TMessageChannel final
@@ -74,18 +76,7 @@ namespace ue::execution
             try
             {
                 const std::lock_guard lock{Mutex_};
-                if (Closed_)
-                {
-                    return std::unexpected(std::make_error_code(std::errc::broken_pipe));
-                }
-                if (Count_ == Capacity())
-                {
-                    return std::unexpected(std::make_error_code(std::errc::no_buffer_space));
-                }
-                Slots_[Tail_].swap(message);
-                Advance(Tail_);
-                ++Count_;
-                return {};
+                return SendLocked(message);
             }
             catch (const std::system_error& error)
             {
@@ -95,25 +86,15 @@ namespace ue::execution
 
         [[nodiscard]] TResult<Pointer> TryReceive() noexcept
         {
-            Pointer received;
             try
             {
                 const std::lock_guard lock{Mutex_};
-                if (Count_ == 0)
-                {
-                    return std::unexpected(
-                        std::make_error_code(Closed_ ? std::errc::broken_pipe
-                                                     : std::errc::resource_unavailable_try_again));
-                }
-                received.swap(Slots_[Head_]);
-                Advance(Head_);
-                --Count_;
+                return ReceiveLocked();
             }
             catch (const std::system_error& error)
             {
                 return std::unexpected(error.code());
             }
-            return received;
         }
 
         // First close returns true, subsequent closes false. Queued
@@ -132,6 +113,39 @@ namespace ue::execution
         }
 
     private:
+        friend class TWaitingMessageChannel<T>;
+
+        [[nodiscard]] TResult<void> SendLocked(Pointer& message) noexcept
+        {
+            if (Closed_)
+            {
+                return std::unexpected(std::make_error_code(std::errc::broken_pipe));
+            }
+            if (Count_ == Capacity())
+            {
+                return std::unexpected(std::make_error_code(std::errc::no_buffer_space));
+            }
+            Slots_[Tail_].swap(message);
+            Advance(Tail_);
+            ++Count_;
+            return {};
+        }
+
+        [[nodiscard]] TResult<Pointer> ReceiveLocked() noexcept
+        {
+            Pointer received;
+            if (Count_ == 0)
+            {
+                return std::unexpected(
+                    std::make_error_code(Closed_ ? std::errc::broken_pipe
+                                                 : std::errc::resource_unavailable_try_again));
+            }
+            received.swap(Slots_[Head_]);
+            Advance(Head_);
+            --Count_;
+            return received;
+        }
+
         explicit TMessageChannel(std::size_t capacity) : Slots_(capacity)
         {
         }

@@ -22,6 +22,6 @@ additional prospective products merely because the vision is recorded.
 
 ## Next material decision
 
-[Round 45 — Streams](decisions/048-streams.md) was approved by the maintainer. On main, the integrated roadmap and actual Task 048 PR evidence determine closure. After successful post-integration qualification, resume Task 049 — Flow Control and Failure Semantics with collaborative material contract decisions. Preserve earlier approved decisions; local synchronization may be grouped.
+[Round 46 — Flow Control and Failure Semantics](decisions/049-flow-control.md) was approved by the maintainer. On main, the integrated roadmap and actual Task 049 PR evidence determine closure. After successful post-integration qualification, resume Task 050 — Execution and Interaction Qualification. Preserve earlier approved decisions; local synchronization may be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

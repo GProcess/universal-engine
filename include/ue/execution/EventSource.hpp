@@ -21,6 +21,8 @@ namespace ue::execution
     concept CEventPayload = std::is_object_v<T> && !std::is_array_v<T> && requires { sizeof(T); } &&
                             std::is_nothrow_destructible_v<T>;
 
+    template <CEventPayload T> class TWaitingEventSource;
+
     // Optional bounded local fan-out. The owner ends all concurrent use before
     // destruction. Published objects and borrowed state must remain stable.
     template <CEventPayload T> class TEventSource final
@@ -134,11 +136,10 @@ namespace ue::execution
             try
             {
                 const std::lock_guard lock{Mutex_};
-                if (Find(subscription) == nullptr)
+                if (!DetachLocked(subscription, retired))
                 {
                     return std::unexpected(make_error_code(EErrorCode::InvalidState));
                 }
-                retired.swap(Slots_[subscription.Index_]);
             }
             catch (const std::system_error& error)
             {
@@ -159,31 +160,7 @@ namespace ue::execution
             try
             {
                 const std::lock_guard lock{Mutex_};
-                if (Closed_)
-                {
-                    return std::unexpected(std::make_error_code(std::errc::broken_pipe));
-                }
-                for (const auto& queue : Slots_)
-                {
-                    if (queue && queue->Count == Capacity_)
-                    {
-                        return std::unexpected(std::make_error_code(std::errc::no_buffer_space));
-                    }
-                }
-                std::size_t admitted = 0;
-                for (const auto& queue : Slots_)
-                {
-                    if (queue)
-                    {
-                        // This slot is empty. Copying shared ownership cannot
-                        // invoke a payload deleter or allocate a control block.
-                        queue->Events[queue->Tail] = event;
-                        Advance(queue->Tail);
-                        ++queue->Count;
-                        ++admitted;
-                    }
-                }
-                return admitted;
+                return PublishLocked(event);
             }
             catch (const std::system_error& error)
             {
@@ -193,30 +170,15 @@ namespace ue::execution
 
         [[nodiscard]] TResult<Event> TryReceive(const Subscription& subscription) noexcept
         {
-            Event received;
             try
             {
                 const std::lock_guard lock{Mutex_};
-                auto* queue = Find(subscription);
-                if (queue == nullptr)
-                {
-                    return std::unexpected(make_error_code(EErrorCode::InvalidState));
-                }
-                if (queue->Count == 0)
-                {
-                    return std::unexpected(
-                        std::make_error_code(Closed_ ? std::errc::broken_pipe
-                                                     : std::errc::resource_unavailable_try_again));
-                }
-                received.swap(queue->Events[queue->Head]);
-                Advance(queue->Head);
-                --queue->Count;
+                return ReceiveLocked(subscription);
             }
             catch (const std::system_error& error)
             {
                 return std::unexpected(error.code());
             }
-            return received;
         }
 
         [[nodiscard]] TResult<bool> Close() noexcept
@@ -233,6 +195,57 @@ namespace ue::execution
         }
 
     private:
+        friend class TWaitingEventSource<T>;
+
+        [[nodiscard]] TResult<std::size_t> PublishLocked(const Event& event) noexcept
+        {
+            if (Closed_)
+            {
+                return std::unexpected(std::make_error_code(std::errc::broken_pipe));
+            }
+            for (const auto& queue : Slots_)
+            {
+                if (queue && queue->Count == Capacity_)
+                {
+                    return std::unexpected(std::make_error_code(std::errc::no_buffer_space));
+                }
+            }
+            std::size_t admitted = 0;
+            for (const auto& queue : Slots_)
+            {
+                if (queue)
+                {
+                    // This slot is empty. Copying shared ownership cannot
+                    // invoke a payload deleter or allocate a control block.
+                    queue->Events[queue->Tail] = event;
+                    Advance(queue->Tail);
+                    ++queue->Count;
+                    ++admitted;
+                }
+            }
+            return admitted;
+        }
+
+        [[nodiscard]] TResult<Event> ReceiveLocked(const Subscription& subscription) noexcept
+        {
+            Event received;
+            auto* queue = Find(subscription);
+            if (queue == nullptr)
+            {
+                return std::unexpected(make_error_code(EErrorCode::InvalidState));
+            }
+            if (queue->Count == 0)
+            {
+                return std::unexpected(
+                    std::make_error_code(Closed_ ? std::errc::broken_pipe
+                                                 : std::errc::resource_unavailable_try_again));
+            }
+            received.swap(queue->Events[queue->Head]);
+            Advance(queue->Head);
+            --queue->Count;
+            return received;
+        }
+
         struct SQueue final
         {
             explicit SQueue(std::size_t capacity)
@@ -245,6 +258,16 @@ namespace ue::execution
             std::size_t Tail = 0;
             std::size_t Count = 0;
         };
+
+        bool DetachLocked(const Subscription& subscription, std::unique_ptr<SQueue>& retired) noexcept
+        {
+            if (Find(subscription) == nullptr)
+            {
+                return false;
+            }
+            retired.swap(Slots_[subscription.Index_]);
+            return true;
+        }
 
         explicit TEventSource(std::size_t maxSubscriptions, std::size_t capacity)
             : Slots_(maxSubscriptions), Capacity_(capacity)
