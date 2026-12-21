@@ -335,6 +335,46 @@ if(UE_BUILD_BENCHMARKS)
         )
     endforeach()
 
+    add_executable(ue_cancellation_temporal_benchmarks
+        benchmarks/CancellationTemporalBenchmarks.cpp
+        benchmarks/CancellationTemporalBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_cancellation_temporal_allocation_benchmarks
+        benchmarks/CancellationTemporalBenchmarks.cpp
+        benchmarks/CancellationTemporalBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_cancellation_temporal_allocation_benchmarks PRIVATE
+        UE_CANCELLATION_TEMPORAL_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_cancellation_temporal_benchmarks
+        ue_cancellation_temporal_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_authority_benchmarks
         benchmarks/AuthorityBenchmarks.cpp
         benchmarks/AuthorityBenchmarkOperations.cpp
@@ -1333,6 +1373,23 @@ if(BUILD_TESTING)
         COMMAND ue_completion_tests
     )
     set_tests_properties(ue.completion PROPERTIES TIMEOUT 60)
+
+    add_executable(ue_cancellation_temporal_tests
+        tests/CancellationTemporalTests.cpp
+    )
+
+    target_link_libraries(ue_cancellation_temporal_tests PRIVATE
+        ue::core
+        Threads::Threads
+    )
+
+    ue_enable_warnings(ue_cancellation_temporal_tests)
+
+    add_test(
+        NAME ue.cancellation_temporal
+        COMMAND ue_cancellation_temporal_tests
+    )
+    set_tests_properties(ue.cancellation_temporal PROPERTIES TIMEOUT 60)
 
     add_executable(ue_resource_tests
         tests/ResourceTests.cpp

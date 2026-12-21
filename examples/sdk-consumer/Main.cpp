@@ -18,9 +18,11 @@
 #include <ue/contributions/ContributionQuery.hpp>
 #include <ue/contributions/ContributionResolution.hpp>
 #include <ue/contributions/ContributionView.hpp>
+#include <ue/execution/Cancellation.hpp>
 #include <ue/execution/Completion.hpp>
 #include <ue/execution/ExecutionContextView.hpp>
 #include <ue/execution/ExecutionLifecycle.hpp>
+#include <ue/execution/Temporal.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
 #include <ue/information/Compatibility.hpp>
@@ -269,6 +271,74 @@ namespace
 
 int main()
 {
+    {
+        using namespace ue::execution;
+        auto source = CancellationSource::Create();
+        if (!source)
+        {
+            return EXIT_FAILURE;
+        }
+
+        CancellationAcknowledgement acknowledgement{source->GetToken()};
+        const auto now = MonotonicClock::now();
+        const auto deadline = MakeDeadline(now, MonotonicDuration::zero());
+        const auto requested = source->RequestStop();
+        if (!deadline || !IsExpired(*deadline, now) || !requested || !*requested ||
+            !acknowledgement.IsStopRequested() || acknowledgement.IsAcknowledged())
+        {
+            return EXIT_FAILURE;
+        }
+
+        const auto acknowledged = acknowledgement.Acknowledge();
+        if (!acknowledged || !*acknowledged || !acknowledgement.IsAcknowledged())
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
+    {
+        using namespace ue::execution;
+        auto source = CancellationSource::Create();
+        auto channel = TCompletionChannel<ue::TResult<int>>::Create();
+        if (!source || !channel)
+        {
+            return EXIT_FAILURE;
+        }
+        const auto token = source->GetToken();
+        const auto timeout = channel->Observer.WaitFor(MonotonicDuration::zero());
+        if (timeout || timeout.error() != std::errc::timed_out || token.stop_requested())
+        {
+            return EXIT_FAILURE;
+        }
+        const auto requested = source->RequestStop();
+        if (!requested || !*requested)
+        {
+            return EXIT_FAILURE;
+        }
+        bool published = false;
+        std::jthread worker{[producer = std::move(channel->Producer), token, &published]() mutable
+                            {
+                                auto owned = std::move(producer);
+                                CancellationAcknowledgement acknowledgement{token};
+                                const auto accepted = acknowledgement.Acknowledge();
+                                auto outcome =
+                                    accepted && *accepted
+                                        ? ue::TResult<int>{std::unexpected(
+                                              std::make_error_code(std::errc::operation_canceled))}
+                                        : ue::TResult<int>{17};
+                                published = owned.Publish(std::move(outcome)).has_value();
+                            }};
+        const auto limit = std::chrono::duration_cast<MonotonicDuration>(std::chrono::seconds{30});
+        const auto waited = channel->Observer.WaitFor(limit);
+        worker.join();
+        const auto result = channel->Observer.Consume();
+        if (!published || !waited || !result || *result ||
+            result->error() != std::errc::operation_canceled)
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
     {
         auto channel = ue::execution::TCompletionChannel<int>::Create();
         if (!channel)

@@ -44,6 +44,8 @@ context must not be retained beyond its valid lifetime.
 | Observer.IsValid() | Identify a state not yet consumed |
 | Observer.IsReady() | Return TResult of bool without consuming |
 | Observer.Wait() | Wait indefinitely for readiness |
+| Observer.WaitUntil(deadline) | Non-consuming timed observation (Task 044) |
+| Observer.WaitFor(duration) | Non-consuming relative timed observation (Task 044) |
 | Observer.Consume() | Wait if needed, retrieve TResult of T once |
 
 ## 3. Completion and outcome
@@ -115,7 +117,9 @@ worker.join();
 ```
 
 The caller owns the worker and guarantees progress before invoking a
-blocking operation. No timeout or cancellation API is added here.
+blocking operation. Task 043 originally introduced no timeout or cancellation
+API. Task 044 adds timed observation and independent cooperative cancellation;
+see [Cancellation and Temporal Semantics](cancellation-temporal-semantics.md).
 The installed SDK consumer links Threads::Threads privately for its
 explicit worker demonstration. The completion header does not create
 threads or imply a mandatory asynchronous runtime.
@@ -185,8 +189,9 @@ SDK tests. Six empty inventories passed. Five packaging operations
 produced eleven archives with successful profile and SDK checks.
 Remote qualification and independent archive audit remain separate
 integration gates. No TSan claim, general data-race freedom
-or universal memory safety follows from this evidence. Tasks 044 and
-045 establish temporal and broader concurrency semantics separately.
+or universal memory safety follows from this evidence. Task 044 establishes
+[temporal semantics](cancellation-temporal-semantics.md); Task 045 covers broader
+concurrency separately.
 Q-13, Q-14 and Q-15 are not qualified by Task 043 alone.
 
 ## 7. Approved decisions
