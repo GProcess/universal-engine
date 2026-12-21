@@ -13,11 +13,12 @@ namespace ue::benchmarks
         if (!candidate.HasValue() ||
             !std::ranges::any_of(candidate.AbiVersions(), abi::IsKnownAbiVersion))
             return std::unexpected(detail::NativeFailure(Selection, UnsupportedAbi));
-        if (!environment.Evaluate ||
-            !environment.Evaluate(ENativeEnvironmentStage::Prepare, candidate, path, environment.Context))
+        if (!environment.Evaluate || !environment.Evaluate(ENativeEnvironmentStage::Prepare,
+                                                           candidate, path, environment.Context))
             return std::unexpected(detail::NativeFailure(Environment, EnvironmentRefused));
         auto file = detail::NativeFile::Prepare(path);
-        if (!file) return std::unexpected(file.error());
+        if (!file)
+            return std::unexpected(file.error());
         if (file->Digest() != candidate.DeclaredSha256())
             return std::unexpected(detail::NativeFailure(Integrity, DigestMismatch));
         auto metadata = candidate.Clone();
@@ -42,15 +43,14 @@ namespace ue::benchmarks
         using enum ENativeLoadReason;
         if (!prepared.File.HasValue() || !candidate.Matches(prepared.Metadata))
             return std::unexpected(detail::NativeFailure(Selection, CandidateMismatch));
-        if (!environment.Evaluate ||
-            !environment.Evaluate(ENativeEnvironmentStage::Load, candidate, prepared.Path,
-                                  environment.Context))
+        if (!environment.Evaluate || !environment.Evaluate(ENativeEnvironmentStage::Load, candidate,
+                                                           prepared.Path, environment.Context))
             return std::unexpected(detail::NativeFailure(Environment, EnvironmentRefused));
         auto metadata = candidate.Clone();
         if (!metadata)
             return std::unexpected(detail::NativeFailure(Trust, ResourceExhausted));
-        const auto assessment = TrustAssessment::Evaluate(std::move(*metadata),
-            {&observed, prepared.File.Digest()}, trust);
+        const auto assessment = TrustAssessment::Evaluate(
+            std::move(*metadata), {&observed, prepared.File.Digest()}, trust);
         if (!assessment.IsApproved())
             return std::unexpected(detail::NativeFailure(Trust, TrustRefused));
         if (auto protection = prepared.File.Check(); !protection)
