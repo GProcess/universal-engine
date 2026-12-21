@@ -95,6 +95,7 @@ install(
         "${ue_sdk_consumer_dir}/NativeAbi.cmake"
         "${ue_sdk_consumer_dir}/NativeAbiProducer.c"
         "${ue_sdk_consumer_dir}/NativeAbiConsumer.cpp"
+        "${ue_sdk_consumer_dir}/AbiNegotiationConsumer.cpp"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
     COMPONENT SDK
 )
@@ -103,6 +104,7 @@ install(
     FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/sdk-integration.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/native-c-abi.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/abi-compatibility.md"
     DESTINATION "${ue_data_install_dir}"
     COMPONENT SDK
 )
