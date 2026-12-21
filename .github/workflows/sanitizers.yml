@@ -9,13 +9,19 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: sanitizers-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  impact:
+    uses: ./.github/workflows/impact.yml
+
   qualify:
+    needs: impact
+    if: ${{ needs.impact.outputs.full != 'false' }}
     name: Sanitizers / ${{ matrix.toolchain }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
