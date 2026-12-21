@@ -122,8 +122,7 @@ namespace
 
     void Pair(std::string_view standard, std::string_view native, EMessagePhase phase)
     {
-        Measure(standard, phase, false, bench::PrepareStandardMessage,
-                bench::RunStandardMessage);
+        Measure(standard, phase, false, bench::PrepareStandardMessage, bench::RunStandardMessage);
         Measure(native, phase, true, bench::PrepareNativeMessage, bench::RunNativeMessage);
     }
 } // namespace
@@ -150,8 +149,8 @@ int main()
 #endif
         std::cout << "Standard channel size/alignment: " << sizeof(bench::ReferenceMessageChannel)
                   << '/' << alignof(bench::ReferenceMessageChannel) << '\n'
-                  << "Native channel size/alignment: " << sizeof(bench::NativeMessageChannel)
-                  << '/' << alignof(bench::NativeMessageChannel) << '\n'
+                  << "Native channel size/alignment: " << sizeof(bench::NativeMessageChannel) << '/'
+                  << alignof(bench::NativeMessageChannel) << '\n'
                   << "Benchmark capacity: 8\nBenchmark cases: 16\n";
 #if defined(UE_MESSAGES_ALLOCATION_BENCHMARK)
         bench::SAllocationStats successful{};

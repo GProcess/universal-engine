@@ -56,8 +56,8 @@ namespace ue::benchmarks
         return !std::exchange(Closed_, true);
     }
 
-    TResult<std::unique_ptr<NativeMessageChannel>> TryCreateNativeMessage(
-        std::size_t capacity) noexcept
+    TResult<std::unique_ptr<NativeMessageChannel>>
+    TryCreateNativeMessage(std::size_t capacity) noexcept
     {
         return NativeMessageChannel::Create(capacity);
     }
@@ -131,7 +131,8 @@ namespace ue::benchmarks
                 const auto result = channel.TrySend(state.Message);
                 const auto expected = phase == EMessagePhase::Full ? std::errc::no_buffer_space
                                                                    : std::errc::broken_pipe;
-                return !result && result.error() == expected && state.Message.get() == state.Identity
+                return !result && result.error() == expected &&
+                               state.Message.get() == state.Identity
                            ? 1U
                            : 0U;
             }

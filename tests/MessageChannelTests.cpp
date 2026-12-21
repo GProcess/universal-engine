@@ -57,9 +57,8 @@ namespace
     static_assert(!std::is_move_constructible_v<Channel>);
     static_assert(!std::is_move_assignable_v<Channel>);
 
-    template <typename T> concept CAcceptsTemporary = requires(T& channel) {
-        channel.TrySend(std::make_unique<int>(1));
-    };
+    template <typename T>
+    concept CAcceptsTemporary = requires(T& channel) { channel.TrySend(std::make_unique<int>(1)); };
     static_assert(!CAcceptsTemporary<Channel>);
 
     bool Check(bool condition, std::string_view description)
@@ -144,10 +143,11 @@ namespace
             auto message = (*channel)->TryReceive();
             return message && **message == value;
         };
-        return Check(send(1) && send(2) && send(3) && receive(1) && send(4) && receive(2) &&
-                         send(5) && receive(3) && receive(4) && receive(5) &&
-                         IsError((*channel)->TryReceive(), std::errc::resource_unavailable_try_again),
-                     "FIFO and circular wraparound");
+        return Check(
+            send(1) && send(2) && send(3) && receive(1) && send(4) && receive(2) && send(5) &&
+                receive(3) && receive(4) && receive(5) &&
+                IsError((*channel)->TryReceive(), std::errc::resource_unavailable_try_again),
+            "FIFO and circular wraparound");
     }
 
     bool TestPayloadLifetime()
@@ -269,14 +269,14 @@ namespace
                 value = **received;
             }
         };
-        auto p1 = ExecutionWorker::Start([&](std::stop_token) noexcept
-                                        { produce(first, sentFirst); });
-        auto p2 = ExecutionWorker::Start([&](std::stop_token) noexcept
-                                        { produce(second, sentSecond); });
-        auto c1 = ExecutionWorker::Start([&](std::stop_token) noexcept
-                                        { consume(left, receivedLeft); });
+        auto p1 =
+            ExecutionWorker::Start([&](std::stop_token) noexcept { produce(first, sentFirst); });
+        auto p2 =
+            ExecutionWorker::Start([&](std::stop_token) noexcept { produce(second, sentSecond); });
+        auto c1 =
+            ExecutionWorker::Start([&](std::stop_token) noexcept { consume(left, receivedLeft); });
         auto c2 = ExecutionWorker::Start([&](std::stop_token) noexcept
-                                        { consume(right, receivedRight); });
+                                         { consume(right, receivedRight); });
         // Always release the gate, including any launch failure, before
         // returning or destroying a successfully started worker.
         start.count_down();
@@ -288,8 +288,7 @@ namespace
         const auto j2 = p2->Join();
         const auto j3 = c1->Join();
         const auto j4 = c2->Join();
-        if (!Check(j1 && j2 && j3 && j4 && sentFirst && sentSecond && receivedLeft &&
-                       receivedRight,
+        if (!Check(j1 && j2 && j3 && j4 && sentFirst && sentSecond && receivedLeft && receivedRight,
                    "All producer and consumer operations complete"))
         {
             return false;
