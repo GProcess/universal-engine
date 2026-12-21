@@ -62,7 +62,7 @@ namespace
                 for (std::size_t i = 0; i < repetitions; ++i)
                 {
                     const auto observed = run(phase, state);
-                    Require(observed == 1U, "Invalid concurrent operation result");
+                    Require(observed == 1U, "Invalid message operation result");
                     sum += observed;
                 }
             }
@@ -157,7 +157,7 @@ int main()
         bench::SAllocationStats successful{};
         {
             const bench::AllocationScope scope{successful};
-            const auto created = bench::NativeMessageChannel::Create(8);
+            const auto created = bench::TryCreateNativeMessage(8);
             Require(created.has_value(), "Allocation control creation failed");
         }
         Require(successful.Attempts >= 2 && successful.Allocations == successful.Deallocations,
@@ -168,7 +168,7 @@ int main()
             injected.FailOnAttempt = attempt;
             {
                 const bench::AllocationScope scope{injected};
-                const auto result = bench::NativeMessageChannel::Create(8);
+                const auto result = bench::TryCreateNativeMessage(8);
                 Require(!result && result.error() == std::errc::not_enough_memory,
                         "Allocation failure did not preserve creation contract");
             }
