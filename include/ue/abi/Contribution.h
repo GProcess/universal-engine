@@ -66,20 +66,18 @@ extern "C"
     // Never retain borrowed pointers, call the bridge asynchronously, or throw.
     // The bridge is NULL for the effect-free profile.
     typedef ue_abi_status(UE_ABI_CALL* ue_contribution_invoke_fn)(
-        void* instance, uint32_t index, uint64_t input, uint32_t capacity,
-        uint64_t* output, uint32_t* written,
-        const ue_contribution_effect_bridge* effects) UE_ABI_NOEXCEPT;
+        void* instance, uint32_t index, uint64_t input, uint32_t capacity, uint64_t* output,
+        uint32_t* written, const ue_contribution_effect_bridge* effects) UE_ABI_NOEXCEPT;
 
     UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_contribution_query(
         void* instance, uint32_t major, uint32_t minor, uint32_t capacity,
         ue_contribution_query_result* output) UE_ABI_NOEXCEPT;
-    UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_contribution_describe(
-        void* instance, uint32_t index, uint32_t capacity,
-        ue_contribution_description* output) UE_ABI_NOEXCEPT;
+    UE_ABI_API ue_abi_status UE_ABI_CALL
+    ue_extension_contribution_describe(void* instance, uint32_t index, uint32_t capacity,
+                                       ue_contribution_description* output) UE_ABI_NOEXCEPT;
     UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_contribution_invoke(
-        void* instance, uint32_t index, uint64_t input, uint32_t capacity,
-        uint64_t* output, uint32_t* written,
-        const ue_contribution_effect_bridge* effects) UE_ABI_NOEXCEPT;
+        void* instance, uint32_t index, uint64_t input, uint32_t capacity, uint64_t* output,
+        uint32_t* written, const ue_contribution_effect_bridge* effects) UE_ABI_NOEXCEPT;
 
 #ifdef __cplusplus
 }

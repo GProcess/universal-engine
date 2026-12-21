@@ -106,9 +106,9 @@ static int Valid(void* instance)
     return instance && *(const int*)instance == 17;
 }
 
-UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_contribution_query(
-    void* instance, uint32_t major, uint32_t minor, uint32_t capacity,
-    ue_contribution_query_result* output)
+UE_ABI_API ue_abi_status UE_ABI_CALL
+ue_extension_contribution_query(void* instance, uint32_t major, uint32_t minor, uint32_t capacity,
+                                ue_contribution_query_result* output)
 {
     Mark('Q');
     if (!Valid(instance) || !output)
@@ -197,9 +197,8 @@ UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_contribution_invoke(
         if (!effects || !effects->context || !effects->perform)
             return UE_ABI_INVALID_ARGUMENT;
         uint64_t response = 0;
-        const ue_abi_status status =
-            effects->perform(effects->context, input == 99 ? 1U : 0U, input,
-                             UE_CONTRIBUTION_SCALAR_SIZE, &response);
+        const ue_abi_status status = effects->perform(
+            effects->context, input == 99 ? 1U : 0U, input, UE_CONTRIBUTION_SCALAR_SIZE, &response);
         if (input == 98)
             return UE_ABI_INTERNAL_ERROR; // A completed effect is not rolled back.
         if (status != UE_ABI_OK && input != 99)

@@ -65,8 +65,8 @@ namespace
         return true;
     }
 
-    TResult<void> Admit(const ContributionBinding&, const InvocationEndpoint&,
-                        ArgumentSequenceView, SArgumentValidationPolicy)
+    TResult<void> Admit(const ContributionBinding&, const InvocationEndpoint&, ArgumentSequenceView,
+                        SArgumentValidationPolicy)
     {
         return {};
     }
@@ -127,7 +127,7 @@ namespace
             Take(SemanticTypeId::Parse("demo.scalar_value")), {1, 0, 0}));
         return Take(NativeRepresentation::CreateValidated<std::uint64_t, ValidateScalar>(
             Take(RepresentationDescriptor::Create(Take(RepresentationId::Parse("demo.u64")),
-                                                   {1, 0, 0}, semantic))));
+                                                  {1, 0, 0}, semantic))));
     }
 
     ContractSignature Signature(std::string_view id, const NativeRepresentation& rep)
@@ -135,10 +135,10 @@ namespace
         auto descriptor = Take(ContractDescriptor::Create(Take(ContractId::Parse(id)), {1, 0, 0}));
         std::vector<InformationRequirement> inputs;
         std::vector<InformationRequirement> outputs;
-        inputs.push_back(Take(InformationRequirement::Create(
-            "input", std::cref(rep), EInformationPresence::Required)));
-        outputs.push_back(Take(InformationRequirement::Create(
-            "output", std::cref(rep), EInformationPresence::Required)));
+        inputs.push_back(Take(InformationRequirement::Create("input", std::cref(rep),
+                                                             EInformationPresence::Required)));
+        outputs.push_back(Take(InformationRequirement::Create("output", std::cref(rep),
+                                                              EInformationPresence::Required)));
         return Take(ContractSignature::Create(std::move(descriptor), std::move(inputs),
                                               std::move(outputs)));
     }
@@ -150,9 +150,9 @@ namespace
         {
             properties.push_back(Take(ContractProperty::Create(
                 Take(ContractPropertyId::Parse("demo.effect")), EContractPropertyKind::Effect)));
-            properties.push_back(Take(ContractProperty::Create(
-                Take(ContractPropertyId::Parse("demo.authority")),
-                EContractPropertyKind::AuthorityRequirement)));
+            properties.push_back(
+                Take(ContractProperty::Create(Take(ContractPropertyId::Parse("demo.authority")),
+                                              EContractPropertyKind::AuthorityRequirement)));
         }
         return Take(ContractDeclarations::Create(
             std::cref(signature.Descriptor()), std::move(properties),
@@ -166,8 +166,8 @@ namespace
         ContractSignature ProtectedSignature = Signature("demo.protected_contract", Rep);
         ContractDeclarations PureDeclarations = Declarations(PureSignature, false);
         ContractDeclarations ProtectedDeclarations = Declarations(ProtectedSignature, true);
-        ContractView Pure = Take(ContractView::Create(
-            std::cref(PureSignature), {std::nullopt, std::cref(PureDeclarations)}));
+        ContractView Pure = Take(ContractView::Create(std::cref(PureSignature),
+                                                      {std::nullopt, std::cref(PureDeclarations)}));
         ContractView Protected = Take(ContractView::Create(
             std::cref(ProtectedSignature), {std::nullopt, std::cref(ProtectedDeclarations)}));
         std::array<ContractView, 2> Views{Pure, Protected};
@@ -179,8 +179,8 @@ namespace
 
     std::array<SNamedArgument, 1> Inputs(const Definitions& definitions, const std::uint64_t& input)
     {
-        return {SNamedArgument{"input", Take(SemanticValueView::Bind(
-                                           definitions.Rep, ValueView::Borrow(input)))}};
+        return {SNamedArgument{
+            "input", Take(SemanticValueView::Bind(definitions.Rep, ValueView::Borrow(input)))}};
     }
 
     template <typename Result> bool OutputIs(const Result& result, std::uint64_t value)
@@ -247,8 +247,9 @@ namespace
         auto& call = *static_cast<Reentrant*>(context);
         const auto result =
             call.Publication.Publish(call.Index, call.Contracts, call.Observation, Trust, Policy);
-        call.Refused = !result && !result.error().Attempted &&
-                       result.error().Error == std::make_error_code(std::errc::device_or_resource_busy);
+        call.Refused =
+            !result && !result.error().Attempted &&
+            result.error().Error == std::make_error_code(std::errc::device_or_resource_busy);
         return call.Refused;
     }
 
@@ -257,9 +258,8 @@ namespace
     {
         Definitions definitions;
         auto first = Metadata("demo.first", digest);
-        const std::array dependencies{
-            SDependencyDeclaration{"demo.first", EDependencyKind::Required,
-                                   {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
+        const std::array dependencies{SDependencyDeclaration{
+            "demo.first", EDependencyKind::Required, {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
         auto second = Metadata("demo.second", digest, dependencies);
         const std::array assessments{Assess(first), Assess(second)};
         ActivationCoordinator coordinator{Take(DependencyPlan::Resolve(assessments))};
@@ -267,7 +267,8 @@ namespace
         const auto b = Load(coordinator, path, second);
         NativePublication publication{coordinator};
         const auto initial = Marker(marker);
-        const auto before = publication.Publish(a, definitions.Views, Evidence(first), Trust, Policy);
+        const auto before =
+            publication.Publish(a, definitions.Views, Evidence(first), Trust, Policy);
         Check(!before && !before.error().Attempted && publication.Entries().empty());
         Check(!coordinator.Activate(b, Evidence(second), Trust, Policy));
         Check(coordinator.Activate(a, Evidence(first), Trust, Policy));
@@ -278,7 +279,8 @@ namespace
         const std::array ambiguous{definitions.Pure, definitions.Pure, definitions.Protected};
         const auto ambiguousResult =
             publication.Publish(a, ambiguous, Evidence(first), Trust, Policy);
-        Check(!ambiguousResult && ambiguousResult.error().Error == make_error_code(EErrorCode::Ambiguous));
+        Check(!ambiguousResult &&
+              ambiguousResult.error().Error == make_error_code(EErrorCode::Ambiguous));
         Check(publication.Entries().empty() && Marker(marker) == initial + "QD");
         const std::array incomplete{definitions.Pure};
         const auto missing = publication.Publish(a, incomplete, Evidence(first), Trust, Policy);
@@ -286,22 +288,25 @@ namespace
         Check(publication.Entries().empty() && Marker(marker) == initial + "QDQDD");
 
         Reentrant nested{publication, b, definitions.Views, Evidence(second)};
-        Check(publication.Publish(a, definitions.Views, Evidence(first), Trust, {&Reenter, &nested}));
+        Check(
+            publication.Publish(a, definitions.Views, Evidence(first), Trust, {&Reenter, &nested}));
         Check(nested.Refused && publication.Entries().size() == 2);
         Check(Marker(marker) == initial + "QDQDDQDD");
         const auto* stable = &publication.Entries().front().Contribution.Descriptor();
-        const auto duplicate = publication.Publish(b, definitions.Views, Evidence(second), Trust, Policy);
+        const auto duplicate =
+            publication.Publish(b, definitions.Views, Evidence(second), Trust, Policy);
         Check(!duplicate && duplicate.error().Error == make_error_code(EErrorCode::AlreadyExists));
         Check(publication.Entries().size() == 2 &&
               &publication.Entries().front().Contribution.Descriptor() == stable);
-        const auto repeat = publication.Publish(a, definitions.Views, Evidence(first), Trust, Policy);
+        const auto repeat =
+            publication.Publish(a, definitions.Views, Evidence(first), Trust, Policy);
         Check(!repeat && !repeat.error().Attempted);
         Check(Take(publication.Discover()).size() == 2);
 
         const auto scalarId = Take(ContributionId::Parse("demo.scalar"));
         const auto protectedId = Take(ContributionId::Parse("demo.protected"));
-        const auto pure = Take(ResolveExplicit(publication.Entries(), scalarId, {1, 0, 0},
-                                               {definitions.Pure}));
+        const auto pure =
+            Take(ResolveExplicit(publication.Entries(), scalarId, {1, 0, 0}, {definitions.Pure}));
         Check(pure.Contribution.Descriptor().Origin() &&
               *pure.Contribution.Descriptor().Origin() == first.Id());
         const auto protectedEntry = Take(ResolveExplicit(publication.Entries(), protectedId,
@@ -311,10 +316,11 @@ namespace
             ResolveExplicit(duplicates, scalarId, {1, 0, 0}, {definitions.Pure});
         Check(!ambiguousSelection &&
               ambiguousSelection.error() == make_error_code(EErrorCode::Ambiguous));
-        Check(!ResolveExplicit(publication.Entries(), scalarId, {1, 0, 0},
-                               {definitions.Protected}));
+        Check(
+            !ResolveExplicit(publication.Entries(), scalarId, {1, 0, 0}, {definitions.Protected}));
         Check(Take(ResolveAutomatic(publication.Entries(), {definitions.Pure}))
-                  .Contribution.Descriptor().Id() == scalarId);
+                  .Contribution.Descriptor()
+                  .Id() == scalarId);
         const auto binding = Take(ContributionBinding::Create(definitions.Pure, pure.Contribution));
         const auto protectedBinding =
             Take(ContributionBinding::Create(definitions.Protected, protectedEntry.Contribution));
@@ -323,22 +329,30 @@ namespace
         const auto inputs = Inputs(definitions, value);
         const auto preInvocation = Marker(marker);
         Check(Refused(publication.Invoke(binding, inputs, Evidence(first), Trust, Policy)));
-        Check(Refused(publication.Invoke(binding, inputs, Evidence(second), Trust, Policy, InvokePolicy)));
-        Check(Refused(publication.Invoke(binding, inputs, Evidence(first), Trust, {}, InvokePolicy)));
-        Check(Refused(publication.Invoke(binding, {}, Evidence(first), Trust, Policy, InvokePolicy)));
+        Check(Refused(
+            publication.Invoke(binding, inputs, Evidence(second), Trust, Policy, InvokePolicy)));
+        Check(
+            Refused(publication.Invoke(binding, inputs, Evidence(first), Trust, {}, InvokePolicy)));
+        Check(
+            Refused(publication.Invoke(binding, {}, Evidence(first), Trust, Policy, InvokePolicy)));
         Check(Refused(publication.Invoke(protectedBinding, inputs, Evidence(first), Trust, Policy,
                                          InvokePolicy)));
         NativePublication unrelated{coordinator};
-        Check(Refused(unrelated.Invoke(binding, inputs, Evidence(first), Trust, Policy, InvokePolicy)));
-        const auto forgedView = Take(ContributionView::Create(std::cref(*stable), definitions.Protected));
+        Check(Refused(
+            unrelated.Invoke(binding, inputs, Evidence(first), Trust, Policy, InvokePolicy)));
+        const auto forgedView =
+            Take(ContributionView::Create(std::cref(*stable), definitions.Protected));
         const auto forged = Take(ContributionBinding::Create(definitions.Protected, forgedView));
-        Check(Refused(publication.Invoke(forged, inputs, Evidence(first), Trust, Policy, InvokePolicy)));
+        Check(Refused(
+            publication.Invoke(forged, inputs, Evidence(first), Trust, Policy, InvokePolicy)));
         value = 0;
-        Check(Refused(publication.Invoke(binding, inputs, Evidence(first), Trust, Policy, InvokePolicy)));
+        Check(Refused(
+            publication.Invoke(binding, inputs, Evidence(first), Trust, Policy, InvokePolicy)));
         value = 41;
         Check(Marker(marker) == preInvocation);
 
-        Check(OutputIs(publication.Invoke(binding, inputs, Evidence(first), Trust, Policy, InvokePolicy), 42));
+        Check(OutputIs(
+            publication.Invoke(binding, inputs, Evidence(first), Trust, Policy, InvokePolicy), 42));
         Check(Marker(marker) == preInvocation + "I");
         value = std::numeric_limits<std::uint64_t>::max();
         const auto producerFailure =
@@ -348,7 +362,8 @@ namespace
         --value;
         const auto badOutput =
             publication.Invoke(binding, inputs, Evidence(first), Trust, Policy, InvokePolicy);
-        Check(!badOutput && badOutput.error().ProducerCalled && badOutput.error().Status == UE_ABI_OK);
+        Check(!badOutput && badOutput.error().ProducerCalled &&
+              badOutput.error().Status == UE_ABI_OK);
         --value;
         const auto unknownStatus =
             publication.Invoke(binding, inputs, Evidence(first), Trust, Policy, InvokePolicy);
@@ -361,33 +376,38 @@ namespace
 
         std::size_t effectCalls = 0;
         const auto properties = definitions.ProtectedDeclarations.Properties();
-        auto operation = Take(authority::ProtectedOperation::Create<
-            Target, std::uint64_t, std::uint64_t, &CheckTarget, &ExecuteEffect>(
-            std::cref(definitions.ProtectedDeclarations), std::cref(properties[0]),
-            Value::Make<Target>(Target{&effectCalls})));
+        auto operation =
+            Take(authority::ProtectedOperation::Create<Target, std::uint64_t, std::uint64_t,
+                                                       &CheckTarget, &ExecuteEffect>(
+                std::cref(definitions.ProtectedDeclarations), std::cref(properties[0]),
+                Value::Make<Target>(Target{&effectCalls})));
         const std::array requirements{std::cref(properties[1])};
         const std::array mappings{authority::SEffectBinding{std::ref(operation), requirements}};
-        const auto effects = Take(authority::EffectBindings::Create(protectedEntry.Contribution, mappings));
-        const auto grant = Take(authority::AuthorityGrant::Issue(std::cref(operation),
-                                                                 std::cref(properties[1])));
+        const auto effects =
+            Take(authority::EffectBindings::Create(protectedEntry.Contribution, mappings));
+        const auto grant =
+            Take(authority::AuthorityGrant::Issue(std::cref(operation), std::cref(properties[1])));
         const std::array scope{std::cref(grant)};
         value = 41;
         const auto preEffect = Marker(marker);
-        Check(Refused(publication.InvokeProtected(protectedBinding, inputs, Evidence(first),
-                                                  Trust, Policy, effects, {}, ProtectedPolicy)));
-        Check(Refused(publication.InvokeProtected(protectedBinding, inputs, Evidence(first),
-                                                  Trust, Policy, effects, scope, {})));
+        Check(Refused(publication.InvokeProtected(protectedBinding, inputs, Evidence(first), Trust,
+                                                  Policy, effects, {}, ProtectedPolicy)));
+        Check(Refused(publication.InvokeProtected(protectedBinding, inputs, Evidence(first), Trust,
+                                                  Policy, effects, scope, {})));
         Check(effectCalls == 0 && Marker(marker) == preEffect);
-        Check(OutputIs(publication.InvokeProtected(protectedBinding, inputs, Evidence(first),
-                                                   Trust, Policy, effects, scope, ProtectedPolicy), 83));
+        Check(OutputIs(publication.InvokeProtected(protectedBinding, inputs, Evidence(first), Trust,
+                                                   Policy, effects, scope, ProtectedPolicy),
+                       83));
         Check(effectCalls == 1 && Marker(marker) == preEffect + "I");
         value = 99;
-        const auto refusedEffect = publication.InvokeProtected(
-            protectedBinding, inputs, Evidence(first), Trust, Policy, effects, scope, ProtectedPolicy);
+        const auto refusedEffect =
+            publication.InvokeProtected(protectedBinding, inputs, Evidence(first), Trust, Policy,
+                                        effects, scope, ProtectedPolicy);
         Check(!refusedEffect && refusedEffect.error().ProducerCalled && effectCalls == 1);
         value = 98;
-        const auto residual = publication.InvokeProtected(
-            protectedBinding, inputs, Evidence(first), Trust, Policy, effects, scope, ProtectedPolicy);
+        const auto residual =
+            publication.InvokeProtected(protectedBinding, inputs, Evidence(first), Trust, Policy,
+                                        effects, scope, ProtectedPolicy);
         Check(!residual && residual.error().Status == UE_ABI_INTERNAL_ERROR && effectCalls == 2);
         Check(Marker(marker) == preEffect + "III");
 
@@ -395,13 +415,16 @@ namespace
         Blocking gate;
         bool success = false;
         const auto preConcurrent = Marker(marker);
-        std::thread worker{[&]
-        {
-            success = OutputIs(publication.Invoke(binding, inputs, Evidence(first), Trust,
-                                                  {&Block, &gate}, InvokePolicy), 42);
-        }};
+        std::thread worker{
+            [&]
+            {
+                success = OutputIs(publication.Invoke(binding, inputs, Evidence(first), Trust,
+                                                      {&Block, &gate}, InvokePolicy),
+                                   42);
+            }};
         gate.Entered.wait();
-        const auto busy = publication.Invoke(binding, inputs, Evidence(first), Trust, Policy, InvokePolicy);
+        const auto busy =
+            publication.Invoke(binding, inputs, Evidence(first), Trust, Policy, InvokePolicy);
         const bool refused = Refused(busy) &&
                              busy.error().Failure.Error ==
                                  std::make_error_code(std::errc::device_or_resource_busy) &&
@@ -423,7 +446,8 @@ namespace
         Check(coordinator.Activate(index, Evidence(metadata), Trust, Policy));
         NativePublication publication{coordinator};
         const auto before = Marker(marker);
-        const auto result = publication.Publish(index, definitions.Views, Evidence(metadata), Trust, Policy);
+        const auto result =
+            publication.Publish(index, definitions.Views, Evidence(metadata), Trust, Policy);
         Check(!result && result.error().Attempted && result.error().Phase == phase &&
               result.error().Error == error && result.error().Status == status);
         Check(publication.Entries().empty() && Marker(marker) == before + std::string{events});
@@ -484,14 +508,13 @@ namespace
               descriptor.abi_major == UE_ACTIVATION_ABI_MAJOR &&
               descriptor.abi_minor == UE_ACTIVATION_ABI_MINOR);
         Check(initialize(&slot->Instance) == UE_ABI_OK && slot->Instance);
-        const Reference reference{
-            slot,
-            native::ActivationSymbol<ue_contribution_query_fn>(slot->Module,
-                                                               "ue_extension_contribution_query"),
-            native::ActivationSymbol<ue_contribution_describe_fn>(slot->Module,
-                                                                  "ue_extension_contribution_describe"),
-            native::ActivationSymbol<ue_contribution_invoke_fn>(slot->Module,
-                                                                "ue_extension_contribution_invoke")};
+        const Reference reference{slot,
+                                  native::ActivationSymbol<ue_contribution_query_fn>(
+                                      slot->Module, "ue_extension_contribution_query"),
+                                  native::ActivationSymbol<ue_contribution_describe_fn>(
+                                      slot->Module, "ue_extension_contribution_describe"),
+                                  native::ActivationSymbol<ue_contribution_invoke_fn>(
+                                      slot->Module, "ue_extension_contribution_invoke")};
         Check(reference.Query && reference.Describe && reference.Invoke);
         return reference;
     }
@@ -515,10 +538,11 @@ namespace
         {
             ue_contribution_description description{};
             if (reference.Describe(reference.Retained->Instance, ordinal,
-                                   UE_CONTRIBUTION_DESCRIPTION_V1_SIZE, &description) != UE_ABI_OK ||
+                                   UE_CONTRIBUTION_DESCRIPTION_V1_SIZE,
+                                   &description) != UE_ABI_OK ||
                 description.struct_size != UE_CONTRIBUTION_DESCRIPTION_V1_SIZE ||
-                description.profile != (ordinal == 0 ? UE_CONTRIBUTION_SCALAR :
-                                                        UE_CONTRIBUTION_PROTECTED_SCALAR) ||
+                description.profile !=
+                    (ordinal == 0 ? UE_CONTRIBUTION_SCALAR : UE_CONTRIBUTION_PROTECTED_SCALAR) ||
                 description.version_major != 1 || description.version_minor != 0 ||
                 description.version_patch != 0 || description.contract_major != 1 ||
                 description.contract_minor != 0 || description.contract_patch != 0)
@@ -526,8 +550,10 @@ namespace
             const auto view = definitions.Views[ordinal];
             const auto bounded = [](const auto& text)
             {
-                return std::string_view{text, static_cast<std::size_t>(
-                    std::find(std::begin(text), std::end(text), '\0') - std::begin(text))};
+                return std::string_view{
+                    text,
+                    static_cast<std::size_t>(std::find(std::begin(text), std::end(text), '\0') -
+                                             std::begin(text))};
             };
             const auto id = bounded(description.id);
             if (id != (ordinal == 0 ? "demo.scalar" : "demo.protected") ||
@@ -538,7 +564,8 @@ namespace
                 Take(ContributionId::Parse(id)), {1, 0, 0},
                 Take(ContributionKindId::Parse(bounded(description.kind))), metadata.Id()));
             owned[ordinal] = std::make_unique<ContributionDescriptor>(std::move(descriptor));
-            const auto contribution = Take(ContributionView::Create(std::cref(*owned[ordinal]), view));
+            const auto contribution =
+                Take(ContributionView::Create(std::cref(*owned[ordinal]), view));
             if (!catalog.Register(contribution, EContributionAvailability::Available))
                 return false;
         }
@@ -562,9 +589,9 @@ namespace
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         std::uint64_t output = 0;
         std::uint32_t written = 0;
-        const auto status = call->Producer.Invoke(call->Producer.Retained->Instance, 0, *input,
-                                                  UE_CONTRIBUTION_SCALAR_SIZE, &output, &written,
-                                                  nullptr);
+        const auto status =
+            call->Producer.Invoke(call->Producer.Retained->Instance, 0, *input,
+                                  UE_CONTRIBUTION_SCALAR_SIZE, &output, &written, nullptr);
         if (status != UE_ABI_OK || written != UE_CONTRIBUTION_SCALAR_SIZE)
             return std::unexpected(std::make_error_code(std::errc::protocol_error));
         auto value = SemanticValue::Bind(call->Representation, Value::Make<std::uint64_t>(output));
@@ -618,8 +645,8 @@ namespace
     }
 
     template <typename A, typename B>
-    void Compare(std::string_view referenceName, std::string_view engineName,
-                 const A& reference, const B& engine)
+    void Compare(std::string_view referenceName, std::string_view engineName, const A& reference,
+                 const B& engine)
     {
         Measurements ref{}, ue{};
         for (std::size_t sample = 0; sample < ref.Time.size(); ++sample)
@@ -643,21 +670,24 @@ namespace
                    const std::filesystem::path& marker)
     {
         Definitions definitions;
-        auto metadata = Metadata("demo.publication.benchmark.long_identity_for_allocations", digest);
+        auto metadata =
+            Metadata("demo.publication.benchmark.long_identity_for_allocations", digest);
         const std::array assessments{Assess(metadata)};
         ActivationCoordinator coordinator{Take(DependencyPlan::Resolve(assessments))};
         const auto index = Load(coordinator, path, metadata);
         Check(coordinator.Activate(index, Evidence(metadata), Trust, Policy));
         const auto reference = LoadReference(path, metadata);
         const auto before = Marker(marker);
-        Compare("Reference publication", "Universal Engine publication",
-                [&] { return ReferencePublish(reference, metadata, definitions); },
-                [&]
-                {
-                    NativePublication sample{coordinator};
-                    return sample.Publish(index, definitions.Views, Evidence(metadata), Trust, Policy) &&
-                           sample.Entries().size() == 2;
-                });
+        Compare(
+            "Reference publication", "Universal Engine publication",
+            [&] { return ReferencePublish(reference, metadata, definitions); },
+            [&]
+            {
+                NativePublication sample{coordinator};
+                return sample.Publish(index, definitions.Views, Evidence(metadata), Trust,
+                                      Policy) &&
+                       sample.Entries().size() == 2;
+            });
         std::string expected = before;
         for (std::size_t i = 0; i < 14; ++i)
             expected += "QDD";
@@ -671,21 +701,24 @@ namespace
         const std::uint64_t value = 41;
         const auto inputs = Inputs(definitions, value);
         ReferenceCall call{reference, definitions.Rep};
-        Compare("Reference invocation", "Universal Engine invocation",
-                [&]
-                {
-                    if (!Assess(metadata).IsApproved() || !Policy.Authorize(metadata, Policy.Context))
-                        return false;
-                    const auto endpoint = InvocationEndpoint::Create(
-                        binding.Contribution(), &ReferenceOperation, ValueView::Borrow(call));
-                    return endpoint && OutputIs(ue::invocation::Invoke(binding, *endpoint, inputs,
-                                                                        InvokePolicy), 42);
-                },
-                [&]
-                {
-                    return OutputIs(publication.Invoke(binding, inputs, Evidence(metadata),
-                                                        Trust, Policy, InvokePolicy), 42);
-                });
+        Compare(
+            "Reference invocation", "Universal Engine invocation",
+            [&]
+            {
+                if (!Assess(metadata).IsApproved() || !Policy.Authorize(metadata, Policy.Context))
+                    return false;
+                const auto endpoint = InvocationEndpoint::Create(
+                    binding.Contribution(), &ReferenceOperation, ValueView::Borrow(call));
+                return endpoint &&
+                       OutputIs(ue::invocation::Invoke(binding, *endpoint, inputs, InvokePolicy),
+                                42);
+            },
+            [&]
+            {
+                return OutputIs(publication.Invoke(binding, inputs, Evidence(metadata), Trust,
+                                                   Policy, InvokePolicy),
+                                42);
+            });
         expected += std::string(14, 'I');
         Check(Marker(marker) == expected);
 
@@ -712,9 +745,10 @@ namespace
             stats.FailOnAttempt = attempt;
             {
                 const ue::benchmarks::AllocationScope tracking{stats};
-                const auto failed = sample.Publish(index, definitions.Views, Evidence(metadata), Trust, Policy);
-                Check(!failed && failed.error().Error ==
-                                     std::make_error_code(std::errc::not_enough_memory));
+                const auto failed =
+                    sample.Publish(index, definitions.Views, Evidence(metadata), Trust, Policy);
+                Check(!failed &&
+                      failed.error().Error == std::make_error_code(std::errc::not_enough_memory));
             }
             Check(stats.Attempts == attempt && sample.Entries().empty());
             Check(sample.Publish(index, definitions.Views, Evidence(metadata), Trust, Policy));
@@ -724,7 +758,8 @@ namespace
         {
             const ue::benchmarks::AllocationScope tracking{invocationStats};
             Check(OutputIs(publication.Invoke(binding, inputs, Evidence(metadata), Trust, Policy,
-                                              InvokePolicy), 42));
+                                              InvokePolicy),
+                           42));
         }
         Check(invocationStats.Attempts > 0);
         for (std::uint64_t attempt = 1; attempt <= invocationStats.Attempts; ++attempt)
@@ -745,8 +780,8 @@ namespace
         }
         std::cout << "Injected publication allocation failures: " << publicationStats.Attempts
                   << '/' << publicationStats.Attempts << '\n';
-        std::cout << "Injected invocation allocation failures: " << invocationStats.Attempts
-                  << '/' << invocationStats.Attempts << '\n';
+        std::cout << "Injected invocation allocation failures: " << invocationStats.Attempts << '/'
+                  << invocationStats.Attempts << '\n';
 #endif
     }
 #endif

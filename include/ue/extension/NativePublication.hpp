@@ -63,8 +63,7 @@ namespace ue::extension
     class NativePublication final
     {
     public:
-        explicit NativePublication(ActivationCoordinator& coordinator)
-            : Coordinator_(coordinator)
+        explicit NativePublication(ActivationCoordinator& coordinator) : Coordinator_(coordinator)
         {
         }
 
@@ -139,8 +138,8 @@ namespace ue::extension
                 auto catalog = std::make_unique<contributions::ContributionCatalog>();
                 for (const auto& entry : Catalog_->Entries())
                 {
-                    if (const auto registered = catalog->Register(entry.Contribution,
-                                                                  entry.Availability);
+                    if (const auto registered =
+                            catalog->Register(entry.Contribution, entry.Availability);
                         !registered)
                         return fail(registered.error());
                 }
@@ -191,9 +190,9 @@ namespace ue::extension
                         std::move(*kind), module->Metadata().Id());
                     if (!descriptor)
                         return fail(descriptor.error());
-                    auto entry = std::make_unique<Entry>(std::move(*descriptor), *match, index,
-                                                         ordinal, description.profile, retained,
-                                                         invoke);
+                    auto entry =
+                        std::make_unique<Entry>(std::move(*descriptor), *match, index, ordinal,
+                                                description.profile, retained, invoke);
                     const auto view = contributions::ContributionView::Create(
                         std::cref(entry->Descriptor), entry->Contract);
                     if (!view)
@@ -229,16 +228,17 @@ namespace ue::extension
                STrustPolicy trust, SActivationPolicy admission,
                invocation::SInvocationPolicy policy = {})
         {
-            return InvokeChecked(binding, UE_CONTRIBUTION_SCALAR, evidence, trust, admission,
-                                 [&](CallState& state) -> invocation::InvocationResult
-            {
-                const auto endpoint = invocation::InvocationEndpoint::Create(
-                    binding.Contribution(), &CallScalar, information::ValueView::Borrow(state));
-                if (!endpoint)
-                    return std::unexpected(invocation::SInvocationFailure{
-                        invocation::EInvocationPhase::Admission, endpoint.error()});
-                return invocation::Invoke(binding, *endpoint, inputs, policy);
-            });
+            return InvokeChecked(
+                binding, UE_CONTRIBUTION_SCALAR, evidence, trust, admission,
+                [&](CallState& state) -> invocation::InvocationResult
+                {
+                    const auto endpoint = invocation::InvocationEndpoint::Create(
+                        binding.Contribution(), &CallScalar, information::ValueView::Borrow(state));
+                    if (!endpoint)
+                        return std::unexpected(invocation::SInvocationFailure{
+                            invocation::EInvocationPhase::Admission, endpoint.error()});
+                    return invocation::Invoke(binding, *endpoint, inputs, policy);
+                });
         }
 
         [[nodiscard]] NativeInvocationResult
@@ -248,28 +248,30 @@ namespace ue::extension
                         authority::EffectBindings effects, authority::AuthorityScopeView scope,
                         invocation::SProtectedInvocationPolicy policy = {})
         {
-            return InvokeChecked(binding, UE_CONTRIBUTION_PROTECTED_SCALAR, evidence, trust,
-                                 admission, [&](CallState& state) -> invocation::InvocationResult
-            {
-                if (effects.Bindings().size() != 1)
-                    return std::unexpected(invocation::SInvocationFailure{
-                        invocation::EInvocationPhase::Admission,
-                        std::make_error_code(std::errc::operation_not_supported)});
-                state.Effect = &effects.Bindings().front().Operation.get();
-                std::uint64_t request = 0;
-                std::uint64_t response = 0;
-                if (const auto checked = state.Effect->CheckRequest(
-                        information::ValueView::Borrow(request),
-                        information::MutableValueView::Borrow(response)); !checked)
-                    return std::unexpected(invocation::SInvocationFailure{
-                        invocation::EInvocationPhase::Admission, checked.error()});
-                const auto endpoint = invocation::ProtectedInvocationEndpoint::Create(
-                    effects, &CallProtected, information::ValueView::Borrow(state));
-                if (!endpoint)
-                    return std::unexpected(invocation::SInvocationFailure{
-                        invocation::EInvocationPhase::Admission, endpoint.error()});
-                return invocation::InvokeProtected(binding, *endpoint, inputs, scope, policy);
-            });
+            return InvokeChecked(
+                binding, UE_CONTRIBUTION_PROTECTED_SCALAR, evidence, trust, admission,
+                [&](CallState& state) -> invocation::InvocationResult
+                {
+                    if (effects.Bindings().size() != 1)
+                        return std::unexpected(invocation::SInvocationFailure{
+                            invocation::EInvocationPhase::Admission,
+                            std::make_error_code(std::errc::operation_not_supported)});
+                    state.Effect = &effects.Bindings().front().Operation.get();
+                    std::uint64_t request = 0;
+                    std::uint64_t response = 0;
+                    if (const auto checked = state.Effect->CheckRequest(
+                            information::ValueView::Borrow(request),
+                            information::MutableValueView::Borrow(response));
+                        !checked)
+                        return std::unexpected(invocation::SInvocationFailure{
+                            invocation::EInvocationPhase::Admission, checked.error()});
+                    const auto endpoint = invocation::ProtectedInvocationEndpoint::Create(
+                        effects, &CallProtected, information::ValueView::Borrow(state));
+                    if (!endpoint)
+                        return std::unexpected(invocation::SInvocationFailure{
+                            invocation::EInvocationPhase::Admission, endpoint.error()});
+                    return invocation::InvokeProtected(binding, *endpoint, inputs, scope, policy);
+                });
         }
 
     private:
@@ -326,9 +328,9 @@ namespace ue::extension
             return &*slot.Module;
         }
 
-        [[nodiscard]] static TResult<void>
-        Admit(const LoadedNativeModule& module, const SHostEvidence& evidence, STrustPolicy trust,
-              SActivationPolicy policy) noexcept
+        [[nodiscard]] static TResult<void> Admit(const LoadedNativeModule& module,
+                                                 const SHostEvidence& evidence, STrustPolicy trust,
+                                                 SActivationPolicy policy) noexcept
         {
             auto candidate = module.Metadata().Clone();
             if (!candidate)
@@ -345,12 +347,14 @@ namespace ue::extension
         [[nodiscard]] static std::string_view Text(const char (&value)[Size]) noexcept
         {
             const auto* end = std::find(value, value + Size, '\0');
-            if (end == value + Size || !std::all_of(end, value + Size, [](char c) { return c == 0; }))
+            if (end == value + Size ||
+                !std::all_of(end, value + Size, [](char c) { return c == 0; }))
                 return {};
             return {value, static_cast<std::size_t>(end - value)};
         }
 
-        [[nodiscard]] static bool Supports(contract::ContractView view, std::uint32_t profile) noexcept
+        [[nodiscard]] static bool Supports(contract::ContractView view,
+                                           std::uint32_t profile) noexcept
         {
             if (!contract::CompareContracts(view, view))
                 return false;
@@ -358,8 +362,8 @@ namespace ue::extension
             const auto outputs = view.Signature().Outputs();
             if (inputs.size() != 1 || outputs.size() != 1)
                 return false;
-            const auto scalar = [](const contract::InformationRequirement& requirement,
-                                   std::string_view name)
+            const auto scalar =
+                [](const contract::InformationRequirement& requirement, std::string_view name)
             {
                 const auto* representation = requirement.Representation();
                 return requirement.Name() == name && requirement.IsRequired() && representation &&
@@ -378,12 +382,13 @@ namespace ue::extension
             for (const auto& property : declarations->Properties())
             {
                 effects += property.Kind() == contract::EContractPropertyKind::Effect ? 1U : 0U;
-                requirements += property.Kind() ==
-                                        contract::EContractPropertyKind::AuthorityRequirement
-                                    ? 1U : 0U;
+                requirements +=
+                    property.Kind() == contract::EContractPropertyKind::AuthorityRequirement ? 1U
+                                                                                             : 0U;
             }
             return (profile == UE_CONTRIBUTION_SCALAR && effects == 0 && requirements == 0) ||
-                   (profile == UE_CONTRIBUTION_PROTECTED_SCALAR && effects == 1 && requirements > 0);
+                   (profile == UE_CONTRIBUTION_PROTECTED_SCALAR && effects == 1 &&
+                    requirements > 0);
         }
 
         [[nodiscard]] static std::error_code StatusError(ue_abi_status status) noexcept
@@ -402,7 +407,8 @@ namespace ue::extension
         }
 
         static ue_abi_status UE_ABI_CALL PerformEffect(void* context, std::uint32_t ordinal,
-                                                       std::uint64_t request, std::uint32_t capacity,
+                                                       std::uint64_t request,
+                                                       std::uint32_t capacity,
                                                        std::uint64_t* response) noexcept
         {
             if (!context)
@@ -418,9 +424,9 @@ namespace ue::extension
             try
             {
                 std::uint64_t output = 0;
-                const auto performed = effect.Access.Perform(
-                    effect.Operation, information::ValueView::Borrow(request),
-                    information::MutableValueView::Borrow(output));
+                const auto performed =
+                    effect.Access.Perform(effect.Operation, information::ValueView::Borrow(request),
+                                          information::MutableValueView::Borrow(output));
                 if (!performed)
                 {
                     effect.Failure = performed.error();
@@ -441,9 +447,10 @@ namespace ue::extension
             }
         }
 
-        [[nodiscard]] static TResult<void>
-        Call(const CallState& state, contract::ArgumentSequenceView inputs,
-             invocation::InvocationOutputWriter& writer, EffectContext* effect)
+        [[nodiscard]] static TResult<void> Call(const CallState& state,
+                                                contract::ArgumentSequenceView inputs,
+                                                invocation::InvocationOutputWriter& writer,
+                                                EffectContext* effect)
         {
             if (inputs.size() != 1 || inputs.front().Name != "input")
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));
@@ -470,9 +477,9 @@ namespace ue::extension
             return writer.Add("output", std::move(*value));
         }
 
-        [[nodiscard]] static TResult<void>
-        CallScalar(information::ValueView state, contract::ArgumentSequenceView inputs,
-                   invocation::InvocationOutputWriter& writer)
+        [[nodiscard]] static TResult<void> CallScalar(information::ValueView state,
+                                                      contract::ArgumentSequenceView inputs,
+                                                      invocation::InvocationOutputWriter& writer)
         {
             const auto* call = state.TryGet<CallState>();
             if (!call)
@@ -480,10 +487,10 @@ namespace ue::extension
             return Call(*call, inputs, writer, nullptr);
         }
 
-        [[nodiscard]] static TResult<void>
-        CallProtected(information::ValueView state, contract::ArgumentSequenceView inputs,
-                      invocation::ProtectedEffectAccess& access,
-                      invocation::InvocationOutputWriter& writer)
+        [[nodiscard]] static TResult<void> CallProtected(information::ValueView state,
+                                                         contract::ArgumentSequenceView inputs,
+                                                         invocation::ProtectedEffectAccess& access,
+                                                         invocation::InvocationOutputWriter& writer)
         {
             const auto* call = state.TryGet<CallState>();
             if (!call || !call->Effect)
@@ -524,14 +531,14 @@ namespace ue::extension
             if (!offered || &offered->Signature() != &selected->Contract.Signature() ||
                 offered->Conditions() != selected->Contract.Conditions() ||
                 offered->Declarations() != selected->Contract.Declarations() ||
-                selected->Profile != profile ||
-                !Supports(binding.RequestedContract(), profile))
+                selected->Profile != profile || !Supports(binding.RequestedContract(), profile))
                 return fail(std::make_error_code(std::errc::operation_not_supported));
 
             if (const auto admitted = Admit(*module, evidence, trust, policy); !admitted)
                 return fail(admitted.error());
-            CallState state{*selected,
-                            *binding.RequestedContract().Signature().Outputs().front().Representation()};
+            CallState state{
+                *selected,
+                *binding.RequestedContract().Signature().Outputs().front().Representation()};
             try
             {
                 auto result = execute(state);
@@ -545,14 +552,18 @@ namespace ue::extension
                 return std::unexpected(SNativeInvocationFailure{
                     {state.Called ? EInvocationPhase::Execution : EInvocationPhase::Admission,
                      std::make_error_code(std::errc::not_enough_memory)},
-                    state.Called, state.Status, true});
+                    state.Called,
+                    state.Status,
+                    true});
             }
             catch (...)
             {
                 return std::unexpected(SNativeInvocationFailure{
                     {state.Called ? EInvocationPhase::Execution : EInvocationPhase::Admission,
                      make_error_code(EErrorCode::InvalidState)},
-                    state.Called, state.Status, true});
+                    state.Called,
+                    state.Status,
+                    true});
             }
         }
 
