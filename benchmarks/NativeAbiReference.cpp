@@ -1,8 +1,7 @@
 #include <ue/abi/Extension.h>
 
-extern "C" ue_abi_status UE_ABI_CALL
-ue_benchmark_reference_query(uint32_t major, uint32_t minor, uint32_t capacity,
-                             ue_abi_extension_descriptor* output) noexcept
+extern "C" ue_abi_status UE_ABI_CALL ue_benchmark_reference_query(
+    uint32_t major, uint32_t minor, uint32_t capacity, ue_abi_extension_descriptor* output) noexcept
 {
     if (output == nullptr)
     {
