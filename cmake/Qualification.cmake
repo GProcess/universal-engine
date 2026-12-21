@@ -50,7 +50,7 @@ set(native_names
     contribution_discovery contribution_extension contract_compatibility
     contribution_resolution contribution_binding invocation_endpoint invocation_outputs
     invocation resolved_invocation protected_authority effect_bindings protected_invocation
-    protected_resource dynamic_foundation execution_lifecycle execution_context resource
+    protected_resource dynamic_foundation execution_lifecycle execution_context completion resource
     behavior authority
 )
 list(TRANSFORM native_names PREPEND "ue.")
@@ -168,12 +168,12 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
     ue_run("${CMAKE_CTEST_COMMAND}" --test-dir "${UE_BUILD_DIR}" ${configuration_args}
         -R "^ue[.]invocation_allocation_failure$" --output-on-failure --no-tests=error)
     set(domains information representation conversion contract contribution resolution
-        invocation authority dynamic_foundation execution_lifecycle execution_context)
+        invocation authority dynamic_foundation execution_lifecycle execution_context completion)
     foreach(domain IN LISTS domains)
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target "ue_run_${domain}_allocation_benchmarks")
     endforeach()
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_allocation_benchmarks)
-    message(STATUS "Allocation benchmark programs: 12/12")
+    message(STATUS "Allocation benchmark programs: 13/13")
 elseif(testing)
     ue_run("${CMAKE_CTEST_COMMAND}" --test-dir "${UE_BUILD_DIR}" --output-on-failure --no-tests=error)
 elseif(app)

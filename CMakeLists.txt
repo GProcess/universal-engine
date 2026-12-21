@@ -295,6 +295,46 @@ if(UE_BUILD_BENCHMARKS)
         )
     endforeach()
 
+    add_executable(ue_completion_benchmarks
+        benchmarks/CompletionBenchmarks.cpp
+        benchmarks/CompletionBenchmarkOperations.cpp
+    )
+
+    add_executable(ue_completion_allocation_benchmarks
+        benchmarks/CompletionBenchmarks.cpp
+        benchmarks/CompletionBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+
+    target_compile_definitions(
+        ue_completion_allocation_benchmarks PRIVATE
+        UE_COMPLETION_ALLOCATION_BENCHMARK=1
+    )
+
+    foreach(target IN ITEMS
+        ue_completion_benchmarks
+        ue_completion_allocation_benchmarks
+    )
+        target_link_libraries(${target} PRIVATE ue::core)
+
+        ue_enable_warnings(${target})
+
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+
+        add_custom_target(
+            ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_authority_benchmarks
         benchmarks/AuthorityBenchmarks.cpp
         benchmarks/AuthorityBenchmarkOperations.cpp
@@ -1274,6 +1314,25 @@ if(BUILD_TESTING)
         NAME ue.execution_context
         COMMAND ue_execution_context_tests
     )
+
+    find_package(Threads REQUIRED)
+
+    add_executable(ue_completion_tests
+        tests/CompletionTests.cpp
+    )
+
+    target_link_libraries(ue_completion_tests PRIVATE
+        ue::core
+        Threads::Threads
+    )
+
+    ue_enable_warnings(ue_completion_tests)
+
+    add_test(
+        NAME ue.completion
+        COMMAND ue_completion_tests
+    )
+    set_tests_properties(ue.completion PROPERTIES TIMEOUT 60)
 
     add_executable(ue_resource_tests
         tests/ResourceTests.cpp

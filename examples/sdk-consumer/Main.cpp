@@ -18,6 +18,7 @@
 #include <ue/contributions/ContributionQuery.hpp>
 #include <ue/contributions/ContributionResolution.hpp>
 #include <ue/contributions/ContributionView.hpp>
+#include <ue/execution/Completion.hpp>
 #include <ue/execution/ExecutionContextView.hpp>
 #include <ue/execution/ExecutionLifecycle.hpp>
 #include <ue/foundation/Error.hpp>
@@ -53,6 +54,7 @@
 #include <span>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <utility>
 
 namespace
@@ -267,6 +269,38 @@ namespace
 
 int main()
 {
+    {
+        auto channel = ue::execution::TCompletionChannel<int>::Create();
+        if (!channel)
+        {
+            return EXIT_FAILURE;
+        }
+
+        bool published = false;
+        std::jthread worker{[producer = std::move(channel->Producer), &published]() mutable
+                            { published = producer.Publish(73).has_value(); }};
+        const auto result = channel->Observer.Consume();
+        worker.join();
+        if (!published || !result || *result != 73)
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
+    {
+        auto channel = ue::execution::TCompletionChannel<int>::Create();
+        if (!channel || !channel->Producer.Publish(42))
+        {
+            return EXIT_FAILURE;
+        }
+
+        const auto result = channel->Observer.Consume();
+        if (!result || *result != 42)
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
     {
         using ue::execution::EExecutionState;
         ue::execution::ExecutionLifecycle lifecycle;

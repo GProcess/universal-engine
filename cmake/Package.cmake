@@ -174,6 +174,7 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/Version.hpp"
     "${UE_INCLUDE_DIR}/ue/foundation/Error.hpp"
     "${UE_INCLUDE_DIR}/ue/foundation/Result.hpp"
+    "${UE_INCLUDE_DIR}/ue/execution/Completion.hpp"
     "${UE_INCLUDE_DIR}/ue/execution/ExecutionLifecycle.hpp"
     "${UE_INCLUDE_DIR}/ue/execution/ExecutionContextView.hpp"
     "${UE_INCLUDE_DIR}/ue/authority/FileReadAccess.hpp"
