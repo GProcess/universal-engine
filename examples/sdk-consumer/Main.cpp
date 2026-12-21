@@ -282,6 +282,37 @@ namespace
 int main()
 {
     {
+        auto channel = ue::execution::TWaitingMessageChannel<int>::Create(1);
+        auto source = ue::execution::TWaitingEventSource<int>::Create(1, 1);
+        if (!channel || !source)
+        {
+            return EXIT_FAILURE;
+        }
+        auto message = std::make_unique<int>(7);
+        const auto subscription = (*source)->Subscribe();
+        const auto event = std::make_shared<const int>(8);
+        const ue::execution::OptionalDeadline expired{ue::execution::Deadline::min()};
+        if (!subscription || !(*channel)->Send(message, {}, expired) || message)
+        {
+            return EXIT_FAILURE;
+        }
+        const auto received = (*channel)->Receive({}, expired);
+        const auto published = (*source)->Publish(event, {}, expired);
+        const auto observed = (*source)->Receive(*subscription, {}, expired);
+        if (!received || **received != 7 || !published || *published != 1 || !observed ||
+            observed->get() != event.get())
+        {
+            return EXIT_FAILURE;
+        }
+        const ue::execution::SInteractionObservation unknown{};
+        if (unknown.Outcome != ue::execution::EObservedOutcome::Indeterminate ||
+            unknown.Effects != ue::execution::EObservedEffects::Indeterminate)
+        {
+            return EXIT_FAILURE;
+        }
+    }
+
+    {
         auto stream = ue::execution::WaitingByteStream::Create(1);
         if (!stream)
         {
