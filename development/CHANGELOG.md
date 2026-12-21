@@ -1,8 +1,14 @@
 # Development workflow changelog
 
-Workflow versions are independent of Universal Engine product versions.
+Workflow revisions are identified by Git commits and dated entries, not independent version numbers. See [unified versioning](VERSIONING.md).
 
-## 4.0.0 — 2026-12-21
+## 2026-12-21 — Unified versioning
+
+- Maintainer approved a common semantic release version for Universal Engine and future ecosystem products.
+- Retire independent workflow numbering; retain historical numbered entries below and the full Git history.
+- Governance-only changes do not advance the product version or publish a release.
+
+## 2026-12-21 — Repository-native migration (historical workflow 4.0.0)
 
 - Maintainer approved repository-native continuity, versioned operating policy and direct assistant implementation on dedicated branches.
 - Retain collaborative material architecture decisions, adaptive rounds, visual explanations, canonical documentation and exact change inventories.
@@ -13,4 +19,4 @@ Workflow versions are independent of Universal Engine product versions.
 
 ## 3.0 — historical baseline
 
-Autonomy and Efficiency: continuous authorized remote integration, adaptive reasoning and evidence reuse, with user-owned local implementation/push and a separate continuity repository. The active 4.0.0 procedure supersedes it. Earlier revisions remain historical, not simultaneous operating instructions.
+Autonomy and Efficiency: continuous authorized remote integration, adaptive reasoning and evidence reuse, with user-owned local implementation/push and a separate continuity repository. The repository-native procedure superseded it. Earlier revisions remain historical, not simultaneous operating instructions.

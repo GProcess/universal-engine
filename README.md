@@ -372,9 +372,10 @@ into the protected main branch.
 The repository is the operational source of truth for development and continuity.
 See [AGENTS.md](AGENTS.md), the [active workflow](development/WORKFLOW.md),
 [development continuity](development/CONTINUITY.md) and the
-[workflow changelog](development/CHANGELOG.md). The workflow version is
-independent of the product version. Material architectural decisions remain
-collaborative; implementation and qualified integration use dedicated branches.
+[workflow changelog](development/CHANGELOG.md). Public releases follow the
+[unified versioning policy](development/VERSIONING.md); workflow revisions
+are tracked by Git without separate version numbers. Material architectural
+decisions remain collaborative; qualified integration uses dedicated branches.
 
 ## License
 

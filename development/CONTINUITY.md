@@ -1,6 +1,6 @@
 # Development continuity
 
-Workflow: [4.0.0](WORKFLOW.md). This is a minimal entry point, not a second roadmap or a duplicate Git log.
+Workflow: [active Git revision](WORKFLOW.md). Public versions follow [unified versioning](VERSIONING.md). This is a minimal entry point, not a second roadmap or a duplicate Git log.
 
 ## Resume
 
@@ -12,6 +12,6 @@ Product main at migration start: 6eb5a7f0351aef6bc45a0fb712cf1af5e7bd2037. [PR 2
 
 ## Next material decision
 
-[Round 42 — Concurrent Execution](decisions/045-concurrent-execution.md) remains proposed, not approved by workflow approval. Following successful migration, obtain approval of its material contracts, then implement Task 045 directly on a dedicated branch under Workflow 4.0. Preserve earlier approved decisions. No need to synchronize the local checkout solely to approve a round.
+[Round 42 — Concurrent Execution](decisions/045-concurrent-execution.md) remains proposed, not approved by workflow approval. Following successful migration, obtain approval of its material contracts, then implement Task 045 directly on a dedicated branch under the active workflow. Preserve earlier approved decisions. No need to synchronize the local checkout solely to approve a round.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
