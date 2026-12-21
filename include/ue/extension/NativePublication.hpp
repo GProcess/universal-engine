@@ -7,10 +7,13 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <memory>
 #include <new>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <system_error>
@@ -253,6 +256,13 @@ namespace ue::extension
                         invocation::EInvocationPhase::Admission,
                         std::make_error_code(std::errc::operation_not_supported)});
                 state.Effect = &effects.Bindings().front().Operation.get();
+                std::uint64_t request = 0;
+                std::uint64_t response = 0;
+                if (const auto checked = state.Effect->CheckRequest(
+                        information::ValueView::Borrow(request),
+                        information::MutableValueView::Borrow(response)); !checked)
+                    return std::unexpected(invocation::SInvocationFailure{
+                        invocation::EInvocationPhase::Admission, checked.error()});
                 const auto endpoint = invocation::ProtectedInvocationEndpoint::Create(
                     effects, &CallProtected, information::ValueView::Borrow(state));
                 if (!endpoint)
@@ -322,7 +332,9 @@ namespace ue::extension
         {
             auto candidate = module.Metadata().Clone();
             if (!candidate)
-                return std::unexpected(candidate.error());
+                return std::unexpected(candidate.error() == EMetadataError::ResourceExhausted
+                                           ? std::make_error_code(std::errc::not_enough_memory)
+                                           : make_error_code(EErrorCode::InvalidState));
             if (!TrustAssessment::Evaluate(std::move(*candidate), evidence, trust).IsApproved() ||
                 !policy.Authorize || !policy.Authorize(module.Metadata(), policy.Context))
                 return std::unexpected(std::make_error_code(std::errc::permission_denied));
