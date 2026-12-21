@@ -15,6 +15,7 @@
 #include <span>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace ue::extension
 {
@@ -23,6 +24,62 @@ namespace ue::extension
     inline constexpr std::size_t MaxExtensionIdBytes = 255;
     inline constexpr std::size_t MaxAbiVersions = 8;
     inline constexpr std::size_t Sha256HexBytes = 64;
+    inline constexpr std::uint32_t MetadataSchemaV2 = 2;
+    inline constexpr std::size_t MaxDependencyMetadataBytes = 8192;
+    inline constexpr std::size_t MaxExtensionDependencies = 16;
+
+    enum class EDependencyKind { Required, Optional };
+    enum class EVersionConstraint { Exact, Range };
+
+    [[nodiscard]] constexpr int CompareVersions(SVersion a, SVersion b) noexcept
+    {
+        if (a.Major != b.Major) return a.Major < b.Major ? -1 : 1;
+        if (a.Minor != b.Minor) return a.Minor < b.Minor ? -1 : 1;
+        if (a.Patch != b.Patch) return a.Patch < b.Patch ? -1 : 1;
+        return 0;
+    }
+
+    struct SVersionConstraint
+    {
+        EVersionConstraint Kind = EVersionConstraint::Exact;
+        SVersion Lower{};
+        SVersion Upper{};
+
+        [[nodiscard]] constexpr bool IsValid() const noexcept
+        {
+            return (Kind == EVersionConstraint::Exact && CompareVersions(Upper, {}) == 0) ||
+                   (Kind == EVersionConstraint::Range && CompareVersions(Lower, Upper) < 0);
+        }
+
+        [[nodiscard]] constexpr bool Accepts(SVersion version) const noexcept
+        {
+            return IsValid() && (Kind == EVersionConstraint::Exact
+                ? CompareVersions(version, Lower) == 0
+                : CompareVersions(version, Lower) >= 0 && CompareVersions(version, Upper) < 0);
+        }
+
+        [[nodiscard]] constexpr bool operator==(const SVersionConstraint& other) const noexcept
+        {
+            return Kind == other.Kind && CompareVersions(Lower, other.Lower) == 0 &&
+                   CompareVersions(Upper, other.Upper) == 0;
+        }
+    };
+
+    struct SDependencyDeclaration
+    {
+        std::string_view Id;
+        EDependencyKind Kind;
+        SVersionConstraint Constraint;
+    };
+
+    struct SExtensionDependency
+    {
+        information::ExtensionId Id;
+        EDependencyKind Kind;
+        SVersionConstraint Constraint;
+
+        [[nodiscard]] bool operator==(const SExtensionDependency&) const noexcept = default;
+    };
 
     enum class EMetadataError
     {
@@ -32,7 +89,8 @@ namespace ue::extension
         InvalidIdentity,
         InvalidAbiVersions,
         InvalidDigest,
-        ResourceExhausted
+        ResourceExhausted,
+        InvalidDependencies
     };
 
     [[nodiscard]] constexpr bool IsSha256Hex(std::string_view value) noexcept
@@ -56,9 +114,37 @@ namespace ue::extension
         Create(std::uint32_t schema, std::string_view id, SVersion version,
                std::span<const abi::SAbiVersion> versions, std::string_view digest) noexcept
         {
-            if (schema != MetadataSchemaV1)
+            return Create(schema, id, version, versions, digest, {});
+        }
+
+        [[nodiscard]] static std::expected<ExtensionMetadata, EMetadataError>
+        Create(std::uint32_t schema, std::string_view id, SVersion version,
+               std::span<const abi::SAbiVersion> versions, std::string_view digest,
+               std::span<const SDependencyDeclaration> dependencies) noexcept
+        {
+            if (schema != MetadataSchemaV1 && schema != MetadataSchemaV2)
             {
                 return std::unexpected(EMetadataError::UnsupportedSchema);
+            }
+            if (dependencies.size() > MaxExtensionDependencies ||
+                (schema == MetadataSchemaV1 && !dependencies.empty()))
+            {
+                return std::unexpected(EMetadataError::InvalidDependencies);
+            }
+            for (std::size_t i = 0; i < dependencies.size(); ++i)
+            {
+                const auto& dep = dependencies[i];
+                if (dep.Id == id || dep.Id.size() > MaxExtensionIdBytes ||
+                    !dep.Constraint.IsValid() ||
+                    (dep.Kind != EDependencyKind::Required && dep.Kind != EDependencyKind::Optional))
+                {
+                    return std::unexpected(EMetadataError::InvalidDependencies);
+                }
+                for (std::size_t j = 0; j < i; ++j)
+                {
+                    if (dependencies[j].Id == dep.Id)
+                        return std::unexpected(EMetadataError::InvalidDependencies);
+                }
             }
             if (id.empty() || id.size() > MaxExtensionIdBytes)
             {
@@ -89,7 +175,18 @@ namespace ue::extension
                 {
                     return std::unexpected(EMetadataError::InvalidIdentity);
                 }
-                return ExtensionMetadata{std::move(*parsed), version, versions, digest};
+                std::vector<SExtensionDependency> owned;
+                owned.reserve(dependencies.size());
+                for (const auto& dep : dependencies)
+                {
+                    auto target = information::ExtensionId::Parse(dep.Id);
+                    if (!target)
+                        return std::unexpected(EMetadataError::InvalidDependencies);
+                    owned.push_back({std::move(*target), dep.Kind, dep.Constraint});
+                }
+                std::ranges::sort(owned, {}, &SExtensionDependency::Id);
+                return ExtensionMetadata{schema, std::move(*parsed), version, versions, digest,
+                                         std::move(owned)};
             }
             catch (const std::bad_alloc&)
             {
@@ -104,7 +201,7 @@ namespace ue::extension
 
         [[nodiscard]] std::uint32_t Schema() const noexcept
         {
-            return MetadataSchemaV1;
+            return Schema_;
         }
 
         [[nodiscard]] const information::ExtensionId& Id() const& noexcept
@@ -132,6 +229,27 @@ namespace ue::extension
         }
         std::string_view DeclaredSha256() const&& = delete;
 
+        [[nodiscard]] std::span<const SExtensionDependency> Dependencies() const& noexcept
+        {
+            return HasValue() ? std::span<const SExtensionDependency>{Dependencies_}
+                              : std::span<const SExtensionDependency>{};
+        }
+        std::span<const SExtensionDependency> Dependencies() const&& = delete;
+
+        [[nodiscard]] std::expected<ExtensionMetadata, EMetadataError> Clone() const noexcept
+        {
+            if (!HasValue())
+                return std::unexpected(EMetadataError::InvalidIdentity);
+            std::array<SDependencyDeclaration, MaxExtensionDependencies> views{};
+            for (std::size_t i = 0; i < Dependencies_.size(); ++i)
+            {
+                const auto& dep = Dependencies_[i];
+                views[i] = {dep.Id.Text(), dep.Kind, dep.Constraint};
+            }
+            return Create(Schema_, Id_.Text(), Version_, AbiVersions(), DeclaredSha256(),
+                          {views.data(), Dependencies_.size()});
+        }
+
         [[nodiscard]] bool Matches(const ExtensionMetadata& other) const noexcept
         {
             return HasValue() && other.HasValue() && Schema() == other.Schema() &&
@@ -139,24 +257,28 @@ namespace ue::extension
                    Version_.Minor == other.Version_.Minor &&
                    Version_.Patch == other.Version_.Patch &&
                    std::ranges::equal(AbiVersions(), other.AbiVersions()) &&
-                   DeclaredSha256() == other.DeclaredSha256();
+                   DeclaredSha256() == other.DeclaredSha256() &&
+                   std::ranges::equal(Dependencies(), other.Dependencies());
         }
 
     private:
-        ExtensionMetadata(information::ExtensionId id, SVersion version,
-                          std::span<const abi::SAbiVersion> versions,
-                          std::string_view digest) noexcept
-            : Id_(std::move(id)), Version_(version), Count_(versions.size())
+        ExtensionMetadata(std::uint32_t schema, information::ExtensionId id, SVersion version,
+                          std::span<const abi::SAbiVersion> versions, std::string_view digest,
+                          std::vector<SExtensionDependency> dependencies) noexcept
+            : Schema_(schema), Id_(std::move(id)), Version_(version), Count_(versions.size()),
+              Dependencies_(std::move(dependencies))
         {
             std::copy(versions.begin(), versions.end(), Versions_.begin());
             std::copy(digest.begin(), digest.end(), Digest_.begin());
         }
 
+        std::uint32_t Schema_;
         information::ExtensionId Id_;
         SVersion Version_;
         std::array<abi::SAbiVersion, MaxAbiVersions> Versions_{};
         std::size_t Count_;
         std::array<char, Sha256HexBytes> Digest_{};
+        std::vector<SExtensionDependency> Dependencies_;
     };
 
     namespace detail
@@ -218,7 +340,9 @@ namespace ue::extension
     DiscoverExtension(std::string_view text) noexcept
     {
         using enum EMetadataError;
-        if (text.size() > MaxMetadataBytes)
+        const auto limit = text.starts_with("schema=2\n") ? MaxDependencyMetadataBytes
+                                                          : MaxMetadataBytes;
+        if (text.size() > limit)
         {
             return std::unexpected(SizeLimit);
         }
@@ -229,7 +353,7 @@ namespace ue::extension
         {
             return std::unexpected(Malformed);
         }
-        if (schema != MetadataSchemaV1)
+        if (schema != MetadataSchemaV1 && schema != MetadataSchemaV2)
         {
             return std::unexpected(UnsupportedSchema);
         }
@@ -238,7 +362,7 @@ namespace ue::extension
         const auto version = detail::TakeField(text, "version=");
         const auto abiText = detail::TakeField(text, "abi=");
         const auto digest = detail::TakeField(text, "sha256=");
-        if (!id || !version || !abiText || !digest || !text.empty())
+        if (!id || !version || !abiText || !digest)
         {
             return std::unexpected(Malformed);
         }
@@ -272,7 +396,59 @@ namespace ue::extension
             remaining.remove_prefix(comma + 1);
         }
 
+        std::array<SDependencyDeclaration, MaxExtensionDependencies> dependencies{};
+        std::uint32_t dependencyCount = 0;
+        if (schema == MetadataSchemaV2)
+        {
+            const auto number = detail::TakeField(text, "dependencies=");
+            if (!number || !detail::ParseUnsigned(*number, dependencyCount) ||
+                dependencyCount > MaxExtensionDependencies)
+                return std::unexpected(InvalidDependencies);
+            for (std::size_t i = 0; i < dependencyCount; ++i)
+            {
+                auto field = detail::TakeField(text, "dep=");
+                if (!field)
+                    return std::unexpected(InvalidDependencies);
+                const auto token = [&field]() -> std::string_view
+                {
+                    const auto comma = field->find(',');
+                    if (comma == std::string_view::npos)
+                        return {};
+                    const auto value = field->substr(0, comma);
+                    field->remove_prefix(comma + 1);
+                    return value;
+                };
+                const auto kind = token();
+                const auto target = token();
+                const auto mode = token();
+                if (kind != "required" && kind != "optional")
+                    return std::unexpected(InvalidDependencies);
+                auto& dep = dependencies[i];
+                dep.Id = target;
+                dep.Kind = kind == "required" ? EDependencyKind::Required : EDependencyKind::Optional;
+                std::array<std::uint32_t, 3> lower{}, upper{};
+                if (mode == "exact")
+                {
+                    if (!detail::ParseVersion(*field, lower))
+                        return std::unexpected(InvalidDependencies);
+                    dep.Constraint.Kind = EVersionConstraint::Exact;
+                }
+                else if (mode == "range")
+                {
+                    if (!detail::ParseVersion(token(), lower) || !detail::ParseVersion(*field, upper))
+                        return std::unexpected(InvalidDependencies);
+                    dep.Constraint.Kind = EVersionConstraint::Range;
+                }
+                else
+                    return std::unexpected(InvalidDependencies);
+                dep.Constraint.Lower = {lower[0], lower[1], lower[2]};
+                dep.Constraint.Upper = {upper[0], upper[1], upper[2]};
+            }
+        }
+        if (!text.empty())
+            return std::unexpected(Malformed);
         return ExtensionMetadata::Create(schema, *id, {parts[0], parts[1], parts[2]},
-                                         {versions.data(), count}, *digest);
+                                         {versions.data(), count}, *digest,
+                                         {dependencies.data(), dependencyCount});
     }
 } // namespace ue::extension

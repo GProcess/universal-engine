@@ -97,6 +97,7 @@ install(
         "${ue_sdk_consumer_dir}/NativeAbiConsumer.cpp"
         "${ue_sdk_consumer_dir}/AbiNegotiationConsumer.cpp"
         "${ue_sdk_consumer_dir}/ExtensionDiscoveryConsumer.cpp"
+        "${ue_sdk_consumer_dir}/ExtensionDependenciesConsumer.cpp"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
     COMPONENT SDK
 )
@@ -107,6 +108,7 @@ install(
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/native-c-abi.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/abi-compatibility.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-discovery.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-dependencies.md"
     DESTINATION "${ue_data_install_dir}"
     COMPONENT SDK
 )

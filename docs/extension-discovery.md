@@ -17,8 +17,8 @@ version list, and a declared artifact SHA-256. The initial limits are
 declared ABI version; other unknown versions may be declared, but are
 not thereby supported by the host. A declared digest is not a measured
 digest or evidence of authenticity. Contribution declarations, dependency
-constraints and additional metadata formats can be added in their
-respective approved increments.
+constraints are now supported by [schema 2 and dependency planning](extension-dependencies.md).
+The following schema 1 declaration remains unchanged.
 
 The first external declaration is a deliberately small, canonical ASCII
 format, not a universal manifest. `DiscoverExtension` accepts a
@@ -43,8 +43,8 @@ lists, invalid numeric components, unsupported schema and excessive
 input are rejected. The example digest is illustrative, not the digest
 of a real extension.
 
-The typed value owns the identifier and fixed-size ABI and digest
-storage. Its lvalue-only views are valid while the owner is live and
+The typed value owns the identifier, fixed-size ABI and digest storage,
+and (for schema 2) bounded dependency declarations. Its lvalue-only views are valid while the owner is live and
 unchanged. Moving invalidates the source as an admissible candidate.
 The parser does not retain the input, and checks all declared limits
 before allocating the identifier. Allocation failure is translated to
@@ -58,7 +58,7 @@ independently established host observations. The host supplies observed
 metadata and observed artifact SHA-256 (both borrowed), and an explicit
 host-owned synchronous noexcept policy with optional borrowed context.
 The policy is invoked only after complete metadata equality, including
-the ABI preference order, and exact matching of the observed digest to
+the ABI preference order and normalized dependency declarations, and exact matching of the observed digest to
 the declared digest. Observations must be independently established by
 trusted host code; this adapter does not read or hash files or verify
 signatures, and cannot prove that the caller's evidence is truthful.

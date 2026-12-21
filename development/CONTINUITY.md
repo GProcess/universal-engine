@@ -44,8 +44,11 @@ was approved. Task 052 implements the [ABI negotiation adapter](../docs/abi-comp
 qualified and closed (PR 44).
 [Round 49 — Extension Discovery, Metadata and Trust](decisions/053-extension-discovery-trust.md)
 was approved. Task 053 implements [owned metadata and trust evaluation](../docs/extension-discovery.md),
+qualified and closed (PR 45).
+[Round 50 — Extension Dependencies](decisions/054-extension-dependencies.md)
+was approved. Task 054 implements [dependency planning](../docs/extension-dependencies.md),
 subject to actual integration and qualification evidence. After closure,
-collaborate on Task 054 — Extension Dependencies.
+collaborate on Task 055 — Native Extension Loading.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
