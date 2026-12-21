@@ -33,8 +33,11 @@ and nine SHA-256 sidecars. The local tag synchronization was reported
 successful. The publication procedure is recorded in
 [WORKFLOW.md, section 6.1](WORKFLOW.md#61-maintainer-local-official-publication).
 
-Next: collaborate on Task 051 and the M05 native extension and
-integration contracts. Preserve earlier approved decisions and update
+Next: establish and obtain approval of the complete M05 task plan,
+then record it in the canonical roadmap before implementing Task 051.
+Apply [the milestone planning gate](WORKFLOW.md#31-milestone-planning-gate)
+and retain separate approval of material native extension and integration
+contracts. No Task 051 implementation has started. Preserve earlier approved decisions and update
 the roadmap's historical published-version snapshot with the next
 applicable technical increment; the actual published tag is authoritative.
 Local synchronization can be grouped.

@@ -2,6 +2,19 @@
 
 Workflow revisions are identified by Git commits and dated entries, not independent version numbers. See [unified versioning](VERSIONING.md).
 
+## 2026-12-21 — Mandatory milestone planning gate
+
+- Before the first implementation task of every milestone, establish
+  its complete task breakdown, objectives, boundaries, dependencies,
+  execution order and planned qualification against exit criteria.
+- Obtain maintainer approval and record the complete plan in the canonical
+  roadmap and relevant decision record before implementation.
+- Enforce the gate at resume, preserve approved plans and evidence, and
+  require approval for material revisions. Per-task contract approval
+  and official publication remain separate.
+- Apply the new rule to M05 before Task 051. See
+  [the milestone planning gate](WORKFLOW.md#31-milestone-planning-gate).
+
 ## 2026-12-21 — Maintainer-local official publication
 
 - Retain the successful v0.3.0 publication procedure in

@@ -28,6 +28,41 @@ Use C++23, native mechanisms when sufficient, portable core, explicit authority 
 
 Use existing tools and temporary commands/scripts only; no new development software product before V1. UE Dev and the broader universal ecosystem are post-V1 strategic work, not dependencies of this workflow.
 
+### 3.1. Milestone planning gate
+
+Before starting the first implementation task of any milestone, inspect
+the approved objectives, scope, exit criteria, preceding milestone
+evidence and applicable architectural constraints. Define the complete
+milestone task plan collaboratively, not only the first task.
+
+- Assign stable task identifiers and titles, with an explicit objective,
+  scope boundary, expected deliverable, prerequisites and dependencies
+  for every task. Establish a coherent execution order and identify
+  permitted parallel work where justified.
+- Map the tasks and their planned qualification evidence to the milestone
+  exit criteria. Include an integrated milestone qualification task and
+  preserve the separate official publication gate.
+- Present the complete plan, including meaningful tradeoffs and gaps,
+  for explicit maintainer approval. Record the approved task breakdown
+  in the canonical roadmap and its relevant decision record before
+  starting implementation of the first task. A planning-only increment
+  may be qualified and integrated first; no product implementation may
+  bypass the planning gate.
+- Check this gate when resuming a milestone. A previously approved and
+  recorded complete plan satisfies it; do not reopen it merely because
+  the session changes. If a milestone has begun without a complete plan,
+  establish and approve the missing plan before further implementation.
+- Revise the plan only on justified evidence, with explicit approval
+  for material scope, dependency or exit-criteria changes. Preserve
+  completed work, stable task identities and applicable evidence.
+  Detailed public contracts and security decisions remain subject to
+  the existing per-task approval policy; a milestone plan does not
+  automatically authorize those decisions.
+
+The number and size of tasks follow the actual milestone scope rather
+than an arbitrary mandatory count. Planning changes do not by themselves
+advance the product version or authorize publication.
+
 ## 4. Evidence-driven qualification
 
 A qualification claim includes the exact inputs, configuration, environment/toolchain identity where relevant, actual command or job, result and limitations. Reuse an existing passing proof only after establishing its validity for the candidate: unchanged relevant transitive sources, generated inputs, dependencies, flags, tools, platform and test contract. If a dependency or environment cannot be established, requalify. Never infer identical binary output solely from identical source trees. Record why a gate is applicable, retained, replaced by equivalent evidence or outstanding.
