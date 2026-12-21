@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstring>
 #include <expected>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <new>
@@ -35,7 +36,7 @@ namespace ue::execution
             {
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));
             }
-            if (capacity > std::vector<std::byte>{}.max_size())
+            if (capacity > static_cast<std::size_t>(std::numeric_limits<std::ptrdiff_t>::max()))
             {
                 return std::unexpected(std::make_error_code(std::errc::value_too_large));
             }
