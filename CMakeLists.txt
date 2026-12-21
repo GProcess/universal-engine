@@ -144,6 +144,10 @@ if(BUILD_TESTING)
             "-DUE_ACTIVATION_DIRTY=$<TARGET_FILE:ue_native_activation_tests-dirty>"
             "-DUE_ACTIVATION_BAD_VERSION=$<TARGET_FILE:ue_native_activation_tests-bad_version>"
             "-DUE_ACTIVATION_NULL_INSTANCE=$<TARGET_FILE:ue_native_activation_tests-null_instance>"
+            "-DUE_ACTIVATION_BAD_STATUS=$<TARGET_FILE:ue_native_activation_tests-bad_status>"
+            "-DUE_ACTIVATION_CHANGED_FAILURE=$<TARGET_FILE:ue_native_activation_tests-changed_failure>"
+            "-DUE_ACTIVATION_NO_STATE=$<TARGET_FILE:ue_native_activation_tests-no_state>"
+            "-DUE_ACTIVATION_MARKER=$<TARGET_FILE_DIR:ue_native_activation_tests>/ue-native-activation-tests.marker"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeActivationRun.cmake")
 endif()
 

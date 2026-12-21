@@ -40,11 +40,14 @@ A failed response or null successful output triggers exactly one cleanup
 call; its status distinguishes confirmed contract cleanup from unconfirmed
 cleanup. Neither implies rollback of arbitrary native effects. No cleanup
 is called for an invalid interface, and arbitrary effects may remain.
-Successful instances are retained logically in the coordinator; the host
-must preserve its lifetime until safe release is defined in Task 058.
-Coordinator destruction does not call native cleanup, release or unload;
-producers must retain their own storage until the process exits or a future
-explicit lifetime protocol applies. No forced interruption is attempted.
+Successful instances are owned logically by the coordinator. Their opaque
+state and any residual state after failed cleanup remain associated with
+the exact retained native attempt, even if the coordinator is destroyed.
+The host must preserve coordinator lifetime for operational use until safe
+release is defined in Task 058. Destruction does not call native cleanup,
+release or unload. The retained opaque value is not a usable pointer after
+failed cleanup. Retention is bounded by the existing native attempt limit,
+not a bound on producer-owned allocations or arbitrary effects.
 
 A coordinator-wide atomic exclusion gate refuses concurrent and reentrant
 mutating requests without waiting. State snapshots use atomic values.
@@ -54,18 +57,25 @@ activation registry, background worker, automatic publication, operational
 invocation, deactivation or unloading is introduced.
 
 The independent C fixtures cover load-only compatibility, valid activation,
-invalid interface size and version, null successful instance, partial
-initialization and confirmed/unconfirmed cleanup. The C++ consumer checks
-required and selected optional dependency ordering, trust and authority
-refusals, deterministic concurrent and reentrant refusal, and double
-activation.
+invalid interface size and version, unknown query status, modified failed
+query output, null successful instance, failure without state, partial
+initialization and confirmed/unconfirmed cleanup. The producer allocates
+actual instance memory and releases it only through its own cleanup.
+The C++ consumer checks required and selected optional dependency ordering,
+trust and authority refusals, deterministic concurrent and reentrant
+refusal, and double activation. Independent marker events Q/I/C verify
+that refusals do not enter the activation functions and that native
+failure cleanup occurs exactly once, including a null output. The marker
+does not exclude arbitrary effects of a dynamic symbol resolver.
 
 Paired benchmarks compare seven activation-only operations against a
 manually orchestrated single-candidate reference using the same protected
 loader, trust clone, symbol provenance checks, negotiation and producer
 callbacks. Loading and setup are outside each sample, with alternating
 measurement order. Timing and allocation tracking use separate executables,
-verify success and expected state, and check a positive allocation control.
+verify success, expected state and actual Q/I marker events, and check a
+positive allocation control. Fixture marker I/O is included in both timing
+paths, so the timings are not isolated activation dispatch costs.
 Allocation-failure injection checks each observed activation allocation
 before native attempt and verifies retry is possible. Native producer
 allocations are not comprehensively instrumented. No timing threshold
