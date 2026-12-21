@@ -2,6 +2,12 @@
 
 Workflow revisions are identified by Git commits and dated entries, not independent version numbers. See [unified versioning](VERSIONING.md).
 
+## 2026-12-21 — Impact-based qualification
+
+- Classify exact Git tree differences and retain qualified baseline evidence for narrowly scoped documentation-only changes.
+- Avoid native rebuilds, sanitizers, benchmarks and archive audits when the affected inputs and package membership do not require them.
+- Preserve all required CI context names and full qualification for code, technical contracts, build/CI, mixed or uncertain changes. Manual dispatch always qualifies fully.
+
 ## 2026-12-21 — Unified versioning
 
 - Maintainer approved a common semantic release version for Universal Engine and future ecosystem products.

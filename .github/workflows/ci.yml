@@ -11,18 +11,27 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  impact:
+    uses: ./.github/workflows/impact.yml
+
   formatting:
     name: Formatting
+    needs: impact
+    if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
+      - name: Require valid full impact assessment
+        if: ${{ needs.impact.result != 'success' || needs.impact.outputs.full != 'true' }}
+        run: exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,19 +55,19 @@ jobs:
           git ls-files -z -- '*.cpp' '*.hpp' '*.c' '*.h' |
             xargs -0 -r "$formatter" --dry-run --Werror
 
-  windows:
-    name: Windows / MSVC / ${{ matrix.preset }}
+  msvc-debug:
+    name: Windows / MSVC / debug
+    needs: impact
+    if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
     runs-on: windows-2025
     timeout-minutes: 15
-
-    strategy:
-      fail-fast: false
-      matrix:
-        preset:
-          - debug
-          - release
-
-    steps:
+    env:
+      UE_PRESET: debug
+      UE_COMPILER: msvc
+    steps: &windows_steps
+      - name: Require valid full impact assessment
+        if: ${{ needs.impact.result != 'success' || needs.impact.outputs.full != 'true' }}
+        run: exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,36 +100,44 @@ jobs:
           cmake --version
           ninja --version
 
-          cmake --preset "${{ matrix.preset }}" `
+          cmake --preset "${{ env.UE_PRESET }}" `
             -DCMAKE_CXX_COMPILER=cl `
             -DUE_WARNINGS_AS_ERRORS=ON
 
-          cmake --build --preset "${{ matrix.preset }}"
-          cmake "-DUE_BUILD_DIR=build/Windows/${{ matrix.preset }}" -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
+          cmake --build --preset "${{ env.UE_PRESET }}"
+          cmake "-DUE_BUILD_DIR=build/Windows/${{ env.UE_PRESET }}" -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
 
-  linux:
-    name: Linux / ${{ matrix.compiler }} / ${{ matrix.preset }}
+  msvc-release:
+    name: Windows / MSVC / release
+    needs: impact
+    if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      UE_PRESET: release
+      UE_COMPILER: msvc
+    steps: *windows_steps
+
+  gcc-debug:
+    name: Linux / gcc / debug
+    needs: impact
+    if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-
-    strategy:
-      fail-fast: false
-      matrix:
-        compiler:
-          - gcc
-          - clang
-        preset:
-          - debug
-          - release
-
-    steps:
+    env:
+      UE_PRESET: debug
+      UE_COMPILER: gcc
+    steps: &linux_steps
+      - name: Require valid full impact assessment
+        if: ${{ needs.impact.result != 'success' || needs.impact.outputs.full != 'true' }}
+        run: exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Install Clang toolchain
-        if: matrix.compiler == 'clang'
+        if: env.UE_COMPILER == 'clang'
         shell: bash
         run: |
           sudo apt-get update
@@ -129,7 +146,7 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          case "${{ matrix.compiler }}" in
+          case "${{ env.UE_COMPILER }}" in
             gcc) cxx=g++-14 ;;
             clang) cxx=clang++-19 ;;
           esac
@@ -138,22 +155,60 @@ jobs:
           cmake --version
           ninja --version
 
-          cmake --preset "${{ matrix.preset }}" \
+          cmake --preset "${{ env.UE_PRESET }}" \
             -DCMAKE_CXX_COMPILER="$cxx" \
             -DUE_WARNINGS_AS_ERRORS=ON
 
       - name: Build
-        run: cmake --build --preset "${{ matrix.preset }}"
+        run: cmake --build --preset "${{ env.UE_PRESET }}"
 
       - name: Test
-        run: cmake "-DUE_BUILD_DIR=build/Linux/${{ matrix.preset }}" -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
+        run: cmake "-DUE_BUILD_DIR=build/Linux/${{ env.UE_PRESET }}" -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
+
+  gcc-release:
+    name: Linux / gcc / release
+    needs: impact
+    if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      UE_PRESET: release
+      UE_COMPILER: gcc
+    steps: *linux_steps
+
+  clang-debug:
+    name: Linux / clang / debug
+    needs: impact
+    if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      UE_PRESET: debug
+      UE_COMPILER: clang
+    steps: *linux_steps
+
+  clang-release:
+    name: Linux / clang / release
+    needs: impact
+    if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      UE_PRESET: release
+      UE_COMPILER: clang
+    steps: *linux_steps
 
   without-tests:
     name: Linux / GCC / Without tests
+    needs: impact
+    if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:
+      - name: Require valid full impact assessment
+        if: ${{ needs.impact.result != 'success' || needs.impact.outputs.full != 'true' }}
+        run: exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
