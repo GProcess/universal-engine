@@ -82,10 +82,14 @@ namespace ue::extension
     // attests the actual environment, including loader redirection, preloaded
     // modules, native imports, search paths and protected location on Windows.
     // The host must maintain these conditions until native execution completes.
-    enum class ENativeEnvironmentStage { Prepare, Load };
+    enum class ENativeEnvironmentStage
+    {
+        Prepare,
+        Load
+    };
 
-    using NativeEnvironmentOperation = bool (*)(ENativeEnvironmentStage,
-        const ExtensionMetadata&, const std::filesystem::path&, void*) noexcept;
+    using NativeEnvironmentOperation = bool (*)(ENativeEnvironmentStage, const ExtensionMetadata&,
+                                                const std::filesystem::path&, void*) noexcept;
 
     struct SNativeEnvironmentPolicy
     {
@@ -95,10 +99,10 @@ namespace ue::extension
 
     namespace detail
     {
-        [[nodiscard]] inline SNativeLoadFailure NativeFailure(
-            ENativeLoadPhase phase, ENativeLoadReason reason,
-            ENativeErrorDomain domain = ENativeErrorDomain::None,
-            std::uint64_t code = 0, std::string_view diagnostic = {}) noexcept
+        [[nodiscard]] inline SNativeLoadFailure
+        NativeFailure(ENativeLoadPhase phase, ENativeLoadReason reason,
+                      ENativeErrorDomain domain = ENativeErrorDomain::None, std::uint64_t code = 0,
+                      std::string_view diagnostic = {}) noexcept
         {
             SNativeLoadFailure failure{phase, reason, domain, code, {}, {}};
             const auto count = std::min(diagnostic.size(), failure.Diagnostic.size() - 1);
@@ -120,5 +124,5 @@ namespace ue::extension
             }
             return text;
         }
-    }
+    } // namespace detail
 } // namespace ue::extension
