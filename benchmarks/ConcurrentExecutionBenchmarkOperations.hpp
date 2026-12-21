@@ -37,5 +37,6 @@ namespace ue::benchmarks
     void PrepareNativeConcurrent(EConcurrentPhase phase, SConcurrentState& state);
     [[nodiscard]] std::uint64_t RunStandardConcurrent(EConcurrentPhase phase,
                                                       SConcurrentState& state);
-    [[nodiscard]] std::uint64_t RunNativeConcurrent(EConcurrentPhase phase, SConcurrentState& state);
+    [[nodiscard]] std::uint64_t RunNativeConcurrent(EConcurrentPhase phase,
+                                                    SConcurrentState& state);
 } // namespace ue::benchmarks

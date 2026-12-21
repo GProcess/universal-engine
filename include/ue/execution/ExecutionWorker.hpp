@@ -16,14 +16,15 @@
 namespace ue::execution
 {
     template <typename T>
-    concept CExecutionCallable =
-        requires { sizeof(std::decay_t<T>); } &&
-        std::is_nothrow_constructible_v<std::decay_t<T>, T&&> &&
-        std::is_nothrow_move_constructible_v<std::decay_t<T>> &&
-        std::is_nothrow_destructible_v<std::decay_t<T>> &&
-        requires(std::decay_t<T>& work, std::stop_token token) {
-            { std::invoke(work, std::move(token)) } noexcept -> std::same_as<void>;
-        };
+    concept CExecutionCallable = requires { sizeof(std::decay_t<T>); } &&
+                                 std::is_nothrow_constructible_v<std::decay_t<T>, T&&> &&
+                                 std::is_nothrow_move_constructible_v<std::decay_t<T>> &&
+                                 std::is_nothrow_destructible_v<std::decay_t<T>> &&
+                                 requires(std::decay_t<T>& work, std::stop_token token) {
+                                     {
+                                         std::invoke(work, std::move(token))
+                                     } noexcept -> std::same_as<void>;
+                                 };
 
     // Optional native thread owner. Do not concurrently mutate or destroy it.
     // The owner must outlive its own worker, and must not be destroyed by it.

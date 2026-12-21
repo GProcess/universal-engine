@@ -72,7 +72,8 @@ namespace ue::benchmarks
             return !state.Standard->joinable() && !token.stop_requested() ? 1U : 0U;
         }
         case EConcurrentPhase::Request:
-            return state.Standard->request_stop() && state.Standard->get_stop_token().stop_requested()
+            return state.Standard->request_stop() &&
+                           state.Standard->get_stop_token().stop_requested()
                        ? 1U
                        : 0U;
         case EConcurrentPhase::Lifetime:
@@ -131,9 +132,8 @@ namespace ue::benchmarks
         {
             std::unique_lock lock{state.Mutex};
             const auto predicate = [phase]() noexcept { return phase == EConcurrentPhase::Ready; };
-            const auto result =
-                execution::WaitForCondition(state.Condition, lock, state.Token, state.Deadline,
-                                            predicate);
+            const auto result = execution::WaitForCondition(state.Condition, lock, state.Token,
+                                                            state.Deadline, predicate);
             if (!lock.owns_lock())
             {
                 return 0;
