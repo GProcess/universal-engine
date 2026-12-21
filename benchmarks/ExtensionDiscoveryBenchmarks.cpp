@@ -21,7 +21,7 @@ namespace ue::benchmarks
                             extension::STrustPolicy, extension::ETrustDecision,
                             extension::ETrustReason) noexcept;
     extension::ETrustDecision ApproveDiscovery(const extension::ExtensionMetadata&,
-                                                 const extension::SHostEvidence&, void*) noexcept;
+                                               const extension::SHostEvidence&, void*) noexcept;
 } // namespace ue::benchmarks
 
 namespace
@@ -34,8 +34,8 @@ namespace
         "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     constexpr std::string_view WrongDigest =
         "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    using Operation = bool (*)(std::string_view, const SHostEvidence&, STrustPolicy,
-                               ETrustDecision, ETrustReason) noexcept;
+    using Operation = bool (*)(std::string_view, const SHostEvidence&, STrustPolicy, ETrustDecision,
+                               ETrustReason) noexcept;
 
 #if defined(UE_EXTENSION_DISCOVERY_ALLOCATION_BENCHMARK)
     constexpr std::size_t Iterations = 1000;
@@ -155,8 +155,7 @@ int main()
         !Measure("Discovery mismatch", &EngineDiscovery, wrong, Denied, ArtifactMismatch) ||
         !Measure("Reference missing evidence", &ReferenceDiscovery, {}, Undetermined,
                  MissingEvidence) ||
-        !Measure("Discovery missing evidence", &EngineDiscovery, {}, Undetermined,
-                 MissingEvidence))
+        !Measure("Discovery missing evidence", &EngineDiscovery, {}, Undetermined, MissingEvidence))
     {
         return EXIT_FAILURE;
     }

@@ -61,7 +61,7 @@ namespace ue::benchmarks
     }
 
     extension::ETrustDecision ApproveDiscovery(const extension::ExtensionMetadata&,
-                                                 const extension::SHostEvidence&, void*) noexcept
+                                               const extension::SHostEvidence&, void*) noexcept
     {
         return extension::ETrustDecision::Approved;
     }
