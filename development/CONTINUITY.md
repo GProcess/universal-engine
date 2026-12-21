@@ -22,6 +22,21 @@ additional prospective products merely because the vision is recorded.
 
 ## Next material decision
 
-[Round 46 — Flow Control and Failure Semantics](decisions/049-flow-control.md) was approved and qualified. Task 050 completes the M04 qualification scope without new public execution contracts. On main, the integrated roadmap and actual Task 050 PR evidence determine closure. Development version 0.3.0 is not an official release; obtain explicit publication approval after qualification. Then collaborate on the M05 native extension and integration contracts. Preserve earlier approved decisions; local synchronization may be grouped.
+[Round 46 — Flow Control and Failure Semantics](decisions/049-flow-control.md)
+was approved and qualified. [Task 050](https://github.com/GProcess/universal-engine/pull/39)
+and M04 are closed. The maintainer successfully completed the consolidated
+local MSVC qualification and published
+[v0.3.0](https://github.com/GProcess/universal-engine/releases/tag/v0.3.0)
+on 2026-12-21, at the exact qualified commit
+e2a6d1daa8b5b7b6119cc55ae3b3456f5d28cc1e, with nine verified archives
+and nine SHA-256 sidecars. The local tag synchronization was reported
+successful. The publication procedure is recorded in
+[WORKFLOW.md, section 6.1](WORKFLOW.md#61-maintainer-local-official-publication).
+
+Next: collaborate on Task 051 and the M05 native extension and
+integration contracts. Preserve earlier approved decisions and update
+the roadmap's historical published-version snapshot with the next
+applicable technical increment; the actual published tag is authoritative.
+Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

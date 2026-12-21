@@ -2,6 +2,19 @@
 
 Workflow revisions are identified by Git commits and dated entries, not independent version numbers. See [unified versioning](VERSIONING.md).
 
+## 2026-12-21 — Maintainer-local official publication
+
+- Retain the successful v0.3.0 publication procedure in
+  [the active workflow, section 6.1](WORKFLOW.md#61-maintainer-local-official-publication).
+- Consolidate safe local synchronization and MSVC qualification; invoke
+  Enable-MSVC in every PowerShell handoff and preserve warnings as errors.
+- Use the exact independently audited official distribution artifacts,
+  explicit version-specific approval, verified draft assets and final
+  release/tag verification. Local builds supplement official evidence.
+- [v0.3.0](https://github.com/GProcess/universal-engine/releases/tag/v0.3.0)
+  was published at commit e2a6d1daa8b5b7b6119cc55ae3b3456f5d28cc1e.
+  This governance update does not advance the product version.
+
 ## 2026-12-21 — Remote configuration coverage
 
 - Task 045 transfers MSVC/Clang without-tests and MSVC/GCC library-only SDK
