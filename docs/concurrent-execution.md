@@ -205,7 +205,7 @@ cmake --build build/benchmarks --target ue_run_concurrent_execution_allocation_b
 
 ## 6. Approved decisions and limits
 
-The [Round 42 decision record](../development/decisions/045-concurrent-execution.md)
+The [Round 42 decision record](https://github.com/GProcess/universal-engine/blob/main/development/decisions/045-concurrent-execution.md)
 contains CE-42-01 through CE-42-12. This native hosted implementation
 does not impose threads on the universal semantic model. Bare-metal,
 specialized executors and additional execution mechanisms remain
