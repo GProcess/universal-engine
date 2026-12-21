@@ -96,9 +96,10 @@ namespace ue::extension
         NativeLifetime(NativeLifetime&&) = delete;
         NativeLifetime& operator=(NativeLifetime&&) = delete;
 
-        [[nodiscard]] std::expected<void, SRemovalFailure>
-        Quiesce(std::size_t index, const SHostEvidence& evidence, STrustPolicy trust,
-                SActivationPolicy admission)
+        [[nodiscard]] std::expected<void, SRemovalFailure> Quiesce(std::size_t index,
+                                                                   const SHostEvidence& evidence,
+                                                                   STrustPolicy trust,
+                                                                   SActivationPolicy admission)
         {
             using enum ERemovalReason;
             using enum ERemovalPhase;

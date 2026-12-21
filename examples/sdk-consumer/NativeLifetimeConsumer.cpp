@@ -33,9 +33,9 @@ namespace
     {
         Session(const std::filesystem::path& path, std::string_view digest,
                 const Definitions& definitions, bool activate = true)
-            : MetadataValue(Metadata("demo.lifetime.fixture.long_identity_for_allocations", digest)),
-              Coordinator(Plan(MetadataValue)),
-              Index(Load(Coordinator, path, MetadataValue)),
+            : MetadataValue(
+                  Metadata("demo.lifetime.fixture.long_identity_for_allocations", digest)),
+              Coordinator(Plan(MetadataValue)), Index(Load(Coordinator, path, MetadataValue)),
               Publication(Coordinator), Lifetime(Coordinator)
         {
             if (activate)
@@ -86,9 +86,9 @@ namespace
                                  std::uint64_t& response)
     {
         auto& gate = *target.Gate;
-        gate.NestedRefused = RefusedRemoval(
-            gate.Lifetime.Quiesce(gate.Index, gate.Observation, Trust, Policy),
-            ERemovalReason::Busy);
+        gate.NestedRefused =
+            RefusedRemoval(gate.Lifetime.Quiesce(gate.Index, gate.Observation, Trust, Policy),
+                           ERemovalReason::Busy);
         gate.Entered.count_down();
         gate.Proceed.wait();
         response = input * 2;
@@ -140,25 +140,29 @@ namespace
             // a host policy before producer execution.
             EffectGate gate{lifetime, index, observation};
             const auto properties = definitions.ProtectedDeclarations.Properties();
-            auto operation = Take(authority::ProtectedOperation::Create<
-                CallbackTarget, std::uint64_t, std::uint64_t, &CheckCallback, &BlockingEffect>(
-                std::cref(definitions.ProtectedDeclarations), std::cref(properties[0]),
-                Value::Make<CallbackTarget>(CallbackTarget{&gate})));
+            auto operation = Take(
+                authority::ProtectedOperation::Create<CallbackTarget, std::uint64_t, std::uint64_t,
+                                                      &CheckCallback, &BlockingEffect>(
+                    std::cref(definitions.ProtectedDeclarations), std::cref(properties[0]),
+                    Value::Make<CallbackTarget>(CallbackTarget{&gate})));
             const std::array requirements{std::cref(properties[1])};
             const std::array mappings{authority::SEffectBinding{std::ref(operation), requirements}};
             const auto effects = Take(authority::EffectBindings::Create(view, mappings));
-            const auto grant = Take(authority::AuthorityGrant::Issue(std::cref(operation),
-                                                                     std::cref(properties[1])));
+            const auto grant = Take(
+                authority::AuthorityGrant::Issue(std::cref(operation), std::cref(properties[1])));
             const std::array scope{std::cref(grant)};
             const std::uint64_t value = 41;
             const auto inputs = Inputs(definitions, value);
             bool succeeded = false;
             const auto prior = Marker(marker);
-            std::thread worker{[&]
-            {
-                succeeded = OutputIs(publication.InvokeProtected(binding, inputs, observation,
-                    Trust, Policy, effects, scope, ProtectedPolicy), 83);
-            }};
+            std::thread worker{
+                [&]
+                {
+                    succeeded = OutputIs(publication.InvokeProtected(binding, inputs, observation,
+                                                                     Trust, Policy, effects, scope,
+                                                                     ProtectedPolicy),
+                                         83);
+                }};
             gate.Entered.wait();
             const auto concurrent = lifetime.Quiesce(index, observation, Trust, Policy);
             const auto concurrentFinish = lifetime.Finish(index, observation, Trust, Unload);
@@ -176,9 +180,9 @@ namespace
             Check(!second.Acquire(scalar, {1, 0, 0}));
             Check(!publication.Publish(index, definitions.Views, observation, Trust, Policy));
             Check(Refused(publication.InvokeProtected(binding, inputs, observation, Trust, Policy,
-                                                       effects, scope, ProtectedPolicy)));
-            Check(Refused(second.Invoke(secondBinding, inputs, observation, Trust, Policy,
-                                         InvokePolicy)));
+                                                      effects, scope, ProtectedPolicy)));
+            Check(Refused(
+                second.Invoke(secondBinding, inputs, observation, Trust, Policy, InvokePolicy)));
             Check(RefusedRemoval(lifetime.Finish(index, observation, Trust, Unload),
                                  ERemovalReason::OutstandingLeases));
             Check(lease.View()->Descriptor().Id() == protectedId &&
@@ -222,11 +226,13 @@ namespace
         const auto prior = Marker(marker);
         Check(session.Lifetime.Quiesce(session.Index, observation, Trust, Policy));
         Check(session.Publication.Count() == 0 && view.Descriptor().HasValue());
-        const auto result = Take(session.Lifetime.Finish(session.Index, observation, Trust, Unload));
-        Check(result.InstanceReleased && result.Module == EModuleDisposition::RetainedUntrackedBorrow);
+        const auto result =
+            Take(session.Lifetime.Finish(session.Index, observation, Trust, Unload));
+        Check(result.InstanceReleased &&
+              result.Module == EModuleDisposition::RetainedUntrackedBorrow);
         Check(view.Descriptor().HasValue() &&
               Refused(session.Publication.Invoke(binding, inputs, observation, Trust, Policy,
-                                                InvokePolicy)));
+                                                 InvokePolicy)));
         Check(Marker(marker) == prior + "LDR");
     }
 
@@ -248,28 +254,30 @@ namespace
         Check(RefusedRemoval(session.Lifetime.Finish(session.Index, observation, Trust, Retain),
                              ERemovalReason::OutstandingLeases));
         leases.clear();
-        const auto receipt = Take(session.Lifetime.Finish(session.Index, observation, Trust, Retain));
+        const auto receipt =
+            Take(session.Lifetime.Finish(session.Index, observation, Trust, Retain));
         Check(receipt.InstanceReleased && receipt.Module == EModuleDisposition::RetainedHostPolicy);
     }
 
     void TestRetained(const std::filesystem::path& path, std::string_view digest,
-                      const std::filesystem::path& marker, EModuleDisposition expected,
-                      bool active, SRemovalPolicy policy)
+                      const std::filesystem::path& marker, EModuleDisposition expected, bool active,
+                      SRemovalPolicy policy)
     {
         Definitions definitions;
         Session session{path, digest, definitions, active};
         const auto observation = Evidence(session.MetadataValue);
         const auto prior = Marker(marker);
         Check(session.Lifetime.Quiesce(session.Index, observation, Trust, Policy));
-        const auto receipt = Take(session.Lifetime.Finish(session.Index, observation, Trust, policy));
+        const auto receipt =
+            Take(session.Lifetime.Finish(session.Index, observation, Trust, policy));
         Check(receipt.InstanceReleased == active && receipt.Module == expected);
         Check(session.Coordinator.State(session.Index) == EActivationState::Retired);
         Check(Marker(marker) == prior + (active ? "LDR" : ""));
     }
 
     void TestFailed(const std::filesystem::path& path, std::string_view digest,
-                    const std::filesystem::path& marker, ERemovalPhase phase,
-                    ERemovalReason reason, ue_abi_status status, std::string_view events)
+                    const std::filesystem::path& marker, ERemovalPhase phase, ERemovalReason reason,
+                    ue_abi_status status, std::string_view events)
     {
         Definitions definitions;
         Session session{path, digest, definitions};
@@ -319,7 +327,8 @@ namespace
         TestLegacyBorrow(argv[1], argv[2], marker);
         TestLeaseLimit(argv[1], argv[2]);
         TestRetained(argv[1], argv[2], marker, EModuleDisposition::RetainedLoadOnly, false, Unload);
-        TestRetained(argv[1], argv[2], marker, EModuleDisposition::RetainedHostPolicy, true, Retain);
+        TestRetained(argv[1], argv[2], marker, EModuleDisposition::RetainedHostPolicy, true,
+                     Retain);
         TestRetained(argv[15], argv[16], marker, EModuleDisposition::RetainedProducerPolicy, true,
                      Unload);
         TestFailed(argv[3], argv[4], marker, ERemovalPhase::Negotiation,
@@ -340,7 +349,7 @@ namespace
 
 #if defined(UE_NATIVE_LIFETIME_BENCHMARK) || defined(UE_NATIVE_LIFETIME_ALLOCATION_BENCHMARK)
     native::SRetainedNativeAttempt* LoadReference(const std::filesystem::path& path,
-                                                    const ExtensionMetadata& metadata)
+                                                  const ExtensionMetadata& metadata)
     {
         Check(Assess(metadata).IsApproved());
         auto file = Take(native::NativeFile::Prepare(path));
@@ -372,7 +381,8 @@ namespace
     {
         Reference(const std::filesystem::path& path, std::string_view digest,
                   const Definitions& definitions)
-            : MetadataValue(Metadata("demo.lifetime.fixture.long_identity_for_allocations", digest)),
+            : MetadataValue(
+                  Metadata("demo.lifetime.fixture.long_identity_for_allocations", digest)),
               Retained(LoadReference(path, MetadataValue))
         {
             const auto query = native::ActivationSymbol<ue_contribution_query_fn>(
@@ -381,10 +391,9 @@ namespace
                 Retained->Module, "ue_extension_contribution_describe");
             Check(query && describe);
             ue_contribution_query_result result{};
-            Check(query(Retained->Instance, UE_CONTRIBUTION_ABI_MAJOR,
-                        UE_CONTRIBUTION_ABI_MINOR, UE_CONTRIBUTION_QUERY_V1_SIZE, &result) ==
-                  UE_ABI_OK && result.count == 2 &&
-                  result.struct_size == UE_CONTRIBUTION_QUERY_V1_SIZE &&
+            Check(query(Retained->Instance, UE_CONTRIBUTION_ABI_MAJOR, UE_CONTRIBUTION_ABI_MINOR,
+                        UE_CONTRIBUTION_QUERY_V1_SIZE, &result) == UE_ABI_OK &&
+                  result.count == 2 && result.struct_size == UE_CONTRIBUTION_QUERY_V1_SIZE &&
                   result.abi_major == UE_CONTRIBUTION_ABI_MAJOR &&
                   result.abi_minor == UE_CONTRIBUTION_ABI_MINOR);
             for (std::uint32_t i = 0; i < result.count; ++i)
@@ -480,8 +489,8 @@ namespace
     void Report(std::string_view name, Measurements& result)
     {
 #if defined(UE_NATIVE_LIFETIME_ALLOCATION_BENCHMARK)
-        std::cout << name << ": 7 operations, C++ allocations " << result.Allocations
-                  << ", bytes " << result.Bytes << ", releases " << result.Releases << '\n';
+        std::cout << name << ": 7 operations, C++ allocations " << result.Allocations << ", bytes "
+                  << result.Bytes << ", releases " << result.Releases << '\n';
 #else
         std::ranges::sort(result.Time);
         std::cout << name << " min/median/max (us): " << result.Time.front() << '/'
@@ -563,7 +572,8 @@ namespace
             {
                 const ue::benchmarks::AllocationScope tracking{stats};
                 const auto failed = session.Publication.Acquire(scalar, {1, 0, 0});
-                Check(!failed && failed.error() == std::make_error_code(std::errc::not_enough_memory));
+                Check(!failed &&
+                      failed.error() == std::make_error_code(std::errc::not_enough_memory));
             }
             Check(stats.Attempts == attempt && session.Publication.Count() == 2);
             Check(session.Publication.Acquire(scalar, {1, 0, 0}));
@@ -579,7 +589,8 @@ namespace
             stats.FailOnAttempt = attempt;
             {
                 const ue::benchmarks::AllocationScope tracking{stats};
-                const auto failed = session.Lifetime.Quiesce(session.Index, observed, Trust, Policy);
+                const auto failed =
+                    session.Lifetime.Quiesce(session.Index, observed, Trust, Policy);
                 Check(RefusedRemoval(failed, ERemovalReason::ResourceExhausted));
             }
             Check(stats.Attempts == attempt && session.Publication.Count() == 2 &&
