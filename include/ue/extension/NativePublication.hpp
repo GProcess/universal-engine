@@ -56,15 +56,60 @@ namespace ue::extension
     using NativeInvocationResult =
         std::expected<invocation::InvocationOutputs, SNativeInvocationFailure>;
 
+    inline constexpr std::size_t MaxNativeContributionLeases = 4096;
+
+    // Owns the descriptor allocation and pins the exact activation slot.
+    // Views derived from a lease are borrowed until that lease is destroyed.
+    // The host's canonical contract/representation definitions remain borrowed.
+    class ContributionLease final
+    {
+    public:
+        ContributionLease(const ContributionLease&) = delete;
+        ContributionLease& operator=(const ContributionLease&) = delete;
+        ContributionLease(ContributionLease&&) noexcept = default;
+        ContributionLease& operator=(ContributionLease&&) = delete;
+
+        [[nodiscard]] std::optional<contributions::ContributionView> View() const& noexcept
+        {
+            return Owner_ ? std::optional{View_} : std::nullopt;
+        }
+        std::optional<contributions::ContributionView> View() const&& = delete;
+
+    private:
+        friend class NativePublication;
+        ContributionLease(std::shared_ptr<const unsigned char> pin,
+                          std::shared_ptr<const void> owner,
+                          contributions::ContributionView view) noexcept
+            : Pin_(std::move(pin)), Owner_(std::move(owner)), View_(view)
+        {
+        }
+
+        // Release descriptor ownership before dropping the instance pin.
+        std::shared_ptr<const unsigned char> Pin_;
+        std::shared_ptr<const void> Owner_;
+        contributions::ContributionView View_;
+    };
+
     // Explicit, nonmovable owner of one scoped publication catalog. The activation
     // coordinator and host canonical contract definitions must outlive this owner
     // and all borrowers. External synchronization is required for catalog reads.
-    // Native attempts are retained by Task 056; no unload is performed here.
+    // Owner construction/destruction and catalog reads are externally serialized
+    // against all coordinator operations. No native calls from destruction.
     class NativePublication final
     {
     public:
         explicit NativePublication(ActivationCoordinator& coordinator) : Coordinator_(coordinator)
         {
+            Next_ = Coordinator_.Publications_;
+            Coordinator_.Publications_ = this;
+        }
+
+        ~NativePublication()
+        {
+            auto** link = &Coordinator_.Publications_;
+            while (*link != this)
+                link = &(*link)->Next_;
+            *link = Next_;
         }
 
         NativePublication(const NativePublication&) = delete;
@@ -72,18 +117,62 @@ namespace ue::extension
         NativePublication(NativePublication&&) = delete;
         NativePublication& operator=(NativePublication&&) = delete;
 
-        // Publication invalidates enumeration spans, not existing descriptors.
+        // Mutation invalidates enumeration spans, not existing descriptors.
+        // Legacy untracked access permanently disqualifies physical release.
         [[nodiscard]] std::span<const contributions::SContributionRegistration>
         Entries() const& noexcept
         {
-            return Catalog_->Entries();
+            const auto entries = Catalog_->Entries();
+            MarkUntracked(entries);
+            return entries;
         }
         std::span<const contributions::SContributionRegistration> Entries() const&& = delete;
 
         [[nodiscard]] TResult<std::vector<contributions::SContributionRegistration>>
         Discover(const contributions::SContributionQuery& query = {}) const
         {
-            return Catalog_->Discover(query);
+            auto matches = Catalog_->Discover(query);
+            if (matches)
+                MarkUntracked(*matches);
+            return matches;
+        }
+
+        // Observational count does not expose a borrowed descriptor.
+        [[nodiscard]] std::size_t Count() const noexcept
+        {
+            return Catalog_->Entries().size();
+        }
+
+        [[nodiscard]] TResult<ContributionLease>
+        Acquire(const information::ContributionId& id, SVersion version)
+        {
+            const ActivationCoordinator::BusyScope guard{Coordinator_.Busy_};
+            if (!guard.Acquired)
+                return std::unexpected(std::make_error_code(std::errc::device_or_resource_busy));
+            const auto registration = Catalog_->Find(id, version);
+            if (!registration)
+                return std::unexpected(registration.error());
+            for (const auto& entry : Entries_)
+            {
+                if (&entry->Descriptor != &registration->Contribution.Descriptor())
+                    continue;
+                if (!Active(entry->Index))
+                    return std::unexpected(make_error_code(EErrorCode::InvalidState));
+                auto& pin = Coordinator_.Slots_[entry->Index].LeaseAnchor;
+                try
+                {
+                    if (!pin)
+                        pin = std::make_shared<const unsigned char>(0);
+                    if (pin.use_count() > static_cast<long>(MaxNativeContributionLeases))
+                        return std::unexpected(std::make_error_code(std::errc::no_buffer_space));
+                    return ContributionLease{pin, entry, registration->Contribution};
+                }
+                catch (const std::bad_alloc&)
+                {
+                    return std::unexpected(std::make_error_code(std::errc::not_enough_memory));
+                }
+            }
+            return std::unexpected(make_error_code(EErrorCode::InvalidState));
         }
 
         // The host supplies stable canonical contracts, not producer pointers.
@@ -143,7 +232,7 @@ namespace ue::extension
                         !registered)
                         return fail(registered.error());
                 }
-                std::vector<std::unique_ptr<Entry>> staged;
+                std::vector<std::shared_ptr<Entry>> staged;
                 staged.reserve(result.count);
                 for (std::uint32_t ordinal = 0; ordinal < result.count; ++ordinal)
                 {
@@ -191,7 +280,7 @@ namespace ue::extension
                     if (!descriptor)
                         return fail(descriptor.error());
                     auto entry =
-                        std::make_unique<Entry>(std::move(*descriptor), *match, index, ordinal,
+                        std::make_shared<Entry>(std::move(*descriptor), *match, index, ordinal,
                                                 description.profile, retained, invoke);
                     const auto view = contributions::ContributionView::Create(
                         std::cref(entry->Descriptor), entry->Contract);
@@ -275,6 +364,7 @@ namespace ue::extension
         }
 
     private:
+        friend class NativeLifetime;
         static constexpr std::size_t MaxEntries = 1024;
 
         struct Entry
@@ -294,6 +384,41 @@ namespace ue::extension
             detail::SRetainedNativeAttempt* Retained;
             ue_contribution_invoke_fn Invoke;
         };
+
+        void MarkUntracked(std::span<const contributions::SContributionRegistration> registrations)
+            const noexcept
+        {
+            for (const auto& registration : registrations)
+                for (const auto& entry : Entries_)
+                    if (&entry->Descriptor == &registration.Contribution.Descriptor())
+                    {
+                        Coordinator_.Slots_[entry->Index].UntrackedBorrow.store(
+                            true, std::memory_order_relaxed);
+                        break;
+                    }
+        }
+
+        // Stage a replacement catalog without changing any observable view.
+        [[nodiscard]] TResult<std::unique_ptr<contributions::ContributionCatalog>>
+        Without(std::size_t index) const
+        {
+            auto catalog = std::make_unique<contributions::ContributionCatalog>();
+            for (const auto& registration : Catalog_->Entries())
+            {
+                const auto* descriptor = &registration.Contribution.Descriptor();
+                const auto found = std::find_if(Entries_.begin(), Entries_.end(),
+                    [descriptor](const auto& entry) { return &entry->Descriptor == descriptor; });
+                if (found == Entries_.end())
+                    return std::unexpected(make_error_code(EErrorCode::InvalidState));
+                if ((*found)->Index == index)
+                    continue;
+                if (const auto registered = catalog->Register(registration.Contribution,
+                                                              registration.Availability);
+                    !registered)
+                    return std::unexpected(registered.error());
+            }
+            return catalog;
+        }
 
         struct CallState
         {
@@ -568,7 +693,8 @@ namespace ue::extension
         }
 
         ActivationCoordinator& Coordinator_;
-        std::vector<std::unique_ptr<Entry>> Entries_;
+        NativePublication* Next_ = nullptr;
+        std::vector<std::shared_ptr<Entry>> Entries_;
         std::unique_ptr<contributions::ContributionCatalog> Catalog_ =
             std::make_unique<contributions::ContributionCatalog>();
         std::array<bool, MaxDependencyCandidates> Published_{};
