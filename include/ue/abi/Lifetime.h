@@ -35,9 +35,9 @@ extern "C"
     // Success means instance is no longer usable. Failure is terminal; no retry.
     typedef ue_abi_status(UE_ABI_CALL* ue_lifetime_release_fn)(void* instance) UE_ABI_NOEXCEPT;
 
-    UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_lifetime_query(
-        void* instance, uint32_t major, uint32_t minor, uint32_t capacity,
-        ue_lifetime_descriptor* output) UE_ABI_NOEXCEPT;
+    UE_ABI_API ue_abi_status UE_ABI_CALL
+    ue_extension_lifetime_query(void* instance, uint32_t major, uint32_t minor, uint32_t capacity,
+                                ue_lifetime_descriptor* output) UE_ABI_NOEXCEPT;
     UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_lifetime_deactivate(void* instance)
         UE_ABI_NOEXCEPT;
     UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_lifetime_release(void* instance)

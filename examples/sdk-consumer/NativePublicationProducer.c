@@ -218,9 +218,9 @@ _Static_assert(sizeof(ue_lifetime_descriptor) == UE_LIFETIME_DESCRIPTOR_V1_SIZE,
                "Lifetime descriptor layout");
 _Static_assert(offsetof(ue_lifetime_descriptor, flags) == 12, "Lifetime flags offset");
 
-UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_lifetime_query(
-    void* instance, uint32_t major, uint32_t minor, uint32_t capacity,
-    ue_lifetime_descriptor* output)
+UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_lifetime_query(void* instance, uint32_t major,
+                                                                 uint32_t minor, uint32_t capacity,
+                                                                 ue_lifetime_descriptor* output)
 {
     Mark('L');
     if (!Valid(instance) || !output)

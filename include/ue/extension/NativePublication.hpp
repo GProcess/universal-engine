@@ -143,8 +143,8 @@ namespace ue::extension
             return Catalog_->Entries().size();
         }
 
-        [[nodiscard]] TResult<ContributionLease>
-        Acquire(const information::ContributionId& id, SVersion version)
+        [[nodiscard]] TResult<ContributionLease> Acquire(const information::ContributionId& id,
+                                                         SVersion version)
         {
             const ActivationCoordinator::BusyScope guard{Coordinator_.Busy_};
             if (!guard.Acquired)
@@ -385,8 +385,8 @@ namespace ue::extension
             ue_contribution_invoke_fn Invoke;
         };
 
-        void MarkUntracked(std::span<const contributions::SContributionRegistration> registrations)
-            const noexcept
+        void MarkUntracked(
+            std::span<const contributions::SContributionRegistration> registrations) const noexcept
         {
             for (const auto& registration : registrations)
                 for (const auto& entry : Entries_)
@@ -406,14 +406,15 @@ namespace ue::extension
             for (const auto& registration : Catalog_->Entries())
             {
                 const auto* descriptor = &registration.Contribution.Descriptor();
-                const auto found = std::find_if(Entries_.begin(), Entries_.end(),
-                    [descriptor](const auto& entry) { return &entry->Descriptor == descriptor; });
+                const auto found =
+                    std::find_if(Entries_.begin(), Entries_.end(), [descriptor](const auto& entry)
+                                 { return &entry->Descriptor == descriptor; });
                 if (found == Entries_.end())
                     return std::unexpected(make_error_code(EErrorCode::InvalidState));
                 if ((*found)->Index == index)
                     continue;
-                if (const auto registered = catalog->Register(registration.Contribution,
-                                                              registration.Availability);
+                if (const auto registered =
+                        catalog->Register(registration.Contribution, registration.Availability);
                     !registered)
                     return std::unexpected(registered.error());
             }
