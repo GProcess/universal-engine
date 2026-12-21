@@ -52,8 +52,7 @@ namespace ue::benchmarks
             {
                 return std::size_t{0};
             }
-            return std::unexpected(
-                std::make_error_code(std::errc::resource_unavailable_try_again));
+            return std::unexpected(std::make_error_code(std::errc::resource_unavailable_try_again));
         }
         const auto count = std::min(output.size(), Count_);
         const auto first = std::min(count, Bytes_.size() - Head_);
@@ -144,9 +143,8 @@ namespace ue::benchmarks
             case EStreamPhase::Read:
             case EStreamPhase::PartialRead:
             {
-                const auto target = phase == EStreamPhase::Read
-                                        ? output
-                                        : std::span<std::byte>{state.Output};
+                const auto target =
+                    phase == EStreamPhase::Read ? output : std::span<std::byte>{state.Output};
                 const auto read = stream.TryRead(target);
                 return IsCount(read, StreamSmallChunk) &&
                                std::equal(input.begin(), input.end(), target.begin()) &&

@@ -178,10 +178,10 @@ int main()
 #else
         std::cout << std::fixed << std::setprecision(3);
 #endif
-        std::cout << "Standard stream size/alignment: " << sizeof(bench::ReferenceByteStream)
-                  << '/' << alignof(bench::ReferenceByteStream) << '\n'
-                  << "Native stream size/alignment: " << sizeof(ue::execution::ByteStream)
-                  << '/' << alignof(ue::execution::ByteStream) << '\n'
+        std::cout << "Standard stream size/alignment: " << sizeof(bench::ReferenceByteStream) << '/'
+                  << alignof(bench::ReferenceByteStream) << '\n'
+                  << "Native stream size/alignment: " << sizeof(ue::execution::ByteStream) << '/'
+                  << alignof(ue::execution::ByteStream) << '\n'
                   << "Benchmark capacity: " << bench::StreamCapacity << "\nBenchmark cases: 24\n";
         Pair("Standard create", "Stream create", EStreamPhase::Create);
         Pair("Standard write", "Stream write", EStreamPhase::Write);

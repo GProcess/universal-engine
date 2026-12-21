@@ -171,8 +171,7 @@ namespace
                 }
             }
             const auto closed = (*stream)->Close();
-            if (!closed || !*closed ||
-                !IsCount((*stream)->TryRead(output), expected.size()))
+            if (!closed || !*closed || !IsCount((*stream)->TryRead(output), expected.size()))
             {
                 return false;
             }
