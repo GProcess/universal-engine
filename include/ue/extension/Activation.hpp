@@ -221,6 +221,8 @@ namespace ue::extension
         }
 
     private:
+        friend class NativePublication;
+
         struct SSlot
         {
             std::optional<LoadedNativeModule> Module;
