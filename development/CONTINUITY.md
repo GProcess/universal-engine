@@ -53,8 +53,11 @@ was approved. Task 055 implements [native loading](../docs/native-extension-load
 qualified and closed (PR 47).
 [Round 52 — Extension Activation](decisions/056-extension-activation.md)
 was approved. Task 056 implements [controlled activation](../docs/extension-activation.md),
+[qualified and closed (PR 48)](https://github.com/GProcess/universal-engine/pull/48#issuecomment-7929323582).
+[Round 53 — Contribution Publication and Invocation](decisions/057-contribution-publication-invocation.md)
+was approved. Task 057 implements [native publication and invocation](../docs/extension-publication.md),
 subject to actual integration and qualification evidence. After closure,
-collaborate on Task 057 — Contribution Publication and Invocation.
+collaborate on Task 058 — Extension Lifetime and Removal.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

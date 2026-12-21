@@ -106,6 +106,10 @@ install(
         "${ue_sdk_consumer_dir}/NativeActivationConsumer.cpp"
         "${ue_sdk_consumer_dir}/NativeActivationProducer.c"
         "${ue_sdk_consumer_dir}/NativeActivationRun.cmake"
+        "${ue_sdk_consumer_dir}/NativePublication.cmake"
+        "${ue_sdk_consumer_dir}/NativePublicationConsumer.cpp"
+        "${ue_sdk_consumer_dir}/NativePublicationProducer.c"
+        "${ue_sdk_consumer_dir}/NativePublicationRun.cmake"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
     COMPONENT SDK
 )
@@ -119,6 +123,7 @@ install(
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-dependencies.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/native-extension-loading.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-activation.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-publication.md"
     DESTINATION "${ue_data_install_dir}"
     COMPONENT SDK
 )

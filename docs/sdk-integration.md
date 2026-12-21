@@ -385,3 +385,8 @@ the documented trusted host environment and content-binding contract.
 [Extension activation](extension-activation.md) is a separate optional host
 adapter using the same native-loader example option. It adds no mandatory
 core dependency and does not expose operational contributions.
+
+[Native contribution publication and invocation](extension-publication.md)
+uses the same optional native-loader example option. Build
+`ue-native-publication-consumer-run` to exercise the independently compiled
+C producer, M03 contracts and mediated authority using the installed SDK.

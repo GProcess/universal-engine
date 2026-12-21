@@ -170,4 +170,7 @@ if(UE_BUILD_NATIVE_LOADER_EXAMPLE)
     include("${CMAKE_CURRENT_SOURCE_DIR}/NativeActivation.cmake")
     ue_add_native_activation_example(ue-native-activation-consumer
         "${CMAKE_CURRENT_SOURCE_DIR}" "${ue_loader_includes}" ON)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/NativePublication.cmake")
+    ue_add_native_publication_example(ue-native-publication-consumer
+        "${CMAKE_CURRENT_SOURCE_DIR}" "${ue_loader_includes}" ON "")
 endif()
