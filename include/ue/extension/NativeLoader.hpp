@@ -70,6 +70,7 @@ namespace ue::extension
         struct SRetainedNativeAttempt;
     }
     class ActivationCoordinator;
+    class NativePublication;
 
     class PreparedNativeArtifact final
     {
@@ -129,6 +130,7 @@ namespace ue::extension
     private:
         friend class NativeLoader;
         friend class ActivationCoordinator;
+        friend class NativePublication;
         LoadedNativeModule(ExtensionMetadata metadata, detail::NativeModuleHandle module,
                            ue_abi_extension_descriptor descriptor,
                            detail::SRetainedNativeAttempt* retained) noexcept
@@ -310,6 +312,7 @@ namespace ue::extension
 
     private:
         friend class ActivationCoordinator;
+        friend class NativePublication;
         struct BusyScope
         {
             explicit BusyScope(bool& value) noexcept : Value(value)
