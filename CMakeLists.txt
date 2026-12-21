@@ -116,6 +116,19 @@ if(BUILD_TESTING)
     target_link_libraries(ue_extension_dependencies_tests PRIVATE ue::core)
     ue_enable_warnings(ue_extension_dependencies_tests)
     add_test(NAME ue.extension_dependencies COMMAND ue_extension_dependencies_tests)
+
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeLoader.cmake")
+    ue_add_native_loader_example(ue_native_loader_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}")
+    add_test(NAME ue.native_loader
+        COMMAND "${CMAKE_COMMAND}"
+            "-DUE_LOADER_EXE=$<TARGET_FILE:ue_native_loader_tests>"
+            "-DUE_LOADER_GOOD=$<TARGET_FILE:ue_native_loader_tests-good>"
+            "-DUE_LOADER_MISSING=$<TARGET_FILE:ue_native_loader_tests-missing>"
+            "-DUE_LOADER_MALFORMED=$<TARGET_FILE:ue_native_loader_tests-malformed>"
+            "-DUE_LOADER_MARKER=$<TARGET_FILE_DIR:ue_native_loader_tests>/ue-native-loader-tests.marker"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeLoaderRun.cmake")
 endif()
 
 if(UE_BUILD_BENCHMARKS)
@@ -241,6 +254,15 @@ if(UE_BUILD_BENCHMARKS)
             USES_TERMINAL
         )
     endforeach()
+endif()
+
+if(UE_BUILD_BENCHMARKS)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeLoader.cmake")
+    ue_add_native_loader_example(ue_native_loader_benchmarks
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}")
+    target_compile_definitions(ue_native_loader_benchmarks PRIVATE UE_NATIVE_LOADER_BENCHMARK=1)
+    add_custom_target(ue_run_native_loader_benchmarks DEPENDS ue_native_loader_benchmarks-run)
 endif()
 
 if(UE_BUILD_APP)
