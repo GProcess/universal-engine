@@ -401,16 +401,26 @@ namespace
         Check(::SetEnvironmentVariableW(L"UE_LPAC_SENTINEL", L"must-not-inherit"));
         gate = {};
         const auto result = RunWindowsLpac(request, NativePolicy(gate));
-        Check(result);
-        Check(result->ExitCode == 42 && !result->SupervisionExpired);
-        Check(gate.Authorization == 2 && gate.Environment == 2);
         Check(::SetEnvironmentVariableW(L"UE_LPAC_SENTINEL", nullptr));
+        if (result)
+        {
+            std::cout << "LPAC normal exit: 0x" << std::hex << result->ExitCode << std::dec;
+            std::cout << ", supervision expired: " << result->SupervisionExpired << '\n';
+        }
+        Check(result);
+        Check(gate.Authorization == 2 && gate.Environment == 2);
 
         gate = {};
         const auto waited = RunWindowsLpac(fixture.Request(true), NativePolicy(gate));
+        if (waited)
+        {
+            std::cout << "LPAC wait exit: 0x" << std::hex << waited->ExitCode << std::dec;
+            std::cout << ", supervision expired: " << waited->SupervisionExpired << '\n';
+        }
         Check(waited);
-        Check(waited->SupervisionExpired);
         Check(gate.Authorization == 2 && gate.Environment == 2);
+        Check(result->ExitCode == 42 && !result->SupervisionExpired);
+        Check(waited->SupervisionExpired);
         std::cout << "Native Windows LPAC controlled execution: OK\n";
     }
 
@@ -436,6 +446,9 @@ namespace
             };
             const auto receipt = invoke();
             Check(receipt);
+            if (receipt->ExitCode != 42 || receipt->SupervisionExpired)
+                std::cout << "LPAC benchmark exit: 0x" << std::hex << receipt->ExitCode
+                          << std::dec << ", expired: " << receipt->SupervisionExpired << '\n';
             Check(receipt->ExitCode == 42 && !receipt->SupervisionExpired);
             Check(gate.Authorization == 2 && gate.Environment == 2);
         };
