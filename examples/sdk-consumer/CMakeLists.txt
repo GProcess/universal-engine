@@ -203,3 +203,16 @@ if(MSVC)
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
     target_compile_options(ue-boundary-frame-consumer PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
+add_executable(ue-isolation-consumer IsolationConsumer.cpp)
+target_link_libraries(ue-isolation-consumer PRIVATE ue::core)
+target_compile_features(ue-isolation-consumer PRIVATE cxx_std_23)
+set_target_properties(ue-isolation-consumer PROPERTIES COMPILE_WARNING_AS_ERROR ON)
+if(MSVC)
+    target_compile_options(ue-isolation-consumer PRIVATE /W4 /permissive-)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+    target_compile_options(ue-isolation-consumer PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_custom_target(ue-isolation-consumer-run
+    COMMAND "$<TARGET_FILE:ue-isolation-consumer>" DEPENDS ue-isolation-consumer
+    VERBATIM USES_TERMINAL)

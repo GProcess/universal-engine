@@ -127,6 +127,8 @@ install(
         "${ue_sdk_consumer_dir}/ExternalSessionConsumer.cpp"
         "${ue_sdk_consumer_dir}/ExternalSessionFixture.hpp"
         "${ue_sdk_consumer_dir}/ExternalSessionProducer.cpp"
+        "${ue_sdk_consumer_dir}/IsolationConsumer.cpp"
+        "${ue_sdk_consumer_dir}/IsolationFixture.hpp"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
     COMPONENT SDK
 )
@@ -147,6 +149,7 @@ install(
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/external-process.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/boundary-representation.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/external-session.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/isolation-admission.md"
     DESTINATION "${ue_data_install_dir}"
     COMPONENT SDK
 )

@@ -245,3 +245,5 @@ RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-local-tran
 message(STATUS "Installed SDK local transport: OK")
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-external-session-consumer-run)
 message(STATUS "Installed SDK external session: OK")
+RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-isolation-consumer-run)
+message(STATUS "Installed SDK isolation admission: OK")
