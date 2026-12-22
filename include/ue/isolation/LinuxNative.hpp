@@ -67,7 +67,8 @@ namespace ue::isolation
 
     namespace detail
     {
-        [[nodiscard]] inline bool ValidLinuxNativeRequest(const SLinuxNativeRequest& request) noexcept
+        [[nodiscard]] inline bool
+        ValidLinuxNativeRequest(const SLinuxNativeRequest& request) noexcept
         {
             return SameVersion(request.Version, LinuxNativeProfileV1) &&
                    (request.Trust == ESubjectTrust::Trusted ||

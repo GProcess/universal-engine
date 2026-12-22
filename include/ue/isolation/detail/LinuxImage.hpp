@@ -37,8 +37,8 @@ namespace ue::isolation::detail
         }
         LinuxImageDescriptor(const LinuxImageDescriptor&) = delete;
         LinuxImageDescriptor& operator=(const LinuxImageDescriptor&) = delete;
-        LinuxImageDescriptor(LinuxImageDescriptor&& other) noexcept :
-            Value_(std::exchange(other.Value_, -1))
+        LinuxImageDescriptor(LinuxImageDescriptor&& other) noexcept
+            : Value_(std::exchange(other.Value_, -1))
         {
         }
         LinuxImageDescriptor& operator=(LinuxImageDescriptor&&) = delete;
@@ -125,8 +125,8 @@ namespace ue::isolation::detail
         address.salg_family = AF_ALG;
         std::memcpy(address.salg_type, "hash", sizeof("hash"));
         std::memcpy(address.salg_name, "sha256", sizeof("sha256"));
-        if (::bind(algorithm.Get(), reinterpret_cast<const sockaddr*>(&address),
-                   sizeof(address)) != 0)
+        if (::bind(algorithm.Get(), reinterpret_cast<const sockaddr*>(&address), sizeof(address)) !=
+            0)
             return std::unexpected(LinuxImageError());
         const LinuxImageDescriptor operation{
             ::accept4(algorithm.Get(), nullptr, nullptr, SOCK_CLOEXEC)};
@@ -138,8 +138,8 @@ namespace ue::isolation::detail
         while (offset < information.st_size)
         {
             const auto remaining = static_cast<std::uint64_t>(information.st_size - offset);
-            const auto count = remaining < buffer.size() ? static_cast<std::size_t>(remaining)
-                                                         : buffer.size();
+            const auto count =
+                remaining < buffer.size() ? static_cast<std::size_t>(remaining) : buffer.size();
             const auto read = ::pread(file, buffer.data(), count, offset);
             if (read < 0 && errno == EINTR)
                 continue;
@@ -183,8 +183,8 @@ namespace ue::isolation::detail
         return result;
     }
 
-    [[nodiscard]] inline TResult<void>
-    VerifyLinuxImage(int file, std::size_t size, const SubjectIdentity& expected) noexcept
+    [[nodiscard]] inline TResult<void> VerifyLinuxImage(int file, std::size_t size,
+                                                        const SubjectIdentity& expected) noexcept
     {
         const auto seals = ::fcntl(file, F_GET_SEALS);
         if (seals < 0)
@@ -214,9 +214,8 @@ namespace ue::isolation::detail
     {
         if (!ValidLinuxStaticImage(bytes))
             return std::unexpected(std::make_error_code(std::errc::executable_format_error));
-        const auto descriptor =
-            ::syscall(SYS_memfd_create, "ue-image",
-                      MFD_CLOEXEC | MFD_ALLOW_SEALING | LinuxMemfdExecutable);
+        const auto descriptor = ::syscall(SYS_memfd_create, "ue-image",
+                                          MFD_CLOEXEC | MFD_ALLOW_SEALING | LinuxMemfdExecutable);
         if (descriptor < 0)
             return std::unexpected(LinuxImageError());
         LinuxImageDescriptor file{static_cast<int>(descriptor)};
