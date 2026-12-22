@@ -1,4 +1,10 @@
 #include <ue/resource/LinuxRead.hpp>
+#include <ue/resource/WindowsRead.hpp>
+
+#if defined(_WIN32)
+#include <aclapi.h>
+#include <fstream>
+#endif
 #include <ue/resource/ReadSession.hpp>
 
 #include <array>
@@ -398,6 +404,237 @@ namespace
         }
         std::cout << "Native Linux mediated execution and failure containment: OK\n";
     }
+
+#endif
+
+#if defined(_WIN32)
+    class WindowsReadFixture final
+    {
+    public:
+        WindowsReadFixture()
+        {
+            Name = L"ue.read." + std::to_wstring(::GetCurrentProcessId()) + L"." +
+                   std::to_wstring(::GetTickCount64());
+            Directory = std::filesystem::temp_directory_path() / Name;
+        }
+        WindowsReadFixture(const WindowsReadFixture&) = delete;
+        WindowsReadFixture& operator=(const WindowsReadFixture&) = delete;
+        ~WindowsReadFixture()
+        {
+            if (Created)
+                (void)::DeleteAppContainerProfile(Name.c_str());
+            if (Sid)
+                ::FreeSid(Sid);
+            if (DirectoryCreated)
+            {
+                std::error_code error;
+                (void)std::filesystem::remove_all(Directory, error);
+            }
+        }
+
+        void Provision(char** paths)
+        {
+            Check(std::filesystem::create_directory(Directory));
+            DirectoryCreated = true;
+            Directory = std::filesystem::canonical(Directory);
+            const auto created = ::CreateAppContainerProfile(Name.c_str(), Name.c_str(), L"UE read test",
+                                                             nullptr, 0, &Sid);
+            Check(created == S_OK && Sid);
+            Created = true;
+            SetAccess(Directory, GRANT_ACCESS, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
+            for (std::size_t index = 0; index < Images.size(); ++index)
+            {
+                Images[index] = Directory / (L"subject-" + std::to_wstring(index) + L".exe");
+                Check(std::filesystem::copy_file(std::filesystem::path{paths[index]}, Images[index]));
+                SetAccess(Images[index], GRANT_ACCESS, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
+            }
+            Resource = Directory / L"host-only.txt";
+            {
+                std::ofstream output{Resource, std::ios::binary};
+                output << "Universal Engine resource control";
+                Check(output);
+            }
+            SetAccess(Resource, DENY_ACCESS, FILE_GENERIC_READ);
+        }
+
+        SWindowsReadRequest Request(std::size_t image) const
+        {
+            SWindowsReadRequest request{};
+            request.Version = WindowsReadProfileV1;
+            request.Native.Version = isolation::WindowsLpacProfileV1;
+            request.Native.Executable = Images[image].native();
+            request.Native.PackageName = Name;
+            request.Native.EnvironmentRevision = 1;
+            request.Native.JobCommitBytes = 256ULL * 1024 * 1024;
+            request.Native.JobUserTimeMilliseconds = 10000;
+            request.Native.SupervisionMilliseconds = 10000;
+            const isolation::detail::WindowsLpacHandle file{::CreateFileW(
+                request.Native.Executable.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
+            Check(file.Value != INVALID_HANDLE_VALUE);
+            request.Native.ArtifactSha256 = Take(isolation::detail::HashWindowsImage(file.Value));
+            request.Session = 17;
+            request.Resource = 29;
+            request.Limits = {4, 2, 6, Deadline()};
+            request.Exchanges = 2;
+            return request;
+        }
+
+        const std::filesystem::path& ResourcePath() const noexcept
+        {
+            return Resource;
+        }
+
+        void Close()
+        {
+            Check(::DeleteAppContainerProfile(Name.c_str()) == S_OK);
+            Created = false;
+            std::error_code error;
+            (void)std::filesystem::remove_all(Directory, error);
+            Check(!error);
+            DirectoryCreated = false;
+        }
+
+    private:
+        void SetAccess(const std::filesystem::path& path, ACCESS_MODE mode, DWORD permissions)
+        {
+            auto name = path.native();
+            PACL old = nullptr;
+            PSECURITY_DESCRIPTOR security = nullptr;
+            const auto queried = ::GetNamedSecurityInfoW(
+                name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr, &old,
+                nullptr, &security);
+            struct LocalMemory
+            {
+                HLOCAL Value;
+                ~LocalMemory()
+                {
+                    if (Value)
+                        ::LocalFree(Value);
+                }
+            } securityOwner{security};
+            Check(queried == ERROR_SUCCESS && old);
+            EXPLICIT_ACCESSW access{};
+            access.grfAccessPermissions = permissions;
+            access.grfAccessMode = mode;
+            access.grfInheritance = NO_INHERITANCE;
+            ::BuildTrusteeWithSidW(&access.Trustee, Sid);
+            PACL updated = nullptr;
+            const auto merged = ::SetEntriesInAclW(1, &access, old, &updated);
+            LocalMemory aclOwner{updated};
+            Check(merged == ERROR_SUCCESS);
+            Check(::SetNamedSecurityInfoW(name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                                          nullptr, nullptr, updated, nullptr) == ERROR_SUCCESS);
+        }
+
+        std::wstring Name;
+        std::filesystem::path Directory;
+        std::filesystem::path Resource;
+        std::array<std::filesystem::path, 3> Images;
+        PSID Sid = nullptr;
+        bool Created = false;
+        bool DirectoryCreated = false;
+    };
+
+    struct SWindowsCallState
+    {
+        const SWindowsReadRequest& Request;
+        const ProtectedOperation& Operation;
+        SWindowsReadPolicy Policy;
+        std::optional<std::expected<SWindowsReadReceipt, SWindowsReadFailure>>& Receipt;
+    };
+
+    TResult<void> ServeWindows(ValueView state, ArgumentSequenceView,
+                              ProtectedEffectAccess& access, InvocationOutputWriter&)
+    {
+        const auto* call = state.TryGet<SWindowsCallState>();
+        if (!call)
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        call->Receipt.emplace(RunWindowsRead(call->Request, call->Policy, call->Operation, access));
+        if (!*call->Receipt)
+            return std::unexpected(call->Receipt->error().Native.Error);
+        return {};
+    }
+
+    struct SWindowsGate
+    {
+        const ProtectedOperation* Operation;
+        unsigned int Calls = 0;
+        bool Final = true;
+    };
+
+    bool AllowWindows(const SWindowsReadRequest& request, const ProtectedOperation& operation,
+                      isolation::EWindowsLpacPhase phase, void* context) noexcept
+    {
+        auto& gate = *static_cast<SWindowsGate*>(context);
+        ++gate.Calls;
+        return gate.Operation == &operation && request.Session == 17 && request.Resource == 29 &&
+               (phase == isolation::EWindowsLpacPhase::InitialAuthority || gate.Final);
+    }
+
+    void WindowsProfile(char** paths)
+    {
+        WindowsReadFixture provisioned;
+        provisioned.Provision(paths);
+        Check(::SetEnvironmentVariableW(L"UE_LPAC_SENTINEL", L"must-not-inherit"));
+        for (unsigned int scenario = 0; scenario < 6; ++scenario)
+        {
+            SFixture fixture{provisioned.ResourcePath()};
+            auto grant = Take(AuthorityGrant::Issue(fixture.Operation, fixture.Requirements[0]));
+            const std::array scope{std::cref(grant)};
+            auto request = provisioned.Request(scenario == 2 ? 1 : scenario == 3 ? 2 : 0);
+            SWindowsGate gate{&fixture.Operation};
+            if (scenario == 1)
+                gate.Final = false;
+            if (scenario == 3)
+                request.Native.SupervisionMilliseconds = 2000;
+            if (scenario == 4)
+                request.Limits.TotalBytes = 5;
+            if (scenario == 5)
+                request.Resource = 30;
+            std::optional<std::expected<SWindowsReadReceipt, SWindowsReadFailure>> receipt;
+            SWindowsCallState state{request, fixture.Operation, {&AllowWindows, &AllowWindows, &gate},
+                                   receipt};
+            const auto endpoint = Take(ProtectedInvocationEndpoint::Create(
+                fixture.Effects, &ServeWindows, ValueView::Borrow(state)));
+            const auto invoked = InvokeProtected(fixture.Binding, endpoint, {}, scope,
+                                                 {.Admit = &Admit});
+            if (receipt && !*receipt)
+                std::cout << "Windows mediated scenario " << scenario << ": "
+                          << (receipt->error().Native.NativeCheck ?
+                                  receipt->error().Native.NativeCheck : "-")
+                          << ", " << receipt->error().Native.Error.message() << '\n';
+            if (scenario == 0)
+            {
+                Check(invoked && receipt && *receipt);
+                Check((*receipt)->Native.ExitCode == 42 && !(*receipt)->Native.SupervisionExpired);
+                Check((*receipt)->Usage.Requests == 2 && (*receipt)->Usage.ReservedBytes == 6 &&
+                      gate.Calls == 4);
+                continue;
+            }
+            Check(!invoked && receipt && !*receipt);
+            const auto& error = receipt->error();
+            Check(!error.Native.CleanupError);
+            if (scenario == 1 || scenario == 5)
+            {
+                Check(!error.Native.SubjectMayHaveRun && error.Usage.Requests == 0);
+                Check(error.Native.Phase == (scenario == 1 ?
+                          isolation::EWindowsLpacPhase::FinalAuthority :
+                          isolation::EWindowsLpacPhase::InitialAuthority));
+            }
+            else
+            {
+                Check(error.Native.SubjectMayHaveRun && error.Read &&
+                      error.Read->Outcome == EReadOutcome::NotExecuted);
+                Check(error.Usage.Requests == (scenario == 3 ? 0U : 1U));
+                if (scenario == 3)
+                    Check(error.Read->Error == std::errc::timed_out);
+            }
+        }
+        Check(::SetEnvironmentVariableW(L"UE_LPAC_SENTINEL", nullptr));
+        provisioned.Close();
+        std::cout << "Native Windows mediated execution and failure containment: OK\n";
+    }
 #endif
 #endif
 } // namespace
@@ -405,7 +642,7 @@ namespace
 int main(int argc, char** argv)
 {
     Protocol();
-#if defined(__linux__) && defined(__x86_64__)
+#if defined(_WIN32) || (defined(__linux__) && defined(__x86_64__))
     Check(argc == 5);
 #else
     Check(argc == 2);
@@ -415,6 +652,8 @@ int main(int argc, char** argv)
     Refusals(argv[1]);
 #if defined(__linux__) && defined(__x86_64__)
     LinuxProfile(argv[1], argv + 2);
+#elif defined(_WIN32)
+    WindowsProfile(argv + 2);
 #endif
 #else
     (void)argv;

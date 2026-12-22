@@ -141,6 +141,14 @@ install(
 
 install(
     FILES
+        "${ue_sdk_consumer_dir}/resource-windows-fixture/CMakeLists.txt"
+        "${ue_sdk_consumer_dir}/resource-windows-fixture/Main.cpp"
+    DESTINATION "${ue_data_install_dir}/examples/sdk-consumer/resource-windows-fixture"
+    COMPONENT SDK
+)
+
+install(
+    FILES
         "${ue_sdk_consumer_dir}/resource-linux-fixture/CMakeLists.txt"
         "${ue_sdk_consumer_dir}/resource-linux-fixture/Main.cpp"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer/resource-linux-fixture"
