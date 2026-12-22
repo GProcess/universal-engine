@@ -110,10 +110,17 @@ authority/environment refusal, wrong image hash, final refusal before
 execution, real native LPAC execution and an exit receipt, no inherited
 sentinel environment variable, a denied file read, inability to create
 another suspended process, bounded supervisor expiry and cleanup.
-The separate child fixture is intentionally static and not ASan-instrumented
-on Windows to avoid granting developer-toolchain runtime DLL access;
-the SDK host code remains instrumented in sanitizer runs. The tests do not
-prove all possible ACLs or defeat every OS vulnerability.
+The MSVC child fixture intentionally uses a headless Win32 entry point,
+without CRT startup or ASan runtime loading. This is an independent,
+controlled fixture, not a change to the SDK host's compiler protections.
+The SDK host remains instrumented in sanitizer runs. Earlier CRT-based
+fixtures encountered startup hangs or STATUS_DLL_INIT_FAILED on the hosted
+Windows environment despite successful pre-resume checks. The exact DLL or
+resource responsible has not been established. No system ACL, UI grant or
+capability is expanded to obtain a test pass. The supported bootstrap scope
+must be qualified separately for other applications, especially desktop or
+runtime-dependent programs. The tests do not prove all possible ACLs or
+defeat every OS vulnerability.
 
 The Windows Release timing and allocation targets compare the public
 request-snapshot path with a specialized direct composition using the
@@ -131,5 +138,7 @@ The normal and waiting fixtures report their exact native exit codes and
 supervision outcomes before checking expected results. A normal-fixture
 read failure other than access denied is encoded as 0x10000 plus the low
 16 bits of the Win32 error. Loader or bootstrap exits are not accepted as
-successful controlled execution. The waiting fixture must actually reach
-supervisor expiry; an early exit is not a successful timeout test.
+successful controlled execution. The waiting image first has a positive control with a longer supervision
+window and must return its unique post-Sleep exit code. The same image
+must then reach supervisor expiry with a shorter window. A loader hang
+alone cannot satisfy both controls; an early exit is not a timeout pass.
