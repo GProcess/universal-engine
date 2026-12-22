@@ -146,9 +146,8 @@ jobs:
       - name: Install Clang toolchain
         if: env.UE_COMPILER == 'clang'
         shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-19
+        timeout-minutes: 8
+        run: bash .github/scripts/setup_clang.sh compiler
 
       - name: Configure
         shell: bash

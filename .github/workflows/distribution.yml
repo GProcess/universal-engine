@@ -57,9 +57,8 @@ jobs:
       - name: Install Clang toolchain
         if: matrix.toolchain == 'Clang'
         shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-19
+        timeout-minutes: 8
+        run: bash .github/scripts/setup_clang.sh compiler
 
       - name: Build, test and package Windows
         if: runner.os == 'Windows'
