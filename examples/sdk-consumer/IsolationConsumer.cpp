@@ -1,6 +1,5 @@
 #include "IsolationFixture.hpp"
 
-#include <array>
 #include <cstdlib>
 #include <iostream>
 #include <source_location>
@@ -113,6 +112,14 @@ namespace
         Check(fixture.VerificationCalls == 1 && fixture.AuthorizationCalls == 2);
     }
 
+    void RejectMismatch(const SIsolationRequest& request, EScenario scenario)
+    {
+        SFixture fixture;
+        fixture.Scenario = scenario;
+        Refused(fixture, request, EAdmissionPhase::Verification, EvidenceMismatch, 1);
+        Check(fixture.VerificationCalls == 1 && fixture.AuthorizationCalls == 1);
+    }
+
     void Evidence()
     {
         const auto request = isolation_fixture::Request();
@@ -130,20 +137,13 @@ namespace
             Refused(fixture, request, EAdmissionPhase::Verification, reason, 1);
             Check(fixture.AuthorizationCalls == 1);
         }
-        constexpr auto Mismatches = std::array{EScenario::WrongLimit,
-                                               EScenario::WrongAccess,
-                                               EScenario::WrongLaunchPlan,
-                                               EScenario::WrongTrust,
-                                               EScenario::MissingPreparation,
-                                               EScenario::MissingRevision,
-                                               EScenario::UnknownGuarantee};
-        for (const auto scenario : Mismatches)
-        {
-            fixture = {};
-            fixture.Scenario = scenario;
-            Refused(fixture, request, EAdmissionPhase::Verification, EvidenceMismatch, 1);
-            Check(fixture.VerificationCalls == 1 && fixture.AuthorizationCalls == 1);
-        }
+        RejectMismatch(request, EScenario::WrongLimit);
+        RejectMismatch(request, EScenario::WrongAccess);
+        RejectMismatch(request, EScenario::WrongLaunchPlan);
+        RejectMismatch(request, EScenario::WrongTrust);
+        RejectMismatch(request, EScenario::MissingPreparation);
+        RejectMismatch(request, EScenario::MissingRevision);
+        RejectMismatch(request, EScenario::UnknownGuarantee);
         fixture = {};
         fixture.Scenario = EScenario::FinalVerifyFailure;
         Refused(fixture, request, EAdmissionPhase::FinalVerification, BackendFailure, 1);
