@@ -19,10 +19,10 @@ jobs:
   impact:
     uses: ./.github/workflows/impact.yml
 
-  qualify:
+  work:
     needs: impact
     if: ${{ needs.impact.outputs.full != 'false' }}
-    name: Qualification / ${{ matrix.toolchain }}
+    name: Qualification work / ${{ matrix.toolchain }} / ${{ matrix.mode }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -32,12 +32,27 @@ jobs:
           - toolchain: MSVC
             runner: windows-2025
             compiler: cl
+            mode: options
+          - toolchain: MSVC
+            runner: windows-2025
+            compiler: cl
+            mode: benchmarks
           - toolchain: GCC
             runner: ubuntu-24.04
             compiler: g++-14
+            mode: options
+          - toolchain: GCC
+            runner: ubuntu-24.04
+            compiler: g++-14
+            mode: benchmarks
           - toolchain: Clang
             runner: ubuntu-24.04
             compiler: clang++-19
+            mode: options
+          - toolchain: Clang
+            runner: ubuntu-24.04
+            compiler: clang++-19
+            mode: benchmarks
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,6 +84,7 @@ jobs:
         shell: pwsh
         env:
           UE_COMPILER: ${{ matrix.compiler }}
+          UE_MODE: ${{ matrix.mode }}
         run: |
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
@@ -78,36 +94,60 @@ jobs:
               if (-not $installation) { throw "Visual Studio not found." }
               & (Join-Path $installation "Common7/Tools/Launch-VsDevShell.ps1") -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
           }
+          # Keep each build resource-bounded. No parallel benchmark execution.
+          $jobs = [Math]::Min(2, [Environment]::ProcessorCount)
+          try {
+              if ($IsWindows) {
+                  $freeKiB = [long](Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory
+              } else {
+                  $available = Get-Content /proc/meminfo | Where-Object { $_ -match '^MemAvailable:' }
+                  $freeKiB = [long](($available -split '\s+')[1])
+              }
+              $byMemory = [Math]::Max(1, [Math]::Floor(($freeKiB - 3MB) / 3MB))
+              $jobs = [int][Math]::Min(4, [Math]::Min([Environment]::ProcessorCount, $byMemory))
+          } catch {
+              Write-Warning "Memory probe unavailable; retaining conservative parallelism."
+          }
+          $env:CMAKE_BUILD_PARALLEL_LEVEL = [string]$jobs
+          Write-Output "Qualification build parallelism: $jobs"
           function Invoke-Qualification($preset, $mode) {
+              $timer = [Diagnostics.Stopwatch]::StartNew()
               $build = "build/ci-$mode"
               cmake --preset $preset -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER"
-              cmake --build $build --parallel 2 --verbose
+              cmake --build $build --parallel $jobs --verbose
               cmake "-DUE_BUILD_DIR=$build" "-DUE_QUALIFICATION=$mode" -P cmake/Qualification.cmake
+              $timer.Stop()
+              Write-Output "Qualification phase ${mode}: $($timer.Elapsed.TotalSeconds) seconds"
           }
+          if ($env:UE_MODE -eq "benchmarks") {
+              Invoke-Qualification "qualification-benchmarks" "benchmarks"
+          } elseif ($env:UE_MODE -eq "options") {
           Invoke-Qualification "qualification-without-app" "without-app"
           Invoke-Qualification "qualification-library-only" "library-only"
           if ($env:UE_COMPILER -ne "g++-14") {
               $build = "build/ci-without-tests"
               cmake --preset release -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" -DUE_WARNINGS_AS_ERRORS=ON -DUE_BUILD_APP=ON -DBUILD_TESTING=OFF -DUE_BUILD_BENCHMARKS=OFF
-              cmake --build $build --parallel 2 --verbose
+              cmake --build $build --parallel $jobs --verbose
               cmake "-DUE_BUILD_DIR=$build" -DUE_QUALIFICATION=without-tests -P cmake/Qualification.cmake
           }
           if ($env:UE_COMPILER -ne "clang++-19") {
               cmake --build build/ci-library-only --target ue_package
           }
-          Invoke-Qualification "qualification-benchmarks" "benchmarks"
           if ($IsLinux) {
               # Independently compiled C11 producers, opposite GNU/Clang
               # compiler family from the C++23 consumer, same platform ABI.
               $mixedC = if ($env:UE_COMPILER -eq "g++-14") { "clang-19" } else { "gcc-14" }
               $mixedBuild = "build/ci-native-mixed"
               cmake --preset release -B $mixedBuild "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" "-DCMAKE_C_COMPILER=$mixedC" -DUE_WARNINGS_AS_ERRORS=ON
-              cmake --build $mixedBuild --target ue_native_replacement_tests --parallel 2 --verbose
+              cmake --build $mixedBuild --target ue_native_replacement_tests --parallel $jobs --verbose
               ctest --test-dir $mixedBuild -R "^ue[.]native_replacement$" --verbose --no-tests=error
+          }
+          } else {
+              throw "Unknown qualification work mode."
           }
           if (git status --porcelain) { throw "Qualification changed the source tree." }
       - name: Upload qualified library-only SDK
-        if: matrix.toolchain != 'Clang'
+        if: matrix.mode == 'options' && matrix.toolchain != 'Clang'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: universal-engine-library-only-${{ matrix.toolchain }}-${{ github.run_attempt }}
@@ -115,3 +155,28 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  # Preserve the three existing named qualification gates. Each fails closed
+  # unless all six independent workers completed successfully.
+  qualify:
+    needs: [impact, work]
+    if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
+    name: Qualification / ${{ matrix.toolchain }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: [MSVC, GCC, Clang]
+    steps:
+      - name: Require complete qualification
+        env:
+          IMPACT_RESULT: ${{ needs.impact.result }}
+          FULL: ${{ needs.impact.outputs.full }}
+          WORK_RESULT: ${{ needs.work.result }}
+        run: |
+          set -euo pipefail
+          test "$IMPACT_RESULT" = success
+          test "$FULL" = true
+          test "$WORK_RESULT" = success
+          echo 'All six qualification workers passed.'

@@ -52,12 +52,9 @@ jobs:
 
           "$formatter" --version
 
-          if ! git ls-files -z -- '*.cpp' '*.hpp' '*.c' '*.h' |
-            xargs -0 -r "$formatter" --dry-run --Werror; then
-            # Emit the exact reference-format patch on failure, not a second
-            # successful gate or a commit. The runner is disposable.
-            git ls-files -z -- '*.cpp' '*.hpp' '*.c' '*.h' |
-              xargs -0 -r "$formatter" -i
+          if ! python3 .github/scripts/preflight.py --formatter "$formatter"; then
+            # Emit the exact reference-format patch on failure.
+            python3 .github/scripts/preflight.py --formatter "$formatter" --fix
             git diff --no-ext-diff
             exit 1
           fi

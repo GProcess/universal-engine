@@ -2,6 +2,14 @@
 
 Workflow revisions are identified by Git commits and dated entries, not independent version numbers. See [unified versioning](VERSIONING.md).
 
+## 2026-12-23 — Workflow optimization candidate
+
+- Record approved OPT-01–OPT-12 and the Task 067 baseline.
+- Split optional and benchmark qualification work; retain named aggregate gates.
+- Bound build parallelism by available processors and memory; emit phase timings.
+- Share exact reference formatting between local preflight and CI.
+- Preserve all qualification and archive obligations pending actual comparative evidence.
+
 ## 2026-12-22 — Bounded Clang runner preparation
 
 - Following Task 064's cancelled Clang distribution download, centralize
