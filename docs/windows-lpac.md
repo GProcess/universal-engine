@@ -35,6 +35,17 @@ kernel, hostile process with host-equivalent rights, or vulnerable OS broker.
 | Supervision | Native finite wait following resume; on expiry terminate and confirm the exact owned process. Scheduling, system suspension and cleanup may extend elapsed time. |
 | Lifetime | Unnamed noninheritable job with kill-on-close and no breakaway, private process/thread handles, explicit cleanup error if exit cannot be confirmed. |
 
+LPAC verification combines creation-time opt-out with effective access checks
+on a duplicated subject token (without impersonating it). The exact package
+and ALL RESTRICTED APPLICATION PACKAGES grants must succeed; the ALL
+APPLICATION PACKAGES grant must be denied. Each in-memory descriptor also
+grants World the normal-token access. A successful native AccessCheck call
+and the expected granted mask are required for every probe. An ordinary
+AppContainer control must fail specifically at the ordinary-package probe.
+This avoids relying on the undocumented direct token-information query and
+is a scoped effective-access observation, not a universal OS certification.
+See [AccessCheck](https://learn.microsoft.com/windows/win32/api/securitybaseapi/nf-securitybaseapi-accesscheck).
+
 LPAC does not imply a globally read-only filesystem. The dedicated package
 may access its own data and resources granted by the OS or administrator.
 The native profile does not impose a hard ceiling on all open handles,
@@ -77,7 +88,7 @@ between final native verification and resuming the same suspended thread.
 A successful receipt reports the native exit code and whether supervision
 expired. Exit code is not an application success interpretation. Refusals
 identify the stage, error, whether subject code may have run and a separate
-cleanup error. Cleanup requests termination and waits for confirmed exit;
+cleanup error, with a static native-check label when available. Cleanup requests termination and waits for confirmed exit;
 failure is explicit, and the final owned job is closed. No retry or trusted
 fallback. No assertion of instant native termination.
 
