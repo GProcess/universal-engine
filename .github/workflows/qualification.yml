@@ -44,7 +44,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Clang toolchain
-        if: matrix.toolchain == 'Clang'
+        if: matrix.toolchain != 'MSVC'
         shell: bash
         run: |
           sudo apt-get update
@@ -80,6 +80,15 @@ jobs:
               cmake --build build/ci-library-only --target ue_package
           }
           Invoke-Qualification "qualification-benchmarks" "benchmarks"
+          if ($IsLinux) {
+              # Independently compiled C11 producers, opposite GNU/Clang
+              # compiler family from the C++23 consumer, same platform ABI.
+              $mixedC = if ($env:UE_COMPILER -eq "g++-14") { "clang-19" } else { "gcc-14" }
+              $mixedBuild = "build/ci-native-mixed"
+              cmake --preset release -B $mixedBuild "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" "-DCMAKE_C_COMPILER=$mixedC" -DUE_WARNINGS_AS_ERRORS=ON
+              cmake --build $mixedBuild --target ue_native_replacement_tests --parallel 2 --verbose
+              ctest --test-dir $mixedBuild -R "^ue[.]native_replacement$" --verbose --no-tests=error
+          }
           if (git status --porcelain) { throw "Qualification changed the source tree." }
       - name: Upload qualified library-only SDK
         if: matrix.toolchain != 'Clang'
