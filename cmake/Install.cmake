@@ -133,6 +133,7 @@ install(
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-publication.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-lifetime.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-replacement.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/native-extension-integration-qualification.md"
     DESTINATION "${ue_data_install_dir}"
     COMPONENT SDK
 )

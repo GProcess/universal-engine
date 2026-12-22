@@ -24,7 +24,7 @@ explicitly document justified revisions.
 
 | Property | Value |
 | --- | --- |
-| Current development version | 0.3.0 |
+| Current development version | 0.4.0 |
 | Latest published version | 0.3.0 |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
@@ -356,8 +356,8 @@ and security decisions retain their separate approval gates.
 | 056 | Extension Activation | Controlled initialization, failure cleanup and activation state | 054–055 | Completed |
 | 057 | Contribution Publication and Invocation | Coherent operational publication and invocation using existing dynamic contracts and authority mechanisms | 056, M03 | Completed |
 | 058 | Extension Lifetime and Removal | Active reference and callback lifetime protection, quiescence and safe unloading or refusal | 055–057 | Completed |
-| 059 | Controlled Extension Replacement | Representative substitution preserving applicable lifetime and operational invariants | 058 | Implemented, qualification pending |
-| 060 | Native Extension and Integration Qualification | Integrated qualification of all M05 exit criteria and development candidate 0.4.0; official release remains separate | 051–059 | Planned |
+| 059 | Controlled Extension Replacement | Representative substitution preserving applicable lifetime and operational invariants | 058 | Completed |
+| 060 | Native Extension and Integration Qualification | Integrated qualification of all M05 exit criteria and development candidate 0.4.0; official release remains separate | 051–059 | Implemented, qualification pending |
 
 Execute in task order. Independent documentation and test preparation
 may be grouped where dependencies permit; trust precedes native
@@ -381,6 +381,11 @@ The approved plan and Round 47 scope are recorded in
 `development/decisions/m05-task-plan.md` and
 `development/decisions/051-native-c-abi-foundation.md`.
 Material plan changes require maintainer approval.
+
+The [M05 integrated qualification](native-extension-integration-qualification.md)
+maps each exit criterion to the relevant contracts, representative interactions
+and recorded evidence. Task 060 qualification and official publication remain
+distinct gates.
 
 ### 8.4. Exit Criteria
 

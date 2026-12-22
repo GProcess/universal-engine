@@ -62,8 +62,13 @@ was approved. Task 058 implements [controlled native lifetime and removal](../do
 [qualified and closed (PR 50)](https://github.com/GProcess/universal-engine/pull/50#issuecomment-7931290651).
 [Round 55 — Controlled Extension Replacement](decisions/059-controlled-extension-replacement.md)
 was approved. Task 059 implements [controlled replacement](../docs/extension-replacement.md),
-subject to actual integration and qualification evidence. After closure,
-collaborate on Task 060 — Native Extension and Integration Qualification.
+[qualified and closed (PR 51)](https://github.com/GProcess/universal-engine/pull/51#issuecomment-7932213517).
+[Round 56 — Native Extension and Integration Qualification](decisions/060-native-extension-integration-qualification.md)
+was approved. Task 060 implements the [integrated M05 qualification](../docs/native-extension-integration-qualification.md)
+and advances the development candidate to 0.4.0, subject to actual integration
+and qualification evidence. After closure, complete the consolidated
+maintainer-local MSVC qualification and release dossier before requesting
+explicit official publication approval. The official version remains v0.3.0.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

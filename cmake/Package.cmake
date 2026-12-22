@@ -249,6 +249,7 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/extension-publication.md"
     "${UE_DATA_INSTALL_DIR}/extension-lifetime.md"
     "${UE_DATA_INSTALL_DIR}/extension-replacement.md"
+    "${UE_DATA_INSTALL_DIR}/native-extension-integration-qualification.md"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/CMakeLists.txt"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/Main.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.hpp"
