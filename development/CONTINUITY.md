@@ -84,9 +84,12 @@ was approved. Task 061 implements the optional
 [trusted process adapter](../docs/external-process.md), subject to actual
 integration and qualification. [Task 061 qualified and closed (PR 54)](https://github.com/GProcess/universal-engine/pull/54#issuecomment-7950117061).
 [Round 58 — Boundary Representation and Local Transport](decisions/062-boundary-local-transport.md)
-was approved. Task 062 is in progress (PR 55); see the
-[boundary representation and local transport](../docs/boundary-representation.md)
-contract. After closure, collaborate on Round 59 — Task 063, External Process Integration.
+was approved. Task 062 implements
+[boundary representation and local transport](../docs/boundary-representation.md),
+[qualified and closed (PR 55)](https://github.com/GProcess/universal-engine/pull/55#issuecomment-7953016006).
+[Round 59 — External Process Integration](decisions/063-external-process-integration.md)
+was approved. Implement and qualify Task 063 on its dedicated branch.
+After closure, collaborate on Round 60 — Task 064, Isolation Contracts and Admission.
 No untrusted execution is authorized. Development and official versions remain 0.4.0.
 Local synchronization can be grouped.
 
