@@ -122,6 +122,30 @@ namespace
         return {};
     }
 
+    struct SDisconnectTarget
+    {
+        FileReadAccess File;
+        boundary::FramedEndpoint* Peer;
+        std::size_t* ReadBytes;
+    };
+
+    TResult<void> CheckDisconnect(const SDisconnectTarget& target)
+    {
+        return CheckFileRead(target.File);
+    }
+
+    TResult<void> PerformDisconnect(SDisconnectTarget& target, const std::uint32_t& count,
+                                    SFileReadResult& result)
+    {
+        const auto read = PerformFileRead(target.File, count, result);
+        if (read)
+        {
+            *target.ReadBytes = result.Count;
+            target.Peer->Close();
+        }
+        return read;
+    }
+
     struct SFixture
     {
         ContractSignature Signature = Take(ContractSignature::Create(
@@ -148,12 +172,25 @@ namespace
         std::array<SEffectBinding, 1> Mappings;
         EffectBindings Effects;
 
-        explicit SFixture(const std::filesystem::path& path)
-            : Operation(
-                  Take(ProtectedOperation::Create<FileReadAccess, std::uint32_t, SFileReadResult,
-                                                  &CheckFileRead, &PerformFileRead>(
-                      Declarations, Declarations.Properties()[0],
-                      Value::Make<FileReadAccess>(Take(GrantFileRead(path)))))),
+        ProtectedOperation Open(const std::filesystem::path& path, boundary::FramedEndpoint* peer,
+                                std::size_t* readBytes)
+        {
+            if (peer)
+                return Take(ProtectedOperation::Create<SDisconnectTarget, std::uint32_t,
+                                                       SFileReadResult, &CheckDisconnect,
+                                                       &PerformDisconnect>(
+                    Declarations, Declarations.Properties()[0],
+                    Value::Make<SDisconnectTarget>(
+                        SDisconnectTarget{Take(GrantFileRead(path)), peer, readBytes})));
+            return Take(ProtectedOperation::Create<FileReadAccess, std::uint32_t, SFileReadResult,
+                                                   &CheckFileRead, &PerformFileRead>(
+                Declarations, Declarations.Properties()[0],
+                Value::Make<FileReadAccess>(Take(GrantFileRead(path)))));
+        }
+
+        explicit SFixture(const std::filesystem::path& path,
+                          boundary::FramedEndpoint* peer = nullptr, std::size_t* readBytes = nullptr)
+            : Operation(Open(path, peer, readBytes)),
               Requirements{std::cref(Declarations.Properties()[1])},
               Mappings{SEffectBinding{std::ref(Operation), Requirements}},
               Effects(Take(EffectBindings::Create(Contribution, Mappings)))
@@ -224,6 +261,55 @@ namespace
         Check(receipt && !*receipt && receipt->error().Outcome == EReadOutcome::NotExecuted &&
               receipt->error().Error == std::errc::no_buffer_space);
         Check(!server.IsActive() && server.Usage().Requests == 2);
+    }
+
+    [[maybe_unused]] void BoundaryOutcomes(const std::filesystem::path& path)
+    {
+        {
+            auto pair = Take(boundary::LocalEndpoint::CreatePair());
+            boundary::FramedEndpoint client{std::move(pair[1]), ReadBodyLimit};
+            std::size_t readBytes = 0;
+            SFixture fixture{path, &client, &readBytes};
+            auto grant = Take(AuthorityGrant::Issue(fixture.Operation, fixture.Requirements[0]));
+            const std::array scope{std::cref(grant)};
+            ReadSession server{std::move(pair[0]), 17, 29, {4, 2, 8, Deadline()}, fixture.Operation};
+            std::optional<std::expected<SReadReceipt, SReadFailure>> receipt;
+            SCallState state{server, receipt};
+            Send(client, {{17, 29, 1}, 4});
+            Check(!fixture.Call(state, scope));
+            Check(receipt && !*receipt && receipt->error().Outcome == EReadOutcome::Indeterminate);
+            Check(readBytes == 4 && !server.IsActive() && server.Usage().Requests == 1 &&
+                  server.Usage().ReservedBytes == 4);
+            Check(!fixture.Call(state, scope));
+            Check(receipt && !*receipt && receipt->error().Outcome == EReadOutcome::NotExecuted);
+            Check(server.Usage().Requests == 1 && readBytes == 4);
+        }
+        {
+            SFixture fixture{path};
+            auto grant = Take(AuthorityGrant::Issue(fixture.Operation, fixture.Requirements[0]));
+            const std::array scope{std::cref(grant)};
+            auto pair = Take(boundary::LocalEndpoint::CreatePair());
+            ReadSession server{std::move(pair[0]), 17, 29,
+                               {MaximumReadBytes, 2, 3 * MaximumReadBytes, Deadline()},
+                               fixture.Operation};
+            boundary::FramedEndpoint client{std::move(pair[1]), ReadBodyLimit};
+            std::optional<std::expected<SReadReceipt, SReadFailure>> receipt;
+            SCallState state{server, receipt};
+            const SReadRequest first{{17, 29, 1}, MaximumReadBytes};
+            Send(client, first);
+            Check(fixture.Call(state, scope));
+            Reply(client, first, "Universal Engine resource control");
+            const SReadRequest second{{17, 29, 2}, MaximumReadBytes};
+            Send(client, second);
+            Check(fixture.Call(state, scope));
+            Reply(client, second, "");
+            Check(server.Usage().Requests == 2 &&
+                  server.Usage().ReservedBytes == 2 * MaximumReadBytes);
+            Send(client, {{17, 29, 3}, 1});
+            Check(!fixture.Call(state, scope));
+            Check(receipt && !*receipt && receipt->error().Error == std::errc::no_buffer_space);
+            Check(server.Usage().Requests == 2 && !server.IsActive());
+        }
     }
 
     [[maybe_unused]] void Refusals(const std::filesystem::path& path)
@@ -755,6 +841,7 @@ int main(int argc, char** argv)
 #if defined(_WIN32) || defined(__linux__)
     NativeChannel(argv[1]);
     Refusals(argv[1]);
+    BoundaryOutcomes(argv[1]);
 #if defined(__linux__) && defined(__x86_64__)
     LinuxProfile(argv[1], argv + 2);
 #elif defined(_WIN32)
