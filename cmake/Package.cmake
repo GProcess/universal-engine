@@ -182,6 +182,8 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/extension/NativeReplacement.hpp"
     "${UE_INCLUDE_DIR}/ue/process/ExternalProcess.hpp"
     "${UE_INCLUDE_DIR}/ue/boundary/Frame.hpp"
+    "${UE_INCLUDE_DIR}/ue/boundary/LocalEndpoint.hpp"
+    "${UE_INCLUDE_DIR}/ue/boundary/FramedEndpoint.hpp"
     "${UE_INCLUDE_DIR}/ue/abi/Compatibility.hpp"
     "${UE_INCLUDE_DIR}/ue/extension/Metadata.hpp"
     "${UE_INCLUDE_DIR}/ue/extension/Trust.hpp"
@@ -289,6 +291,8 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalProcessConsumer.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalProcessFixture.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/BoundaryFrameConsumer.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/LocalTransport.cmake"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/LocalTransportConsumer.cpp"
 )
 
 file(GLOB_RECURSE documentation

@@ -166,3 +166,7 @@ Further references: [CreateProcessW](https://learn.microsoft.com/en-us/windows/w
 [pidfd_open](https://man7.org/linux/man-pages/man2/pidfd_open.2.html).
 IPC, portable representations and external contribution invocation
 belong to Tasks 062–063. Effective untrusted confinement begins at Task 064.
+
+Task 062 adds explicit trusted child endpoint transfer; see the
+[boundary representation and local transport](boundary-representation.md)
+contract. The ordinary launch path retains its original inheritance rules.

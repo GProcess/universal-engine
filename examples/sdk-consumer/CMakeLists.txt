@@ -186,6 +186,9 @@ if(UE_BUILD_EXTERNAL_PROCESS_EXAMPLE)
     include("${CMAKE_CURRENT_SOURCE_DIR}/ExternalProcess.cmake")
     ue_add_external_process_example(ue-external-process-consumer
         "${CMAKE_CURRENT_SOURCE_DIR}" ON "")
+    include("${CMAKE_CURRENT_SOURCE_DIR}/LocalTransport.cmake")
+    ue_add_local_transport_example(ue-local-transport-consumer
+        "${CMAKE_CURRENT_SOURCE_DIR}" ON ue-external-process-consumer-fixture "")
 endif()
 
 add_executable(ue-boundary-frame-consumer BoundaryFrameConsumer.cpp)

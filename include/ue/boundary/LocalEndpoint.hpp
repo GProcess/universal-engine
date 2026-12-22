@@ -9,8 +9,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <new>
 #include <span>
 #include <stop_token>
+#include <string>
 #include <system_error>
 #include <utility>
 
@@ -355,40 +357,47 @@ namespace ue::boundary
         [[nodiscard]] static TResult<std::array<LocalEndpoint, 2>> CreatePair()
         {
 #if defined(_WIN32)
-            static std::atomic_uint64_t sequence{0};
-            const auto number = sequence.fetch_add(1, std::memory_order_relaxed);
-            const auto name = std::wstring{L"\\\\.\\pipe\\ue-local-"} +
-                              std::to_wstring(::GetCurrentProcessId()) + L"-" +
-                              std::to_wstring(number);
-            SECURITY_DESCRIPTOR descriptor{};
-            alignas(ACL) std::array<std::byte, sizeof(ACL) + sizeof(ACCESS_ALLOWED_ACE) +
-                                                  SECURITY_MAX_SID_SIZE> storage{};
-            auto& acl = *reinterpret_cast<ACL*>(storage.data());
-            const auto security = detail::PipeSecurity(descriptor, acl, storage.size());
-            if (!security)
-                return std::unexpected(security.error());
-            SECURITY_ATTRIBUTES attributes{static_cast<DWORD>(sizeof(SECURITY_ATTRIBUTES)),
-                                           &descriptor, FALSE};
-            detail::EndpointOwner server{::CreateNamedPipeW(
-                name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
-                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-                1, 65536, 65536, 0, &attributes)};
-            if (!detail::ValidEndpoint(server.Value))
-                return std::unexpected(detail::EndpointError());
-            detail::EndpointOwner client{::CreateFileW(
-                name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
-                FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr)};
-            if (!detail::ValidEndpoint(client.Value))
-                return std::unexpected(detail::EndpointError());
-            // The client has already connected to the single server instance.
-            // Verify both endpoints belong to this exact process before handoff.
-            ULONG clientPid = 0;
-            ULONG serverPid = 0;
-            if (!::GetNamedPipeClientProcessId(server.Value, &clientPid) ||
-                !::GetNamedPipeServerProcessId(client.Value, &serverPid) ||
-                clientPid != ::GetCurrentProcessId() || serverPid != ::GetCurrentProcessId())
-                return std::unexpected(std::make_error_code(std::errc::permission_denied));
-            return std::array{LocalEndpoint{server.Release()}, LocalEndpoint{client.Release()}};
+            try
+            {
+                static std::atomic_uint64_t sequence{0};
+                const auto number = sequence.fetch_add(1, std::memory_order_relaxed);
+                const auto name = std::wstring{L"\\\\.\\pipe\\ue-local-"} +
+                                  std::to_wstring(::GetCurrentProcessId()) + L"-" +
+                                  std::to_wstring(number);
+                SECURITY_DESCRIPTOR descriptor{};
+                alignas(ACL) std::array<std::byte, sizeof(ACL) + sizeof(ACCESS_ALLOWED_ACE) +
+                                                      SECURITY_MAX_SID_SIZE> storage{};
+                auto& acl = *reinterpret_cast<ACL*>(storage.data());
+                const auto security = detail::PipeSecurity(descriptor, acl, storage.size());
+                if (!security)
+                    return std::unexpected(security.error());
+                SECURITY_ATTRIBUTES attributes{static_cast<DWORD>(sizeof(SECURITY_ATTRIBUTES)),
+                                               &descriptor, FALSE};
+                detail::EndpointOwner server{::CreateNamedPipeW(
+                    name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                    PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+                    1, 65536, 65536, 0, &attributes)};
+                if (!detail::ValidEndpoint(server.Value))
+                    return std::unexpected(detail::EndpointError());
+                detail::EndpointOwner client{::CreateFileW(
+                    name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+                    FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr)};
+                if (!detail::ValidEndpoint(client.Value))
+                    return std::unexpected(detail::EndpointError());
+                // The client has already connected to the single server instance.
+                // Verify both endpoints belong to this exact process before handoff.
+                ULONG clientPid = 0;
+                ULONG serverPid = 0;
+                if (!::GetNamedPipeClientProcessId(server.Value, &clientPid) ||
+                    !::GetNamedPipeServerProcessId(client.Value, &serverPid) ||
+                    clientPid != ::GetCurrentProcessId() || serverPid != ::GetCurrentProcessId())
+                    return std::unexpected(std::make_error_code(std::errc::permission_denied));
+                return std::array{LocalEndpoint{server.Release()}, LocalEndpoint{client.Release()}};
+            }
+            catch (const std::bad_alloc&)
+            {
+                return std::unexpected(std::make_error_code(std::errc::not_enough_memory));
+            }
 #elif defined(__linux__)
             std::array<int, 2> descriptors{};
             if (::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0,

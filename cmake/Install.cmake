@@ -121,6 +121,8 @@ install(
         "${ue_sdk_consumer_dir}/ExternalProcessConsumer.cpp"
         "${ue_sdk_consumer_dir}/ExternalProcessFixture.cpp"
         "${ue_sdk_consumer_dir}/BoundaryFrameConsumer.cpp"
+        "${ue_sdk_consumer_dir}/LocalTransport.cmake"
+        "${ue_sdk_consumer_dir}/LocalTransportConsumer.cpp"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
     COMPONENT SDK
 )

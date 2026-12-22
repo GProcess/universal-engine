@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ue/boundary/LocalEndpoint.hpp>
 #include <ue/execution/Temporal.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
@@ -67,7 +68,8 @@ namespace ue::process
         Preparation,
         Launch,
         Abandonment,
-        Termination
+        Termination,
+        EndpointTransfer
     };
 
     using ProcessAdmission = bool (*)(const SProcessSpecification&, EProcessAdmissionPhase,
@@ -445,13 +447,23 @@ namespace ue::process
             }
 
             static std::expected<NativeChild, SProcessLaunchFailure>
-            Start(const SProcessSpecification& spec)
+            Start(const SProcessSpecification& spec,
+                  const boundary::LocalEndpoint* endpoint = nullptr)
             {
                 using enum EProcessLaunchPhase;
 #if defined(_WIN32)
+                Handle transferred;
+                if (endpoint &&
+                    !::DuplicateHandle(::GetCurrentProcess(), endpoint->Native(),
+                                       ::GetCurrentProcess(), &transferred.Value, 0, TRUE,
+                                       DUPLICATE_SAME_ACCESS))
+                    return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError()});
                 std::wstring command = L"\"" + spec.Executable.native() + L"\"";
                 for (const auto& arg : spec.Arguments)
                     AppendArgument(command, Wide(arg));
+                if (endpoint)
+                    AppendArgument(command, std::to_wstring(
+                                                reinterpret_cast<std::uintptr_t>(transferred.Value)));
                 if (command.size() >= 32767)
                     return std::unexpected(SProcessLaunchFailure{NativePreparation, Invalid()});
                 std::vector<const SProcessEnvironmentEntry*> entries;
@@ -494,16 +506,17 @@ namespace ue::process
                         ::DeleteProcThreadAttributeList(Value);
                     }
                 } listOwner{list};
-                HANDLE inherited = nullHandle.Value;
+                std::array<HANDLE, 2> inherited{nullHandle.Value, transferred.Value};
+                const SIZE_T inheritedSize = sizeof(HANDLE) * (endpoint ? 2U : 1U);
                 if (!::UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-                                                 &inherited, sizeof(inherited), nullptr, nullptr))
+                                                 inherited.data(), inheritedSize, nullptr, nullptr))
                     return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError()});
                 STARTUPINFOEXW startup{};
                 startup.StartupInfo.cb = static_cast<DWORD>(sizeof(startup));
                 startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-                startup.StartupInfo.hStdInput = inherited;
-                startup.StartupInfo.hStdOutput = inherited;
-                startup.StartupInfo.hStdError = inherited;
+                startup.StartupInfo.hStdInput = nullHandle.Value;
+                startup.StartupInfo.hStdOutput = nullHandle.Value;
+                startup.StartupInfo.hStdError = nullHandle.Value;
                 startup.lpAttributeList = list;
                 PROCESS_INFORMATION information{};
                 if (!::CreateProcessW(spec.Executable.c_str(), command.data(), nullptr, nullptr,
@@ -522,11 +535,18 @@ namespace ue::process
                 const auto host = CheckLinuxHost();
                 if (!host)
                     return std::unexpected(SProcessLaunchFailure{NativePreparation, host.error()});
+                const boundary::detail::EndpointOwner transferred{
+                    endpoint ? ::fcntl(endpoint->Native(), F_DUPFD_CLOEXEC, 4) : -1};
+                if (endpoint && transferred.Value < 0)
+                    return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError()});
+                std::array<char, 2> endpointArgument{'3', '\0'};
                 std::vector<char*> arguments;
-                arguments.reserve(spec.Arguments.size() + 2);
+                arguments.reserve(spec.Arguments.size() + (endpoint ? 3U : 2U));
                 arguments.push_back(const_cast<char*>(spec.Executable.c_str()));
                 for (const auto& arg : spec.Arguments)
                     arguments.push_back(const_cast<char*>(arg.c_str()));
+                if (endpoint)
+                    arguments.push_back(endpointArgument.data());
                 arguments.push_back(nullptr);
                 std::vector<std::string> variables;
                 variables.reserve(spec.Environment.size());
@@ -555,8 +575,10 @@ namespace ue::process
                 for (int fd = 0; fd < 3 && !error; ++fd)
                     error =
                         ::posix_spawn_file_actions_addopen(&actions, fd, "/dev/null", O_RDWR, 0);
+                if (!error && endpoint)
+                    error = ::posix_spawn_file_actions_adddup2(&actions, transferred.Value, 3);
                 if (!error)
-                    error = ::posix_spawn_file_actions_addclosefrom_np(&actions, 3);
+                    error = ::posix_spawn_file_actions_addclosefrom_np(&actions, endpoint ? 4 : 3);
                 if (error)
                     return std::unexpected(
                         SProcessLaunchFailure{NativePreparation, NativeError(error)});
@@ -600,6 +622,7 @@ namespace ue::process
                 return child;
 #else
                 (void)spec;
+                (void)endpoint;
                 return std::unexpected(SProcessLaunchFailure{NativePreparation, Unsupported()});
 #endif
             }
@@ -795,20 +818,50 @@ namespace ue::process
         static std::expected<ExternalProcess, SProcessLaunchFailure>
         Launch(PreparedProcess prepared, SProcessPolicy policy)
         {
+            return LaunchImpl(std::move(prepared), policy, nullptr);
+        }
+
+        // Consumes the endpoint even on refusal. Only the exact selected
+        // endpoint is inherited; its native token is appended to argv.
+        // The child must explicitly adopt it and clear inheritance.
+        static std::expected<ExternalProcess, SProcessLaunchFailure>
+        LaunchWithEndpoint(PreparedProcess prepared, SProcessPolicy policy,
+                           boundary::LocalEndpoint endpoint)
+        {
+            return LaunchImpl(std::move(prepared), policy, &endpoint);
+        }
+
+    private:
+        static std::expected<ExternalProcess, SProcessLaunchFailure>
+        LaunchImpl(PreparedProcess prepared, SProcessPolicy policy,
+                   const boundary::LocalEndpoint* endpoint)
+        {
             using enum EProcessLaunchPhase;
             if (!prepared.Spec_)
                 return std::unexpected(
                     SProcessLaunchFailure{Admission, make_error_code(EErrorCode::InvalidState)});
             try
             {
+                if (endpoint && !endpoint->HasValue())
+                    return std::unexpected(SProcessLaunchFailure{Admission, detail::Invalid()});
+                // Reserve the worst-case decimal native token in the existing
+                // argument count and text budget before any native creation.
+                if (endpoint)
+                    prepared.Spec_->Arguments.emplace_back(20, '9');
                 const auto valid = detail::Validate(*prepared.Spec_);
+                if (endpoint)
+                    prepared.Spec_->Arguments.pop_back();
                 if (!valid)
                     return std::unexpected(SProcessLaunchFailure{Admission, valid.error()});
                 if (!detail::Admitted(*prepared.Spec_, policy, EProcessAdmissionPhase::Launch) ||
                     !policy.Authorize(*prepared.Spec_, EProcessAdmissionPhase::Abandonment,
                                       policy.Context))
                     return std::unexpected(SProcessLaunchFailure{Admission, detail::Denied()});
-                auto child = detail::NativeChild::Start(*prepared.Spec_);
+                if (endpoint &&
+                    !policy.Authorize(*prepared.Spec_, EProcessAdmissionPhase::EndpointTransfer,
+                                      policy.Context))
+                    return std::unexpected(SProcessLaunchFailure{Admission, detail::Denied()});
+                auto child = detail::NativeChild::Start(*prepared.Spec_, endpoint);
                 if (!child)
                     return std::unexpected(child.error());
                 return ExternalProcess{std::move(prepared.Spec_), std::move(*child)};
@@ -824,6 +877,7 @@ namespace ue::process
             }
         }
 
+    public:
         [[nodiscard]] std::uint64_t Id() const noexcept
         {
             return Child_.Id();
