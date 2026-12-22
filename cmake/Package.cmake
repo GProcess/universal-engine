@@ -183,6 +183,7 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/process/ExternalProcess.hpp"
     "${UE_INCLUDE_DIR}/ue/process/ExternalProtocol.hpp"
     "${UE_INCLUDE_DIR}/ue/process/ExternalSession.hpp"
+    "${UE_INCLUDE_DIR}/ue/isolation/Admission.hpp"
     "${UE_INCLUDE_DIR}/ue/boundary/Frame.hpp"
     "${UE_INCLUDE_DIR}/ue/boundary/LocalEndpoint.hpp"
     "${UE_INCLUDE_DIR}/ue/boundary/FramedEndpoint.hpp"
@@ -259,6 +260,7 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/external-process.md"
     "${UE_DATA_INSTALL_DIR}/boundary-representation.md"
     "${UE_DATA_INSTALL_DIR}/external-session.md"
+    "${UE_DATA_INSTALL_DIR}/isolation-admission.md"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/CMakeLists.txt"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/Main.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.hpp"
@@ -300,6 +302,8 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalSessionConsumer.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalSessionFixture.hpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalSessionProducer.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/IsolationConsumer.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/IsolationFixture.hpp"
 )
 
 file(GLOB_RECURSE documentation

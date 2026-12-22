@@ -184,6 +184,10 @@ if(BUILD_TESTING)
     ue_add_external_session_example(ue_external_session_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
         "${UE_WARNINGS_AS_ERRORS}" ue.external_session)
+    add_executable(ue_isolation_tests examples/sdk-consumer/IsolationConsumer.cpp)
+    target_link_libraries(ue_isolation_tests PRIVATE ue::core)
+    ue_enable_warnings(ue_isolation_tests)
+    add_test(NAME ue.isolation_admission COMMAND ue_isolation_tests)
 endif()
 
 if(UE_BUILD_BENCHMARKS)

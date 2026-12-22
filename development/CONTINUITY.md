@@ -88,8 +88,12 @@ was approved. Task 062 implements
 [boundary representation and local transport](../docs/boundary-representation.md),
 [qualified and closed (PR 55)](https://github.com/GProcess/universal-engine/pull/55#issuecomment-7953016006).
 [Round 59 — External Process Integration](decisions/063-external-process-integration.md)
-was approved. Implement and qualify Task 063 on its dedicated branch.
-After closure, collaborate on Round 60 — Task 064, Isolation Contracts and Admission.
+was approved. Task 063 implements
+[external process integration](../docs/external-session.md),
+[qualified and closed (PR 56)](https://github.com/GProcess/universal-engine/pull/56#issuecomment-7956942281).
+[Round 60 — Isolation Contracts and Admission](decisions/064-isolation-contracts-admission.md)
+was approved. Implement and qualify Task 064 on its dedicated branch.
+After closure, collaborate on Round 61 — Task 065, Windows Isolation Backend.
 No untrusted execution is authorized. Development and official versions remain 0.4.0.
 Local synchronization can be grouped.
 

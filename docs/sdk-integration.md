@@ -425,3 +425,7 @@ The optional trusted external process example also provides
 implements the documented [external session protocol](external-session.md)
 without UE headers or linkage. The consumer exercises discovery, ordinary
 and protected invocation, failure receipts, interruption and explicit cleanup.
+
+The `ue-isolation-consumer-run` target qualifies the optional
+[isolation admission contract](isolation-admission.md) with a simulated
+backend. It does not launch a process or establish native confinement.
