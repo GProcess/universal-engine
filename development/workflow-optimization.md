@@ -61,3 +61,17 @@ connector-only edits without a local worktree.
 Remaining: secure caching, exact dependency/provenance reuse, automated manifest
 and provider receipts, and real full pre/post comparison. Do not mark the overall
 optimization complete before each obligation is qualified.
+
+## Independent audit prototype
+
+The standard-library Python verifier at `.github/scripts/audit_distributions.py`
+accepts a trusted manifest and original provider ZIPs, not extracted payloads.
+Invoke `python .github/scripts/audit_distributions.py MANIFEST DIRECTORY --output RECEIPT`.
+The manifest is external to the archives: schema 1, exact revision and version,
+five provider filenames and SHA-256 digests with compiler and library-only flags,
+and expected per-platform/profile installed paths mapped to independently
+established SHA-256 or Git blob SHA-1 hashes. Null is reserved for generated
+files; the manifest must not be derived from the archive under verification.
+The script does not yet obtain or qualify the trusted manifest automatically.
+Keep the independent verification obligation and manual fallback until the
+manifest builder and adversarial regression tests have also been qualified.
