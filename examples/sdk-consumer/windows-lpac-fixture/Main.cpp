@@ -29,9 +29,8 @@ namespace
             return 40;
 
         // The host creates this file with no access granted to the package.
-        const auto privateFile =
-            ::CreateFileW(L"host-only.txt", GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
-                          0, nullptr);
+        const auto privateFile = ::CreateFileW(L"host-only.txt", GENERIC_READ, FILE_SHARE_READ,
+                                               nullptr, OPEN_EXISTING, 0, nullptr);
         if (privateFile != INVALID_HANDLE_VALUE)
         {
             ::CloseHandle(privateFile);
@@ -48,7 +47,8 @@ namespace
             return 44;
         Startup.cb = static_cast<DWORD>(sizeof(Startup));
         if (::CreateProcessW(Image, nullptr, nullptr, nullptr, FALSE,
-                             CREATE_SUSPENDED | CREATE_NO_WINDOW, nullptr, nullptr, &Startup, &Process))
+                             CREATE_SUSPENDED | CREATE_NO_WINDOW, nullptr, nullptr, &Startup,
+                             &Process))
         {
             (void)::TerminateProcess(Process.hProcess, 1);
             (void)::WaitForSingleObject(Process.hProcess, 5000);
