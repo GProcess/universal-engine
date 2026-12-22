@@ -104,4 +104,12 @@ both gates, native-style errors, exact request mismatch, unpinned
 evidence, final missing guarantee and changed environment/preparation,
 and single cleanup of a move-only preparation. No test starts a
 program or claims native confinement. Full applicable integration
-qualification and performance/allocation evidence remain required.
+qualification remains required. Separate Release timing and allocation
+programs compare seven alternating batches of 16,384 successful simulated
+admissions with a direct fixed-fixture composition in a separate translation
+unit, with IPO disabled. Both validate the exact request, both authority gates,
+capabilities, two evidence receipts and cleanup; the specialized reference
+omits general structured refusal diagnostics. Both paths must show zero
+measured C++ allocations, with an explicit positive allocation control.
+Backend preparation failure is tested independently; native costs and
+actual enforcement are not measured by this workload.
