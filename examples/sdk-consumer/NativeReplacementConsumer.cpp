@@ -29,8 +29,8 @@ namespace
                                  std::string_view digest, std::string_view abi = "1.0",
                                  std::string_view dependencies = "dependencies=0\n")
     {
-        const auto text = std::string{"schema=2\nid="} + std::string{id} + "\nversion=" +
-                          std::string{version} + "\nabi=" + std::string{abi} +
+        const auto text = std::string{"schema=2\nid="} + std::string{id} +
+                          "\nversion=" + std::string{version} + "\nabi=" + std::string{abi} +
                           "\nsha256=" + std::string{digest} + "\n" + std::string{dependencies};
         return Take(DiscoverExtension(text));
     }
@@ -445,13 +445,13 @@ namespace
         const auto before = Marker(marker);
         const auto attempts = native::NativeRetention().Count.load();
         const auto prerequisite = Discovered("demo.prerequisite", "1.0.0", argv[2]);
-        const auto dependent = Discovered(
-            "demo.dependent", "1.0.0", argv[4], "1.0",
-            "dependencies=1\ndep=required,demo.prerequisite,exact,1.0.0\n");
+        const auto dependent =
+            Discovered("demo.dependent", "1.0.0", argv[4], "1.0",
+                       "dependencies=1\ndep=required,demo.prerequisite,exact,1.0.0\n");
         const auto observedPrerequisite = Discovered("demo.prerequisite", "1.0.0", argv[2]);
-        const auto observedDependent = Discovered(
-            "demo.dependent", "1.0.0", argv[4], "1.0",
-            "dependencies=1\ndep=required,demo.prerequisite,exact,1.0.0\n");
+        const auto observedDependent =
+            Discovered("demo.dependent", "1.0.0", argv[4], "1.0",
+                       "dependencies=1\ndep=required,demo.prerequisite,exact,1.0.0\n");
         const SHostEvidence firstEvidence{&observedPrerequisite, argv[2]};
         const SHostEvidence secondEvidence{&observedDependent, argv[4]};
         Check(prerequisite.Matches(observedPrerequisite) && dependent.Matches(observedDependent));
@@ -461,16 +461,17 @@ namespace
         const auto incompatible = Discovered("demo.prerequisite", "2.0.0", argv[2]);
         const std::array wrongVersion{Assess(incompatible), Assess(dependent)};
         Check(!DependencyPlan::Resolve(wrongVersion));
-        const auto cyclic = Discovered(
-            "demo.prerequisite", "1.0.0", argv[2], "1.0",
-            "dependencies=1\ndep=required,demo.dependent,exact,1.0.0\n");
+        const auto cyclic = Discovered("demo.prerequisite", "1.0.0", argv[2], "1.0",
+                                       "dependencies=1\ndep=required,demo.dependent,exact,1.0.0\n");
         const std::array cycle{Assess(cyclic), Assess(dependent)};
         Check(!DependencyPlan::Resolve(cycle));
         const auto unsupported = Discovered("demo.unsupported", "1.0.0", argv[2], "99.0");
         const std::array unsupportedAssessments{Assess(unsupported)};
-        ActivationCoordinator unsupportedCoordinator{Take(DependencyPlan::Resolve(unsupportedAssessments))};
+        ActivationCoordinator unsupportedCoordinator{
+            Take(DependencyPlan::Resolve(unsupportedAssessments))};
         const auto unsupportedLoad = unsupportedCoordinator.PrepareNext(argv[1], NativeEnvironment);
-        Check(!unsupportedLoad && unsupportedLoad.error().Reason == ENativeLoadReason::UnsupportedAbi &&
+        Check(!unsupportedLoad &&
+              unsupportedLoad.error().Reason == ENativeLoadReason::UnsupportedAbi &&
               !unsupportedLoad.error().NativeCodeMayHaveRun());
 
         const std::array assessments{Assess(dependent), Assess(prerequisite)};
@@ -483,18 +484,18 @@ namespace
         Check(!mismatch && mismatch.error().Reason == ENativeLoadReason::DigestMismatch &&
               !mismatch.error().NativeCodeMayHaveRun());
         auto refusedPreparation = Take(coordinator.PrepareNext(argv[1], NativeEnvironment));
-        const auto denied = coordinator.LoadNext(std::move(refusedPreparation), observedPrerequisite,
-                                                 {}, NativeEnvironment);
+        const auto denied = coordinator.LoadNext(std::move(refusedPreparation),
+                                                 observedPrerequisite, {}, NativeEnvironment);
         Check(!denied && denied.error().Reason == ENativeLoadReason::TrustRefused &&
               !denied.error().NativeCodeMayHaveRun());
         Check(native::NativeRetention().Count.load() == attempts && Marker(marker) == before);
 
-        const auto first = Take(coordinator.LoadNext(
-            Take(coordinator.PrepareNext(argv[1], NativeEnvironment)), observedPrerequisite,
-            Trust, NativeEnvironment));
-        const auto second = Take(coordinator.LoadNext(
-            Take(coordinator.PrepareNext(argv[3], NativeEnvironment)), observedDependent,
-            Trust, NativeEnvironment));
+        const auto first =
+            Take(coordinator.LoadNext(Take(coordinator.PrepareNext(argv[1], NativeEnvironment)),
+                                      observedPrerequisite, Trust, NativeEnvironment));
+        const auto second =
+            Take(coordinator.LoadNext(Take(coordinator.PrepareNext(argv[3], NativeEnvironment)),
+                                      observedDependent, Trust, NativeEnvironment));
         Check(native::NativeRetention().Count.load() == attempts + 2);
         Definitions definitions;
         NativePublication publication{coordinator};
@@ -517,32 +518,34 @@ namespace
             const auto binding = Take(ContributionBinding::Create(definitions.Protected, view));
             const auto properties = definitions.ProtectedDeclarations.Properties();
             std::size_t calls = 0;
-            auto operation = Take(authority::ProtectedOperation::Create<
-                Target, std::uint64_t, std::uint64_t, &CheckTarget, &ExecuteEffect>(
-                std::cref(definitions.ProtectedDeclarations), std::cref(properties[0]),
-                Value::Make<Target>(Target{&calls})));
+            auto operation =
+                Take(authority::ProtectedOperation::Create<Target, std::uint64_t, std::uint64_t,
+                                                           &CheckTarget, &ExecuteEffect>(
+                    std::cref(definitions.ProtectedDeclarations), std::cref(properties[0]),
+                    Value::Make<Target>(Target{&calls})));
             const std::array requirements{std::cref(properties[1])};
             const std::array mappings{authority::SEffectBinding{std::ref(operation), requirements}};
             const auto effects = Take(authority::EffectBindings::Create(view, mappings));
-            const auto grant = Take(authority::AuthorityGrant::Issue(
-                std::cref(operation), std::cref(properties[1])));
+            const auto grant = Take(
+                authority::AuthorityGrant::Issue(std::cref(operation), std::cref(properties[1])));
             const std::array scope{std::cref(grant)};
             const std::uint64_t value = 41;
             const auto inputs = Inputs(definitions, value);
             Check(Refused(publication.InvokeProtected(binding, inputs, secondEvidence, Trust,
-                Policy, effects, {}, ProtectedPolicy)));
-            Check(Refused(publication.InvokeProtected(binding, inputs, firstEvidence, Trust,
-                Policy, effects, scope, ProtectedPolicy)));
+                                                      Policy, effects, {}, ProtectedPolicy)));
+            Check(Refused(publication.InvokeProtected(binding, inputs, firstEvidence, Trust, Policy,
+                                                      effects, scope, ProtectedPolicy)));
             Check(calls == 0 && Marker(marker) == before + "QDD");
             Check(OutputIs(publication.InvokeProtected(binding, inputs, secondEvidence, Trust,
-                Policy, effects, scope, ProtectedPolicy), 84));
+                                                       Policy, effects, scope, ProtectedPolicy),
+                           84));
             Check(calls == 1 && Marker(marker) == before + "QDDI");
             Check(RemovalRefused(lifetime.Quiesce(first, firstEvidence, Trust, Policy),
                                  ERemovalReason::DependentPresent));
             Check(lifetime.Quiesce(second, secondEvidence, Trust, Policy));
             Check(publication.Count() == 0);
             Check(Refused(publication.InvokeProtected(binding, inputs, secondEvidence, Trust,
-                Policy, effects, scope, ProtectedPolicy)));
+                                                      Policy, effects, scope, ProtectedPolicy)));
             Check(RemovalRefused(lifetime.Finish(second, secondEvidence, Trust, Retain),
                                  ERemovalReason::OutstandingLeases));
             Check(calls == 1 && Marker(marker) == before + "QDDI");
