@@ -429,3 +429,11 @@ and protected invocation, failure receipts, interruption and explicit cleanup.
 The `ue-isolation-consumer-run` target qualifies the optional
 [isolation admission contract](isolation-admission.md) with a simulated
 backend. It does not launch a process or establish native confinement.
+
+The optional [Windows LPAC profile](windows-lpac.md) is a separate native
+contract in `ue/isolation/WindowsLpac.hpp`, with explicit selection and
+provisioning. Windows consumers link `advapi32`, `bcrypt`, `userenv`
+and `ole32` when calling it. It is not a substitute for the strict
+portable profile. The independent installed SDK target
+`ue-windows-job-consumer-run` exercises the supported native path on
+Windows and portable refusal semantics on other platforms.

@@ -188,16 +188,25 @@ if(BUILD_TESTING)
     target_link_libraries(ue_isolation_tests PRIVATE ue::core)
     ue_enable_warnings(ue_isolation_tests)
     add_test(NAME ue.isolation_admission COMMAND ue_isolation_tests)
-    add_executable(ue_windows_job_tests examples/sdk-consumer/WindowsJobConsumer.cpp)
-    target_link_libraries(ue_windows_job_tests PRIVATE ue::core)
-    if(WIN32)
-        target_link_libraries(ue_windows_job_tests PRIVATE advapi32)
-    endif()
-    ue_enable_warnings(ue_windows_job_tests)
-    add_test(NAME ue.windows_job_preparation COMMAND ue_windows_job_tests)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/WindowsLpac.cmake")
+    ue_add_windows_lpac_example(ue_windows_job_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${UE_WARNINGS_AS_ERRORS}" ue.windows_job_preparation)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
+    if(WIN32)
+        include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/WindowsLpac.cmake")
+        ue_add_windows_lpac_example(ue_windows_lpac_benchmarks
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer" "${UE_WARNINGS_AS_ERRORS}" "")
+        ue_add_windows_lpac_example(ue_windows_lpac_allocation_benchmarks
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer" "${UE_WARNINGS_AS_ERRORS}" "")
+        target_compile_definitions(ue_windows_lpac_benchmarks PRIVATE UE_WINDOWS_LPAC_BENCHMARK=1)
+        target_compile_definitions(ue_windows_lpac_allocation_benchmarks PRIVATE
+            UE_WINDOWS_LPAC_ALLOCATION_BENCHMARK=1)
+        target_sources(ue_windows_lpac_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
+        target_include_directories(ue_windows_lpac_allocation_benchmarks PRIVATE benchmarks)
+    endif()
     add_executable(ue_native_abi_benchmarks
         benchmarks/NativeAbiBenchmarks.cpp
         benchmarks/NativeAbiReference.cpp

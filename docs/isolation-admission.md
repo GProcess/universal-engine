@@ -118,3 +118,10 @@ actual enforcement are not measured by this workload.
 Identity validation reduces all 32 bytes. Tests independently construct
 requests missing either identity, verify the zeroed launch-plan input,
 and exercise a nonzero byte at every identity position through admission.
+
+## Separate native profiles
+
+The explicitly selected [Windows LPAC profile](windows-lpac.md) defines
+different, narrowly specified native protections and resource accounting.
+It cannot satisfy or replace this strict portable profile. Strict
+admission and simulation retain their original semantics and types.

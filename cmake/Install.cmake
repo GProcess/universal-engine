@@ -130,7 +130,16 @@ install(
         "${ue_sdk_consumer_dir}/IsolationConsumer.cpp"
         "${ue_sdk_consumer_dir}/IsolationFixture.hpp"
         "${ue_sdk_consumer_dir}/WindowsJobConsumer.cpp"
+        "${ue_sdk_consumer_dir}/WindowsLpac.cmake"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
+    COMPONENT SDK
+)
+
+install(
+    FILES
+        "${ue_sdk_consumer_dir}/windows-lpac-fixture/CMakeLists.txt"
+        "${ue_sdk_consumer_dir}/windows-lpac-fixture/Main.cpp"
+    DESTINATION "${ue_data_install_dir}/examples/sdk-consumer/windows-lpac-fixture"
     COMPONENT SDK
 )
 
@@ -151,6 +160,7 @@ install(
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/boundary-representation.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/external-session.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/isolation-admission.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/windows-lpac.md"
     DESTINATION "${ue_data_install_dir}"
     COMPONENT SDK
 )

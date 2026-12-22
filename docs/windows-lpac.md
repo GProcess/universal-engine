@@ -1,0 +1,110 @@
+# Windows LPAC isolation profile 1.0.0
+
+This optional, independently identified native profile is provided by
+`ue/isolation/WindowsLpac.hpp`. The caller explicitly selects
+`WindowsLpacProfileV1` in an owned `SWindowsLpacRequest`.
+There is no conversion from the [strict portable profile](isolation-admission.md),
+no downgrade or fallback to trusted launch, and no new portable-core
+library dependency. Non-Windows environments refuse native execution.
+
+## Contract and limitations
+
+The profile runs one local native executable, with no supplied arguments,
+no inherited caller handles, and no host mediation channel. The request
+contains its absolute canonical drive path, SHA-256, dedicated registered
+AppContainer package name, host environment revision and explicit limits.
+Images are limited to 128 MiB and paths to 259 UTF-16 code units.
+The Windows caller must provision the package and read/execute ACLs for
+the application and its approved bootstrap resources; it owns profile
+lifetime and cleanup. The runner does not mutate ACLs or create profiles.
+Both initial and final environment callbacks must attest the same
+host-provisioned dedicated, exclusively used package identity, immutable
+application/dependency namespace, trusted OS/bootstrap, ACLs and relevant
+system policy. Host-side changes must be serialized for the whole run.
+A callback is a trusted host contract, not independent proof of these facts.
+This protects against the admitted subject, not a malicious host administrator,
+kernel, hostile process with host-equivalent rights, or vulnerable OS broker.
+
+| Native protection | Exact scope |
+| --- | --- |
+| LPAC token | Primary AppContainer token, opt-out of all application packages, exact package SID, no capability SIDs, low or lower integrity, no elevation. Access remains governed by Windows ACLs and OS policy. |
+| Process creation | Explicit local application, no command shell, suspended creation, job association at creation, child-process mitigation and a single active process. |
+| Image identity | SHA-256 of pinned non-reparse disk file, read sharing only, canonical path and matching native file identity, process image query and re-verification. Host must keep namespace and dependencies immutable. |
+| Memory | Aggregate Job Object commit-memory limit, not all physical memory or kernel allocations. |
+| CPU | Aggregate Job Object user-mode execution time, not total kernel plus user CPU or exact instantaneous enforcement. |
+| Supervision | Native finite wait following resume; on expiry terminate and confirm the exact owned process. Scheduling, system suspension and cleanup may extend elapsed time. |
+| Lifetime | Unnamed noninheritable job with kill-on-close and no breakaway, private process/thread handles, explicit cleanup error if exit cannot be confirmed. |
+
+LPAC does not imply a globally read-only filesystem. The dedicated package
+may access its own data and resources granted by the OS or administrator.
+The native profile does not impose a hard ceiling on all open handles,
+writable storage, total memory, total CPU or absolute elapsed time.
+It grants no network capability, but does not independently audit all
+machine network policy or OS brokers. Any additional required restriction
+must be established separately or execution refused. Do not select this
+profile if the application requires the strict portable guarantees.
+
+The environment is explicitly constructed from the admitted profile
+directory and native Windows directory; no caller PATH, arbitrary
+variables or standard handles are inherited. Windows can supply mandatory
+AppContainer environment/bootstrap state. The working directory is the
+image directory. Dynamic dependency policy is part of the attested trusted
+host namespace, not a claim that the backend hashes every loaded DLL.
+
+## Admission and completion
+
+```mermaid
+flowchart TD
+    R["Explicit Windows LPAC request"] --> A["Initial authority and environment"]
+    A --> P["Pin and hash image, resolve package, configure job"]
+    P --> C["Create suspended LPAC in job"]
+    C --> V["Verify token, job, child policy and image"]
+    V --> F["Renew authority and environment"]
+    F --> E["Reverify same native preparation"]
+    E --> S["Resume once"]
+    S --> W["Supervise and collect exact exit"]
+    C --> X["Refuse and terminate on failure"]
+    V --> X
+    F --> X
+    E --> X
+    W --> X
+```
+
+`RunWindowsLpac` snapshots the request, checks both authorization
+callbacks, and owns all native resources until completion. It does not
+expose a launch permit or process handle. There is no user callback
+between final native verification and resuming the same suspended thread.
+A successful receipt reports the native exit code and whether supervision
+expired. Exit code is not an application success interpretation. Refusals
+identify the stage, error, whether subject code may have run and a separate
+cleanup error. Cleanup requests termination and waits for confirmed exit;
+failure is explicit, and the final owned job is closed. No retry or trusted
+fallback. No assertion of instant native termination.
+
+## Qualification
+
+The independent SDK fixture is built separately from the core. The host
+creates a fresh package and a temporary directory, copies two controlled
+executables, grants read/execute only to the fixture and directory, and
+denies the package access to a representative host file. Tests verify
+strict-profile refusal, invalid and unknown native requests, initial
+authority/environment refusal, wrong image hash, final refusal before
+execution, real native LPAC execution and an exit receipt, no inherited
+sentinel environment variable, a denied file read, inability to create
+another suspended process, bounded supervisor expiry and cleanup.
+The separate child fixture is intentionally static and not ASan-instrumented
+on Windows to avoid granting developer-toolchain runtime DLL access;
+the SDK host code remains instrumented in sanitizer runs. The tests do not
+prove all possible ACLs or defeat every OS vulnerability.
+
+The Windows Release timing and allocation targets compare the public
+request-snapshot path with a specialized direct composition using the
+identical native checks and fixture on an already-owned immutable request.
+Seven alternating samples per path report end-to-end times and separately
+tracked host C++ allocations; a positive allocation control is included.
+Native OS allocations and whole-machine resource usage are not measured.
+No timing threshold is a correctness oracle.
+
+Native documentation: [LPAC creation](https://learn.microsoft.com/windows/win32/secauthz/implementing-an-appcontainer),
+[process attributes](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute),
+[Job Object limits](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information).
