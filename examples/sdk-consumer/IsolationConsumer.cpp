@@ -27,13 +27,28 @@ namespace
     }
 
     void Refused(SFixture& fixture, SIsolationRequest request, EAdmissionPhase phase,
-                 EAdmissionReason reason, unsigned int cleanup, GuaranteeMask missing = 0)
+                 EAdmissionReason reason, unsigned int cleanup, GuaranteeMask missing = 0,
+                 std::source_location where = std::source_location::current())
     {
         Backend backend{fixture};
         const auto result = SimulateAdmission(request, {&Authorize, &fixture}, backend);
-        Check(!result && result.error().Phase == phase && result.error().Reason == reason);
-        Check(result.error().Missing == missing);
-        Check(fixture.CleanupCalls == cleanup);
+        if (!result)
+        {
+            if (result.error().Phase != phase || result.error().Reason != reason)
+            {
+                std::cerr << "Expected phase/reason: " << static_cast<int>(phase) << '/'
+                          << static_cast<int>(reason) << ", actual: "
+                          << static_cast<int>(result.error().Phase) << '/'
+                          << static_cast<int>(result.error().Reason) << '\n';
+            }
+        }
+        else
+        {
+            std::cerr << "Unexpected simulated admission at line " << where.line() << '\n';
+        }
+        Check(!result && result.error().Phase == phase && result.error().Reason == reason, where);
+        Check(result.error().Missing == missing, where);
+        Check(fixture.CleanupCalls == cleanup, where);
     }
 
     void Requests()
