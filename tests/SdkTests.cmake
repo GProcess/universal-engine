@@ -168,6 +168,7 @@ RunChecked(
     "-DUE_SDK_CONFIG_DIR=${package_dir}"
     "-DUE_BUILD_ABI_EXAMPLE=ON"
     "-DUE_BUILD_NATIVE_LOADER_EXAMPLE=ON"
+    "-DUE_BUILD_EXTERNAL_PROCESS_EXAMPLE=ON"
 )
 
 RunChecked(
@@ -236,3 +237,5 @@ RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-native-lif
 message(STATUS "Installed SDK native extension lifetime: OK")
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-native-replacement-consumer-run)
 message(STATUS "Installed SDK controlled native replacement: OK")
+RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-external-process-consumer-run)
+message(STATUS "Installed SDK trusted external process: OK")

@@ -50,7 +50,7 @@ set(native_names
     contribution_discovery contribution_extension contract_compatibility
     contribution_resolution contribution_binding invocation_endpoint invocation_outputs
     invocation resolved_invocation protected_authority effect_bindings protected_invocation
-    protected_resource dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control execution_interaction native_abi abi_negotiation extension_discovery extension_dependencies native_loader native_activation native_publication native_lifetime native_replacement resource
+    protected_resource dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control execution_interaction native_abi abi_negotiation extension_discovery extension_dependencies native_loader native_activation native_publication native_lifetime native_replacement external_process resource
     behavior authority
 )
 list(TRANSFORM native_names PREPEND "ue.")
@@ -180,7 +180,9 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_native_publication_allocation_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_native_lifetime_allocation_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_native_replacement_allocation_benchmarks)
-    message(STATUS "Allocation benchmark programs: 28/28")
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_external_process_allocation_benchmarks)
+    message(STATUS "Allocation benchmark programs: 29/29")
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_external_process_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_native_replacement_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_native_lifetime_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_native_publication_benchmarks)
