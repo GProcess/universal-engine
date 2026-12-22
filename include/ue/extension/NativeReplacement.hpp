@@ -3,11 +3,14 @@
 #include <ue/contributions/ContributionResolution.hpp>
 #include <ue/extension/NativeLifetime.hpp>
 
+#include <array>
 #include <atomic>
 #include <expected>
 #include <memory>
+#include <new>
 #include <optional>
 #include <span>
+#include <system_error>
 #include <utility>
 
 namespace ue::extension
@@ -248,14 +251,25 @@ namespace ue::extension
             auto* target = Operational();
             if (!target)
                 return std::unexpected(make_error_code(EErrorCode::InvalidState));
-            const auto resolved = contributions::ResolveExplicit(
-                target->Publication.Catalog_->Entries(), id, version, requirements);
-            if (!resolved)
-                return std::unexpected(resolved.error());
-            auto lease = target->Publication.Acquire(id, version);
-            if (!lease)
-                return std::unexpected(lease.error());
-            return SReplacementLease{Current(), std::move(*lease)};
+            try
+            {
+                const auto resolved = contributions::ResolveExplicit(
+                    target->Publication.Catalog_->Entries(), id, version, requirements);
+                if (!resolved)
+                    return std::unexpected(resolved.error());
+                auto lease = target->Publication.Acquire(id, version);
+                if (!lease)
+                    return std::unexpected(lease.error());
+                return SReplacementLease{Current(), std::move(*lease)};
+            }
+            catch (const std::bad_alloc&)
+            {
+                return std::unexpected(std::make_error_code(std::errc::not_enough_memory));
+            }
+            catch (...)
+            {
+                return std::unexpected(make_error_code(EErrorCode::InvalidState));
+            }
         }
 
         [[nodiscard]] NativeInvocationResult
@@ -288,6 +302,25 @@ namespace ue::extension
                 return InvocationFailure(make_error_code(EErrorCode::InvalidState));
             return target->Publication.InvokeProtected(binding, inputs, evidence, trust, admission,
                                                        effects, scope, policy);
+        }
+
+        // Explicitly stop the operational service. This does not select or
+        // revive another generation. FinishInactive can then release it.
+        [[nodiscard]] std::expected<void, SRemovalFailure>
+        WithdrawCurrent(const SHostEvidence& evidence, STrustPolicy trust, SActivationPolicy policy)
+        {
+            const Gate gate{Busy_};
+            if (!gate.Acquired)
+                return std::unexpected(SRemovalFailure{ERemovalPhase::Admission, ERemovalReason::Busy});
+            auto* target = Operational();
+            if (!target || !target->Index)
+                return std::unexpected(SRemovalFailure{ERemovalPhase::Admission,
+                                                       ERemovalReason::InvalidState});
+            const auto withdrawn = target->Lifetime.Quiesce(*target->Index, evidence, trust, policy);
+            if (!withdrawn)
+                return std::unexpected(withdrawn.error());
+            Current_.store(EReplacementGeneration::None, std::memory_order_release);
+            return {};
         }
 
         // Explicit cleanup of an inactive prepared/failed generation.

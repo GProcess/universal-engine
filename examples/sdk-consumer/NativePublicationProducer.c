@@ -47,7 +47,11 @@ UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_activation_initialize(void** o
         return UE_ABI_RESOURCE_EXHAUSTED;
     *instance = 17;
     *output = instance;
+#if defined(UE_REPLACEMENT_BAD_ACTIVATE)
+    return UE_ABI_INTERNAL_ERROR;
+#else
     return UE_ABI_OK;
+#endif
 }
 
 UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_activation_cleanup(void* partial)
@@ -124,6 +128,9 @@ ue_extension_contribution_query(void* instance, uint32_t major, uint32_t minor, 
     output->abi_major = UE_CONTRIBUTION_ABI_MAJOR;
     output->abi_minor = UE_CONTRIBUTION_ABI_MINOR;
     output->count = 2;
+#if defined(UE_REPLACEMENT_MISSING_CONTRIBUTION)
+    output->count = 1;
+#endif
 #if defined(UE_PUBLICATION_BAD_COUNT)
     output->count = UE_CONTRIBUTION_MAX_COUNT + 1;
 #elif defined(UE_PUBLICATION_BAD_VERSION)
@@ -144,6 +151,9 @@ UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_contribution_describe(
     memset(output, 0, sizeof(*output));
     output->struct_size = UE_CONTRIBUTION_DESCRIPTION_V1_SIZE;
     output->version_major = 1;
+#if defined(UE_REPLACEMENT_INCOMPATIBLE)
+    output->version_minor = 1;
+#endif
     output->contract_major = 1;
     memcpy(output->kind, "demo.operation", sizeof("demo.operation"));
 #if defined(UE_PUBLICATION_DUPLICATE)
@@ -190,7 +200,12 @@ UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_contribution_invoke(
             return UE_ABI_OK; // Deliberately malformed successful output.
         if (input == UINT64_MAX - 2)
             return UINT32_C(999);
-        *output = input == UINT64_MAX - 3 ? 0 : input + 1;
+        *output = input == UINT64_MAX - 3 ? 0 : input +
+#if defined(UE_REPLACEMENT_NEW)
+            2;
+#else
+            1;
+#endif
     }
     else
     {
@@ -204,7 +219,12 @@ UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_contribution_invoke(
         if (status != UE_ABI_OK && input != 99)
             return status;
         // For 99 deliberately ignore the bridge refusal. Host must reject.
-        *output = response + 1;
+        *output = response +
+#if defined(UE_REPLACEMENT_NEW)
+            2;
+#else
+            1;
+#endif
     }
     *written = UE_CONTRIBUTION_SCALAR_SIZE;
     return UE_ABI_OK;
