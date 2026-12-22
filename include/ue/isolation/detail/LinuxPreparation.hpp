@@ -20,10 +20,10 @@
 
 namespace ue::isolation::detail
 {
-    // The post-clone bootstrap must not enter the inherited allocator, loader
-    // or sanitizer runtime. Only this bounded trusted syscall path is excluded
-    // from instrumentation; the host and preparation/supervision remain checked.
-    #define UE_LINUX_BOOTSTRAP __attribute__((no_sanitize("address", "undefined")))
+// The post-clone bootstrap must not enter the inherited allocator, loader
+// or sanitizer runtime. Only this bounded trusted syscall path is excluded
+// from instrumentation; the host and preparation/supervision remain checked.
+#define UE_LINUX_BOOTSTRAP __attribute__((no_sanitize("address", "undefined")))
 
     UE_LINUX_BOOTSTRAP inline long LinuxRaw(long number, long a = 0, long b = 0, long c = 0,
                                             long d = 0, long e = 0, long f = 0) noexcept
@@ -82,7 +82,8 @@ namespace ue::isolation::detail
         const auto identity = LinuxUnprivileged();
         if (identity < 0)
             return std::unexpected(LinuxRawError(identity));
-        const auto abi = LinuxRaw(SYS_landlock_create_ruleset, 0, 0, LANDLOCK_CREATE_RULESET_VERSION);
+        const auto abi =
+            LinuxRaw(SYS_landlock_create_ruleset, 0, 0, LANDLOCK_CREATE_RULESET_VERSION);
         if (abi < 0)
             return std::unexpected(LinuxRawError(abi));
         if (abi < 3)
@@ -131,8 +132,8 @@ namespace ue::isolation::detail
         // ABI 3 filesystem rights, including REFER and TRUNCATE. No grants.
         // Seccomp separately denies every filesystem and device syscall.
         const std::uint64_t handled = (1ULL << 15) - 1;
-        const auto rules = LinuxRaw(SYS_landlock_create_ruleset, LinuxPointer(&handled),
-                                    sizeof(handled), 0);
+        const auto rules =
+            LinuxRaw(SYS_landlock_create_ruleset, LinuxPointer(&handled), sizeof(handled), 0);
         if (rules < 0)
             return rules;
         const auto applied = LinuxRaw(SYS_landlock_restrict_self, rules, 0);
@@ -184,7 +185,15 @@ namespace ue::isolation::detail
     inline constexpr const char* LinuxExecEnvironment[]{nullptr};
     enum class ELinuxBootstrapCheck : int
     {
-        Ready, Parent, Descriptors, Identity, Privileges, Limits, Landlock, Seccomp, Exec
+        Ready,
+        Parent,
+        Descriptors,
+        Identity,
+        Privileges,
+        Limits,
+        Landlock,
+        Seccomp,
+        Exec
     };
     struct SLinuxBootstrapNotice
     {
@@ -196,21 +205,30 @@ namespace ue::isolation::detail
     {
         switch (check)
         {
-        case ELinuxBootstrapCheck::Ready: return "bootstrap.ready";
-        case ELinuxBootstrapCheck::Parent: return "bootstrap.parent";
-        case ELinuxBootstrapCheck::Descriptors: return "bootstrap.descriptors";
-        case ELinuxBootstrapCheck::Identity: return "bootstrap.identity";
-        case ELinuxBootstrapCheck::Privileges: return "bootstrap.privileges";
-        case ELinuxBootstrapCheck::Limits: return "bootstrap.limits";
-        case ELinuxBootstrapCheck::Landlock: return "bootstrap.landlock";
-        case ELinuxBootstrapCheck::Seccomp: return "bootstrap.seccomp";
-        case ELinuxBootstrapCheck::Exec: return "bootstrap.exec";
+        case ELinuxBootstrapCheck::Ready:
+            return "bootstrap.ready";
+        case ELinuxBootstrapCheck::Parent:
+            return "bootstrap.parent";
+        case ELinuxBootstrapCheck::Descriptors:
+            return "bootstrap.descriptors";
+        case ELinuxBootstrapCheck::Identity:
+            return "bootstrap.identity";
+        case ELinuxBootstrapCheck::Privileges:
+            return "bootstrap.privileges";
+        case ELinuxBootstrapCheck::Limits:
+            return "bootstrap.limits";
+        case ELinuxBootstrapCheck::Landlock:
+            return "bootstrap.landlock";
+        case ELinuxBootstrapCheck::Seccomp:
+            return "bootstrap.seccomp";
+        case ELinuxBootstrapCheck::Exec:
+            return "bootstrap.exec";
         }
         return "bootstrap.protocol";
     }
 
-    [[noreturn]] UE_LINUX_BOOTSTRAP inline void LinuxBootstrapFail(
-        int control, ELinuxBootstrapCheck check, long error) noexcept
+    [[noreturn]] UE_LINUX_BOOTSTRAP inline void
+    LinuxBootstrapFail(int control, ELinuxBootstrapCheck check, long error) noexcept
     {
         const SLinuxBootstrapNotice notice{check, static_cast<int>(error < 0 ? -error : EPROTO)};
         (void)LinuxRaw(SYS_write, control, LinuxPointer(&notice), sizeof(notice));
@@ -218,8 +236,9 @@ namespace ue::isolation::detail
         __builtin_unreachable();
     }
 
-    [[noreturn]] UE_LINUX_BOOTSTRAP inline void LinuxBootstrap(
-        int image, int control, long parent, std::uint64_t addressSpace, std::uint32_t cpu) noexcept
+    [[noreturn]] UE_LINUX_BOOTSTRAP inline void LinuxBootstrap(int image, int control, long parent,
+                                                               std::uint64_t addressSpace,
+                                                               std::uint32_t cpu) noexcept
     {
         using enum ELinuxBootstrapCheck;
         auto result = LinuxRaw(SYS_prctl, PR_SET_PDEATHSIG, SIGKILL);
@@ -282,24 +301,25 @@ namespace ue::isolation::detail
         // Only trusted bootstrap code reaches this syscall. The kernel stops
         // it at USER_NOTIF before the image can execute. This increment has
         // no NOTIF_SEND operation anywhere.
-        result = LinuxRaw(SYS_execveat, 3, LinuxPointer(LinuxExecPath),
-                          LinuxPointer(LinuxExecArguments), LinuxPointer(LinuxExecEnvironment),
-                          AT_EMPTY_PATH);
+        result =
+            LinuxRaw(SYS_execveat, 3, LinuxPointer(LinuxExecPath), LinuxPointer(LinuxExecArguments),
+                     LinuxPointer(LinuxExecEnvironment), AT_EMPTY_PATH);
         LinuxBootstrapFail(control, Exec, result);
     }
 
-    #undef UE_LINUX_BOOTSTRAP
+#undef UE_LINUX_BOOTSTRAP
 
     using LinuxDeadline = std::chrono::steady_clock::time_point;
     inline constexpr auto LinuxPreparationTimeout = std::chrono::seconds{5};
 
     [[nodiscard]] inline TResult<void> LinuxPoll(int file, int child,
-                                                  LinuxDeadline deadline) noexcept
+                                                 LinuxDeadline deadline) noexcept
     {
         for (;;)
         {
             const auto remaining = std::chrono::ceil<std::chrono::milliseconds>(
-                deadline - std::chrono::steady_clock::now()).count();
+                                       deadline - std::chrono::steady_clock::now())
+                                       .count();
             if (remaining <= 0)
                 return std::unexpected(std::make_error_code(std::errc::timed_out));
             const auto milliseconds = remaining > INT_MAX ? INT_MAX : static_cast<int>(remaining);
@@ -350,8 +370,8 @@ namespace ue::isolation::detail
             if (Reaped_)
                 return {};
             (void)LinuxRaw(SYS_pidfd_send_signal, Pidfd_.Get(), SIGKILL, 0, 0);
-            const auto ready = LinuxPoll(Pidfd_.Get(), -1,
-                                         std::chrono::steady_clock::now() + LinuxPreparationTimeout);
+            const auto ready = LinuxPoll(
+                Pidfd_.Get(), -1, std::chrono::steady_clock::now() + LinuxPreparationTimeout);
             if (!ready)
                 return std::unexpected(ready.error());
             siginfo_t information{};
@@ -369,8 +389,8 @@ namespace ue::isolation::detail
             return {};
         }
 
-        [[nodiscard]] std::unexpected<SLinuxPreparationFailure>
-        Refuse(std::error_code error, const char* check) noexcept
+        [[nodiscard]] std::unexpected<SLinuxPreparationFailure> Refuse(std::error_code error,
+                                                                       const char* check) noexcept
         {
             const auto stopped = Stop();
             return std::unexpected(SLinuxPreparationFailure{
@@ -391,8 +411,8 @@ namespace ue::isolation::detail
             message.msg_iovlen = 1;
             message.msg_control = ancillary;
             message.msg_controllen = sizeof(ancillary);
-            const auto received = ::recvmsg(Control_.Get(), &message,
-                                            MSG_DONTWAIT | MSG_CMSG_CLOEXEC);
+            const auto received =
+                ::recvmsg(Control_.Get(), &message, MSG_DONTWAIT | MSG_CMSG_CLOEXEC);
             if (received < 0)
                 return Refuse(LinuxImageError(), "bootstrap.notice");
             unsigned int count = 0;
@@ -426,7 +446,8 @@ namespace ue::isolation::detail
                               LinuxBootstrapLabel(notice.Check));
             if (notice.Check != ELinuxBootstrapCheck::Ready || notice.Error || count != 1 ||
                 Listener_.Get() < 0 || ::fcntl(Listener_.Get(), F_GETFD) != FD_CLOEXEC)
-                return Refuse(std::make_error_code(std::errc::protocol_error), "bootstrap.listener");
+                return Refuse(std::make_error_code(std::errc::protocol_error),
+                              "bootstrap.listener");
             const auto pending = LinuxPoll(Listener_.Get(), Pidfd_.Get(), deadline);
             if (!pending)
                 return Refuse(pending.error(), "bootstrap.notification");
@@ -444,8 +465,10 @@ namespace ue::isolation::detail
                 Notification_.data.arch != AUDIT_ARCH_X86_64 ||
                 Notification_.data.nr != SYS_execveat || Notification_.data.args[0] != 3 ||
                 Notification_.data.args[1] != reinterpret_cast<std::uintptr_t>(LinuxExecPath) ||
-                Notification_.data.args[2] != reinterpret_cast<std::uintptr_t>(LinuxExecArguments) ||
-                Notification_.data.args[3] != reinterpret_cast<std::uintptr_t>(LinuxExecEnvironment) ||
+                Notification_.data.args[2] !=
+                    reinterpret_cast<std::uintptr_t>(LinuxExecArguments) ||
+                Notification_.data.args[3] !=
+                    reinterpret_cast<std::uintptr_t>(LinuxExecEnvironment) ||
                 Notification_.data.args[4] != AT_EMPTY_PATH || Notification_.data.args[5])
                 return std::unexpected(std::make_error_code(std::errc::permission_denied));
             auto id = Notification_.id;
@@ -471,29 +494,29 @@ namespace ue::isolation::detail
     {
         const auto environment = CheckLinuxPreparationEnvironment();
         if (!environment)
-            return std::unexpected(SLinuxPreparationFailure{
-                environment.error(), {}, "bootstrap.environment"});
+            return std::unexpected(
+                SLinuxPreparationFailure{environment.error(), {}, "bootstrap.environment"});
         int pair[2]{};
         if (::socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, pair) != 0)
-            return std::unexpected(SLinuxPreparationFailure{
-                LinuxImageError(), {}, "bootstrap.channel"});
+            return std::unexpected(
+                SLinuxPreparationFailure{LinuxImageError(), {}, "bootstrap.channel"});
         LinuxImageDescriptor host{pair[0]};
         LinuxImageDescriptor child{pair[1]};
         LinuxImageDescriptor imageCopy{::fcntl(image, F_DUPFD_CLOEXEC, 5)};
         if (imageCopy.Get() < 0)
-            return std::unexpected(SLinuxPreparationFailure{
-                LinuxImageError(), {}, "bootstrap.image"});
+            return std::unexpected(
+                SLinuxPreparationFailure{LinuxImageError(), {}, "bootstrap.image"});
         LinuxImageDescriptor childCopy{::fcntl(child.Get(), F_DUPFD_CLOEXEC, 5)};
         if (childCopy.Get() < 0)
-            return std::unexpected(SLinuxPreparationFailure{
-                LinuxImageError(), {}, "bootstrap.channel"});
+            return std::unexpected(
+                SLinuxPreparationFailure{LinuxImageError(), {}, "bootstrap.channel"});
         const std::uint64_t blocked = UINT64_MAX;
         std::uint64_t previous = 0;
         const auto mask = LinuxRaw(SYS_rt_sigprocmask, SIG_SETMASK, LinuxPointer(&blocked),
                                    LinuxPointer(&previous), sizeof(blocked));
         if (mask < 0)
-            return std::unexpected(SLinuxPreparationFailure{
-                LinuxRawError(mask), {}, "bootstrap.signal_mask"});
+            return std::unexpected(
+                SLinuxPreparationFailure{LinuxRawError(mask), {}, "bootstrap.signal_mask"});
         int pidfd = -1;
         clone_args arguments{};
         arguments.flags = CLONE_PIDFD | CLONE_CLEAR_SIGHAND;
@@ -505,8 +528,8 @@ namespace ue::isolation::detail
         const auto cloned = LinuxRaw(SYS_clone3, LinuxPointer(&arguments), sizeof(arguments));
         if (!cloned)
             LinuxBootstrap(imageFd, controlFd, parent, addressSpace, cpu);
-        const auto restored = LinuxRaw(SYS_rt_sigprocmask, SIG_SETMASK, LinuxPointer(&previous),
-                                       0, sizeof(previous));
+        const auto restored =
+            LinuxRaw(SYS_rt_sigprocmask, SIG_SETMASK, LinuxPointer(&previous), 0, sizeof(previous));
         child.Reset();
         childCopy.Reset();
         imageCopy.Reset();
@@ -521,8 +544,8 @@ namespace ue::isolation::detail
         LinuxPreparedChild prepared{static_cast<int>(cloned), pidfd, host.Release()};
         if (restored < 0)
             return prepared.Refuse(LinuxRawError(restored), "bootstrap.signal_mask");
-        const auto received = prepared.Receive(
-            std::chrono::steady_clock::now() + LinuxPreparationTimeout);
+        const auto received =
+            prepared.Receive(std::chrono::steady_clock::now() + LinuxPreparationTimeout);
         if (!received)
             return std::unexpected(received.error());
         return prepared;

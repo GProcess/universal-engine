@@ -77,8 +77,7 @@ namespace ue::isolation
                    request.Executable.size() <= LinuxMaximumImageBytes &&
                    HasIdentity(request.ArtifactSha256) && request.EnvironmentRevision &&
                    request.AddressSpaceBytes && request.AddressSpaceBytes != UINT64_MAX &&
-                   request.CpuSeconds &&
-                   request.SupervisionMilliseconds;
+                   request.CpuSeconds && request.SupervisionMilliseconds;
         }
 
         [[nodiscard]] inline bool LinuxNativeAuthorized(const SLinuxNativeRequest& request,
@@ -116,14 +115,14 @@ namespace ue::isolation
             auto image = PrepareLinuxImage(snapshot.Executable, snapshot.ArtifactSha256);
             if (!image)
                 return LinuxNativeRefuse(Preparation, image.error(), "image.sealed");
-            auto child = PrepareLinuxChild(image->Get(), snapshot.AddressSpaceBytes,
-                                           snapshot.CpuSeconds);
+            auto child =
+                PrepareLinuxChild(image->Get(), snapshot.AddressSpaceBytes, snapshot.CpuSeconds);
             if (!child)
-                return std::unexpected(SLinuxNativeFailure{
-                    Preparation, child.error().Error, false, child.error().CleanupError,
-                    child.error().Check});
-            const auto refuse = [&](ELinuxNativePhase phase, std::error_code error,
-                                    const char* check)
+                return std::unexpected(SLinuxNativeFailure{Preparation, child.error().Error, false,
+                                                           child.error().CleanupError,
+                                                           child.error().Check});
+            const auto refuse =
+                [&](ELinuxNativePhase phase, std::error_code error, const char* check)
             {
                 const auto stopped = child->Stop();
                 return std::unexpected(SLinuxNativeFailure{
@@ -135,8 +134,8 @@ namespace ue::isolation
             if (!LinuxNativeAuthorized(snapshot, policy, FinalAuthority))
                 return refuse(FinalAuthority, std::make_error_code(std::errc::permission_denied),
                               "authority.final");
-            const auto pinned = VerifyLinuxImage(image->Get(), snapshot.Executable.size(),
-                                                 snapshot.ArtifactSha256);
+            const auto pinned =
+                VerifyLinuxImage(image->Get(), snapshot.Executable.size(), snapshot.ArtifactSha256);
             if (!pinned)
                 return refuse(FinalVerification, pinned.error(), "image.sealed");
             const auto verified = child->Verify();
