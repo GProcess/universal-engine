@@ -19,8 +19,7 @@ namespace ue::benchmarks::isolation_workload
         // Independent specialized composition for the exact valid fixture.
         // Check the same request, proof and sequencing; not a generic
         // alternative with all structured refusal diagnostics.
-        bool Direct(const SIsolationRequest& request, SFixture& fixture,
-                    Backend& backend) noexcept
+        bool Direct(const SIsolationRequest& request, SFixture& fixture, Backend& backend) noexcept
         {
             if (request.Subject.Trust != ESubjectTrust::Untrusted ||
                 !(request.Profile == isolation_fixture::Request().Profile) ||

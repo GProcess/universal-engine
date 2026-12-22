@@ -100,7 +100,8 @@ launch path nor a simulation result may serve as fallback.
 The independent installed SDK consumer checks defaults, unknown
 versions and bits, every missing guarantee at request/capability/evidence
 stages, explicit mediation, both trust classes, authority refusal at
-both gates, native-style errors, exact request mismatch, unpinned
+both gates, native-style errors, mismatched artifact, launch plan, trust, limits or
+access policy, missing preparation/revision, unknown guarantee, unpinned
 evidence, final missing guarantee and changed environment/preparation,
 and single cleanup of a move-only preparation. No test starts a
 program or claims native confinement. Full applicable integration
