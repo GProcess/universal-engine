@@ -365,6 +365,7 @@ namespace ue::extension
 
     private:
         friend class NativeLifetime;
+        friend class NativeReplacement;
         static constexpr std::size_t MaxEntries = 1024;
 
         struct Entry
