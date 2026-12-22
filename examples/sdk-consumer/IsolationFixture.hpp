@@ -18,6 +18,13 @@ namespace isolation_fixture
         FirstVerifyFailure,
         FinalVerifyFailure,
         WrongRequest,
+        WrongLimit,
+        WrongAccess,
+        WrongLaunchPlan,
+        WrongTrust,
+        MissingPreparation,
+        MissingRevision,
+        UnknownGuarantee,
         Unpinned,
         ChangedEnvironment,
         ChangedPreparation,
@@ -96,6 +103,34 @@ namespace isolation_fixture
             if (fixture.Scenario == EScenario::WrongRequest)
             {
                 evidence.BoundRequest.Subject.Artifact[1] = std::byte{1};
+            }
+            if (fixture.Scenario == EScenario::WrongLimit)
+            {
+                ++evidence.BoundRequest.Profile.Limits.MemoryBytes;
+            }
+            if (fixture.Scenario == EScenario::WrongAccess)
+            {
+                evidence.BoundRequest.Profile.Access.Mediated ^= Mask(EResource::Network);
+            }
+            if (fixture.Scenario == EScenario::WrongLaunchPlan)
+            {
+                evidence.BoundRequest.Subject.LaunchPlan[1] ^= std::byte{1};
+            }
+            if (fixture.Scenario == EScenario::WrongTrust)
+            {
+                evidence.BoundRequest.Subject.Trust = ESubjectTrust::Trusted;
+            }
+            if (fixture.Scenario == EScenario::MissingPreparation)
+            {
+                evidence.PreparationIdentity = 0;
+            }
+            if (fixture.Scenario == EScenario::MissingRevision)
+            {
+                evidence.EnvironmentRevision = 0;
+            }
+            if (fixture.Scenario == EScenario::UnknownGuarantee)
+            {
+                evidence.Established |= 1U << 31;
             }
             if (fixture.Scenario == EScenario::Unpinned)
             {

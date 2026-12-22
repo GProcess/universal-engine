@@ -177,12 +177,11 @@ namespace ue::isolation
         SProtectionEvidence Evidence;
     };
 
-    using IsolationAuthorization = bool (*)(const SIsolationRequest&, EAdmissionPhase,
-                                             void*) noexcept;
+    using IsolationAuthorize = bool (*)(const SIsolationRequest&, EAdmissionPhase, void*) noexcept;
 
     struct SIsolationPolicy
     {
-        IsolationAuthorization Authorize = nullptr;
+        IsolationAuthorize Authorize = nullptr;
         void* Context = nullptr;
     };
 
