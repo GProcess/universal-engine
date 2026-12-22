@@ -58,7 +58,8 @@ namespace ue::boundary
                    information::detail::IsCanonicalQualifiedId(id);
         }
 
-        [[nodiscard]] constexpr std::uint64_t ReadUnsigned(std::span<const std::byte> bytes) noexcept
+        [[nodiscard]] constexpr std::uint64_t
+        ReadUnsigned(std::span<const std::byte> bytes) noexcept
         {
             std::uint64_t value = 0;
             for (const auto byte : bytes)
@@ -170,7 +171,8 @@ namespace ue::boundary
         detail::WriteVersion(body.subspan(4, 12), frame.SemanticVersion);
         detail::WriteVersion(body.subspan(16, 12), frame.RepresentationVersion);
         auto data = body.subspan(FrameMetadataSize);
-        const auto semantic = std::as_bytes(std::span{frame.SemanticId.data(), frame.SemanticId.size()});
+        const auto semantic =
+            std::as_bytes(std::span{frame.SemanticId.data(), frame.SemanticId.size()});
         const auto representation =
             std::as_bytes(std::span{frame.RepresentationId.data(), frame.RepresentationId.size()});
         std::copy(semantic.begin(), semantic.end(), data.begin());
@@ -183,8 +185,7 @@ namespace ue::boundary
 
     // Structural validation only; the consumer explicitly validates payload semantics.
     [[nodiscard]] inline TResult<SFrameView>
-    DecodeFrame(std::span<const std::byte> input,
-                std::size_t bodyLimit = DefaultBodyLimit) noexcept
+    DecodeFrame(std::span<const std::byte> input, std::size_t bodyLimit = DefaultBodyLimit) noexcept
     {
         if (input.size() < FrameHeaderSize)
         {
@@ -283,9 +284,9 @@ namespace ue::boundary
     // The association must check the expected semantic identity/version as well.
     using PayloadValidator = bool (*)(const SFrameView&, void*) noexcept;
 
-    [[nodiscard]] inline TResult<void>
-    ValidatePayload(const SFrameView& frame, PayloadValidator association,
-                    void* context = nullptr) noexcept
+    [[nodiscard]] inline TResult<void> ValidatePayload(const SFrameView& frame,
+                                                       PayloadValidator association,
+                                                       void* context = nullptr) noexcept
     {
         if (!detail::ValidIdentity(frame.SemanticId) ||
             !detail::ValidIdentity(frame.RepresentationId) || !association)
@@ -324,8 +325,7 @@ namespace ue::boundary
 
     // Explicit ownership; re-decode to acquire views, never retain a view across a move.
     [[nodiscard]] inline TResult<std::vector<std::byte>>
-    CopyFrame(std::span<const std::byte> input,
-              std::size_t bodyLimit = DefaultBodyLimit)
+    CopyFrame(std::span<const std::byte> input, std::size_t bodyLimit = DefaultBodyLimit)
     {
         const auto checked = DecodeFrame(input, bodyLimit);
         if (!checked)

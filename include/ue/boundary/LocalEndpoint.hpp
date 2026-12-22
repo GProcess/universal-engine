@@ -35,17 +35,27 @@
 
 namespace ue::boundary
 {
+    // A native interruption may leave the exact transfer count unknown.
+    // Transferred counts only confirmed bytes; an uncertain result is not
+    // safe to resume as if the reported prefix were the entire transfer.
+    struct SLocalTransferProgress
+    {
+        std::size_t Transferred = 0;
+        execution::ETransferStop Stop = execution::ETransferStop::Completed;
+        std::error_code Error{};
+        bool ProgressKnown = true;
+    };
+
     namespace detail
     {
         using execution::ETransferStop;
-        using execution::STransferProgress;
 
-        [[nodiscard]] inline STransferProgress Failed(std::error_code error) noexcept
+        [[nodiscard]] inline SLocalTransferProgress Failed(std::error_code error) noexcept
         {
             return {0, ETransferStop::Failed, error};
         }
 
-        [[nodiscard]] inline STransferProgress Interrupted(bool cancelled) noexcept
+        [[nodiscard]] inline SLocalTransferProgress Interrupted(bool cancelled) noexcept
         {
             return {0, cancelled ? ETransferStop::Cancelled : ETransferStop::Expired,
                     std::make_error_code(cancelled ? std::errc::operation_canceled
@@ -139,7 +149,7 @@ namespace ue::boundary
         };
 
 #if defined(_WIN32)
-        [[nodiscard]] inline STransferProgress WindowsTransfer(
+        [[nodiscard]] inline SLocalTransferProgress WindowsTransfer(
             HANDLE pipe, void* data, std::size_t size, bool write, std::stop_token token,
             execution::OptionalDeadline deadline) noexcept
         {
@@ -171,7 +181,7 @@ namespace ue::boundary
             {
                 std::array<HANDLE, 2> events{event.Value, cancelled.Value};
                 const DWORD total = cancelled.Value ? 2U : 1U;
-                STransferProgress interrupted{};
+                SLocalTransferProgress interrupted{};
                 for (;;)
                 {
                     const int interval = WaitInterval(deadline);
@@ -200,14 +210,15 @@ namespace ue::boundary
                 error = ::GetLastError();
                 if (error == ERROR_OPERATION_ABORTED && interrupted.Error)
                 {
-                    interrupted.Transferred = transferred;
+                    interrupted.ProgressKnown = false;
                     return interrupted;
                 }
             }
             if (!write && (error == ERROR_BROKEN_PIPE || error == ERROR_PIPE_NOT_CONNECTED ||
                            error == ERROR_NO_DATA))
                 return {transferred, ETransferStop::EndOfStream, {}};
-            return {transferred, ETransferStop::Failed, EndpointError(error)};
+            // A failed native overlapped transfer is not an exact prefix receipt.
+            return {0, ETransferStop::Failed, EndpointError(error), false};
         }
 
         // Restrict creation to the current process token's user. The host
@@ -234,7 +245,7 @@ namespace ue::boundary
             return {};
         }
 #elif defined(__linux__)
-        [[nodiscard]] inline STransferProgress LinuxTransfer(
+        [[nodiscard]] inline SLocalTransferProgress LinuxTransfer(
             int socket, void* data, std::size_t size, bool write, std::stop_token token,
             execution::OptionalDeadline deadline) noexcept
         {
@@ -346,6 +357,8 @@ namespace ue::boundary
                 ::getsockopt(value, SOL_SOCKET, SO_TYPE, &type, &size) != 0 ||
                 type != SOCK_STREAM ||
                 ::getsockname(value, reinterpret_cast<sockaddr*>(&address), &addressSize) != 0 ||
+                address.ss_family != AF_UNIX ||
+                ::getpeername(value, reinterpret_cast<sockaddr*>(&address), &addressSize) != 0 ||
                 address.ss_family != AF_UNIX || ::fcntl(value, F_SETFD, FD_CLOEXEC) != 0)
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));
 #else
@@ -384,7 +397,29 @@ namespace ue::boundary
                     FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr)};
                 if (!detail::ValidEndpoint(client.Value))
                     return std::unexpected(detail::EndpointError());
-                // The client has already connected to the single server instance.
+                // The client opened before ConnectNamedPipe. ERROR_PIPE_CONNECTED
+                // is the normal result; any unexpectedly pending operation is
+                // cancelled and drained before its stack storage is released.
+                const detail::EndpointOwner event{::CreateEventW(nullptr, TRUE, FALSE, nullptr)};
+                if (!detail::ValidEndpoint(event.Value))
+                    return std::unexpected(detail::EndpointError());
+                OVERLAPPED operation{};
+                operation.hEvent = event.Value;
+                if (!::ConnectNamedPipe(server.Value, &operation))
+                {
+                    const DWORD error = ::GetLastError();
+                    if (error == ERROR_IO_PENDING)
+                    {
+                        (void)::CancelIoEx(server.Value, &operation);
+                        DWORD transferred = 0;
+                        if (!::GetOverlappedResult(server.Value, &operation, &transferred, TRUE))
+                            return std::unexpected(detail::EndpointError());
+                    }
+                    else if (error != ERROR_PIPE_CONNECTED)
+                    {
+                        return std::unexpected(detail::EndpointError(error));
+                    }
+                }
                 // Verify both endpoints belong to this exact process before handoff.
                 ULONG clientPid = 0;
                 ULONG serverPid = 0;
@@ -409,14 +444,14 @@ namespace ue::boundary
 #endif
         }
 
-        [[nodiscard]] execution::STransferProgress
+        [[nodiscard]] SLocalTransferProgress
         Read(std::span<std::byte> output, std::stop_token token = {},
              execution::OptionalDeadline deadline = std::nullopt) noexcept
         {
             return Transfer(output.data(), output.size(), false, token, deadline);
         }
 
-        [[nodiscard]] execution::STransferProgress
+        [[nodiscard]] SLocalTransferProgress
         Write(std::span<const std::byte> input, std::stop_token token = {},
               execution::OptionalDeadline deadline = std::nullopt) noexcept
         {
@@ -429,7 +464,7 @@ namespace ue::boundary
         {
         }
 
-        [[nodiscard]] execution::STransferProgress
+        [[nodiscard]] SLocalTransferProgress
         Transfer(void* data, std::size_t size, bool write, std::stop_token token,
                  execution::OptionalDeadline deadline) noexcept
         {
