@@ -78,25 +78,20 @@ namespace ue::resource
             return std::unexpected(
                 SLinuxReadFailure{{phase, error, false, {}, check}, {}, std::nullopt});
         }
-    } // namespace detail
 
     // Only the synchronous protected invocation can supply effect access.
     // The host chooses the exact file association and session labels.
     [[nodiscard]] inline std::expected<SLinuxReadReceipt, SLinuxReadFailure>
-    RunLinuxRead(const SLinuxReadRequest& request, SLinuxReadPolicy policy,
+    RunLinuxReadSnapshot(const SLinuxReadRequest& snapshot, SLinuxReadPolicy policy,
                  std::reference_wrapper<const authority::ProtectedOperation> operation,
                  invocation::ProtectedEffectAccess& access) noexcept
     {
-        using namespace detail;
         using isolation::ELinuxNativePhase;
         using enum ELinuxNativePhase;
-        if (!ValidLinuxRead(request))
+        if (!ValidLinuxRead(snapshot))
             return LinuxReadRefuse(Request, std::make_error_code(std::errc::invalid_argument));
         try
         {
-            const SLinuxReadRequest snapshot{request};
-            if (!ValidLinuxRead(snapshot))
-                return LinuxReadRefuse(Request, std::make_error_code(std::errc::invalid_argument));
             if (!LinuxReadAuthorized(snapshot, operation.get(), policy, InitialAuthority))
                 return LinuxReadRefuse(InitialAuthority,
                                        std::make_error_code(std::errc::permission_denied));
@@ -181,6 +176,27 @@ namespace ue::resource
         catch (const std::bad_alloc&)
         {
             return LinuxReadRefuse(Preparation, std::make_error_code(std::errc::not_enough_memory));
+        }
+    }
+    } // namespace detail
+
+    [[nodiscard]] inline std::expected<SLinuxReadReceipt, SLinuxReadFailure>
+    RunLinuxRead(const SLinuxReadRequest& request, SLinuxReadPolicy policy,
+                 std::reference_wrapper<const authority::ProtectedOperation> operation,
+                 invocation::ProtectedEffectAccess& access) noexcept
+    {
+        if (!detail::ValidLinuxRead(request))
+            return detail::LinuxReadRefuse(isolation::ELinuxNativePhase::Request,
+                                          std::make_error_code(std::errc::invalid_argument));
+        try
+        {
+            const SLinuxReadRequest snapshot{request};
+            return detail::RunLinuxReadSnapshot(snapshot, policy, operation, access);
+        }
+        catch (const std::bad_alloc&)
+        {
+            return detail::LinuxReadRefuse(isolation::ELinuxNativePhase::Preparation,
+                                          std::make_error_code(std::errc::not_enough_memory));
         }
     }
 } // namespace ue::resource

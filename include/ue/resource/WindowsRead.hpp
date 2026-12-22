@@ -112,24 +112,18 @@ namespace ue::resource
             }
         };
 #endif
-    } // namespace detail
 
     [[nodiscard]] inline std::expected<SWindowsReadReceipt, SWindowsReadFailure>
-    RunWindowsRead(const SWindowsReadRequest& request, SWindowsReadPolicy policy,
+    RunWindowsReadSnapshot(const SWindowsReadRequest& snapshot, SWindowsReadPolicy policy,
                    std::reference_wrapper<const authority::ProtectedOperation> operation,
                    invocation::ProtectedEffectAccess& access) noexcept
     {
-        using namespace detail;
         using isolation::EWindowsLpacPhase;
         using enum EWindowsLpacPhase;
-        if (!ValidWindowsRead(request))
+        if (!ValidWindowsRead(snapshot))
             return WindowsReadRefuse(Request, std::make_error_code(std::errc::invalid_argument));
         try
         {
-            const SWindowsReadRequest snapshot{request};
-            if (!ValidWindowsRead(snapshot))
-                return WindowsReadRefuse(Request,
-                                         std::make_error_code(std::errc::invalid_argument));
             if (!policy.Authorize || !policy.Environment ||
                 !policy.Authorize(snapshot, operation.get(), InitialAuthority, policy.Context) ||
                 !policy.Environment(snapshot, operation.get(), InitialAuthority, policy.Context))
@@ -175,6 +169,27 @@ namespace ue::resource
         catch (...)
         {
             return WindowsReadRefuse(Preparation, std::make_error_code(std::errc::io_error));
+        }
+    }
+    } // namespace detail
+
+    [[nodiscard]] inline std::expected<SWindowsReadReceipt, SWindowsReadFailure>
+    RunWindowsRead(const SWindowsReadRequest& request, SWindowsReadPolicy policy,
+                 std::reference_wrapper<const authority::ProtectedOperation> operation,
+                 invocation::ProtectedEffectAccess& access) noexcept
+    {
+        if (!detail::ValidWindowsRead(request))
+            return detail::WindowsReadRefuse(isolation::EWindowsLpacPhase::Request,
+                                          std::make_error_code(std::errc::invalid_argument));
+        try
+        {
+            const SWindowsReadRequest snapshot{request};
+            return detail::RunWindowsReadSnapshot(snapshot, policy, operation, access);
+        }
+        catch (const std::bad_alloc&)
+        {
+            return detail::WindowsReadRefuse(isolation::EWindowsLpacPhase::Preparation,
+                                          std::make_error_code(std::errc::not_enough_memory));
         }
     }
 } // namespace ue::resource
