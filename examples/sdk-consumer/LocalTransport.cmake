@@ -15,7 +15,8 @@ function(ue_add_local_transport_example target source_dir strict fixture test_na
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_dependencies(${target} ${fixture})
-    set(command "$<TARGET_FILE:${target}>" "$<TARGET_FILE:${fixture}>")
+    set(command "$<TARGET_FILE:${target}>" "$<TARGET_FILE:${fixture}>"
+        "$<TARGET_FILE_DIR:${target}>/${target}.marker")
     add_custom_target(${target}-run COMMAND ${command} DEPENDS ${target} VERBATIM USES_TERMINAL)
     if(NOT test_name STREQUAL "")
         add_test(NAME "${test_name}" COMMAND ${command})

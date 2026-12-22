@@ -149,16 +149,15 @@ namespace ue::boundary
         };
 
 #if defined(_WIN32)
-        [[nodiscard]] inline SLocalTransferProgress WindowsTransfer(
-            HANDLE pipe, void* data, std::size_t size, bool write, std::stop_token token,
-            execution::OptionalDeadline deadline) noexcept
+        [[nodiscard]] inline SLocalTransferProgress
+        WindowsTransfer(HANDLE pipe, void* data, std::size_t size, bool write,
+                        std::stop_token token, execution::OptionalDeadline deadline) noexcept
         {
             const EndpointOwner event{::CreateEventW(nullptr, TRUE, FALSE, nullptr)};
             if (!ValidEndpoint(event.Value))
                 return Failed(EndpointError());
-            EndpointOwner cancelled{token.stop_possible()
-                                        ? ::CreateEventW(nullptr, TRUE, FALSE, nullptr)
-                                        : nullptr};
+            EndpointOwner cancelled{
+                token.stop_possible() ? ::CreateEventW(nullptr, TRUE, FALSE, nullptr) : nullptr};
             if (token.stop_possible() && !ValidEndpoint(cancelled.Value))
                 return Failed(EndpointError());
             const std::stop_callback stop{token, [&]() noexcept
@@ -174,8 +173,13 @@ namespace ue::boundary
             const BOOL immediate = write ? ::WriteFile(pipe, data, count, &transferred, &operation)
                                          : ::ReadFile(pipe, data, count, &transferred, &operation);
             if (immediate)
-                return {transferred, !write && transferred == 0 ? ETransferStop::EndOfStream
-                                                               : ETransferStop::Completed, {}};
+            {
+                if (!::GetOverlappedResult(pipe, &operation, &transferred, FALSE))
+                    return {0, ETransferStop::Failed, EndpointError(), false};
+                const auto state = !write && transferred == 0 ? ETransferStop::EndOfStream
+                                                              : ETransferStop::Completed;
+                return {transferred, state, {}};
+            }
             DWORD error = ::GetLastError();
             if (error == ERROR_IO_PENDING)
             {
@@ -205,8 +209,10 @@ namespace ue::boundary
                     break;
                 }
                 if (::GetOverlappedResult(pipe, &operation, &transferred, TRUE))
-                    return {transferred, !write && transferred == 0 ? ETransferStop::EndOfStream
-                                                                   : ETransferStop::Completed, {}};
+                    return {transferred,
+                            !write && transferred == 0 ? ETransferStop::EndOfStream
+                                                       : ETransferStop::Completed,
+                            {}};
                 error = ::GetLastError();
                 if (error == ERROR_OPERATION_ABORTED && interrupted.Error)
                 {
@@ -223,8 +229,8 @@ namespace ue::boundary
 
         // Restrict creation to the current process token's user. The host
         // must preserve its own integrity and trusted same-user environment.
-        [[nodiscard]] inline TResult<void> PipeSecurity(SECURITY_DESCRIPTOR& descriptor,
-                                                        ACL& acl, std::size_t aclSize) noexcept
+        [[nodiscard]] inline TResult<void> PipeSecurity(SECURITY_DESCRIPTOR& descriptor, ACL& acl,
+                                                        std::size_t aclSize) noexcept
         {
             HANDLE rawToken = nullptr;
             if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &rawToken))
@@ -240,17 +246,18 @@ namespace ue::boundary
             if (!::InitializeAcl(&acl, static_cast<DWORD>(aclSize), ACL_REVISION) ||
                 !::AddAccessAllowedAce(&acl, ACL_REVISION, GENERIC_ALL, user->User.Sid) ||
                 !::InitializeSecurityDescriptor(&descriptor, SECURITY_DESCRIPTOR_REVISION) ||
-                !::SetSecurityDescriptorDacl(&descriptor, TRUE, &acl, FALSE))
+                !::SetSecurityDescriptorDacl(&descriptor, TRUE, &acl, FALSE) ||
+                !::SetSecurityDescriptorControl(&descriptor, SE_DACL_PROTECTED, SE_DACL_PROTECTED))
                 return std::unexpected(EndpointError());
             return {};
         }
 #elif defined(__linux__)
-        [[nodiscard]] inline SLocalTransferProgress LinuxTransfer(
-            int socket, void* data, std::size_t size, bool write, std::stop_token token,
-            execution::OptionalDeadline deadline) noexcept
+        [[nodiscard]] inline SLocalTransferProgress
+        LinuxTransfer(int socket, void* data, std::size_t size, bool write, std::stop_token token,
+                      execution::OptionalDeadline deadline) noexcept
         {
-            const EndpointOwner wake{token.stop_possible() ? ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK)
-                                                          : -1};
+            const EndpointOwner wake{
+                token.stop_possible() ? ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK) : -1};
             if (token.stop_possible() && !ValidEndpoint(wake.Value))
                 return Failed(EndpointError());
             const std::stop_callback stop{token, [&]() noexcept
@@ -260,12 +267,13 @@ namespace ue::boundary
                                                   const std::uint64_t one = 1;
                                                   ssize_t result;
                                                   do
-                                                      result = ::write(wake.Value, &one, sizeof(one));
+                                                      result =
+                                                          ::write(wake.Value, &one, sizeof(one));
                                                   while (result < 0 && errno == EINTR);
                                               }
                                           }};
-            const auto count = std::min(size, static_cast<std::size_t>(
-                                                  std::numeric_limits<ssize_t>::max()));
+            const auto count =
+                std::min(size, static_cast<std::size_t>(std::numeric_limits<ssize_t>::max()));
             for (;;)
             {
                 const ssize_t result = write ? ::send(socket, data, count, MSG_NOSIGNAL)
@@ -273,7 +281,8 @@ namespace ue::boundary
                 if (result >= 0)
                     return {static_cast<std::size_t>(result),
                             !write && result == 0 ? ETransferStop::EndOfStream
-                                                 : ETransferStop::Completed, {}};
+                                                  : ETransferStop::Completed,
+                            {}};
                 const int error = errno;
                 if (error != EAGAIN && error != EWOULDBLOCK && error != EINTR)
                     return Failed(EndpointError(error));
@@ -284,8 +293,8 @@ namespace ue::boundary
                 std::array<pollfd, 2> descriptors{
                     pollfd{socket, static_cast<short>(write ? POLLOUT : POLLIN), 0},
                     pollfd{wake.Value, POLLIN, 0}};
-                const int ready = ::poll(descriptors.data(), descriptors.size(),
-                                         WaitInterval(deadline));
+                const int ready =
+                    ::poll(descriptors.data(), descriptors.size(), WaitInterval(deadline));
                 if (ready < 0 && errno != EINTR)
                     return Failed(EndpointError());
                 // Recheck actual I/O before reporting cancellation or expiry.
@@ -338,7 +347,8 @@ namespace ue::boundary
 
         // Only adopt a uniquely owned endpoint received through the
         // explicitly admitted native bootstrap. Arbitrary integer inputs
-        // cannot establish ownership, overlapped mode or peer trust.
+        // cannot establish ownership, overlapped mode or peer trust. On
+        // failure the native resource remains owned by the caller.
         [[nodiscard]] static TResult<LocalEndpoint> Adopt(detail::NativeEndpoint value) noexcept
         {
             if (!detail::ValidEndpoint(value))
@@ -379,7 +389,8 @@ namespace ue::boundary
                                   std::to_wstring(number);
                 SECURITY_DESCRIPTOR descriptor{};
                 alignas(ACL) std::array<std::byte, sizeof(ACL) + sizeof(ACCESS_ALLOWED_ACE) +
-                                                      SECURITY_MAX_SID_SIZE> storage{};
+                                                       SECURITY_MAX_SID_SIZE>
+                    storage{};
                 auto& acl = *reinterpret_cast<ACL*>(storage.data());
                 const auto security = detail::PipeSecurity(descriptor, acl, storage.size());
                 if (!security)
@@ -387,14 +398,16 @@ namespace ue::boundary
                 SECURITY_ATTRIBUTES attributes{static_cast<DWORD>(sizeof(SECURITY_ATTRIBUTES)),
                                                &descriptor, FALSE};
                 detail::EndpointOwner server{::CreateNamedPipeW(
-                    name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
-                    PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-                    1, 65536, 65536, 0, &attributes)};
+                    name.c_str(),
+                    PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                    PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1,
+                    65536, 65536, 0, &attributes)};
                 if (!detail::ValidEndpoint(server.Value))
                     return std::unexpected(detail::EndpointError());
                 detail::EndpointOwner client{::CreateFileW(
                     name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
-                    FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr)};
+                    FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION,
+                    nullptr)};
                 if (!detail::ValidEndpoint(client.Value))
                     return std::unexpected(detail::EndpointError());
                 // The client opened before ConnectNamedPipe. ERROR_PIPE_CONNECTED
@@ -464,9 +477,9 @@ namespace ue::boundary
         {
         }
 
-        [[nodiscard]] SLocalTransferProgress
-        Transfer(void* data, std::size_t size, bool write, std::stop_token token,
-                 execution::OptionalDeadline deadline) noexcept
+        [[nodiscard]] SLocalTransferProgress Transfer(void* data, std::size_t size, bool write,
+                                                      std::stop_token token,
+                                                      execution::OptionalDeadline deadline) noexcept
         {
             if (!HasValue())
                 return detail::Failed(std::make_error_code(std::errc::bad_file_descriptor));

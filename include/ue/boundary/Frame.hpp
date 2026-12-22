@@ -2,6 +2,7 @@
 
 #include <ue/Version.hpp>
 #include <ue/foundation/Result.hpp>
+#include <ue/information/Descriptor.hpp>
 #include <ue/information/Identity.hpp>
 
 #include <algorithm>
@@ -145,6 +146,56 @@ namespace ue::boundary
             return detail::TooLarge();
         }
         return FrameHeaderSize + metadata + frame.Payload.size();
+    }
+
+    // A view borrows the descriptor's identities and the payload. The caller
+    // must keep both alive and unchanged, including across encoding.
+    [[nodiscard]] inline TResult<SFrameView>
+    MakeFrameView(const information::RepresentationDescriptor& descriptor,
+                  std::span<const std::byte> payload,
+                  std::size_t bodyLimit = DefaultBodyLimit) noexcept
+    {
+        if (!descriptor.HasValue())
+            return detail::Invalid();
+        const SFrameView frame{descriptor.SemanticId().Text(), descriptor.Id().Text(),
+                               descriptor.SemanticVersion(), descriptor.Version(), payload};
+        const auto size = EncodedSize(frame, bodyLimit);
+        if (!size)
+            return std::unexpected(size.error());
+        return frame;
+    }
+
+    TResult<SFrameView> MakeFrameView(const information::RepresentationDescriptor&&,
+                                      std::span<const std::byte>,
+                                      std::size_t = DefaultBodyLimit) = delete;
+
+    // Explicitly reconstruct owned descriptor metadata, never a native
+    // association or a claim of semantic compatibility.
+    [[nodiscard]] inline TResult<information::RepresentationDescriptor>
+    DescribeFrame(const SFrameView& frame)
+    {
+        if (!detail::ValidIdentity(frame.SemanticId) ||
+            !detail::ValidIdentity(frame.RepresentationId))
+            return detail::Invalid();
+        try
+        {
+            auto semantic = information::SemanticTypeId::Parse(frame.SemanticId);
+            auto representation = information::RepresentationId::Parse(frame.RepresentationId);
+            if (!semantic)
+                return std::unexpected(semantic.error());
+            if (!representation)
+                return std::unexpected(representation.error());
+            auto type = information::SemanticTypeDescriptor::Create(std::move(*semantic),
+                                                                    frame.SemanticVersion);
+            if (!type)
+                return std::unexpected(type.error());
+            return information::RepresentationDescriptor::Create(
+                std::move(*representation), frame.RepresentationVersion, *type);
+        }
+        catch (const std::bad_alloc&)
+        {
+            return std::unexpected(std::make_error_code(std::errc::not_enough_memory));
+        }
     }
 
     // Output must not overlap any input view. Failure leaves output unchanged.

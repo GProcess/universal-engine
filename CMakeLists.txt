@@ -409,6 +409,47 @@ if(UE_BUILD_BENCHMARKS)
     add_custom_target(ue_run_external_process_benchmarks DEPENDS ue_external_process_benchmarks-run)
     add_custom_target(ue_run_external_process_allocation_benchmarks
         DEPENDS ue_external_process_allocation_benchmarks-run)
+
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/LocalTransport.cmake")
+    ue_add_local_transport_example(ue_local_transport_benchmarks
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${UE_WARNINGS_AS_ERRORS}" ue_external_process_benchmarks-fixture "")
+    ue_add_local_transport_example(ue_local_transport_allocation_benchmarks
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${UE_WARNINGS_AS_ERRORS}" ue_external_process_benchmarks-fixture "")
+    target_sources(ue_local_transport_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
+    target_include_directories(ue_local_transport_allocation_benchmarks PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks")
+    target_compile_definitions(ue_local_transport_benchmarks PRIVATE UE_LOCAL_TRANSPORT_BENCHMARK=1)
+    target_compile_definitions(ue_local_transport_allocation_benchmarks PRIVATE
+        UE_LOCAL_TRANSPORT_ALLOCATION_BENCHMARK=1 UE_ALLOCATION_FAILURE_INJECTION=1)
+    add_custom_target(ue_run_local_transport_benchmarks DEPENDS ue_local_transport_benchmarks-run)
+    add_custom_target(ue_run_local_transport_allocation_benchmarks
+        DEPENDS ue_local_transport_allocation_benchmarks-run)
+
+    add_executable(ue_boundary_benchmarks
+        benchmarks/BoundaryBenchmarks.cpp benchmarks/BoundaryWorkload.cpp)
+    add_executable(ue_boundary_allocation_benchmarks
+        benchmarks/BoundaryBenchmarks.cpp benchmarks/BoundaryWorkload.cpp
+        benchmarks/AllocationTracking.cpp)
+    target_compile_definitions(ue_boundary_allocation_benchmarks PRIVATE
+        UE_BOUNDARY_ALLOCATION_BENCHMARK=1 UE_ALLOCATION_FAILURE_INJECTION=1)
+    foreach(target IN ITEMS ue_boundary_benchmarks ue_boundary_allocation_benchmarks)
+        target_link_libraries(${target} PRIVATE ue::core)
+        target_compile_features(${target} PRIVATE cxx_std_23)
+        ue_enable_warnings(${target})
+        if(WIN32)
+            target_link_libraries(${target} PRIVATE advapi32)
+        endif()
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM USES_TERMINAL)
+    endforeach()
 endif()
 
 if(UE_BUILD_APP)

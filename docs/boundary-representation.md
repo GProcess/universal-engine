@@ -33,6 +33,11 @@ structural/capacity refusal; trailing bytes remain untouched.
 DecodeFrame returns a view into exactly one complete frame.
 CopyFrame explicitly copies validated structural bytes into an
 owned vector; views must be reacquired after a move or mutation.
+MakeFrameView borrows an existing M03 RepresentationDescriptor and
+payload, enforcing the framing limits without copying. DescribeFrame
+explicitly reconstructs owned M03 descriptor metadata with canonical
+identities and independent versions. Neither operation creates a native
+association or establishes semantic compatibility.
 
 The structural parser does not establish semantic compatibility.
 ValidatePayload requires a caller association that validates the
@@ -54,9 +59,9 @@ by successful framing.
 
 Initial independent golden-byte and generated-mutation tests,
 truncation, invalid version and size cases, UTF-8 and integer
-boundary tests are provided. The local transport and child bootstrap are implemented as described below;
-performance, adversarial coverage and complete integration qualification
-remain outstanding until their evidence is recorded.
+boundary tests are provided. The local transport and child bootstrap are implemented as described below.
+The candidate includes paired benchmark programs and failure injection;
+complete integration qualification is recorded separately in the PR.
 
 ## Local transport
 
@@ -96,7 +101,10 @@ or implicit payload execution occurs.
 
 ExternalProcess::LaunchWithEndpoint consumes a selected LocalEndpoint
 and a prepared trusted process. In addition to existing admission and
-abandonment checks, it requires explicit EndpointTransfer authorization.
+abandonment checks, it requires explicit EndpointTransfer authorization
+and a separate SEndpointTransferPolicy authorizing the exact selected
+borrowed endpoint and process specification. No endpoint is inherited
+when either authorization is absent or denied.
 The extra decimal native token counts against the argument bounds.
 On Windows only a temporary inheritable duplicate is added to the
 controlled handle list; on Linux a close-on-exec duplicate above fd 3
@@ -120,3 +128,33 @@ expiry, cancellation, ownership, EOF, malformed and truncated framing.
 The duplex and backpressure tests exchange large frames concurrently,
 then deliberately withhold the receiver and require interruption and
 invalidation rather than resumption at an uncertain byte position.
+
+## Performance and allocation qualification
+
+Separate Release timing and allocation executables disable IPO. Seven
+alternating samples compare 16,384 scalar conversions and fixed-schema
+frame round trips with independent specialized references in a separate
+translation unit. The reference checks the complete fixed wire prefix,
+while the generic codec validates arbitrary supported framing identities
+and versions; this is not a comparison of two general-purpose codecs.
+The two prepared native transfer workloads exchange 47 bytes and 32 KiB,
+128 times per sample, with the same native primitives, deadlines and
+verified data. Pair and buffer setup is excluded. No C++ allocation is
+expected on these prepared paths; native kernel and library allocations
+are not measured.
+
+The separate child handoff workload compares seven complete admitted
+native launch, fixed-frame echo, exit confirmation and release operations
+with direct orchestration of the same low-level mechanism. Endpoint pair
+and specification preparation are excluded; received frame allocation
+and specification release are included. Failure injection exercises
+owned descriptor construction, frame copying, receive allocation after
+header consumption, any C++ pair construction allocations, and all
+observed child-launch allocation attempts, with a positive control.
+The independent child marker must be absent on prelaunch failure.
+No arbitrary timing threshold or production latency guarantee applies.
+
+The actual child echo verifies standard-stream control and refusal to
+inherit an intentionally inheritable unrelated native sentinel. Raw
+endpoint adoption verifies unique ownership and clearing inheritance.
+Concurrent cancellation tests use a latch instead of sleep timing.
