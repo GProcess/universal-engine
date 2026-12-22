@@ -8,7 +8,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <new>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -238,7 +240,7 @@ namespace ue::isolation
                 (information.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY |
                                                  FILE_ATTRIBUTE_REPARSE_POINT)))
                 return std::unexpected(std::make_error_code(std::errc::permission_denied));
-            std::array<wchar_t, 32768> canonical{};
+            std::array<wchar_t, 264> canonical{};
             const auto count = ::GetFinalPathNameByHandleW(file, canonical.data(),
                                                           static_cast<DWORD>(canonical.size()), 0);
             if (!count)
@@ -253,7 +255,7 @@ namespace ue::isolation
         [[nodiscard]] inline TResult<void> VerifyWindowsProcessImage(
             HANDLE process, HANDLE pinned, const std::wstring& path) noexcept
         {
-            std::array<wchar_t, 32768> image{};
+            std::array<wchar_t, 260> image{};
             DWORD count = static_cast<DWORD>(image.size());
             if (!::QueryFullProcessImageNameW(process, 0, image.data(), &count))
                 return std::unexpected(WindowsLpacNativeError());
@@ -449,6 +451,12 @@ namespace ue::isolation
                     if (!::IsProcessInJob(process.Value, nativeJob, &member))
                         return std::unexpected(WindowsLpacNativeError());
                     if (!member)
+                        return std::unexpected(denied);
+                    PROCESS_MITIGATION_CHILD_PROCESS_POLICY childPolicy{};
+                    if (!::GetProcessMitigationPolicy(process.Value, ProcessChildProcessPolicy,
+                                                       &childPolicy, sizeof(childPolicy)))
+                        return std::unexpected(WindowsLpacNativeError());
+                    if (!childPolicy.NoChildProcessCreation)
                         return std::unexpected(denied);
                     const auto settings = job->VerifyState(1);
                     if (!settings)

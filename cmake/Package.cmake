@@ -184,6 +184,7 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/process/ExternalProtocol.hpp"
     "${UE_INCLUDE_DIR}/ue/process/ExternalSession.hpp"
     "${UE_INCLUDE_DIR}/ue/isolation/Admission.hpp"
+    "${UE_INCLUDE_DIR}/ue/isolation/WindowsLpac.hpp"
     "${UE_INCLUDE_DIR}/ue/isolation/detail/WindowsAdmission.hpp"
     "${UE_INCLUDE_DIR}/ue/isolation/detail/WindowsJob.hpp"
     "${UE_INCLUDE_DIR}/ue/isolation/detail/WindowsToken.hpp"
@@ -264,6 +265,7 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/boundary-representation.md"
     "${UE_DATA_INSTALL_DIR}/external-session.md"
     "${UE_DATA_INSTALL_DIR}/isolation-admission.md"
+    "${UE_DATA_INSTALL_DIR}/windows-lpac.md"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/CMakeLists.txt"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/Main.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.hpp"
@@ -308,6 +310,9 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/IsolationConsumer.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/IsolationFixture.hpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/WindowsJobConsumer.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/WindowsLpac.cmake"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/windows-lpac-fixture/CMakeLists.txt"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/windows-lpac-fixture/Main.cpp"
 )
 
 file(GLOB_RECURSE documentation

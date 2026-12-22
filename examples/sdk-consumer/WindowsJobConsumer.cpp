@@ -1,11 +1,24 @@
+#include <ue/isolation/WindowsLpac.hpp>
 #include <ue/isolation/detail/WindowsAdmission.hpp>
 #include <ue/isolation/detail/WindowsJob.hpp>
 #include <ue/isolation/detail/WindowsToken.hpp>
 
+#include <algorithm>
+#include <chrono>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <stdexcept>
 #include <source_location>
 #include <type_traits>
+
+#if defined(_WIN32)
+#include <aclapi.h>
+#endif
+#if defined(UE_WINDOWS_LPAC_ALLOCATION_BENCHMARK)
+#include "AllocationTracking.hpp"
+#endif
 
 namespace
 {
@@ -21,7 +34,13 @@ namespace
             std::cerr << "Windows job check failed at line " << where.line() << '\n';
             if constexpr (requires { condition.error().message(); })
                 std::cerr << condition.error().message() << '\n';
-            std::abort();
+            if constexpr (requires { condition.error().Phase; })
+            {
+                std::cerr << "Phase: " << static_cast<int>(condition.error().Phase) << '\n';
+                std::cerr << "Native error: " << condition.error().Error.message() << '\n';
+                std::cerr << "Cleanup: " << condition.error().CleanupError.message() << '\n';
+            }
+            throw std::runtime_error("Windows isolation check failed");
         }
     }
 
@@ -39,7 +58,7 @@ namespace
         return phase == EAdmissionPhase::InitialAuthority;
     }
 
-    void RefusalTests()
+    [[maybe_unused]] void RefusalTests()
     {
         unsigned int calls = 0;
         SIsolationRequest request{};
@@ -68,7 +87,7 @@ namespace
     }
 
 #if defined(_WIN32)
-    void TokenTests()
+    [[maybe_unused]] void TokenTests()
     {
         Check(!VerifyWindowsLpacToken(nullptr, nullptr));
         HANDLE token = nullptr;
@@ -85,28 +104,349 @@ namespace
     static_assert(std::is_nothrow_move_constructible_v<WindowsJob>);
     static_assert(!std::is_move_assignable_v<WindowsJob>);
 #endif
+    struct NativeGate
+    {
+        unsigned int Authorization = 0;
+        unsigned int Environment = 0;
+        bool DenyFinal = false;
+        bool DenyEnvironment = false;
+    };
+
+    bool NativeAuthorize(const SWindowsLpacRequest&, EWindowsLpacPhase phase, void* context) noexcept
+    {
+        auto& gate = *static_cast<NativeGate*>(context);
+        ++gate.Authorization;
+        return phase != EWindowsLpacPhase::FinalAuthority || !gate.DenyFinal;
+    }
+
+    bool NativeEnvironment(const SWindowsLpacRequest&, EWindowsLpacPhase, void* context) noexcept
+    {
+        auto& gate = *static_cast<NativeGate*>(context);
+        ++gate.Environment;
+        return !gate.DenyEnvironment;
+    }
+
+    SWindowsLpacPolicy NativePolicy(NativeGate& gate) noexcept
+    {
+        return {&NativeAuthorize, &NativeEnvironment, &gate};
+    }
+
+    [[maybe_unused]] void NativeRefusals()
+    {
+        NativeGate gate;
+        SWindowsLpacRequest request{};
+        const auto missing = RunWindowsLpac(request, NativePolicy(gate));
+        Check(!missing && missing.error().Phase == EWindowsLpacPhase::Request);
+        request.Version = WindowsLpacProfileV1;
+        const auto invalid = RunWindowsLpac(request, NativePolicy(gate));
+        Check(!invalid && invalid.error().Phase == EWindowsLpacPhase::Request);
+        request.Executable = L"C:\\ue-fixture.exe";
+        request.PackageName = L"ue.fixture";
+        request.ArtifactSha256[0] = std::byte{1};
+        request.EnvironmentRevision = 1;
+        request.JobCommitBytes = Valid.CommitBytes;
+        request.JobUserTimeMilliseconds = Valid.UserTimeMilliseconds;
+        request.SupervisionMilliseconds = 2000;
+        Check(ValidWindowsLpacRequest(request));
+        Check(gate.Authorization == 0 && gate.Environment == 0);
+        const auto denied = RunWindowsLpac(request, {});
+        Check(!denied && denied.error().Phase == EWindowsLpacPhase::InitialAuthority);
+        gate.DenyEnvironment = true;
+        const auto environment = RunWindowsLpac(request, NativePolicy(gate));
+        Check(!environment && environment.error().Phase == EWindowsLpacPhase::InitialAuthority);
+        Check(gate.Authorization == 1 && gate.Environment == 1);
+        Check(!environment.error().SubjectMayHaveRun);
+        gate.DenyEnvironment = false;
+#if !defined(_WIN32)
+        const auto unsupported = RunWindowsLpac(request, NativePolicy(gate));
+        Check(!unsupported && unsupported.error().Error == std::errc::not_supported);
+        Check(!unsupported.error().SubjectMayHaveRun);
+#endif
+        request.Executable = L"relative.exe";
+        Check(!ValidWindowsLpacRequest(request));
+    }
+
+#if defined(_WIN32)
+    class Fixture final
+    {
+    public:
+        Fixture()
+        {
+            Name = L"ue.lpac." + std::to_wstring(::GetCurrentProcessId()) + L"." +
+                   std::to_wstring(::GetTickCount64());
+            Directory = std::filesystem::temp_directory_path() / Name;
+            Check(std::filesystem::create_directory(Directory));
+            DirectoryCreated = true;
+            Directory = std::filesystem::canonical(Directory);
+        }
+
+        Fixture(const Fixture&) = delete;
+        Fixture& operator=(const Fixture&) = delete;
+
+        ~Fixture()
+        {
+            if (Created)
+                (void)::DeleteAppContainerProfile(Name.c_str());
+            if (Sid)
+                ::FreeSid(Sid);
+            if (DirectoryCreated)
+            {
+                std::error_code error;
+                (void)std::filesystem::remove_all(Directory, error);
+            }
+        }
+
+        void Provision(const std::filesystem::path& normal, const std::filesystem::path& waiting)
+        {
+            const auto created =
+                ::CreateAppContainerProfile(Name.c_str(), Name.c_str(), L"UE test", nullptr, 0, &Sid);
+            Check(created == S_OK && Sid);
+            Created = true;
+
+            Image = Directory / L"fixture.exe";
+            Waiting = Directory / L"waiting.exe";
+            const auto privateFile = Directory / L"host-only.txt";
+            Check(std::filesystem::copy_file(normal, Image));
+            Check(std::filesystem::copy_file(waiting, Waiting));
+            {
+                std::ofstream output{privateFile, std::ios::binary};
+                output << "controlled host-only fixture";
+                Check(output);
+            }
+            SetAccess(Directory, GRANT_ACCESS, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
+            SetAccess(Image, GRANT_ACCESS, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
+            SetAccess(Waiting, GRANT_ACCESS, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
+            SetAccess(privateFile, DENY_ACCESS, FILE_GENERIC_READ);
+        }
+
+        void Close()
+        {
+            Check(::DeleteAppContainerProfile(Name.c_str()) == S_OK);
+            Created = false;
+            std::error_code error;
+            (void)std::filesystem::remove_all(Directory, error);
+            Check(!error);
+            DirectoryCreated = false;
+        }
+
+        SWindowsLpacRequest Request(bool waiting = false) const
+        {
+            SWindowsLpacRequest request{};
+            request.Version = WindowsLpacProfileV1;
+            request.Executable = (waiting ? Waiting : Image).native();
+            request.PackageName = Name;
+            request.EnvironmentRevision = 1;
+            request.JobCommitBytes = 256ULL * 1024 * 1024;
+            request.JobUserTimeMilliseconds = 10000;
+            request.SupervisionMilliseconds = waiting ? 1000 : 10000;
+            const WindowsLpacHandle file{::CreateFileW(
+                request.Executable.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
+            Check(file.Value != INVALID_HANDLE_VALUE);
+            const auto hash = HashWindowsImage(file.Value);
+            Check(hash);
+            request.ArtifactSha256 = *hash;
+            return request;
+        }
+
+    private:
+        void SetAccess(const std::filesystem::path& path, ACCESS_MODE mode, DWORD permissions)
+        {
+            auto name = path.native();
+            PACL old = nullptr;
+            PSECURITY_DESCRIPTOR security = nullptr;
+            const auto queried = ::GetNamedSecurityInfoW(
+                name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr,
+                &old, nullptr, &security);
+            Check(queried == ERROR_SUCCESS && old);
+            struct LocalMemory
+            {
+                HLOCAL Value;
+                ~LocalMemory()
+                {
+                    if (Value)
+                        ::LocalFree(Value);
+                }
+            } securityOwner{security};
+            EXPLICIT_ACCESSW access{};
+            access.grfAccessPermissions = permissions;
+            access.grfAccessMode = mode;
+            access.grfInheritance = NO_INHERITANCE;
+            ::BuildTrusteeWithSidW(&access.Trustee, Sid);
+            PACL updated = nullptr;
+            const auto merged = ::SetEntriesInAclW(1, &access, old, &updated);
+            LocalMemory aclOwner{updated};
+            Check(merged == ERROR_SUCCESS);
+            Check(::SetNamedSecurityInfoW(name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                                          nullptr, nullptr, updated, nullptr) == ERROR_SUCCESS);
+        }
+
+        std::wstring Name;
+        std::filesystem::path Directory;
+        std::filesystem::path Image;
+        std::filesystem::path Waiting;
+        PSID Sid = nullptr;
+        bool Created = false;
+        bool DirectoryCreated = false;
+    };
+
+    [[maybe_unused]] void NativeExecutionTests(Fixture& fixture)
+    {
+        auto request = fixture.Request();
+        NativeGate gate;
+        auto wrongHash = request;
+        wrongHash.ArtifactSha256[0] ^= std::byte{1};
+        const auto wrong = RunWindowsLpac(wrongHash, NativePolicy(gate));
+        Check(!wrong && wrong.error().Phase == EWindowsLpacPhase::Preparation);
+        Check(!wrong.error().SubjectMayHaveRun && !wrong.error().CleanupError);
+
+        gate = {};
+        gate.DenyFinal = true;
+        const auto denied = RunWindowsLpac(request, NativePolicy(gate));
+        if (denied || denied.error().Phase != EWindowsLpacPhase::FinalAuthority)
+            Check(denied);
+        Check(!denied && denied.error().Phase == EWindowsLpacPhase::FinalAuthority);
+        Check(!denied.error().SubjectMayHaveRun && !denied.error().CleanupError);
+        Check(gate.Authorization == 2 && gate.Environment == 1);
+
+        Check(::SetEnvironmentVariableW(L"UE_LPAC_SENTINEL", L"must-not-inherit"));
+        gate = {};
+        const auto result = RunWindowsLpac(request, NativePolicy(gate));
+        Check(result);
+        Check(result->ExitCode == 42 && !result->SupervisionExpired);
+        Check(gate.Authorization == 2 && gate.Environment == 2);
+        Check(::SetEnvironmentVariableW(L"UE_LPAC_SENTINEL", nullptr));
+
+        gate = {};
+        const auto waited = RunWindowsLpac(fixture.Request(true), NativePolicy(gate));
+        Check(waited);
+        Check(waited->SupervisionExpired);
+        Check(gate.Authorization == 2 && gate.Environment == 2);
+        std::cout << "Native Windows LPAC controlled execution: OK\n";
+    }
+
+#if defined(UE_WINDOWS_LPAC_BENCHMARK) || defined(UE_WINDOWS_LPAC_ALLOCATION_BENCHMARK)
+    void Benchmarks(Fixture& fixture)
+    {
+        constexpr std::size_t Samples = 7;
+        const auto request = fixture.Request();
+        // Direct specialized composition on the same immutable request,
+        // compared with the public owned snapshot and exception boundary.
+        // Both invoke the identical native checks and execute the same fixture.
+        auto run = [&](bool engine)
+        {
+            NativeGate gate;
+            const auto policy = NativePolicy(gate);
+            auto invoke = [&]()
+            {
+                if (engine)
+                    return RunWindowsLpac(request, policy);
+                Check(ValidWindowsLpacRequest(request));
+                Check(WindowsLpacAuthorized(request, policy, EWindowsLpacPhase::InitialAuthority));
+                return WindowsLpacRunner::Run(request, policy);
+            };
+            const auto receipt = invoke();
+            Check(receipt);
+            Check(receipt->ExitCode == 42 && !receipt->SupervisionExpired);
+            Check(gate.Authorization == 2 && gate.Environment == 2);
+        };
+        run(false);
+        run(true);
+        std::array<double, Samples> direct{}, engine{};
+#if defined(UE_WINDOWS_LPAC_ALLOCATION_BENCHMARK)
+        ue::benchmarks::SAllocationStats control{};
+        {
+            const ue::benchmarks::AllocationScope tracking{control};
+            void* allocation = ::operator new(1);
+            ::operator delete(allocation);
+        }
+        Check(control.Allocations == 1 && control.Deallocations == 1);
+        std::array<ue::benchmarks::SAllocationStats, 2> stats{};
+#endif
+        for (std::size_t index = 0; index < Samples; ++index)
+        {
+            for (std::size_t order = 0; order < 2; ++order)
+            {
+                const bool generic = (index + order) % 2 != 0;
+#if defined(UE_WINDOWS_LPAC_ALLOCATION_BENCHMARK)
+                const ue::benchmarks::AllocationScope tracking{stats[generic ? 1 : 0]};
+                run(generic);
+#else
+                const auto start = std::chrono::steady_clock::now();
+                run(generic);
+                auto& values = generic ? engine : direct;
+                values[index] = std::chrono::duration<double, std::micro>(
+                    std::chrono::steady_clock::now() - start).count();
+#endif
+            }
+        }
+#if defined(UE_WINDOWS_LPAC_ALLOCATION_BENCHMARK)
+        (void)direct;
+        (void)engine;
+        for (std::size_t index = 0; index < stats.size(); ++index)
+        {
+            const auto& item = stats[index];
+            std::cout << (index ? "Engine" : "Direct") << " LPAC: " << Samples
+                      << " executions, C++ allocations " << item.Allocations << ", bytes "
+                      << item.RequestedBytes << ", releases " << item.Deallocations << '\n';
+        }
+#else
+        std::ranges::sort(direct);
+        std::ranges::sort(engine);
+        std::cout << "Direct LPAC median (us): " << direct[Samples / 2] << '\n';
+        std::cout << "Engine LPAC median (us): " << engine[Samples / 2] << '\n';
+#endif
+    }
+#endif
+#endif
 } // namespace
 
-int main()
-{
-    Check(ValidWindowsJobLimits(Valid));
-    RefusalTests();
 #if defined(_WIN32)
-    TokenTests();
-    auto invalid = WindowsJob::Create({});
-    Check(!invalid && invalid.error() == std::errc::invalid_argument);
-
-    for (unsigned int attempt = 0; attempt < 16; ++attempt)
-    {
-        auto prepared = WindowsJob::Create(Valid);
-        Check(prepared);
-        Check(prepared->Verify());
-        auto owned = std::move(*prepared);
-        Check(!prepared->Verify());
-        Check(owned.Verify());
-    }
-    std::cout << "Native empty Windows job settings: OK\n";
+int wmain(int argc, wchar_t** argv)
 #else
-    std::cout << "Windows job value validation: OK (native job Windows only)\n";
+int main(int argc, char** argv)
 #endif
+{
+    try
+    {
+#if defined(_WIN32)
+        Check(argc == 3);
+        Fixture fixture;
+        fixture.Provision(argv[1], argv[2]);
+#if defined(UE_WINDOWS_LPAC_BENCHMARK) || defined(UE_WINDOWS_LPAC_ALLOCATION_BENCHMARK)
+        Benchmarks(fixture);
+#else
+        Check(ValidWindowsJobLimits(Valid));
+        RefusalTests();
+        NativeRefusals();
+        TokenTests();
+        auto invalid = WindowsJob::Create({});
+        Check(!invalid && invalid.error() == std::errc::invalid_argument);
+        for (unsigned int attempt = 0; attempt < 16; ++attempt)
+        {
+            auto prepared = WindowsJob::Create(Valid);
+            Check(prepared);
+            Check(prepared->Verify());
+            auto owned = std::move(*prepared);
+            Check(!prepared->Verify());
+            Check(owned.Verify());
+        }
+        NativeExecutionTests(fixture);
+#endif
+        fixture.Close();
+#else
+        (void)argv;
+        Check(argc == 1);
+        Check(ValidWindowsJobLimits(Valid));
+        RefusalTests();
+        NativeRefusals();
+        std::cout << "Windows LPAC request and strict refusal: OK (native Windows only)\n";
+#endif
+        return 0;
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
 }
