@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -71,14 +72,15 @@ namespace
         constexpr int endpoint = 3;
 #endif
         std::array<unsigned char, 47> frame{};
-        const std::array<unsigned char, 47> expected{
-            0x55, 0x45, 0x42, 0x46, 0, 1, 0, 0, 0, 0, 0, 35, 0, 3, 0, 3, 0, 0, 0, 1,
-            0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0, 5, 0, 0, 0, 6, 0x78, 0x2e,
-            0x79, 0x7a, 0x2e, 0x77, 5};
+        constexpr char expected[] = "\x55\x45\x42\x46\x00\x01\x00\x00\x00\x00\x00\x23\x00\x03\x00"
+                                    "\x03\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00"
+                                    "\x00\x04\x00\x00\x00\x05\x00\x00\x00\x06\x78\x2e\x79\x7a\x2e"
+                                    "\x77\x05";
+        static_assert(sizeof(expected) - 1 == 47);
         int exitCode = 42;
         for (const bool write : {false, true})
         {
-            if (write && frame != expected)
+            if (write && std::memcmp(frame.data(), expected, frame.size()) != 0)
             {
                 exitCode = 73;
                 break;
@@ -116,7 +118,11 @@ namespace
                     break;
                 }
 #endif
-                if (transferred <= 0)
+                if (transferred == 0
+#if !defined(_WIN32)
+                    || transferred < 0
+#endif
+                )
                 {
                     exitCode = 75;
                     break;

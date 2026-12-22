@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
+#include <functional>
 #include <iostream>
 #include <source_location>
 #include <stop_token>
@@ -81,15 +82,14 @@ namespace
         FramedEndpoint right{std::move(pair[1])};
         const auto golden = Golden();
         std::vector<std::byte> received;
-        std::jthread peer{[&]
-                          {
-                              std::vector<std::byte> input;
-                              Check(right.Receive(input, {}, Deadline()).Stop ==
-                                    ETransferStop::Completed);
-                              Check(std::equal(input.begin(), input.end(), golden.begin(),
-                                               golden.end()));
-                              Check(right.Send(input, {}, Deadline()).Transferred == input.size());
-                          }};
+        auto echo = [&]
+        {
+            std::vector<std::byte> input;
+            Check(right.Receive(input, {}, Deadline()).Stop == ETransferStop::Completed);
+            Check(std::equal(input.begin(), input.end(), golden.begin(), golden.end()));
+            Check(right.Send(input, {}, Deadline()).Transferred == input.size());
+        };
+        std::jthread peer{echo};
         Check(left.Send(golden, {}, Deadline()).Transferred == golden.size());
         Check(left.Receive(received, {}, Deadline()).Stop == ETransferStop::Completed);
         Check(std::equal(received.begin(), received.end(), golden.begin(), golden.end()));
@@ -115,6 +115,56 @@ namespace
         const auto refused = checked.Receive(received, {}, Deadline());
         Check(refused.Stop == ETransferStop::Failed && refused.Transferred == FrameHeaderSize);
         Check(!checked.HasValue() && received.empty());
+    }
+
+    void DuplexAndBackpressure()
+    {
+        auto pair = Take(LocalEndpoint::CreatePair());
+        FramedEndpoint left{std::move(pair[0])};
+        FramedEndpoint right{std::move(pair[1])};
+        std::vector<std::byte> payload(512 * 1024, std::byte{0x5a});
+        const SFrameView frame{"test.payload", BytesRepresentation, {1, 0, 0}, {1, 0, 0},
+                               payload};
+        std::vector<std::byte> encoded(Take(EncodedSize(frame)));
+        Check(EncodeFrame(frame, encoded));
+        auto send = [&](FramedEndpoint& endpoint)
+        {
+            const auto sent = endpoint.Send(encoded, {}, Deadline());
+            Check(sent.Stop == ETransferStop::Completed && sent.ProgressKnown);
+            Check(sent.Transferred == encoded.size());
+        };
+        auto receive = [&](FramedEndpoint& endpoint)
+        {
+            std::vector<std::byte> data;
+            const auto got = endpoint.Receive(data, {}, Deadline());
+            Check(got.Stop == ETransferStop::Completed && got.ProgressKnown);
+            Check(got.Transferred == encoded.size() && data == encoded);
+        };
+        // Each endpoint has a concurrent reader and writer. The payload
+        // exceeds the requested Windows pipe buffer; no sleeps as oracles.
+        std::jthread a{send, std::ref(left)};
+        std::jthread b{send, std::ref(right)};
+        std::jthread c{receive, std::ref(left)};
+        std::jthread d{receive, std::ref(right)};
+        a.join();
+        b.join();
+        c.join();
+        d.join();
+
+        auto blocked = Take(LocalEndpoint::CreatePair());
+        FramedEndpoint sender{std::move(blocked[0]), MaximumBodyLimit};
+        payload.resize(8 * 1024 * 1024, std::byte{0x5a});
+        const SFrameView large{"test.payload", BytesRepresentation, {1, 0, 0}, {1, 0, 0},
+                               payload};
+        encoded.resize(Take(EncodedSize(large, MaximumBodyLimit)));
+        Check(EncodeFrame(large, encoded, MaximumBodyLimit));
+        // No reader exists. The native finite buffer cannot accept the
+        // complete 8 MiB frame on the initial supported profiles.
+        const auto partial = sender.Send(encoded, {}, MonotonicClock::now());
+        Check(partial.Stop == ETransferStop::Expired);
+        Check(partial.Transferred < encoded.size());
+        Check(partial.Transferred || !partial.ProgressKnown);
+        Check(!sender.HasValue());
     }
 
     bool Allow(const SProcessSpecification&, EProcessAdmissionPhase, void*) noexcept
@@ -189,11 +239,16 @@ namespace
     }
 } // namespace
 
+#if defined(_WIN32)
+int wmain(int argc, wchar_t** argv)
+#else
 int main(int argc, char** argv)
+#endif
 {
     Check(argc == 2);
     PairTests();
     FrameTests();
+    DuplexAndBackpressure();
     ChildTest(std::filesystem::absolute(std::filesystem::path{argv[1]}));
     std::cout << "Local transport and independent child: OK\n";
 }

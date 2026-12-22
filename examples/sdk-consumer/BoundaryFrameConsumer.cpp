@@ -28,19 +28,19 @@ namespace
         return frame.SemanticId == "x.y" && frame.SemanticVersion.Major == 1;
     }
 
-    constexpr std::array<std::byte, 47> Golden{
-        std::byte{0x55}, std::byte{0x45}, std::byte{0x42}, std::byte{0x46},
-        std::byte{0}, std::byte{1}, std::byte{0}, std::byte{0},
-        std::byte{0}, std::byte{0}, std::byte{0}, std::byte{35},
-        std::byte{0}, std::byte{3}, std::byte{0}, std::byte{3},
-        std::byte{0}, std::byte{0}, std::byte{0}, std::byte{1},
-        std::byte{0}, std::byte{0}, std::byte{0}, std::byte{2},
-        std::byte{0}, std::byte{0}, std::byte{0}, std::byte{3},
-        std::byte{0}, std::byte{0}, std::byte{0}, std::byte{4},
-        std::byte{0}, std::byte{0}, std::byte{0}, std::byte{5},
-        std::byte{0}, std::byte{0}, std::byte{0}, std::byte{6},
-        std::byte{0x78}, std::byte{0x2e}, std::byte{0x79},
-        std::byte{0x7a}, std::byte{0x2e}, std::byte{0x77}, std::byte{5}};
+    constexpr auto MakeGolden()
+    {
+        constexpr char bytes[] = "\x55\x45\x42\x46\x00\x01\x00\x00\x00\x00\x00\x23\x00\x03\x00"
+                                 "\x03\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00"
+                                 "\x00\x04\x00\x00\x00\x05\x00\x00\x00\x06\x78\x2e\x79\x7a\x2e"
+                                 "\x77\x05";
+        std::array<std::byte, sizeof(bytes) - 1> result{};
+        for (std::size_t i = 0; i < result.size(); ++i)
+            result[i] = static_cast<std::byte>(static_cast<unsigned char>(bytes[i]));
+        return result;
+    }
+
+    constexpr auto Golden = MakeGolden();
 
     void Framing()
     {
@@ -111,26 +111,26 @@ namespace
         static_assert(EncodeUInt64(1500)[6] == std::byte{5});
         Check(DecodeUInt64(bytes) == std::numeric_limits<std::uint64_t>::max());
         Check(!DecodeUInt64(std::span{bytes}.first(7)));
-        const std::array valid{std::byte{0}, std::byte{0xc2}, std::byte{0xa2},
-                               std::byte{0xe2}, std::byte{0x82}, std::byte{0xac},
-                               std::byte{0xf4}, std::byte{0x8f}, std::byte{0xbf}, std::byte{0xbf}};
+        constexpr char text[] = "\x00\xc2\xa2\xe2\x82\xac\xf4\x8f\xbf\xbf";
+        const auto valid = std::as_bytes(std::span{text}.first(sizeof(text) - 1));
         Check(IsUtf8(valid));
         Check(IsUtf8({}));
         const std::array overlong{std::byte{0xc0}, std::byte{0x80}};
         const std::array surrogate{std::byte{0xed}, std::byte{0xa0}, std::byte{0x80}};
-        const std::array tooHigh{std::byte{0xf4}, std::byte{0x90}, std::byte{0x80}, std::byte{0x80}};
+        constexpr char high[] = "\xf4\x90\x80\x80";
+        const auto tooHigh = std::as_bytes(std::span{high}.first(sizeof(high) - 1));
         Check(!IsUtf8(overlong) && !IsUtf8(surrogate) && !IsUtf8(tooHigh));
-        Check(!IsUtf8(std::span{valid}.first(valid.size() - 1)));
+        Check(!IsUtf8(valid.first(valid.size() - 1)));
         Check(ValidatePayload({"x.y", Utf8Representation, {1, 0, 0}, {1, 0, 0}, valid}, Accept)
                   .has_value());
-        Check(!ValidatePayload({"x.y", Utf8Representation, {1, 0, 0}, {1, 0, 0}, surrogate},
-                               Accept));
-        Check(!ValidatePayload({"x.y", UInt64Representation, {1, 0, 0}, {1, 0, 0}, valid},
-                               Accept));
-        Check(!ValidatePayload({"x.y", BytesRepresentation, {1, 0, 0}, {2, 0, 0}, {}},
-                               Accept));
-        Check(!ValidatePayload({"x.y", BytesRepresentation, {2, 0, 0}, {1, 0, 0}, {}},
-                               Accept));
+        const SFrameView badText{"x.y", Utf8Representation, {1, 0, 0}, {1, 0, 0}, surrogate};
+        const SFrameView badInteger{"x.y", UInt64Representation, {1, 0, 0}, {1, 0, 0}, valid};
+        const SFrameView badRepresentation{"x.y", BytesRepresentation, {1, 0, 0}, {2, 0, 0}, {}};
+        const SFrameView badSemantic{"x.y", BytesRepresentation, {2, 0, 0}, {1, 0, 0}, {}};
+        Check(!ValidatePayload(badText, Accept));
+        Check(!ValidatePayload(badInteger, Accept));
+        Check(!ValidatePayload(badRepresentation, Accept));
+        Check(!ValidatePayload(badSemantic, Accept));
     }
 } // namespace
 

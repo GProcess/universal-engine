@@ -71,7 +71,10 @@ A competing connection or name collision is refused, not retried.
 The initial host trust profile does not defend against an already
 compromised same-user process. Windows consumers link Advapi32.
 
-Read and Write return local transfer progress; the caller serializes
+Read and Write return SLocalTransferProgress. Transferred counts confirmed
+bytes. ProgressKnown is false when a failed or cancelled Windows overlapped
+operation cannot establish the exact native transfer prefix; do not
+interpret that count as an exact resume position. The caller serializes
 each direction and can have one concurrent reader and writer.
 No permanent worker or application queue is created. A stop callback
 signals a native wait object; deadlines use the existing monotonic
@@ -82,8 +85,8 @@ The caller must quiesce all operations before move, close or destruction.
 
 FramedEndpoint accepts one complete encoded frame per send, assembles one
 frame per receive and validates the header before resizing caller-owned
-storage. A partial interruption, malformed frame or native failure
-invalidates subsequent framed operations. Close the invalidated channel
+storage. A partial interruption, unknown native progress, malformed frame or native
+failure invalidates subsequent framed operations. Close the invalidated channel
 after both directions are quiescent. An already active opposite direction
 may complete; no rollback is implied. EOF between frames is distinct
 from truncation. No automatic resynchronization, acknowledgement, retry
@@ -113,3 +116,7 @@ The independent external fixture reads and echoes a fixed portable frame
 using native platform operations, without engine headers. The installed
 SDK consumer exercises actual child communication and checks refusal,
 expiry, cancellation, ownership, EOF, malformed and truncated framing.
+
+The duplex and backpressure tests exchange large frames concurrently,
+then deliberately withhold the receiver and require interruption and
+invalidation rather than resumption at an uncertain byte position.

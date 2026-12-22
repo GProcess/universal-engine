@@ -39,7 +39,7 @@ namespace ue::boundary
             Endpoint_.Close();
         }
 
-        [[nodiscard]] execution::STransferProgress
+        [[nodiscard]] SLocalTransferProgress
         Send(std::span<const std::byte> encoded, std::stop_token token = {},
              execution::OptionalDeadline deadline = std::nullopt) noexcept
         {
@@ -50,7 +50,8 @@ namespace ue::boundary
                 return detail::Failed(valid.error());
             auto result = WriteAll(encoded, token, deadline);
             if (result.Stop != execution::ETransferStop::Completed &&
-                (result.Transferred != 0 || result.Stop == execution::ETransferStop::Failed ||
+                (!result.ProgressKnown || result.Transferred != 0 ||
+                 result.Stop == execution::ETransferStop::Failed ||
                  result.Stop == execution::ETransferStop::EndOfStream))
                 Failed_.store(true, std::memory_order_release);
             return result;
@@ -58,7 +59,7 @@ namespace ue::boundary
 
         // The vector is empty on refusal/interruption. A complete structural
         // frame is returned, not an implicitly interpreted business value.
-        [[nodiscard]] execution::STransferProgress
+        [[nodiscard]] SLocalTransferProgress
         Receive(std::vector<std::byte>& output, std::stop_token token = {},
                 execution::OptionalDeadline deadline = std::nullopt)
         {
@@ -70,7 +71,8 @@ namespace ue::boundary
             auto received = ReadAll(header, token, deadline);
             if (received.Stop != ETransferStop::Completed)
             {
-                if (received.Transferred || received.Stop == ETransferStop::Failed)
+                if (!received.ProgressKnown || received.Transferred ||
+                    received.Stop == ETransferStop::Failed)
                     Poison(received);
                 return received;
             }
@@ -110,7 +112,7 @@ namespace ue::boundary
         }
 
     private:
-        void Poison(execution::STransferProgress& progress) noexcept
+        void Poison(SLocalTransferProgress& progress) noexcept
         {
             if (progress.Stop == execution::ETransferStop::EndOfStream)
             {
@@ -120,7 +122,7 @@ namespace ue::boundary
             Failed_.store(true, std::memory_order_release);
         }
 
-        [[nodiscard]] execution::STransferProgress
+        [[nodiscard]] SLocalTransferProgress
         ReadAll(std::span<std::byte> output, std::stop_token token,
                 execution::OptionalDeadline deadline) noexcept
         {
@@ -130,7 +132,7 @@ namespace ue::boundary
                 auto result = Endpoint_.Read(output.subspan(count), token, deadline);
                 count += result.Transferred;
                 if (result.Stop != execution::ETransferStop::Completed)
-                    return {count, result.Stop, result.Error};
+                    return {count, result.Stop, result.Error, result.ProgressKnown};
                 if (result.Transferred == 0)
                     return {count, execution::ETransferStop::Failed,
                             std::make_error_code(std::errc::io_error)};
@@ -138,7 +140,7 @@ namespace ue::boundary
             return {count, execution::ETransferStop::Completed, {}};
         }
 
-        [[nodiscard]] execution::STransferProgress
+        [[nodiscard]] SLocalTransferProgress
         WriteAll(std::span<const std::byte> input, std::stop_token token,
                  execution::OptionalDeadline deadline) noexcept
         {
@@ -148,7 +150,7 @@ namespace ue::boundary
                 auto result = Endpoint_.Write(input.subspan(count), token, deadline);
                 count += result.Transferred;
                 if (result.Stop != execution::ETransferStop::Completed)
-                    return {count, result.Stop, result.Error};
+                    return {count, result.Stop, result.Error, result.ProgressKnown};
                 if (result.Transferred == 0)
                     return {count, execution::ETransferStop::Failed,
                             std::make_error_code(std::errc::io_error)};
