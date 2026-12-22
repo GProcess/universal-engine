@@ -98,6 +98,23 @@ jobs:
 
           cmake --build build/ci-distribution --target ue_package
 
+      # Disposable GitHub-hosted VM only: RLIMIT_CORE is ignored by piped
+      # core collectors. Use a file pattern so the backend's zero limit
+      # is effective. Builds, tests and the backend remain unprivileged.
+      - name: Provision Linux native isolation qualification
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(id -u)" -ne 0
+          if [[ "$(cat /proc/sys/kernel/core_pattern)" == '|'* ]]; then
+            sudo -n sysctl -w kernel.core_pattern=core
+          fi
+          test "$(cat /proc/sys/kernel/core_pattern)" != ""
+          [[ "$(cat /proc/sys/kernel/core_pattern)" != '|'* ]]
+          printf 'Qualification host: uid=%s; non-piped core pattern\n' "$(id -u)"
+
       - name: Build, test and package Linux
         if: runner.os == 'Linux'
         shell: bash
