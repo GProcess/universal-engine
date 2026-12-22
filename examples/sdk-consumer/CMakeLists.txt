@@ -216,3 +216,16 @@ endif()
 add_custom_target(ue-isolation-consumer-run
     COMMAND "$<TARGET_FILE:ue-isolation-consumer>" DEPENDS ue-isolation-consumer
     VERBATIM USES_TERMINAL)
+
+add_executable(ue-windows-job-consumer WindowsJobConsumer.cpp)
+target_link_libraries(ue-windows-job-consumer PRIVATE ue::core)
+target_compile_features(ue-windows-job-consumer PRIVATE cxx_std_23)
+set_target_properties(ue-windows-job-consumer PROPERTIES COMPILE_WARNING_AS_ERROR ON)
+if(MSVC)
+    target_compile_options(ue-windows-job-consumer PRIVATE /W4 /permissive-)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+    target_compile_options(ue-windows-job-consumer PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_custom_target(ue-windows-job-consumer-run
+    COMMAND "$<TARGET_FILE:ue-windows-job-consumer>" DEPENDS ue-windows-job-consumer
+    VERBATIM USES_TERMINAL)

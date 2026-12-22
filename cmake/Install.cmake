@@ -129,6 +129,7 @@ install(
         "${ue_sdk_consumer_dir}/ExternalSessionProducer.cpp"
         "${ue_sdk_consumer_dir}/IsolationConsumer.cpp"
         "${ue_sdk_consumer_dir}/IsolationFixture.hpp"
+        "${ue_sdk_consumer_dir}/WindowsJobConsumer.cpp"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
     COMPONENT SDK
 )

@@ -92,9 +92,13 @@ was approved. Task 063 implements
 [external process integration](../docs/external-session.md),
 [qualified and closed (PR 56)](https://github.com/GProcess/universal-engine/pull/56#issuecomment-7956942281).
 [Round 60 — Isolation Contracts and Admission](decisions/064-isolation-contracts-admission.md)
-was approved. Implement and qualify Task 064 on its dedicated branch.
-After closure, collaborate on Round 61 — Task 065, Windows Isolation Backend.
-No untrusted execution is authorized. Development and official versions remain 0.4.0.
+was approved and [qualified and closed (PR 57)](https://github.com/GProcess/universal-engine/pull/57#issuecomment-7960568238).
+The maintainer approved [Round 61 — Windows Isolation Backend](decisions/065-windows-isolation-backend.md).
+Task 065 implementation is in progress. Complete CI preparation maintenance
+(PR 58) on its own branch and preserve its qualified base before integrating
+Task 065. Initial empty-job native preparation does not establish full
+isolation. No untrusted execution is authorized until all required proof
+obligations are met. Development and official versions remain 0.4.0.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

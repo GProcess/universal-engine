@@ -1,0 +1,52 @@
+# Round 61 — Windows Isolation Backend
+
+Task 065. Maintainer approval: WIN-61-01 through WIN-61-12, 2026-12-22.
+Task 064 [closure](https://github.com/GProcess/universal-engine/pull/57#issuecomment-7960568238).
+[Approval receipt](https://github.com/GProcess/universal-engine/pull/58#issuecomment-7960843963).
+
+| ID | Approved decision |
+| --- | --- |
+| WIN-61-01 | Optional native Windows backend; no new mandatory portable-core dependency. |
+| WIN-61-02 | Prefer less privileged AppContainer (LPAC) over ordinary reduced-privilege processes. |
+| WIN-61-03 | No elevation or implicit ambient authority. |
+| WIN-61-04 | Use native Job Objects for supported limits and process-tree containment. |
+| WIN-61-05 | Create suspended, establish and verify protection before subject execution. |
+| WIN-61-06 | Bind exact executable, dependencies, launch plan and owned native preparation. |
+| WIN-61-07 | Explicit, minimal handle inheritance only. |
+| WIN-61-08 | Deny unauthorized direct resource access; explicit host mediation. |
+| WIN-61-09 | Refuse profiles with any unestablished mandatory consumption ceiling. |
+| WIN-61-10 | Renew authority immediately before starting the same verified preparation. |
+| WIN-61-11 | Controlled cleanup and containment of descendants. |
+| WIN-61-12 | Native positive and negative controlled tests, lifetime/race checks, performance and allocation evidence. |
+
+## Native proof obligations
+
+Use [LPAC](https://learn.microsoft.com/windows/win32/secauthz/implementing-an-appcontainer),
+[process creation attributes](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute)
+and [Job Objects](https://learn.microsoft.com/windows/win32/procthread/job-objects)
+only for the guarantees they actually establish. Validate native token
+identity, capabilities and LPAC classification, immutable launch preparation,
+handle inheritance, job membership and effective resource limits. A suspended
+process is not an admission receipt. No arbitrary launch before every
+required guarantee is established and current host authority is renewed.
+No untrusted subject runs in incomplete implementation increments.
+
+The portable profile remains unchanged. Job commit memory is not all
+aggregate memory consumption. Job user-mode time is not total user plus
+kernel CPU time. Active process count is not open resource count.
+[Basic](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information)
+and [extended](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information)
+job limits do not establish an arbitrary hard ceiling on all open native
+resources or writable storage. An observed handle count is not enforcement.
+Do not set EnforcedLimits from these partial primitives, and do not silently
+reinterpret or weaken the required profile. Actual executable admission
+requires all remaining proof obligations, or an explicitly approved separate
+versioned profile with precisely defined semantics. No such change is
+approved by Round 61.
+
+The initial increment prepares and queries an empty unnamed job with native
+commit-memory, user-mode time, active-process and kill-on-close limits. It
+provides no process-creation or resume operation, no handle export and no
+portable protection receipt. The native job values are deliberately named
+after the Windows semantics rather than copied from the full-profile limits.
+This increment alone does not close Task 065.
