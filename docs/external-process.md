@@ -123,8 +123,14 @@ ordinary exit from signal termination. No application-level interpretation.
 RequestTermination requires explicit current authorization. Requests
 target the exact native process handle/pidfd only; Windows requests exit
 code 1, Linux SIGKILL. This is a request, not exit confirmation. Natural
-termination can race a request. No descendants or process groups are
-signalled. No automatic retry of application work. Cleanup uses the
+termination can race a request. On Windows, TerminateProcess can return
+ERROR_ACCESS_DENIED for an exiting process. Cleanup allows a bounded
+one-second observation interval on that specific error, using the
+original owned process handle. Only a confirmed native exit receipt
+permits success; otherwise the original termination error is preserved.
+This is not an authorization bypass or a general cleanup deadline.
+No descendants or process groups are signalled. No automatic retry of
+application work. Cleanup uses the
 abandonment authorization obtained before launch to request termination
 if needed and confirm/collect exit. Release is refused until exit is
 confirmed. Destruction attempts the same cleanup without callbacks and
