@@ -16,6 +16,9 @@
 #include <vector>
 
 #if defined(_WIN32)
+#include <ue/boundary/LocalEndpoint.hpp>
+#include <ue/execution/Temporal.hpp>
+
 #include <bcrypt.h>
 #include <objbase.h>
 #include <sddl.h>
@@ -282,13 +285,43 @@ namespace ue::isolation
             return {};
         }
 
+        // Internal composition for an explicitly selected mediated profile.
+        // The closed public profile always supplies no mediation.
+        struct SWindowsLpacMediation
+        {
+            boundary::LocalEndpoint* Peer;
+            execution::Deadline Deadline;
+            TResult<void> (*Serve)(void*) noexcept;
+            void* Context;
+        };
+
         struct WindowsLpacRunner
         {
             static std::expected<SWindowsLpacReceipt, SWindowsLpacFailure>
-            Run(const SWindowsLpacRequest& request, SWindowsLpacPolicy policy)
+            Run(const SWindowsLpacRequest& request, SWindowsLpacPolicy policy,
+                SWindowsLpacMediation* mediation = nullptr)
             {
                 using enum EWindowsLpacPhase;
                 const auto denied = std::make_error_code(std::errc::permission_denied);
+                const bool mediated = mediation != nullptr;
+                WindowsLpacHandle inherited;
+                if (mediated)
+                {
+                    if (!mediation->Peer || !mediation->Peer->HasValue() || !mediation->Serve ||
+                        execution::IsExpired(mediation->Deadline, execution::MonotonicClock::now()) ||
+                        ::GetFileType(mediation->Peer->Native()) != FILE_TYPE_PIPE)
+                        return WindowsLpacRefuse(Preparation, denied, false, {}, "mediation.channel");
+                    if (!::DuplicateHandle(::GetCurrentProcess(), mediation->Peer->Native(),
+                                           ::GetCurrentProcess(), &inherited.Value, 0, TRUE,
+                                           DUPLICATE_SAME_ACCESS))
+                        return WindowsLpacRefuse(Preparation, WindowsLpacNativeError(), false, {},
+                                                 "mediation.duplicate");
+                    DWORD handleFlags = 0;
+                    if (!::GetHandleInformation(inherited.Value, &handleFlags) ||
+                        handleFlags != HANDLE_FLAG_INHERIT)
+                        return WindowsLpacRefuse(Preparation, denied, false, {}, "mediation.handle");
+                    mediation->Peer->Close();
+                }
                 const std::array root{request.Executable[0], L':', L'\\', L'\0'};
                 if (::GetDriveTypeW(root.data()) != DRIVE_FIXED)
                     return WindowsLpacRefuse(Preparation, denied);
@@ -364,6 +397,11 @@ namespace ue::isolation
                 addEnvironment(L"SystemRoot", windows.data());
                 addEnvironment(L"TEMP", folder.Value);
                 addEnvironment(L"TMP", folder.Value);
+                if (mediated)
+                {
+                    const auto channel = std::to_wstring(reinterpret_cast<std::uintptr_t>(inherited.Value));
+                    addEnvironment(L"UE_RESOURCE_CHANNEL", channel.c_str());
+                }
                 addEnvironment(L"USERPROFILE", folder.Value);
                 addEnvironment(L"WINDIR", windows.data());
                 environment.push_back(L'\0');
@@ -377,13 +415,14 @@ namespace ue::isolation
                     return WindowsLpacRefuse(Preparation, job.error());
 
                 SIZE_T size = 0;
-                (void)::InitializeProcThreadAttributeList(nullptr, 4, 0, &size);
+                const DWORD attributeCount = mediated ? 5U : 4U;
+                (void)::InitializeProcThreadAttributeList(nullptr, attributeCount, 0, &size);
                 if (!size)
                     return WindowsLpacRefuse(Preparation, WindowsLpacNativeError());
                 std::vector<std::max_align_t> storage((size + sizeof(std::max_align_t) - 1) /
                                                       sizeof(std::max_align_t));
                 auto* list = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
-                if (!::InitializeProcThreadAttributeList(list, 4, 0, &size))
+                if (!::InitializeProcThreadAttributeList(list, attributeCount, 0, &size))
                     return WindowsLpacRefuse(Preparation, WindowsLpacNativeError());
                 struct Attributes
                 {
@@ -409,7 +448,9 @@ namespace ue::isolation
                                sizeof(lpac)) ||
                     !attribute(PROC_THREAD_ATTRIBUTE_JOB_LIST, &nativeJob, sizeof(nativeJob)) ||
                     !attribute(PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, &children,
-                               sizeof(children)))
+                               sizeof(children)) ||
+                    (mediated && !attribute(PROC_THREAD_ATTRIBUTE_HANDLE_LIST, &inherited.Value,
+                                            sizeof(inherited.Value))))
                     return WindowsLpacRefuse(Preparation, WindowsLpacNativeError());
                 STARTUPINFOEXW startup{};
                 startup.StartupInfo.cb = static_cast<DWORD>(sizeof(startup));
@@ -423,7 +464,7 @@ namespace ue::isolation
                 if (!prepared)
                     return WindowsLpacRefuse(Preparation, prepared.error(), false, {}, sourceCheck);
                 if (!::CreateProcessAsUserW(source.Value, request.Executable.c_str(),
-                                            command.data(), nullptr, nullptr, FALSE, flags,
+                                            command.data(), nullptr, nullptr, mediated ? TRUE : FALSE, flags,
                                             environment.data(), directory.c_str(),
                                             &startup.StartupInfo, &information))
                     return WindowsLpacRefuse(Preparation, WindowsLpacNativeError(), false, {},
@@ -431,6 +472,9 @@ namespace ue::isolation
 
                 const WindowsLpacHandle process{information.hProcess};
                 const WindowsLpacHandle thread{information.hThread};
+                const bool inheritedClosed = !mediated || ::CloseHandle(inherited.Value) != FALSE;
+                if (mediated && inheritedClosed)
+                    inherited.Value = nullptr;
                 bool ran = false;
                 const auto stop = [&]() noexcept -> std::error_code
                 {
@@ -496,6 +540,11 @@ namespace ue::isolation
                     return imageCheck;
                 };
 
+                if (!inheritedClosed)
+                {
+                    check = "mediation.close";
+                    return fail(Preparation, WindowsLpacNativeError());
+                }
                 const auto verified = verify();
                 if (!verified)
                     return fail(Verification, verified.error());
@@ -505,6 +554,12 @@ namespace ue::isolation
                 if (!final)
                     return fail(FinalVerification, final.error());
 
+                if (mediated && execution::IsExpired(mediation->Deadline,
+                                                        execution::MonotonicClock::now()))
+                {
+                    check = "mediation.deadline";
+                    return fail(FinalVerification, std::make_error_code(std::errc::timed_out));
+                }
                 // No user callback or path reopening between final check and resume.
                 const auto previous = ::ResumeThread(thread.Value);
                 if (previous != 1)
@@ -515,8 +570,24 @@ namespace ue::isolation
                     return fail(Start, error);
                 }
                 ran = true;
-                const auto waited =
-                    ::WaitForSingleObject(process.Value, request.SupervisionMilliseconds);
+                if (mediated)
+                {
+                    const auto served = mediation->Serve(mediation->Context);
+                    if (!served)
+                    {
+                        check = "mediation.read";
+                        return fail(Wait, served.error());
+                    }
+                }
+                const auto waitMilliseconds = [&]() noexcept -> DWORD
+                {
+                    if (!mediated)
+                        return request.SupervisionMilliseconds;
+                    const auto remaining = std::chrono::ceil<std::chrono::milliseconds>(
+                        mediation->Deadline - execution::MonotonicClock::now()).count();
+                    return remaining <= 0 ? 0U : static_cast<DWORD>(remaining);
+                }();
+                const auto waited = ::WaitForSingleObject(process.Value, waitMilliseconds);
                 const bool expired = waited == WAIT_TIMEOUT;
                 if (expired)
                 {
