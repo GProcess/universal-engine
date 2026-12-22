@@ -101,8 +101,9 @@ implements the [optional Linux native profile](../docs/linux-native-isolation.md
 including controlled single-commit execution, native limits, and pidfd
 supervision. [Task 066 qualified and closed (PR 60)](https://github.com/GProcess/universal-engine/pull/60#issuecomment-7970118129).
 The maintainer approved [Round 63 — Resource Control and Failure Containment](decisions/067-resource-control-failure-containment.md).
-Task 067 is in progress. Separate mediated native profiles compose bounded
-read sessions with Linux and Windows isolation without broadening closed profiles.
+[Task 067 qualified and closed (PR 61)](https://github.com/GProcess/universal-engine/pull/61#issuecomment-7972271346).
+The maintainer approved [OPT-01–OPT-12](workflow-optimization.md) on 2026-12-23.
+Workflow optimization is in progress; do not begin Round 64 before its qualification.
 Development and official versions remain 0.4.0.
 Local synchronization can be grouped.
 

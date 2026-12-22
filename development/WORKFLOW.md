@@ -86,6 +86,20 @@ For a verified documentation-only change, retain the previous native qualificati
 
 For all other changes preserve the existing full pre/post remote qualification and applicable local-only guarantees. No required protection setting is changed. Future CI consolidation or evidence reuse beyond this policy must demonstrate equivalent coverage and provenance; do not silently reduce guarantees.
 
+### 5.1. Workflow optimization experiment
+
+The approved transversal [optimization plan](workflow-optimization.md) preserves
+all existing coverage. The first candidate splits optional configurations from
+benchmark configurations into independent jobs. The three original qualification
+names are aggregate fail-closed gates; neither a skipped nor a failed worker
+can satisfy a full qualification. Timing benchmarks remain sequential within
+their worker. Do not reuse build objects or omit independent distributions or
+post-integration evidence until the corresponding equivalence policy is qualified.
+Run the shared reference formatter preflight before publication whenever a
+local worktree and the exact formatter are available. For connector-only work,
+record this limitation rather than claim a local check. Stop redundant status
+polling at a genuine external dependency; record the exact continuation gate.
+
 ## 6. Integration state machine
 
 1. Establish approved scope, pinned base and expected branch identity. Inspect current source and open work. Create a dedicated branch and commit only intended changes with expected-ref guards.
