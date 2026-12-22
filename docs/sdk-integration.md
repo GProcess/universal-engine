@@ -107,7 +107,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(ExternalApplication LANGUAGES CXX)
 
-find_package(UniversalEngine 0.3.0 EXACT CONFIG REQUIRED)
+find_package(UniversalEngine 0.4.0 EXACT CONFIG REQUIRED)
 
 add_executable(external_app Main.cpp)
 
@@ -303,7 +303,7 @@ For example:
 ```shell
 cmake -S consumer-source -B consumer-build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DUE_REQUIRED_VERSION=0.3.0 \
+    -DUE_REQUIRED_VERSION=0.4.0 \
     -DUE_SDK_CONFIG_DIR=/path/to/sdk/lib/cmake/UniversalEngine
 
 cmake --build consumer-build
@@ -402,3 +402,8 @@ same optional native-loader example option. Build
 `ue-native-replacement-consumer-run` to qualify private preparation,
 exact-generation leases, compatible cutover and deferred retirement
 using independently compiled C producers and the installed SDK.
+
+[Native extension and integration qualification](native-extension-integration-qualification.md)
+extends the existing replacement consumer with parsed declarations, a real
+selected dependency, native invocation with explicit authority, and reverse
+retirement. The installed SDK target remains ue-native-replacement-consumer-run.

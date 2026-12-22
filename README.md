@@ -54,6 +54,12 @@ No specific application domain is required by the core.
 
 ## Development Status
 
+Development candidate 0.4.0 integrates the M05 native extension foundation:
+versioned C ABI, metadata and trust, dependency resolution, protected native
+loading, activation, contribution publication, checked invocation, lifetime
+management and representative controlled replacement. Official publication is
+separate from candidate qualification.
+
 Universal Engine is currently in its initial development phase.
 
 Version 0.1.0 establishes the initial qualified native
@@ -142,7 +148,7 @@ Optional waiting variants add backpressure, cancellation and deadlines.
 See [Flow Control](docs/flow-control.md) for known progress and explicit
 outcome and effect observations.
 
-Development version 0.3.0 targets the M04 foundation.
+Version 0.3.0 established the M04 foundation.
 See [Execution and Interaction Qualification](docs/execution-interaction-qualification.md)
 for the integrated scenarios and scope. Official release publication is separate.
 
@@ -362,6 +368,8 @@ Continuous integration must pass before changes are integrated
 into the protected main branch.
 
 ## Documentation
+
+- [Native Extension and Integration Qualification](docs/native-extension-integration-qualification.md)
 
 - [Foundation Decisions](docs/foundation-decisions.md)
 - [Coding Standards](docs/coding-standards.md)

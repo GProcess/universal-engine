@@ -1,7 +1,7 @@
 # Native Contribution Publication and Invocation
 
-Task 057, M05. Development remains at version 0.3.0; the official 0.4.0
-release is a separate gate.
+Task 057, M05. The official product release is a separate gate from
+qualification of this interface and its development candidate.
 
 ## Scope
 
