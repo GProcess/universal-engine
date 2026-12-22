@@ -59,6 +59,14 @@ namespace
         Check(decoded->SemanticVersion.Patch == 3 && decoded->RepresentationVersion.Minor == 5);
         Check(decoded->Payload.size() == 1 && decoded->Payload.front() == std::byte{5});
         Check(decoded->Payload.data() == Golden.data() + Golden.size() - 1);
+        auto descriptor = DescribeFrame(*decoded);
+        Check(descriptor.has_value());
+        Check(descriptor->Id().Text() == "z.w" && descriptor->SemanticId().Text() == "x.y");
+        Check(descriptor->Version().Major == 4 && descriptor->SemanticVersion().Patch == 3);
+        const auto view = MakeFrameView(*descriptor, decoded->Payload);
+        Check(view.has_value() && view->RepresentationId == decoded->RepresentationId);
+        Check(view->Payload.data() == decoded->Payload.data());
+        Check(!DescribeFrame({"bad", "z.w", {}, {}, {}}));
         Check(ValidatePayload(*decoded, Accept).has_value());
         Check(!ValidatePayload(*decoded, nullptr));
         Check(!DecodeFrame(encoded));

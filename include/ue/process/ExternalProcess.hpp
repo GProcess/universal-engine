@@ -83,6 +83,17 @@ namespace ue::process
         void* Context = nullptr;
     };
 
+    // Separate additive policy: the ordinary process policy and launch
+    // path remain unchanged. The callback sees the exact borrowed endpoint.
+    using EndpointTransferAuthorization = bool (*)(const SProcessSpecification&,
+                                                   const boundary::LocalEndpoint&, void*) noexcept;
+
+    struct SEndpointTransferPolicy
+    {
+        EndpointTransferAuthorization Authorize = nullptr;
+        void* Context = nullptr;
+    };
+
     enum class EProcessExitKind
     {
         NativeExitCode,
@@ -453,17 +464,16 @@ namespace ue::process
                 using enum EProcessLaunchPhase;
 #if defined(_WIN32)
                 Handle transferred;
-                if (endpoint &&
-                    !::DuplicateHandle(::GetCurrentProcess(), endpoint->Native(),
-                                       ::GetCurrentProcess(), &transferred.Value, 0, TRUE,
-                                       DUPLICATE_SAME_ACCESS))
+                if (endpoint && !::DuplicateHandle(::GetCurrentProcess(), endpoint->Native(),
+                                                   ::GetCurrentProcess(), &transferred.Value, 0,
+                                                   TRUE, DUPLICATE_SAME_ACCESS))
                     return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError()});
                 std::wstring command = L"\"" + spec.Executable.native() + L"\"";
                 for (const auto& arg : spec.Arguments)
                     AppendArgument(command, Wide(arg));
                 if (endpoint)
-                    AppendArgument(command, std::to_wstring(
-                                                reinterpret_cast<std::uintptr_t>(transferred.Value)));
+                    AppendArgument(command, std::to_wstring(reinterpret_cast<std::uintptr_t>(
+                                                transferred.Value)));
                 if (command.size() >= 32767)
                     return std::unexpected(SProcessLaunchFailure{NativePreparation, Invalid()});
                 std::vector<const SProcessEnvironmentEntry*> entries;
@@ -818,7 +828,7 @@ namespace ue::process
         static std::expected<ExternalProcess, SProcessLaunchFailure>
         Launch(PreparedProcess prepared, SProcessPolicy policy)
         {
-            return LaunchImpl(std::move(prepared), policy, nullptr);
+            return LaunchImpl(std::move(prepared), policy, nullptr, {});
         }
 
         // Consumes the endpoint even on refusal. Only the exact selected
@@ -826,15 +836,15 @@ namespace ue::process
         // The child must explicitly adopt it and clear inheritance.
         static std::expected<ExternalProcess, SProcessLaunchFailure>
         LaunchWithEndpoint(PreparedProcess prepared, SProcessPolicy policy,
-                           boundary::LocalEndpoint endpoint)
+                           boundary::LocalEndpoint endpoint, SEndpointTransferPolicy transferPolicy)
         {
-            return LaunchImpl(std::move(prepared), policy, &endpoint);
+            return LaunchImpl(std::move(prepared), policy, &endpoint, transferPolicy);
         }
 
     private:
         static std::expected<ExternalProcess, SProcessLaunchFailure>
         LaunchImpl(PreparedProcess prepared, SProcessPolicy policy,
-                   const boundary::LocalEndpoint* endpoint)
+                   const boundary::LocalEndpoint* endpoint, SEndpointTransferPolicy transferPolicy)
         {
             using enum EProcessLaunchPhase;
             if (!prepared.Spec_)
@@ -858,8 +868,10 @@ namespace ue::process
                                       policy.Context))
                     return std::unexpected(SProcessLaunchFailure{Admission, detail::Denied()});
                 if (endpoint &&
-                    !policy.Authorize(*prepared.Spec_, EProcessAdmissionPhase::EndpointTransfer,
-                                      policy.Context))
+                    (!policy.Authorize(*prepared.Spec_, EProcessAdmissionPhase::EndpointTransfer,
+                                       policy.Context) ||
+                     !transferPolicy.Authorize ||
+                     !transferPolicy.Authorize(*prepared.Spec_, *endpoint, transferPolicy.Context)))
                     return std::unexpected(SProcessLaunchFailure{Admission, detail::Denied()});
                 auto child = detail::NativeChild::Start(*prepared.Spec_, endpoint);
                 if (!child)

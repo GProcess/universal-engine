@@ -122,9 +122,9 @@ namespace ue::boundary
             Failed_.store(true, std::memory_order_release);
         }
 
-        [[nodiscard]] SLocalTransferProgress
-        ReadAll(std::span<std::byte> output, std::stop_token token,
-                execution::OptionalDeadline deadline) noexcept
+        [[nodiscard]] SLocalTransferProgress ReadAll(std::span<std::byte> output,
+                                                     std::stop_token token,
+                                                     execution::OptionalDeadline deadline) noexcept
         {
             std::size_t count = 0;
             while (count < output.size())
@@ -140,9 +140,9 @@ namespace ue::boundary
             return {count, execution::ETransferStop::Completed, {}};
         }
 
-        [[nodiscard]] SLocalTransferProgress
-        WriteAll(std::span<const std::byte> input, std::stop_token token,
-                 execution::OptionalDeadline deadline) noexcept
+        [[nodiscard]] SLocalTransferProgress WriteAll(std::span<const std::byte> input,
+                                                      std::stop_token token,
+                                                      execution::OptionalDeadline deadline) noexcept
         {
             std::size_t count = 0;
             while (count < input.size())

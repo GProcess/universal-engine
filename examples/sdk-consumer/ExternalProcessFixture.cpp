@@ -21,6 +21,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -56,10 +57,20 @@ namespace
 
     // Independent wire fixture: no UE headers, no codec or transport reuse.
     // Read exactly the fixed golden frame and return those bytes.
-    int Echo(std::string_view token)
+    int Echo(std::string_view token, std::string_view sentinel = {})
     {
         const auto numeric = std::stoull(std::string{token});
 #if defined(_WIN32)
+        if (!sentinel.empty())
+        {
+            const auto value = static_cast<std::uintptr_t>(std::stoull(std::string{sentinel}));
+            // The parent verifies its own event remains unsignalled.
+            (void)::SetEvent(reinterpret_cast<HANDLE>(value));
+        }
+        if (::GetFileType(::GetStdHandle(STD_INPUT_HANDLE)) != FILE_TYPE_CHAR ||
+            ::GetFileType(::GetStdHandle(STD_OUTPUT_HANDLE)) != FILE_TYPE_CHAR ||
+            ::GetFileType(::GetStdHandle(STD_ERROR_HANDLE)) != FILE_TYPE_CHAR)
+            return 76;
         const auto endpoint = reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(numeric));
         if (!::SetHandleInformation(endpoint, HANDLE_FLAG_INHERIT, 0))
             return 71;
@@ -67,6 +78,19 @@ namespace
         if (!event)
             return 72;
 #else
+        if (!sentinel.empty() &&
+            (::fcntl(std::stoi(std::string{sentinel}), F_GETFD) != -1 || errno != EBADF))
+            return 76;
+        struct stat nullDevice{};
+        if (::stat("/dev/null", &nullDevice) != 0)
+            return 76;
+        for (int fd = 0; fd < 3; ++fd)
+        {
+            struct stat actual{};
+            if (::fstat(fd, &actual) != 0 || actual.st_dev != nullDevice.st_dev ||
+                actual.st_ino != nullDevice.st_ino)
+                return 76;
+        }
         if (numeric != 3 || ::fcntl(3, F_SETFD, FD_CLOEXEC) != 0)
             return 71;
         constexpr int endpoint = 3;
@@ -98,17 +122,17 @@ namespace
                                                     &transferred, &operation)
                                       : ::ReadFile(endpoint, frame.data() + offset, count,
                                                    &transferred, &operation);
-                if (!ok &&
-                    (::GetLastError() != ERROR_IO_PENDING ||
-                     !::GetOverlappedResult(endpoint, &operation, &transferred, TRUE)))
+                if (!ok && (::GetLastError() != ERROR_IO_PENDING ||
+                            !::GetOverlappedResult(endpoint, &operation, &transferred, TRUE)))
                 {
                     exitCode = 74;
                     break;
                 }
 #else
-                const auto transferred = write
-                    ? ::send(endpoint, frame.data() + offset, frame.size() - offset, MSG_NOSIGNAL)
-                    : ::recv(endpoint, frame.data() + offset, frame.size() - offset, 0);
+                const auto transferred =
+                    write ? ::send(endpoint, frame.data() + offset, frame.size() - offset,
+                                   MSG_NOSIGNAL)
+                          : ::recv(endpoint, frame.data() + offset, frame.size() - offset, 0);
                 if (transferred < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR))
                 {
                     pollfd ready{endpoint, static_cast<short>(write ? POLLOUT : POLLIN), 0};
@@ -145,6 +169,27 @@ namespace
     {
         if (args.size() == 3 && args[1] == "--ipc-echo")
             return Echo(args[2]);
+        if (args.size() == 4 && args[1] == "--ipc-echo")
+            return Echo(args[3], args[2]);
+        if (args.size() == 4 && args[1] == "--ipc-touch")
+        {
+#if defined(_WIN32)
+            const auto token = static_cast<std::uintptr_t>(std::stoull(args[3]));
+            const auto endpoint = reinterpret_cast<HANDLE>(token);
+            if (::GetFileType(endpoint) != FILE_TYPE_PIPE ||
+                !::SetHandleInformation(endpoint, HANDLE_FLAG_INHERIT, 0))
+                return 77;
+            (void)::CloseHandle(endpoint);
+#else
+            if (args[3] != "3" || ::fcntl(3, F_SETFD, FD_CLOEXEC) != 0)
+                return 77;
+            (void)::close(3);
+#endif
+            std::ofstream output{Path(args[2])};
+            output << "started";
+            output.close();
+            return output ? 42 : 91;
+        }
         if (args.size() == 2 && args[1] == "--exit")
             return 42;
         if (args.size() == 2 && args[1] == "--hold")
