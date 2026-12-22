@@ -187,6 +187,7 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/isolation/WindowsLpac.hpp"
     "${UE_INCLUDE_DIR}/ue/isolation/LinuxNative.hpp"
     "${UE_INCLUDE_DIR}/ue/isolation/detail/LinuxImage.hpp"
+    "${UE_INCLUDE_DIR}/ue/isolation/detail/LinuxPreparation.hpp"
     "${UE_INCLUDE_DIR}/ue/isolation/detail/WindowsAdmission.hpp"
     "${UE_INCLUDE_DIR}/ue/isolation/detail/WindowsJob.hpp"
     "${UE_INCLUDE_DIR}/ue/isolation/detail/WindowsToken.hpp"

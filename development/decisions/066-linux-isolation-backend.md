@@ -42,3 +42,20 @@ References: [Landlock](https://docs.kernel.org/userspace-api/landlock.html),
 [memfd](https://man7.org/linux/man-pages/man2/memfd_create.2.html),
 [execveat](https://man7.org/linux/man-pages/man2/execveat.2.html),
 [pidfd](https://man7.org/linux/man-pages/man2/pidfd_open.2.html).
+
+## Trusted native preparation increment
+
+The bootstrap uses clone3 with atomic CLONE_PIDFD, blocks inherited signal
+handlers, validates nonprivileged identity, establishes a parent-death signal,
+closes unrelated descriptors, checks exact native limits, installs Landlock
+and a default-deny Seccomp filter. All execveat calls produce notifications.
+This avoids incorrectly treating a dirfd and AT_EMPTY_PATH as an exclusive
+execution constraint: an absolute pathname ignores dirfd. The trusted child
+transfers the listener to the host and closes its own copy. The host verifies
+the blocked syscall and renews authority, reverifies image and notification,
+then terminates and reaps without any notification continuation. No untrusted
+subject executes. A future one-shot commit must continue only this trusted
+bootstrap request, never a subject-controlled request, and close the listener
+so later execveat requests are denied by the kernel. See
+[seccomp user notifications](https://man7.org/linux/man-pages/man2/seccomp_unotify.2.html)
+and [execveat](https://man7.org/linux/man-pages/man2/execveat.2.html).

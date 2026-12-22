@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>
+#include <source_location>
 #include <stdexcept>
 #include <type_traits>
 
@@ -11,10 +12,17 @@ namespace
     using namespace ue::isolation;
     using namespace ue::isolation::detail;
 
-    template <typename Condition> void Check(const Condition& condition)
+    template <typename Condition>
+    void Check(const Condition& condition,
+               std::source_location where = std::source_location::current())
     {
         if (!condition)
+        {
+            std::cerr << "Linux native preparation check failed at line " << where.line() << '\n';
+            if constexpr (requires { condition.error().message(); })
+                std::cerr << condition.error().message() << '\n';
             throw std::runtime_error("Linux native preparation check failed");
+        }
     }
 
     bool Authorize(const SLinuxNativeRequest&, ELinuxNativePhase phase, void* context) noexcept
@@ -143,6 +151,37 @@ namespace
         auto owned = std::move(*prepared);
         Check(prepared->Get() == -1 && owned.Get() == fd);
         Check(VerifyLinuxImage(owned.Get(), bytes.size(), *identity));
+
+        // The structural fixture is not executable. The native bootstrap
+        // must reach the exact blocked exec notification, then be reaped
+        // without ever allowing the kernel to continue it.
+        SLinuxNativeRequest request{};
+        request.Version = LinuxNativeProfileV1;
+        request.Executable.assign(bytes.begin(), bytes.end());
+        request.ArtifactSha256 = *identity;
+        request.EnvironmentRevision = 1;
+        request.AddressSpaceBytes = 64U * 1024U * 1024U;
+        request.CpuSeconds = 1;
+        request.SupervisionMilliseconds = 1000;
+        unsigned int calls = 0;
+        const auto denied = RunLinuxNative(request, {&Authorize, &Authorize, &calls});
+        Check(!denied);
+        if (denied.error().NativeCheck)
+            std::cout << "Native bootstrap: " << denied.error().NativeCheck << ", "
+                      << denied.error().Error.message() << '\n';
+        Check(denied.error().Phase == ELinuxNativePhase::FinalAuthority);
+        Check(calls == 3 && !denied.error().SubjectMayHaveRun && !denied.error().CleanupError);
+        calls = 0;
+        const auto allow = [](const SLinuxNativeRequest&, ELinuxNativePhase, void* context) noexcept
+        {
+            ++*static_cast<unsigned int*>(context);
+            return true;
+        };
+        const auto blocked = RunLinuxNative(request, {allow, allow, &calls});
+        Check(!blocked && blocked.error().Phase == ELinuxNativePhase::Start);
+        Check(blocked.error().Error == std::errc::not_supported);
+        Check(calls == 4 && !blocked.error().SubjectMayHaveRun && !blocked.error().CleanupError);
+        std::cout << "Native bootstrap notification and reaping: OK (no continuation)\n";
     }
 #endif
 } // namespace

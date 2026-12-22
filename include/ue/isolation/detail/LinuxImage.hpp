@@ -44,8 +44,17 @@ namespace ue::isolation::detail
         LinuxImageDescriptor& operator=(LinuxImageDescriptor&&) = delete;
         ~LinuxImageDescriptor()
         {
+            Reset();
+        }
+        void Reset(int value = -1) noexcept
+        {
             if (Value_ >= 0)
                 (void)::close(Value_);
+            Value_ = value;
+        }
+        [[nodiscard]] int Release() noexcept
+        {
+            return std::exchange(Value_, -1);
         }
         [[nodiscard]] int Get() const noexcept
         {

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <ue/isolation/Admission.hpp>
-#include <ue/isolation/detail/LinuxImage.hpp>
+#include <ue/isolation/detail/LinuxPreparation.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -97,7 +97,7 @@ namespace ue::isolation
         }
     } // namespace detail
 
-    // In-flight preparation increment: no native launch exists yet.
+    // In-flight preparation increment: native launch remains impossible.
     [[nodiscard]] inline std::expected<SLinuxNativeReceipt, SLinuxNativeFailure>
     RunLinuxNative(const SLinuxNativeRequest& request, SLinuxNativePolicy policy) noexcept
     {
@@ -115,9 +115,39 @@ namespace ue::isolation
             auto image = PrepareLinuxImage(snapshot.Executable, snapshot.ArtifactSha256);
             if (!image)
                 return LinuxNativeRefuse(Preparation, image.error(), "image.sealed");
-#endif
+            auto child = PrepareLinuxChild(image->Get(), snapshot.AddressSpaceBytes,
+                                           snapshot.CpuSeconds);
+            if (!child)
+                return std::unexpected(SLinuxNativeFailure{
+                    Preparation, child.error().Error, false, child.error().CleanupError,
+                    child.error().Check});
+            const auto refuse = [&](ELinuxNativePhase phase, std::error_code error,
+                                    const char* check)
+            {
+                const auto stopped = child->Stop();
+                return std::unexpected(SLinuxNativeFailure{
+                    phase, error, false, stopped ? std::error_code{} : stopped.error(), check});
+            };
+            const auto first = child->Verify();
+            if (!first)
+                return refuse(Verification, first.error(), "bootstrap.verify");
+            if (!LinuxNativeAuthorized(snapshot, policy, FinalAuthority))
+                return refuse(FinalAuthority, std::make_error_code(std::errc::permission_denied),
+                              "authority.final");
+            const auto pinned = VerifyLinuxImage(image->Get(), snapshot.Executable.size(),
+                                                 snapshot.ArtifactSha256);
+            if (!pinned)
+                return refuse(FinalVerification, pinned.error(), "image.sealed");
+            const auto verified = child->Verify();
+            if (!verified)
+                return refuse(FinalVerification, verified.error(), "bootstrap.verify");
+            // Intentionally do not continue the kernel notification.
+            return refuse(Start, std::make_error_code(std::errc::not_supported),
+                          "sandbox.incomplete");
+#else
             return LinuxNativeRefuse(Preparation, std::make_error_code(std::errc::not_supported),
                                      "sandbox.incomplete");
+#endif
         }
         catch (const std::bad_alloc&)
         {
