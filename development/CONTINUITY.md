@@ -99,9 +99,11 @@ The maintainer approved [Round 62 — Linux Isolation Backend](decisions/066-lin
 conditional on Task 065 closure; the condition is satisfied. Task 066
 implements the [optional Linux native profile](../docs/linux-native-isolation.md),
 including controlled single-commit execution, native limits, and pidfd
-supervision. Qualification and closure are tracked in PR 60. No arbitrary
-untrusted execution is authorized until all applicable proof obligations are met. Development and official
-versions remain 0.4.0.
+supervision. [Task 066 qualified and closed (PR 60)](https://github.com/GProcess/universal-engine/pull/60#issuecomment-7970118129).
+The maintainer approved [Round 63 — Resource Control and Failure Containment](decisions/067-resource-control-failure-containment.md).
+Task 067 is in progress. The initial bounded read mediation foundation
+does not enable an isolated native subject or change closed profiles.
+Development and official versions remain 0.4.0.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

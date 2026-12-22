@@ -196,6 +196,10 @@ if(BUILD_TESTING)
     ue_add_linux_native_example(ue_linux_native_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
         "${UE_WARNINGS_AS_ERRORS}" ue.linux_native_preparation)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/ResourceControl.cmake")
+    ue_add_resource_control_example(ue_resource_control_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${UE_WARNINGS_AS_ERRORS}" ue.resource_control)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
