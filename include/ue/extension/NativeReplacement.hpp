@@ -128,7 +128,8 @@ namespace ue::extension
             auto plan = DependencyPlan::Resolve(assessments);
             if (!plan)
             {
-                SReplacementFailure failure{Planning, std::make_error_code(std::errc::invalid_argument)};
+                SReplacementFailure failure{Planning,
+                                            std::make_error_code(std::errc::invalid_argument)};
                 failure.Dependency = plan.error();
                 return std::unexpected(failure);
             }
@@ -150,14 +151,13 @@ namespace ue::extension
             if (!prepared)
                 return LoadFailure(Preparation, prepared.error());
             // Trust was checked against the supplied observed digest above.
-            auto loaded = target.Coordinator.LoadNext(std::move(*prepared),
-                                                       *evidence.ObservedMetadata,
-                                                       policy.Trust, policy.Environment);
+            auto loaded = target.Coordinator.LoadNext(
+                std::move(*prepared), *evidence.ObservedMetadata, policy.Trust, policy.Environment);
             if (!loaded)
                 return LoadFailure(Loading, loaded.error());
             target.Index = *loaded;
-            const auto activated = target.Coordinator.Activate(*loaded, evidence, policy.Trust,
-                                                               policy.Activation);
+            const auto activated =
+                target.Coordinator.Activate(*loaded, evidence, policy.Trust, policy.Activation);
             if (!activated)
             {
                 SReplacementFailure failure{Activation, make_error_code(EErrorCode::InvalidState)};
@@ -165,7 +165,7 @@ namespace ue::extension
                 return std::unexpected(failure);
             }
             const auto published = target.Publication.Publish(*loaded, contracts, evidence,
-                                                               policy.Trust, policy.Publication);
+                                                              policy.Trust, policy.Publication);
             if (!published)
             {
                 SReplacementFailure failure{Publication, published.error().Error};
@@ -200,16 +200,18 @@ namespace ue::extension
             if (!clone)
                 return Failure(Admission, std::make_error_code(std::errc::not_enough_memory));
             if (!TrustAssessment::Evaluate(std::move(*clone), candidateEvidence,
-                                           candidateAdmission.Trust).IsApproved() ||
+                                           candidateAdmission.Trust)
+                     .IsApproved() ||
                 !candidateAdmission.Authorize.Authorize ||
                 !candidateAdmission.Authorize.Authorize(candidate,
-                                                          candidateAdmission.Authorize.Context))
+                                                        candidateAdmission.Authorize.Context))
                 return Failure(Admission, std::make_error_code(std::errc::permission_denied));
 
             const auto oldEntries = Original_->Publication.Catalog_->Entries();
             const auto newEntries = Candidate_->Publication.Catalog_->Entries();
             if (oldEntries.size() != newEntries.size() || oldEntries.empty())
-                return Failure(Compatibility, std::make_error_code(std::errc::operation_not_supported));
+                return Failure(Compatibility,
+                               std::make_error_code(std::errc::operation_not_supported));
             for (const auto& entry : oldEntries)
             {
                 const auto oldContract = entry.Contribution.Contract();
@@ -228,9 +230,9 @@ namespace ue::extension
             // NativeLifetime stages all fallible catalog changes before
             // closing admission. Once successful, this atomic store is the
             // only remaining step. No callbacks or allocations intervene.
-            const auto withdrawn = Original_->Lifetime.Quiesce(
-                *Original_->Index, originalEvidence, originalAdmission.Trust,
-                originalAdmission.Authorize);
+            const auto withdrawn =
+                Original_->Lifetime.Quiesce(*Original_->Index, originalEvidence,
+                                            originalAdmission.Trust, originalAdmission.Authorize);
             if (!withdrawn)
             {
                 SReplacementFailure failure{Withdrawal, make_error_code(EErrorCode::InvalidState)};
@@ -315,12 +317,14 @@ namespace ue::extension
         {
             const Gate gate{Busy_};
             if (!gate.Acquired)
-                return std::unexpected(SRemovalFailure{ERemovalPhase::Admission, ERemovalReason::Busy});
+                return std::unexpected(
+                    SRemovalFailure{ERemovalPhase::Admission, ERemovalReason::Busy});
             auto* target = Operational();
             if (!target || !target->Index)
-                return std::unexpected(SRemovalFailure{ERemovalPhase::Admission,
-                                                       ERemovalReason::InvalidState});
-            const auto withdrawn = target->Lifetime.Quiesce(*target->Index, evidence, trust, policy);
+                return std::unexpected(
+                    SRemovalFailure{ERemovalPhase::Admission, ERemovalReason::InvalidState});
+            const auto withdrawn =
+                target->Lifetime.Quiesce(*target->Index, evidence, trust, policy);
             if (!withdrawn)
                 return std::unexpected(withdrawn.error());
             Current_.store(EReplacementGeneration::None, std::memory_order_release);
@@ -336,17 +340,18 @@ namespace ue::extension
         {
             const Gate gate{Busy_};
             if (!gate.Acquired)
-                return std::unexpected(SRemovalFailure{ERemovalPhase::Admission, ERemovalReason::Busy});
+                return std::unexpected(
+                    SRemovalFailure{ERemovalPhase::Admission, ERemovalReason::Busy});
             auto* storage = Storage(generation);
             if (!storage || !*storage || generation == Current() || !(*storage)->Index)
-                return std::unexpected(SRemovalFailure{ERemovalPhase::Admission,
-                                                       ERemovalReason::InvalidState});
+                return std::unexpected(
+                    SRemovalFailure{ERemovalPhase::Admission, ERemovalReason::InvalidState});
             auto& target = **storage;
             const auto state = target.Coordinator.State(*target.Index);
             if (state == EActivationState::Active || state == EActivationState::Loaded)
             {
-                const auto withdrawn = target.Lifetime.Quiesce(*target.Index, evidence, trust,
-                                                               policy.Admission);
+                const auto withdrawn =
+                    target.Lifetime.Quiesce(*target.Index, evidence, trust, policy.Admission);
                 if (!withdrawn)
                     return std::unexpected(withdrawn.error());
             }
@@ -386,7 +391,8 @@ namespace ue::extension
             const bool Acquired;
         };
 
-        [[nodiscard]] std::unique_ptr<Generation>* Storage(EReplacementGeneration generation) noexcept
+        [[nodiscard]] std::unique_ptr<Generation>*
+        Storage(EReplacementGeneration generation) noexcept
         {
             switch (generation)
             {
@@ -424,10 +430,11 @@ namespace ue::extension
             return std::unexpected(failure);
         }
 
-        [[nodiscard]] static NativeInvocationResult InvocationFailure(std::error_code error) noexcept
+        [[nodiscard]] static NativeInvocationResult
+        InvocationFailure(std::error_code error) noexcept
         {
-            return std::unexpected(SNativeInvocationFailure{
-                {invocation::EInvocationPhase::Admission, error}});
+            return std::unexpected(
+                SNativeInvocationFailure{{invocation::EInvocationPhase::Admission, error}});
         }
 
         std::unique_ptr<Generation> Original_;
