@@ -733,7 +733,18 @@ namespace ue::process
                 // Natural exit may race the request. Confirm the outcome.
                 if (!termination)
                 {
-                    observed = Wait(execution::MonotonicClock::now());
+                    auto deadline = execution::MonotonicClock::now();
+#if defined(_WIN32)
+                    // TerminateProcess can report access denied after natural
+                    // exit begins but before the process object is signaled.
+                    // Never treat that error itself as proof of termination.
+                    if (termination.error() ==
+                        std::error_code{ERROR_ACCESS_DENIED, std::system_category()})
+                    {
+                        deadline += std::chrono::seconds{1};
+                    }
+#endif
+                    observed = Wait(deadline);
                     if (observed && *observed)
                         return {};
                     return std::unexpected(termination.error());

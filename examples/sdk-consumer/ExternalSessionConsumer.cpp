@@ -237,8 +237,11 @@ namespace
               result.error().Failure.Error == std::errc::timed_out && !session->IsActive());
         Check(session->Close());
 
-        for (int scenario : {0, 1, 2})
+        // Repeat the protected interruption/cleanup race without sleeping
+        // or weakening the requirement to confirm and release the child.
+        for (unsigned int attempt = 0; attempt < 24; ++attempt)
         {
+            const unsigned int scenario = attempt % 3;
             Gate gate{};
             auto child = Take(Open(producer, "good", {}, definitions.Views, gate));
             const auto binding = Bind(*child, definitions.Protected, "demo.protected");
@@ -265,6 +268,7 @@ namespace
             Check(!interrupted && interrupted.error().Outcome == EExternalOutcome::Indeterminate &&
                   !child->IsActive() && calls == (scenario == 0 ? 0U : 1U));
             Check(child->Close());
+            Check(child->ProcessId() == 0);
         }
     }
     void ExitRaces(const std::filesystem::path& producer)
@@ -284,7 +288,8 @@ namespace
             const auto observed = Take(session->ObserveExit());
             if (observed)
                 Check(*observed == SProcessExit{EProcessExitKind::NativeExitCode, 0});
-            Check(session->Close() && session->ProcessId() == 0);
+            Check(session->Close());
+            Check(session->ProcessId() == 0);
         }
     }
 } // namespace
