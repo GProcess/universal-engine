@@ -76,7 +76,8 @@ namespace ue::isolation
                    !request.Executable.empty() &&
                    request.Executable.size() <= LinuxMaximumImageBytes &&
                    HasIdentity(request.ArtifactSha256) && request.EnvironmentRevision &&
-                   request.AddressSpaceBytes && request.CpuSeconds &&
+                   request.AddressSpaceBytes && request.AddressSpaceBytes != UINT64_MAX &&
+                   request.CpuSeconds &&
                    request.SupervisionMilliseconds;
         }
 

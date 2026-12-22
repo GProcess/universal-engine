@@ -61,6 +61,9 @@ namespace
 #endif
         }
         Check(calls == 4);
+        request.AddressSpaceBytes = UINT64_MAX;
+        Check(!ValidLinuxNativeRequest(request));
+        request.AddressSpaceBytes = 64U * 1024U * 1024U;
         request.CpuSeconds = 0;
         Check(!ValidLinuxNativeRequest(request));
     }
