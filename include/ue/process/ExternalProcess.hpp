@@ -28,10 +28,10 @@
 #endif
 #include <windows.h>
 #elif defined(__linux__)
-#include <features.h>
 #include <cerrno>
 #include <csignal>
 #include <fcntl.h>
+#include <features.h>
 #include <poll.h>
 #include <spawn.h>
 #include <sys/syscall.h>
@@ -171,8 +171,7 @@ namespace ue::process
                         return false;
                     value = (value << 6U) | (byte & 0x3fU);
                 }
-                if (value < minimum || value > 0x10ffffU ||
-                    (value >= 0xd800U && value <= 0xdfffU))
+                if (value < minimum || value > 0x10ffffU || (value >= 0xd800U && value <= 0xdfffU))
                     return false;
             }
             return true;
@@ -186,7 +185,7 @@ namespace ue::process
         inline bool NameLess(std::string_view a, std::string_view b) noexcept
         {
             return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(),
-                [](char x, char y) { return Fold(x) < Fold(y); });
+                                                [](char x, char y) { return Fold(x) < Fold(y); });
         }
 
         inline bool ValidName(std::string_view name) noexcept
@@ -196,8 +195,7 @@ namespace ue::process
             for (std::size_t i = 0; i < name.size(); ++i)
             {
                 const char c = Fold(name[i]);
-                if (!(c >= 'A' && c <= 'Z') && c != '_' &&
-                    !(i != 0 && c >= '0' && c <= '9'))
+                if (!(c >= 'A' && c <= 'Z') && c != '_' && !(i != 0 && c >= '0' && c <= '9'))
                     return false;
             }
             return true;
@@ -211,8 +209,7 @@ namespace ue::process
             const auto& text = path.native();
             // The initial profile accepts local drive paths, not device or UNC paths.
             return text.size() >= 3 && text[1] == L':' &&
-                   ((text[0] >= L'A' && text[0] <= L'Z') ||
-                    (text[0] >= L'a' && text[0] <= L'z')) &&
+                   ((text[0] >= L'A' && text[0] <= L'Z') || (text[0] >= L'a' && text[0] <= L'z')) &&
                    text.find(L':', 2) == std::wstring::npos &&
                    text.find(L'"') == std::wstring::npos;
 #else
@@ -254,11 +251,11 @@ namespace ue::process
             }
             std::error_code error;
             if (!std::filesystem::is_regular_file(spec.Executable, error))
-                return std::unexpected(error ? error :
-                    std::make_error_code(std::errc::no_such_file_or_directory));
+                return std::unexpected(
+                    error ? error : std::make_error_code(std::errc::no_such_file_or_directory));
             if (!std::filesystem::is_directory(spec.WorkingDirectory, error))
-                return std::unexpected(error ? error :
-                    std::make_error_code(std::errc::not_a_directory));
+                return std::unexpected(error ? error
+                                             : std::make_error_code(std::errc::not_a_directory));
             return {};
         }
 
@@ -284,7 +281,8 @@ namespace ue::process
             const auto duration = std::chrono::duration_cast<execution::MonotonicDuration>(cap);
             if (now <= execution::Deadline::max() - duration && *deadline > now + duration)
                 return static_cast<int>(cap.count());
-            return static_cast<int>(std::chrono::ceil<std::chrono::milliseconds>(*deadline - now).count());
+            return static_cast<int>(
+                std::chrono::ceil<std::chrono::milliseconds>(*deadline - now).count());
         }
 
 #if defined(_WIN32)
@@ -296,7 +294,9 @@ namespace ue::process
         class Handle final
         {
         public:
-            explicit Handle(HANDLE value = nullptr) noexcept : Value(value) {}
+            explicit Handle(HANDLE value = nullptr) noexcept : Value(value)
+            {
+            }
             Handle(const Handle&) = delete;
             Handle& operator=(const Handle&) = delete;
             ~Handle()
@@ -312,12 +312,12 @@ namespace ue::process
             if (value.empty())
                 return {};
             const int size = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
-                static_cast<int>(value.size()), nullptr, 0);
+                                                   static_cast<int>(value.size()), nullptr, 0);
             if (!size)
                 throw std::system_error(NativeError());
             std::wstring result(static_cast<std::size_t>(size), L'\0');
             if (::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
-                static_cast<int>(value.size()), result.data(), size) != size)
+                                      static_cast<int>(value.size()), result.data(), size) != size)
                 throw std::system_error(NativeError());
             return result;
         }
@@ -371,7 +371,8 @@ namespace ue::process
             const int signalResult = SignalPidfd(fd, 0);
             const auto signalError = signalResult == 0 ? std::error_code{} : NativeError();
             siginfo_t info{};
-            const int waitResult = ::waitid(P_PIDFD, static_cast<id_t>(fd), &info, WEXITED | WNOHANG);
+            const int waitResult =
+                ::waitid(P_PIDFD, static_cast<id_t>(fd), &info, WEXITED | WNOHANG);
             const int waitError = errno;
             ::close(fd);
             if (signalError)
@@ -396,7 +397,8 @@ namespace ue::process
             if (result == -1)
                 return NativeError();
             const int sent = ::kill(pid, SIGKILL);
-            const auto signalError = sent == 0 || errno == ESRCH ? std::error_code{} : NativeError();
+            const auto signalError =
+                sent == 0 || errno == ESRCH ? std::error_code{} : NativeError();
             do
                 result = ::waitpid(pid, &status, 0);
             while (result == -1 && errno == EINTR);
@@ -418,11 +420,14 @@ namespace ue::process
             NativeChild(NativeChild&& other) noexcept
                 : Id_(std::exchange(other.Id_, 0)), Exit_(other.Exit_)
 #if defined(_WIN32)
-                , Handle_(std::exchange(other.Handle_, nullptr))
+                  ,
+                  Handle_(std::exchange(other.Handle_, nullptr))
 #elif defined(UE_DETAIL_PROCESS_LINUX)
-                , Fd_(std::exchange(other.Fd_, -1))
+                  ,
+                  Fd_(std::exchange(other.Fd_, -1))
 #endif
-            {}
+            {
+            }
             ~NativeChild()
             {
                 if (Id_ != 0)
@@ -432,7 +437,10 @@ namespace ue::process
                 }
             }
 
-            std::uint64_t Id() const noexcept { return Id_; }
+            std::uint64_t Id() const noexcept
+            {
+                return Id_;
+            }
 
             static std::expected<NativeChild, SProcessLaunchFailure>
             Start(const SProcessSpecification& spec)
@@ -447,8 +455,8 @@ namespace ue::process
                 std::vector<const SProcessEnvironmentEntry*> entries;
                 for (const auto& entry : spec.Environment)
                     entries.push_back(&entry);
-                std::sort(entries.begin(), entries.end(), [](const auto* a, const auto* b)
-                    { return NameLess(a->Name, b->Name); });
+                std::sort(entries.begin(), entries.end(),
+                          [](const auto* a, const auto* b) { return NameLess(a->Name, b->Name); });
                 std::wstring environment;
                 for (const auto* entry : entries)
                 {
@@ -460,9 +468,11 @@ namespace ue::process
                 if (environment.empty())
                     environment += L'\0';
                 environment += L'\0';
-                SECURITY_ATTRIBUTES security{static_cast<DWORD>(sizeof(SECURITY_ATTRIBUTES)), nullptr, TRUE};
-                const Handle nullHandle{::CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE,
-                    FILE_SHARE_READ | FILE_SHARE_WRITE, &security, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
+                SECURITY_ATTRIBUTES security{static_cast<DWORD>(sizeof(SECURITY_ATTRIBUTES)),
+                                             nullptr, TRUE};
+                const Handle nullHandle{::CreateFileW(
+                    L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    &security, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
                 if (nullHandle.Value == INVALID_HANDLE_VALUE)
                     return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError()});
                 SIZE_T size = 0;
@@ -470,18 +480,21 @@ namespace ue::process
                 if (size == 0)
                     return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError()});
                 std::vector<std::max_align_t> storage((size + sizeof(std::max_align_t) - 1) /
-                                                       sizeof(std::max_align_t));
+                                                      sizeof(std::max_align_t));
                 auto* list = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
                 if (!::InitializeProcThreadAttributeList(list, 1, 0, &size))
                     return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError()});
                 struct SList
                 {
                     LPPROC_THREAD_ATTRIBUTE_LIST Value;
-                    ~SList() { ::DeleteProcThreadAttributeList(Value); }
+                    ~SList()
+                    {
+                        ::DeleteProcThreadAttributeList(Value);
+                    }
                 } listOwner{list};
                 HANDLE inherited = nullHandle.Value;
                 if (!::UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-                    &inherited, sizeof(inherited), nullptr, nullptr))
+                                                 &inherited, sizeof(inherited), nullptr, nullptr))
                     return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError()});
                 STARTUPINFOEXW startup{};
                 startup.StartupInfo.cb = static_cast<DWORD>(sizeof(startup));
@@ -491,9 +504,12 @@ namespace ue::process
                 startup.StartupInfo.hStdError = inherited;
                 startup.lpAttributeList = list;
                 PROCESS_INFORMATION information{};
-                if (!::CreateProcessW(spec.Executable.c_str(), command.data(), nullptr, nullptr, TRUE,
-                    EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW,
-                    environment.data(), spec.WorkingDirectory.c_str(), &startup.StartupInfo, &information))
+                if (!::CreateProcessW(spec.Executable.c_str(), command.data(), nullptr, nullptr,
+                                      TRUE,
+                                      EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT |
+                                          CREATE_NO_WINDOW,
+                                      environment.data(), spec.WorkingDirectory.c_str(),
+                                      &startup.StartupInfo, &information))
                     return std::unexpected(SProcessLaunchFailure{Creation, NativeError()});
                 const Handle thread{information.hThread};
                 NativeChild child;
@@ -522,27 +538,38 @@ namespace ue::process
                 posix_spawn_file_actions_t actions;
                 int error = ::posix_spawn_file_actions_init(&actions);
                 if (error)
-                    return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError(error)});
+                    return std::unexpected(
+                        SProcessLaunchFailure{NativePreparation, NativeError(error)});
                 struct SActions
                 {
                     posix_spawn_file_actions_t* Value;
-                    ~SActions() { (void)::posix_spawn_file_actions_destroy(Value); }
+                    ~SActions()
+                    {
+                        (void)::posix_spawn_file_actions_destroy(Value);
+                    }
                 } actionsOwner{&actions};
-                error = ::posix_spawn_file_actions_addchdir_np(&actions, spec.WorkingDirectory.c_str());
+                error =
+                    ::posix_spawn_file_actions_addchdir_np(&actions, spec.WorkingDirectory.c_str());
                 for (int fd = 0; fd < 3 && !error; ++fd)
-                    error = ::posix_spawn_file_actions_addopen(&actions, fd, "/dev/null", O_RDWR, 0);
+                    error =
+                        ::posix_spawn_file_actions_addopen(&actions, fd, "/dev/null", O_RDWR, 0);
                 if (!error)
                     error = ::posix_spawn_file_actions_addclosefrom_np(&actions, 3);
                 if (error)
-                    return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError(error)});
+                    return std::unexpected(
+                        SProcessLaunchFailure{NativePreparation, NativeError(error)});
                 posix_spawnattr_t attributes;
                 error = ::posix_spawnattr_init(&attributes);
                 if (error)
-                    return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError(error)});
+                    return std::unexpected(
+                        SProcessLaunchFailure{NativePreparation, NativeError(error)});
                 struct SAttributes
                 {
                     posix_spawnattr_t* Value;
-                    ~SAttributes() { (void)::posix_spawnattr_destroy(Value); }
+                    ~SAttributes()
+                    {
+                        (void)::posix_spawnattr_destroy(Value);
+                    }
                 } attributesOwner{&attributes};
                 sigset_t mask{};
                 if (::sigemptyset(&mask) != 0)
@@ -551,10 +578,11 @@ namespace ue::process
                 if (!error)
                     error = ::posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGMASK);
                 if (error)
-                    return std::unexpected(SProcessLaunchFailure{NativePreparation, NativeError(error)});
+                    return std::unexpected(
+                        SProcessLaunchFailure{NativePreparation, NativeError(error)});
                 pid_t pid = 0;
                 error = ::posix_spawn(&pid, spec.Executable.c_str(), &actions, &attributes,
-                                     arguments.data(), environment.data());
+                                      arguments.data(), environment.data());
                 if (error)
                     return std::unexpected(SProcessLaunchFailure{Creation, NativeError(error)});
                 const int fd = OpenPidfd(pid);
@@ -584,8 +612,8 @@ namespace ue::process
                 {
                     const int milliseconds = WaitMilliseconds(deadline);
 #if defined(_WIN32)
-                    const auto result = ::WaitForSingleObject(Handle_,
-                        milliseconds < 0 ? INFINITE : static_cast<DWORD>(milliseconds));
+                    const auto result = ::WaitForSingleObject(
+                        Handle_, milliseconds < 0 ? INFINITE : static_cast<DWORD>(milliseconds));
                     if (result == WAIT_OBJECT_0)
                     {
                         DWORD code = 0;
@@ -611,7 +639,8 @@ namespace ue::process
                         if ((descriptor.revents & POLLIN) == 0)
                             return std::unexpected(std::make_error_code(std::errc::io_error));
                         siginfo_t info{};
-                        if (::waitid(P_PIDFD, static_cast<id_t>(Fd_), &info, WEXITED | WNOHANG) != 0)
+                        if (::waitid(P_PIDFD, static_cast<id_t>(Fd_), &info, WEXITED | WNOHANG) !=
+                            0)
                         {
                             if (errno == EINTR)
                                 continue;
@@ -619,10 +648,10 @@ namespace ue::process
                         }
                         if (info.si_pid == 0)
                             return std::unexpected(std::make_error_code(std::errc::io_error));
-                        Exit_ = SProcessExit{
-                            info.si_code == CLD_EXITED ? EProcessExitKind::NativeExitCode :
-                                                       EProcessExitKind::Signal,
-                            static_cast<std::uint32_t>(info.si_status)};
+                        Exit_ = SProcessExit{info.si_code == CLD_EXITED
+                                                 ? EProcessExitKind::NativeExitCode
+                                                 : EProcessExitKind::Signal,
+                                             static_cast<std::uint32_t>(info.si_status)};
                         return Exit_;
                     }
 #else
@@ -736,12 +765,17 @@ namespace ue::process
             }
         }
 
-        [[nodiscard]] bool HasValue() const noexcept { return Spec_ != nullptr; }
+        [[nodiscard]] bool HasValue() const noexcept
+        {
+            return Spec_ != nullptr;
+        }
 
     private:
         friend class ExternalProcess;
         explicit PreparedProcess(std::unique_ptr<SProcessSpecification> spec) noexcept
-            : Spec_(std::move(spec)) {}
+            : Spec_(std::move(spec))
+        {
+        }
         std::unique_ptr<SProcessSpecification> Spec_;
     };
 
@@ -761,15 +795,16 @@ namespace ue::process
         {
             using enum EProcessLaunchPhase;
             if (!prepared.Spec_)
-                return std::unexpected(SProcessLaunchFailure{Admission,
-                    make_error_code(EErrorCode::InvalidState)});
+                return std::unexpected(
+                    SProcessLaunchFailure{Admission, make_error_code(EErrorCode::InvalidState)});
             try
             {
                 const auto valid = detail::Validate(*prepared.Spec_);
                 if (!valid)
                     return std::unexpected(SProcessLaunchFailure{Admission, valid.error()});
                 if (!detail::Admitted(*prepared.Spec_, policy, EProcessAdmissionPhase::Launch) ||
-                    !policy.Authorize(*prepared.Spec_, EProcessAdmissionPhase::Abandonment, policy.Context))
+                    !policy.Authorize(*prepared.Spec_, EProcessAdmissionPhase::Abandonment,
+                                      policy.Context))
                     return std::unexpected(SProcessLaunchFailure{Admission, detail::Denied()});
                 auto child = detail::NativeChild::Start(*prepared.Spec_);
                 if (!child)
@@ -778,8 +813,8 @@ namespace ue::process
             }
             catch (const std::bad_alloc&)
             {
-                return std::unexpected(SProcessLaunchFailure{NativePreparation,
-                    std::make_error_code(std::errc::not_enough_memory)});
+                return std::unexpected(SProcessLaunchFailure{
+                    NativePreparation, std::make_error_code(std::errc::not_enough_memory)});
             }
             catch (const std::system_error& error)
             {
@@ -787,7 +822,10 @@ namespace ue::process
             }
         }
 
-        [[nodiscard]] std::uint64_t Id() const noexcept { return Child_.Id(); }
+        [[nodiscard]] std::uint64_t Id() const noexcept
+        {
+            return Child_.Id();
+        }
         [[nodiscard]] TResult<std::optional<SProcessExit>> Observe() noexcept
         {
             return Child_.Wait(execution::MonotonicClock::now());
@@ -806,7 +844,10 @@ namespace ue::process
                 return std::unexpected(detail::Denied());
             return Child_.RequestTermination();
         }
-        [[nodiscard]] TResult<void> Cleanup() noexcept { return Child_.Cleanup(); }
+        [[nodiscard]] TResult<void> Cleanup() noexcept
+        {
+            return Child_.Cleanup();
+        }
         [[nodiscard]] TResult<void> Release() noexcept
         {
             const auto released = Child_.Release();
@@ -816,8 +857,11 @@ namespace ue::process
         }
 
     private:
-        ExternalProcess(std::unique_ptr<SProcessSpecification> spec, detail::NativeChild child) noexcept
-            : Spec_(std::move(spec)), Child_(std::move(child)) {}
+        ExternalProcess(std::unique_ptr<SProcessSpecification> spec,
+                        detail::NativeChild child) noexcept
+            : Spec_(std::move(spec)), Child_(std::move(child))
+        {
+        }
         std::unique_ptr<SProcessSpecification> Spec_;
         detail::NativeChild Child_;
     };

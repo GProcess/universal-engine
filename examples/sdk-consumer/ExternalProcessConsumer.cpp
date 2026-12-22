@@ -36,8 +36,7 @@ namespace
         }
     }
 
-    template <typename T, typename E>
-    T Take(std::expected<T, E> result)
+    template <typename T, typename E> T Take(std::expected<T, E> result)
     {
         Check(result);
         return std::move(*result);
@@ -69,7 +68,9 @@ namespace
     SProcessSpecification Spec(const std::filesystem::path& executable,
                                std::vector<std::string> args)
     {
-        SProcessSpecification spec{executable, std::filesystem::current_path(), std::move(args),
+        SProcessSpecification spec{executable,
+                                   std::filesystem::current_path(),
+                                   std::move(args),
                                    {{"UE_PROC_VALUE", "explicit \xc3\xa9"}}};
         // Explicit test-only environment allowlist. In particular the Windows
         // ASan runtime may require the toolchain directory on PATH.
@@ -84,15 +85,17 @@ namespace
             Check(length > 0 && length < size);
             value.resize(length);
             // Convert an arbitrary native Unicode environment string, not a path.
-            const int count = ::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
-                static_cast<int>(value.size()), nullptr, 0, nullptr, nullptr);
+            const int count =
+                ::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
+                                      static_cast<int>(value.size()), nullptr, 0, nullptr, nullptr);
             Check(count > 0);
             std::string utf8(static_cast<std::size_t>(count), '\0');
             Check(::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
-                static_cast<int>(value.size()), utf8.data(), count, nullptr, nullptr) == count);
+                                        static_cast<int>(value.size()), utf8.data(), count, nullptr,
+                                        nullptr) == count);
             std::wstring_view wideName{name};
-            spec.Environment.push_back({std::string(wideName.begin(), wideName.end()),
-                                        std::move(utf8)});
+            spec.Environment.push_back(
+                {std::string(wideName.begin(), wideName.end()), std::move(utf8)});
         }
 #else
         for (const auto* name : {"ASAN_OPTIONS", "UBSAN_OPTIONS", "LSAN_OPTIONS"})
@@ -115,7 +118,7 @@ namespace
     }
 
     [[maybe_unused]] void Tests(const std::filesystem::path& fixture,
-                               const std::filesystem::path& marker)
+                                const std::filesystem::path& marker)
     {
         std::filesystem::remove(marker);
         const auto touch = Spec(fixture, {"--touch", Text(marker)});
@@ -168,8 +171,8 @@ namespace
               !refused.error().NativeCodeMayHaveRun && !moved.HasValue());
         auto noAbandon = Policy;
         noAbandon.Authorize = &NoAbandonment;
-        const auto abandonment = ExternalProcess::Launch(
-            Take(PreparedProcess::Prepare(touch, Policy)), noAbandon);
+        const auto abandonment =
+            ExternalProcess::Launch(Take(PreparedProcess::Prepare(touch, Policy)), noAbandon);
         Check(!abandonment && !abandonment.error().NativeCodeMayHaveRun &&
               !std::filesystem::exists(marker));
 
@@ -196,10 +199,12 @@ namespace
 
 #if defined(_WIN32)
         Check(::SetEnvironmentVariableW(L"UE_PROC_PARENT_ONLY", L"not inherited") != 0);
-        SECURITY_ATTRIBUTES security{static_cast<DWORD>(sizeof(SECURITY_ATTRIBUTES)), nullptr, TRUE};
+        SECURITY_ATTRIBUTES security{static_cast<DWORD>(sizeof(SECURITY_ATTRIBUTES)), nullptr,
+                                     TRUE};
         const detail::Handle sentinel{::CreateEventW(&security, TRUE, FALSE, nullptr)};
         Check(sentinel.Value != nullptr);
-        const auto inheritedNumber = std::to_string(reinterpret_cast<std::uintptr_t>(sentinel.Value));
+        const auto inheritedNumber =
+            std::to_string(reinterpret_cast<std::uintptr_t>(sentinel.Value));
 #else
         Check(::setenv("UE_PROC_PARENT_ONLY", "not inherited", 1) == 0);
         const int base = ::open("/dev/null", O_RDONLY);
@@ -210,9 +215,10 @@ namespace
         const auto inheritedNumber = std::to_string(sentinel);
 #endif
         {
-            auto process = Start(Spec(fixture, {"--probe", "", "space and \"quote\" \\",
-                "Unicode \xc3\xa9 \xf0\x9f\x8c\x8d", "\\\"\\",
-                Text(std::filesystem::current_path()), inheritedNumber}));
+            auto process =
+                Start(Spec(fixture, {"--probe", "", "space and \"quote\" \\",
+                                     "Unicode \xc3\xa9 \xf0\x9f\x8c\x8d", "\\\"\\",
+                                     Text(std::filesystem::current_path()), inheritedNumber}));
             Check(Exited42(process));
             Check(process.Release());
         }
@@ -227,7 +233,8 @@ namespace
             Check(!process.Release());
             const auto immediate = process.Observe();
             Check(immediate && !*immediate);
-            const auto expired = process.Wait(MonotonicClock::now() + std::chrono::milliseconds{10});
+            const auto expired =
+                process.Wait(MonotonicClock::now() + std::chrono::milliseconds{10});
             Check(expired && !*expired);
             Check(!process.RequestTermination(denied));
             const auto alive = process.Observe();
@@ -238,7 +245,8 @@ namespace
 #if defined(_WIN32)
             Check(*exit == SProcessExit{EProcessExitKind::NativeExitCode, 1});
 #else
-            Check(*exit == SProcessExit{EProcessExitKind::Signal, static_cast<std::uint32_t>(SIGKILL)});
+            Check(*exit ==
+                  SProcessExit{EProcessExitKind::Signal, static_cast<std::uint32_t>(SIGKILL)});
 #endif
             Check(process.Release());
         }
@@ -274,8 +282,8 @@ namespace
         ignored.sa_handler = SIG_IGN;
         Check(::sigemptyset(&ignored.sa_mask) == 0);
         Check(::sigaction(SIGCHLD, &ignored, &original) == 0);
-        const auto unsupported = ExternalProcess::Launch(
-            Take(PreparedProcess::Prepare(touch, Policy)), Policy);
+        const auto unsupported =
+            ExternalProcess::Launch(Take(PreparedProcess::Prepare(touch, Policy)), Policy);
         Check(::sigaction(SIGCHLD, &original, nullptr) == 0);
         Check(!unsupported && unsupported.error().Phase == EProcessLaunchPhase::NativePreparation &&
               !unsupported.error().NativeCodeMayHaveRun && !std::filesystem::exists(marker));
@@ -346,8 +354,8 @@ namespace
     void Report(std::string_view name, Measurements& result)
     {
 #if defined(UE_PROCESS_ALLOCATION_BENCHMARK)
-        std::cout << name << ": 7 operations, C++ allocations " << result.Allocations
-                  << ", bytes " << result.Bytes << ", releases " << result.Releases << '\n';
+        std::cout << name << ": 7 operations, C++ allocations " << result.Allocations << ", bytes "
+                  << result.Bytes << ", releases " << result.Releases << '\n';
 #else
         std::ranges::sort(result.Time);
         std::cout << name << " min/median/max (us): " << result.Time.front() << '/'
@@ -387,7 +395,8 @@ namespace
         }
         Check(control.Allocations == 1 && control.Deallocations == 1);
         std::filesystem::remove(marker);
-        auto baseline = Take(PreparedProcess::Prepare(Spec(fixture, {"--touch", Text(marker)}), Policy));
+        auto baseline =
+            Take(PreparedProcess::Prepare(Spec(fixture, {"--touch", Text(marker)}), Policy));
         ue::benchmarks::SAllocationStats baselineStats{};
         {
             const ue::benchmarks::AllocationScope tracking{baselineStats};
@@ -397,7 +406,8 @@ namespace
         for (std::uint64_t attempt = 1; attempt <= baselineStats.Attempts; ++attempt)
         {
             std::filesystem::remove(marker);
-            auto prepared = Take(PreparedProcess::Prepare(Spec(fixture, {"--touch", Text(marker)}), Policy));
+            auto prepared =
+                Take(PreparedProcess::Prepare(Spec(fixture, {"--touch", Text(marker)}), Policy));
             ue::benchmarks::SAllocationStats stats{};
             stats.FailOnAttempt = attempt;
             {

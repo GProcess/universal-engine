@@ -23,8 +23,8 @@ namespace
 {
     std::filesystem::path Path(std::string_view value)
     {
-        return std::filesystem::path(std::u8string(
-            reinterpret_cast<const char8_t*>(value.data()), value.size()));
+        return std::filesystem::path(
+            std::u8string(reinterpret_cast<const char8_t*>(value.data()), value.size()));
     }
 
 #if defined(_WIN32)
@@ -32,13 +32,15 @@ namespace
     {
         if (value.empty())
             return {};
-        const int length = ::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
-            static_cast<int>(value.size()), nullptr, 0, nullptr, nullptr);
+        const int length =
+            ::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
+                                  static_cast<int>(value.size()), nullptr, 0, nullptr, nullptr);
         if (!length)
             std::abort();
         std::string result(static_cast<std::size_t>(length), '\0');
         if (::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
-            static_cast<int>(value.size()), result.data(), length, nullptr, nullptr) != length)
+                                  static_cast<int>(value.size()), result.data(), length, nullptr,
+                                  nullptr) != length)
             std::abort();
         return result;
     }
@@ -66,8 +68,8 @@ namespace
             return output ? 42 : 91;
         }
         if (args.size() != 8 || args[1] != "--probe" || !args[2].empty() ||
-            args[3] != "space and \"quote\" \\" ||
-            args[4] != "Unicode \xc3\xa9 \xf0\x9f\x8c\x8d" || args[5] != "\\\"\\")
+            args[3] != "space and \"quote\" \\" || args[4] != "Unicode \xc3\xa9 \xf0\x9f\x8c\x8d" ||
+            args[5] != "\\\"\\")
             return 92;
         if (!std::filesystem::equivalent(std::filesystem::current_path(), Path(args[6])))
             return 93;
@@ -79,8 +81,8 @@ namespace
         if (::GetEnvironmentVariableW(L"UE_PROC_PARENT_ONLY", value, 64) != 0 ||
             ::GetLastError() != ERROR_ENVVAR_NOT_FOUND)
             return 95;
-        const auto sentinel = reinterpret_cast<HANDLE>(
-            static_cast<std::uintptr_t>(std::stoull(args[7])));
+        const auto sentinel =
+            reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(std::stoull(args[7])));
         // Only this test's known inheritable event may be signalled.
         // If a numeric value was recycled locally, the parent's event
         // still cannot become signalled without actual inheritance.
