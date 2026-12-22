@@ -417,10 +417,18 @@ namespace ue::isolation
                 PROCESS_INFORMATION information{};
                 constexpr DWORD flags = CREATE_SUSPENDED | CREATE_NO_WINDOW |
                                         CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT;
-                if (!::CreateProcessW(request.Executable.c_str(), command.data(), nullptr, nullptr,
-                                      FALSE, flags, environment.data(), directory.c_str(),
-                                      &startup.StartupInfo, &information))
-                    return WindowsLpacRefuse(Preparation, WindowsLpacNativeError());
+                WindowsLpacHandle source;
+                const char* sourceCheck = nullptr;
+                const auto prepared = PrepareWindowsLpacSource(source.Value, &sourceCheck);
+                if (!prepared)
+                    return WindowsLpacRefuse(Preparation, prepared.error(), false, {},
+                                             sourceCheck);
+                if (!::CreateProcessAsUserW(source.Value, request.Executable.c_str(),
+                                            command.data(), nullptr, nullptr, FALSE, flags,
+                                            environment.data(), directory.c_str(),
+                                            &startup.StartupInfo, &information))
+                    return WindowsLpacRefuse(Preparation, WindowsLpacNativeError(), false, {},
+                                             "source.create");
 
                 const WindowsLpacHandle process{information.hProcess};
                 const WindowsLpacHandle thread{information.hThread};

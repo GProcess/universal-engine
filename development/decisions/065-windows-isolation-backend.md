@@ -96,3 +96,11 @@ application-packages denial and restricted application-packages grant. An
 ordinary AppContainer control is created suspended and never resumed. It
 must be rejected at the ordinary-package check and terminated with confirmed
 exit. Native-query errors and unexpected access results remain refusals.
+
+The Windows administrator-host qualification exposed an ordinary AppContainer
+whose token remained marked elevated. A restricted primary source is therefore
+constructed from the current host using LUA_TOKEN and DISABLE_MAX_PRIVILEGE,
+with an explicit non-elevation check before CreateProcessAsUserW. Subject
+non-elevation is independently verified before resumption; neither check is
+weakened. The ordinary negative control uses the same source, and no retry
+with the original unrestricted token is allowed.
