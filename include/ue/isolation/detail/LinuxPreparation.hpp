@@ -386,7 +386,7 @@ namespace ue::isolation::detail
             const auto reaped = Reap(std::chrono::steady_clock::now() + LinuxPreparationTimeout);
             if (!reaped)
                 return std::unexpected(sent < 0 && sent != -ESRCH ? LinuxRawError(sent)
-                                                                 : reaped.error());
+                                                                  : reaped.error());
             return {};
         }
 
@@ -412,7 +412,7 @@ namespace ue::isolation::detail
         }
 
         [[nodiscard]] TResult<SLinuxChildExit> Collect(LinuxDeadline deadline,
-                                                      const char*& check) noexcept
+                                                       const char*& check) noexcept
         {
             check = "supervision.wait";
             bool expired = false;
@@ -433,7 +433,8 @@ namespace ue::isolation::detail
             ssize_t received;
             do
             {
-                received = ::recv(Control_.Get(), &notice, sizeof(notice), MSG_DONTWAIT | MSG_TRUNC);
+                received =
+                    ::recv(Control_.Get(), &notice, sizeof(notice), MSG_DONTWAIT | MSG_TRUNC);
             } while (received < 0 && errno == EINTR);
             if (received < 0)
                 return std::unexpected(LinuxImageError());

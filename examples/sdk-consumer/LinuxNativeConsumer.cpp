@@ -27,7 +27,8 @@ namespace
             if constexpr (requires { condition.error().NativeCheck; })
                 if (!condition)
                     std::cerr << "Native check: "
-                              << (condition.error().NativeCheck ? condition.error().NativeCheck : "-")
+                              << (condition.error().NativeCheck ? condition.error().NativeCheck
+                                                                : "-")
                               << ", " << condition.error().Error.message() << '\n';
             throw std::runtime_error("Linux native preparation check failed");
         }
@@ -223,8 +224,7 @@ namespace
         return request;
     }
 
-    void ExpectExit(const std::expected<SLinuxNativeReceipt, SLinuxNativeFailure>& result,
-                    int code)
+    void ExpectExit(const std::expected<SLinuxNativeReceipt, SLinuxNativeFailure>& result, int code)
     {
         Check(result);
         Check(result->ExitCode == code && result->Signal == 0 && !result->SupervisionExpired);

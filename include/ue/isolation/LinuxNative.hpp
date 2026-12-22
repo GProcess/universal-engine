@@ -97,7 +97,8 @@ namespace ue::isolation
         }
         // The caller supplies an already owned, validated immutable snapshot.
         [[nodiscard]] inline std::expected<SLinuxNativeReceipt, SLinuxNativeFailure>
-        RunLinuxNativeSnapshot(const SLinuxNativeRequest& snapshot, SLinuxNativePolicy policy) noexcept
+        RunLinuxNativeSnapshot(const SLinuxNativeRequest& snapshot,
+                               SLinuxNativePolicy policy) noexcept
         {
             using enum ELinuxNativePhase;
             if (!LinuxNativeAuthorized(snapshot, policy, InitialAuthority))
