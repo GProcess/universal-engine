@@ -242,6 +242,11 @@ namespace
         Check(!denied && denied.error().Phase == ELinuxNativePhase::FinalAuthority &&
               !denied.error().SubjectMayHaveRun && !denied.error().CleanupError && calls == 3);
         calls = 0;
+        const auto environmentDenied = RunLinuxNative(request, {&Allow, &Authorize, &calls});
+        Check(!environmentDenied && environmentDenied.error().Phase == ELinuxNativePhase::FinalAuthority &&
+              !environmentDenied.error().SubjectMayHaveRun && !environmentDenied.error().CleanupError &&
+              calls == 4);
+        calls = 0;
         ExpectExit(RunLinuxNative(request, {&Allow, &Allow, &calls}), 42);
         Check(calls == 4 && ::fcntl(sentinel.Get(), F_GETFD) >= 0);
         request = FixtureRequest(paths[1]);
@@ -278,6 +283,158 @@ namespace
                   memory.error().Error == std::errc::not_enough_memory &&
                   !memory.error().CleanupError);
         std::cout << "Native Linux controlled execution, denial, timeout and limits: OK\n";
+    }
+
+
+    // These controls run in the standalone test process, with no other
+    // children. They independently observe native Landlock and parent loss.
+    [[nodiscard]] siginfo_t ReapControl(int pid, int pidfd)
+    {
+        Check(LinuxPoll(pidfd, -1, std::chrono::steady_clock::now() + LinuxPreparationTimeout));
+        siginfo_t info{};
+        Check(::waitid(P_PIDFD, static_cast<id_t>(pidfd), &info, WEXITED | WNOHANG) == 0);
+        Check(info.si_pid == pid);
+        return info;
+    }
+
+    [[maybe_unused]] void LandlockControl()
+    {
+        const auto pid = ::fork();
+        Check(pid >= 0);
+        if (!pid)
+        {
+            const auto open = ::open("/dev/null", O_RDONLY | O_CLOEXEC);
+            if (open < 0 || ::close(open) != 0 ||
+                LinuxRaw(SYS_prctl, PR_SET_NO_NEW_PRIVS, 1) != 0 || LinuxInstallLandlock() != 0)
+                ::_exit(70);
+            const auto denied = ::open("/dev/null", O_RDONLY | O_CLOEXEC);
+            ::_exit(denied < 0 && errno == EACCES ? 0 : 71);
+        }
+        const LinuxImageDescriptor pidfd{static_cast<int>(LinuxRaw(SYS_pidfd_open, pid, 0))};
+        if (pidfd.Get() < 0)
+        {
+            (void)::kill(pid, SIGKILL);
+            (void)::waitpid(pid, nullptr, 0);
+            Check(false);
+        }
+        const auto info = ReapControl(pid, pidfd.Get());
+        Check(info.si_code == CLD_EXITED && info.si_status == 0);
+        std::cout << "Native Landlock positive/negative access control: OK\n";
+    }
+
+    class ParentLossControl final
+    {
+    public:
+        ParentLossControl()
+        {
+            Check(::prctl(PR_GET_CHILD_SUBREAPER, &Previous_) == 0);
+            Check(::prctl(PR_SET_CHILD_SUBREAPER, 1) == 0);
+        }
+        ParentLossControl(const ParentLossControl&) = delete;
+        ParentLossControl& operator=(const ParentLossControl&) = delete;
+        ~ParentLossControl()
+        {
+            // The test executable owns all its children. Always kill the
+            // intermediate host before attempting to reap its adopted child.
+            if (Host > 0)
+                (void)::kill(Host, SIGKILL);
+            if (Subject.Get() >= 0)
+                (void)LinuxRaw(SYS_pidfd_send_signal, Subject.Get(), SIGKILL, 0, 0);
+            const auto deadline = std::chrono::steady_clock::now() + LinuxPreparationTimeout;
+            while (std::chrono::steady_clock::now() < deadline)
+            {
+                const auto reaped = ::waitpid(-1, nullptr, WNOHANG);
+                if (reaped < 0 && errno == ECHILD)
+                    break;
+                if (reaped <= 0)
+                    (void)::poll(nullptr, 0, 10);
+            }
+            (void)::prctl(PR_SET_CHILD_SUBREAPER, Previous_);
+        }
+        int Host = -1;
+        LinuxImageDescriptor Subject;
+
+    private:
+        int Previous_ = 0;
+    };
+
+    struct SParentLossNotice
+    {
+        int Pid;
+        dev_t Device;
+        ino_t Inode;
+    };
+
+    [[maybe_unused]] void ParentLoss(const char* fixture)
+    {
+        auto request = FixtureRequest(fixture);
+        request.CpuSeconds = 60;
+        ParentLossControl control;
+        int pipe[2]{};
+        Check(::pipe2(pipe, O_CLOEXEC) == 0);
+        LinuxImageDescriptor received{pipe[0]};
+        LinuxImageDescriptor sent{pipe[1]};
+        const auto host = ::fork();
+        Check(host >= 0);
+        if (!host)
+        {
+            received.Reset();
+            auto image = PrepareLinuxImage(request.Executable, request.ArtifactSha256);
+            if (!image)
+                ::_exit(72);
+            auto prepared =
+                PrepareLinuxChild(image->Get(), request.AddressSpaceBytes, request.CpuSeconds);
+            if (!prepared)
+                ::_exit(73);
+            struct stat info{};
+            if (::fstat(image->Get(), &info) != 0)
+                ::_exit(74);
+            bool attempted = false;
+            if (!prepared->Commit(attempted))
+                ::_exit(75);
+            const SParentLossNotice notice{prepared->ProcessId(), info.st_dev, info.st_ino};
+            if (::write(sent.Get(), &notice, sizeof(notice)) != static_cast<ssize_t>(sizeof(notice)))
+                ::_exit(76);
+            for (;;)
+                (void)::pause();
+        }
+        control.Host = host;
+        sent.Reset();
+        const LinuxImageDescriptor hostPidfd{static_cast<int>(LinuxRaw(SYS_pidfd_open, host, 0))};
+        Check(hostPidfd.Get() >= 0);
+        const auto deadline = std::chrono::steady_clock::now() + LinuxPreparationTimeout;
+        Check(LinuxPoll(received.Get(), hostPidfd.Get(), deadline));
+        SParentLossNotice notice{};
+        Check(::read(received.Get(), &notice, sizeof(notice)) ==
+              static_cast<ssize_t>(sizeof(notice)));
+        Check(notice.Pid > 0);
+        control.Subject.Reset(static_cast<int>(LinuxRaw(SYS_pidfd_open, notice.Pid, 0)));
+        Check(control.Subject.Get() >= 0);
+        const auto executable = "/proc/" + std::to_string(notice.Pid) + "/exe";
+        bool committed = false;
+        while (std::chrono::steady_clock::now() < deadline)
+        {
+            struct stat info{};
+            if (::stat(executable.c_str(), &info) == 0 && info.st_dev == notice.Device &&
+                info.st_ino == notice.Inode)
+            {
+                committed = true;
+                break;
+            }
+            pollfd descriptor{control.Subject.Get(), POLLIN, 0};
+            Check(::poll(&descriptor, 1, 10) == 0);
+        }
+        Check(committed);
+        // The CPU fixture has a 60-second hard limit. This bounded test
+        // cannot reach it. Only the trusted host receives the test signal.
+        Check(LinuxRaw(SYS_pidfd_send_signal, hostPidfd.Get(), SIGKILL, 0, 0) == 0);
+        const auto hostStatus = ReapControl(host, hostPidfd.Get());
+        control.Host = -1;
+        Check(hostStatus.si_code == CLD_KILLED && hostStatus.si_status == SIGKILL);
+        const auto subjectStatus = ReapControl(notice.Pid, control.Subject.Get());
+        control.Subject.Reset();
+        Check(subjectStatus.si_code == CLD_KILLED && subjectStatus.si_status == SIGKILL);
+        std::cout << "Native parent-loss termination after exact image commit: OK\n";
     }
 
 #if defined(UE_LINUX_NATIVE_BENCHMARK) || defined(UE_LINUX_NATIVE_ALLOCATION_BENCHMARK)
@@ -362,6 +519,8 @@ int main(int argc, char** argv)
         Refusals();
         NativePreparation();
         NativeExecution(argv + 1);
+        LandlockControl();
+        ParentLoss(argv[3]);
 #endif
 #else
         (void)argv;
