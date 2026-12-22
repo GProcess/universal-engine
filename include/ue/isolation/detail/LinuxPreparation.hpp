@@ -237,9 +237,11 @@ namespace ue::isolation::detail
         if (LinuxRaw(SYS_close_range, 0, 2, 0) != 0 ||
             LinuxRaw(SYS_close_range, 5, UINT_MAX, 0) != 0 ||
             LinuxRaw(SYS_fcntl, 3, F_GETFD) != FD_CLOEXEC ||
-            LinuxRaw(SYS_fcntl, 4, F_GETFD) != FD_CLOEXEC ||
-            LinuxRaw(SYS_fcntl, 3, F_GET_SEALS) != LinuxImageSeals)
+            LinuxRaw(SYS_fcntl, 4, F_GETFD) != FD_CLOEXEC)
             LinuxBootstrapFail(control, Descriptors, -EPERM);
+        const auto seals = LinuxRaw(SYS_fcntl, 3, F_GET_SEALS);
+        if (seals < 0 || (seals & LinuxImageSeals) != LinuxImageSeals)
+            LinuxBootstrapFail(control, Descriptors, seals < 0 ? seals : -EPERM);
         result = LinuxUnprivileged();
         if (result < 0)
             LinuxBootstrapFail(control, Identity, result);
@@ -298,8 +300,9 @@ namespace ue::isolation::detail
         {
             const auto remaining = std::chrono::ceil<std::chrono::milliseconds>(
                 deadline - std::chrono::steady_clock::now()).count();
-            const auto milliseconds = remaining <= 0 ? 0 :
-                (remaining > INT_MAX ? INT_MAX : static_cast<int>(remaining));
+            if (remaining <= 0)
+                return std::unexpected(std::make_error_code(std::errc::timed_out));
+            const auto milliseconds = remaining > INT_MAX ? INT_MAX : static_cast<int>(remaining);
             pollfd descriptors[2]{{file, POLLIN, 0}, {child, POLLIN, 0}};
             const auto result = ::poll(descriptors, child >= 0 ? 2 : 1, milliseconds);
             if (result < 0 && errno == EINTR)
@@ -497,9 +500,11 @@ namespace ue::isolation::detail
         arguments.pidfd = reinterpret_cast<std::uintptr_t>(&pidfd);
         arguments.exit_signal = SIGCHLD;
         const auto parent = LinuxRaw(SYS_getpid);
+        const auto imageFd = imageCopy.Get();
+        const auto controlFd = childCopy.Get();
         const auto cloned = LinuxRaw(SYS_clone3, LinuxPointer(&arguments), sizeof(arguments));
         if (!cloned)
-            LinuxBootstrap(imageCopy.Get(), childCopy.Get(), parent, addressSpace, cpu);
+            LinuxBootstrap(imageFd, controlFd, parent, addressSpace, cpu);
         const auto restored = LinuxRaw(SYS_rt_sigprocmask, SIG_SETMASK, LinuxPointer(&previous),
                                        0, sizeof(previous));
         child.Reset();
