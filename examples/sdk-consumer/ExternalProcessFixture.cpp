@@ -23,8 +23,11 @@ namespace
 {
     std::filesystem::path Path(std::string_view value)
     {
-        return std::filesystem::path(
-            std::u8string(reinterpret_cast<const char8_t*>(value.data()), value.size()));
+        std::u8string bytes;
+        bytes.reserve(value.size());
+        for (const char c : value)
+            bytes.push_back(static_cast<char8_t>(static_cast<unsigned char>(c)));
+        return std::filesystem::path(bytes);
     }
 
 #if defined(_WIN32)

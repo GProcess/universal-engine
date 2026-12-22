@@ -93,9 +93,10 @@ namespace
             Check(::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
                                         static_cast<int>(value.size()), utf8.data(), count, nullptr,
                                         nullptr) == count);
-            std::wstring_view wideName{name};
-            spec.Environment.push_back(
-                {std::string(wideName.begin(), wideName.end()), std::move(utf8)});
+            std::string asciiName;
+            for (const wchar_t c : std::wstring_view{name})
+                asciiName += static_cast<char>(c); // Fixed ASCII allowlist above.
+            spec.Environment.push_back({std::move(asciiName), std::move(utf8)});
         }
 #else
         for (const auto* name : {"ASAN_OPTIONS", "UBSAN_OPTIONS", "LSAN_OPTIONS"})

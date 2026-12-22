@@ -232,6 +232,8 @@ namespace ue::process
             };
             for (const auto* path : {&spec.Executable, &spec.WorkingDirectory})
             {
+                if (path->native().size() >= remaining)
+                    return std::unexpected(Invalid());
                 const auto bytes = path->u8string();
                 if (!accept({reinterpret_cast<const char*>(bytes.data()), bytes.size()}))
                     return std::unexpected(Invalid());
@@ -242,7 +244,7 @@ namespace ue::process
             for (std::size_t i = 0; i < spec.Environment.size(); ++i)
             {
                 const auto& entry = spec.Environment[i];
-                if (!ValidName(entry.Name) || !accept(entry.Name) || !accept(entry.Value))
+                if (!accept(entry.Name) || !ValidName(entry.Name) || !accept(entry.Value))
                     return std::unexpected(Invalid());
                 for (std::size_t j = 0; j < i; ++j)
                     if (!NameLess(entry.Name, spec.Environment[j].Name) &&
