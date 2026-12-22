@@ -121,8 +121,8 @@ namespace ue::isolation
             return true;
         }
 
-        [[nodiscard]] inline bool ValidWindowsLpacRequest(const SWindowsLpacRequest& request)
-            noexcept
+        [[nodiscard]] inline bool ValidWindowsLpacRequest(
+            const SWindowsLpacRequest& request) noexcept
         {
             const auto trust = request.Trust;
             return SameVersion(request.Version, WindowsLpacProfileV1) &&
@@ -345,7 +345,8 @@ namespace ue::isolation
                     return WindowsLpacRefuse(Preparation, denied);
                 const auto attributes = ::GetFileAttributesW(folder.Value);
                 if (attributes == INVALID_FILE_ATTRIBUTES ||
-                    !(attributes & FILE_ATTRIBUTE_DIRECTORY))
+                    !(attributes & FILE_ATTRIBUTE_DIRECTORY) ||
+                    (attributes & FILE_ATTRIBUTE_REPARSE_POINT))
                     return WindowsLpacRefuse(Preparation, denied);
 
                 std::array<wchar_t, 260> windows{};
@@ -397,16 +398,18 @@ namespace ue::isolation
                 DWORD lpac = PROCESS_CREATION_ALL_APPLICATION_PACKAGES_OPT_OUT;
                 DWORD children = PROCESS_CREATION_CHILD_PROCESS_RESTRICTED;
                 HANDLE nativeJob = job->Handle_;
-                if (!::UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
-                                                 &capabilities, sizeof(capabilities), nullptr,
-                                                 nullptr) ||
-                    !::UpdateProcThreadAttribute(list, 0,
-                                                 PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY,
-                                                 &lpac, sizeof(lpac), nullptr, nullptr) ||
-                    !::UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST,
-                                                 &nativeJob, sizeof(nativeJob), nullptr, nullptr) ||
-                    !::UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY,
-                                                 &children, sizeof(children), nullptr, nullptr))
+                const auto attribute = [&](DWORD_PTR key, void* value, SIZE_T length)
+                {
+                    return ::UpdateProcThreadAttribute(list, 0, key, value, length, nullptr,
+                                                       nullptr) != FALSE;
+                };
+                if (!attribute(PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, &capabilities,
+                               sizeof(capabilities)) ||
+                    !attribute(PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY, &lpac,
+                               sizeof(lpac)) ||
+                    !attribute(PROC_THREAD_ATTRIBUTE_JOB_LIST, &nativeJob, sizeof(nativeJob)) ||
+                    !attribute(PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, &children,
+                               sizeof(children)))
                     return WindowsLpacRefuse(Preparation, WindowsLpacNativeError());
                 STARTUPINFOEXW startup{};
                 startup.StartupInfo.cb = static_cast<DWORD>(sizeof(startup));
@@ -467,7 +470,13 @@ namespace ue::isolation
                     const auto tokenCheck = VerifyWindowsLpacToken(token.Value, package.Value);
                     if (!tokenCheck)
                         return tokenCheck;
-                    return VerifyWindowsProcessImage(process.Value, pinned.Value, request.Executable);
+                    const auto currentHash = HashWindowsImage(pinned.Value);
+                    if (!currentHash)
+                        return std::unexpected(currentHash.error());
+                    if (*currentHash != request.ArtifactSha256)
+                        return std::unexpected(denied);
+                    return VerifyWindowsProcessImage(process.Value, pinned.Value,
+                                                     request.Executable);
                 };
 
                 const auto verified = verify();
@@ -519,7 +528,8 @@ namespace ue::isolation
     {
         using enum EWindowsLpacPhase;
         if (!SameVersion(request.Version, WindowsLpacProfileV1))
-            return detail::WindowsLpacRefuse(Request, std::make_error_code(std::errc::not_supported));
+            return detail::WindowsLpacRefuse(
+                Request, std::make_error_code(std::errc::not_supported));
         if (!detail::ValidWindowsLpacRequest(request))
             return detail::WindowsLpacRefuse(
                 Request, std::make_error_code(std::errc::invalid_argument));
@@ -538,7 +548,8 @@ namespace ue::isolation
         }
         catch (...)
         {
-            return detail::WindowsLpacRefuse(Preparation, std::make_error_code(std::errc::io_error));
+            return detail::WindowsLpacRefuse(
+                Preparation, std::make_error_code(std::errc::io_error));
         }
 #else
         return detail::WindowsLpacRefuse(

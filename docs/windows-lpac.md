@@ -29,7 +29,7 @@ kernel, hostile process with host-equivalent rights, or vulnerable OS broker.
 | --- | --- |
 | LPAC token | Primary AppContainer token, opt-out of all application packages, exact package SID, no capability SIDs, low or lower integrity, no elevation. Access remains governed by Windows ACLs and OS policy. |
 | Process creation | Explicit local application, no command shell, suspended creation, job association at creation, child-process mitigation and a single active process. |
-| Image identity | SHA-256 of pinned non-reparse disk file, read sharing only, canonical path and matching native file identity, process image query and re-verification. Host must keep namespace and dependencies immutable. |
+| Image identity | SHA-256 of pinned non-reparse disk file, read sharing only, canonical path and matching native file identity, process image query and SHA-256 re-verification at both native gates. Host must keep namespace and dependencies immutable. |
 | Memory | Aggregate Job Object commit-memory limit, not all physical memory or kernel allocations. |
 | CPU | Aggregate Job Object user-mode execution time, not total kernel plus user CPU or exact instantaneous enforcement. |
 | Supervision | Native finite wait following resume; on expiry terminate and confirm the exact owned process. Scheduling, system suspension and cleanup may extend elapsed time. |

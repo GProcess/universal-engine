@@ -112,7 +112,8 @@ namespace
         bool DenyEnvironment = false;
     };
 
-    bool NativeAuthorize(const SWindowsLpacRequest&, EWindowsLpacPhase phase, void* context) noexcept
+    bool NativeAuthorize(const SWindowsLpacRequest&, EWindowsLpacPhase phase,
+                         void* context) noexcept
     {
         auto& gate = *static_cast<NativeGate*>(context);
         ++gate.Authorization;
@@ -175,9 +176,8 @@ namespace
             Name = L"ue.lpac." + std::to_wstring(::GetCurrentProcessId()) + L"." +
                    std::to_wstring(::GetTickCount64());
             Directory = std::filesystem::temp_directory_path() / Name;
-            Check(std::filesystem::create_directory(Directory));
-            DirectoryCreated = true;
-            Directory = std::filesystem::canonical(Directory);
+            // Provisioning runs after full construction, so cleanup also
+            // covers exceptions during directory canonicalization.
         }
 
         Fixture(const Fixture&) = delete;
@@ -198,8 +198,11 @@ namespace
 
         void Provision(const std::filesystem::path& normal, const std::filesystem::path& waiting)
         {
-            const auto created =
-                ::CreateAppContainerProfile(Name.c_str(), Name.c_str(), L"UE test", nullptr, 0, &Sid);
+            Check(std::filesystem::create_directory(Directory));
+            DirectoryCreated = true;
+            Directory = std::filesystem::canonical(Directory);
+            const auto created = ::CreateAppContainerProfile(
+                Name.c_str(), Name.c_str(), L"UE test", nullptr, 0, &Sid);
             Check(created == S_OK && Sid);
             Created = true;
 
@@ -217,6 +220,30 @@ namespace
             SetAccess(Image, GRANT_ACCESS, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
             SetAccess(Waiting, GRANT_ACCESS, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
             SetAccess(privateFile, DENY_ACCESS, FILE_GENERIC_READ);
+
+            // Independent known SHA-256 vector, not a self-referential image check.
+            const auto vector = Directory / L"hash.txt";
+            {
+                std::ofstream output{vector, std::ios::binary};
+                output << "abc";
+                Check(output);
+            }
+            const WindowsLpacHandle file{::CreateFileW(
+                vector.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr)};
+            Check(file.Value != INVALID_HANDLE_VALUE);
+            const auto digest = HashWindowsImage(file.Value);
+            Check(digest);
+            constexpr char expected[] =
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+            constexpr char digits[] = "0123456789abcdef";
+            std::string hex;
+            for (const auto byte : *digest)
+            {
+                const auto value = std::to_integer<unsigned int>(byte);
+                hex.push_back(digits[value >> 4]);
+                hex.push_back(digits[value & 15U]);
+            }
+            Check(hex == expected);
         }
 
         void Close()
@@ -258,7 +285,6 @@ namespace
             const auto queried = ::GetNamedSecurityInfoW(
                 name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr,
                 &old, nullptr, &security);
-            Check(queried == ERROR_SUCCESS && old);
             struct LocalMemory
             {
                 HLOCAL Value;
@@ -268,6 +294,7 @@ namespace
                         ::LocalFree(Value);
                 }
             } securityOwner{security};
+            Check(queried == ERROR_SUCCESS && old);
             EXPLICIT_ACCESSW access{};
             access.grfAccessPermissions = permissions;
             access.grfAccessMode = mode;
@@ -303,7 +330,7 @@ namespace
         gate = {};
         gate.DenyFinal = true;
         const auto denied = RunWindowsLpac(request, NativePolicy(gate));
-        if (denied || denied.error().Phase != EWindowsLpacPhase::FinalAuthority)
+        if (!denied && denied.error().Phase != EWindowsLpacPhase::FinalAuthority)
             Check(denied);
         Check(!denied && denied.error().Phase == EWindowsLpacPhase::FinalAuthority);
         Check(!denied.error().SubjectMayHaveRun && !denied.error().CleanupError);
