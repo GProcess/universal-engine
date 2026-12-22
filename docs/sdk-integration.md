@@ -419,3 +419,9 @@ With `UE_BUILD_EXTERNAL_PROCESS_EXAMPLE=ON`, the
 `ue-local-transport-consumer-run` target also exercises a separate
 native fixture through the local transport. Windows local transport
 consumers link `Advapi32`. See [boundary representation and local transport](boundary-representation.md).
+
+The optional trusted external process example also provides
+`ue-external-session-consumer-run`. Its independent executable producer
+implements the documented [external session protocol](external-session.md)
+without UE headers or linkage. The consumer exercises discovery, ordinary
+and protected invocation, failure receipts, interruption and explicit cleanup.

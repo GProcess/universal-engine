@@ -158,3 +158,6 @@ The actual child echo verifies standard-stream control and refusal to
 inherit an intentionally inheritable unrelated native sentinel. Raw
 endpoint adoption verifies unique ownership and clearing inheritance.
 Concurrent cancellation tests use a latch instead of sleep timing.
+
+Task 063 defines a separate application-level [interaction protocol](external-session.md)
+over this framing. Structural frame acceptance alone never admits a contribution or an effect.
