@@ -39,6 +39,11 @@ namespace
                 std::cerr << "Phase: " << static_cast<int>(condition.error().Phase) << '\n';
                 std::cerr << "Native error: " << condition.error().Error.message() << '\n';
                 std::cerr << "Cleanup: " << condition.error().CleanupError.message() << '\n';
+                if constexpr (requires { condition.error().NativeCheck; })
+                {
+                    if (condition.error().NativeCheck)
+                        std::cerr << "Native check: " << condition.error().NativeCheck << '\n';
+                }
             }
             throw std::runtime_error("Windows isolation check failed");
         }
@@ -244,6 +249,56 @@ namespace
                 hex.push_back(digits[value & 15U]);
             }
             Check(hex == expected);
+        }
+
+        void OrdinaryRefusal() const
+        {
+            SIZE_T size = 0;
+            (void)::InitializeProcThreadAttributeList(nullptr, 1, 0, &size);
+            Check(size != 0);
+            std::vector<std::max_align_t> storage((size + sizeof(std::max_align_t) - 1) /
+                                                  sizeof(std::max_align_t));
+            auto* list = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
+            Check(::InitializeProcThreadAttributeList(list, 1, 0, &size));
+            struct Attributes
+            {
+                LPPROC_THREAD_ATTRIBUTE_LIST Value;
+                ~Attributes()
+                {
+                    ::DeleteProcThreadAttributeList(Value);
+                }
+            } owner{list};
+            SECURITY_CAPABILITIES capabilities{};
+            capabilities.AppContainerSid = Sid;
+            Check(::UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
+                                              &capabilities, sizeof(capabilities), nullptr, nullptr));
+            STARTUPINFOEXW startup{};
+            startup.StartupInfo.cb = static_cast<DWORD>(sizeof(startup));
+            startup.lpAttributeList = list;
+            PROCESS_INFORMATION information{};
+            constexpr DWORD flags = CREATE_SUSPENDED | CREATE_NO_WINDOW |
+                                    EXTENDED_STARTUPINFO_PRESENT;
+            Check(::CreateProcessW(Image.c_str(), nullptr, nullptr, nullptr, FALSE, flags, nullptr,
+                                   Directory.c_str(), &startup.StartupInfo, &information));
+            const WindowsLpacHandle process{information.hProcess};
+            const WindowsLpacHandle thread{information.hThread};
+            WindowsLpacHandle token;
+            const char* operation = nullptr;
+            const auto opened =
+                ::OpenProcessToken(process.Value, TOKEN_QUERY | TOKEN_DUPLICATE, &token.Value);
+            const auto refused =
+                opened ? VerifyWindowsLpacToken(token.Value, Sid, &operation)
+                       : ue::TResult<void>{std::unexpected(WindowsTokenError())};
+            // Never resume the ordinary control. Confirm termination before
+            // any assertion that could throw.
+            const auto stopped = ::TerminateProcess(process.Value, 1);
+            const auto waited = ::WaitForSingleObject(process.Value, 5000);
+            Check(stopped && waited == WAIT_OBJECT_0);
+            Check(opened);
+            if (operation)
+                std::cout << "Ordinary AppContainer refusal at " << operation << '\n';
+            Check(!refused && refused.error() == std::errc::permission_denied);
+            Check(operation && std::string_view{operation} == "token.probe.aap");
         }
 
         void Close()
@@ -459,6 +514,7 @@ int main(int argc, char** argv)
             Check(!prepared->Verify());
             Check(owned.Verify());
         }
+        fixture.OrdinaryRefusal();
         NativeExecutionTests(fixture);
 #endif
         fixture.Close();

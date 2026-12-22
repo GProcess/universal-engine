@@ -89,3 +89,10 @@ does not claim to defend against privileged or concurrent hostile host
 actors, arbitrary system policy changes, malicious bootstrap libraries,
 or OS vulnerabilities. No mediation channel or general resource grants
 are included in the initial native profile.
+
+The effective LPAC distinction is checked on the actual duplicated token
+with three documented AccessCheck operations: exact package grant, ordinary
+application-packages denial and restricted application-packages grant. An
+ordinary AppContainer control is created suspended and never resumed. It
+must be rejected at the ordinary-package check and terminated with confirmed
+exit. Native-query errors and unexpected access results remain refusals.

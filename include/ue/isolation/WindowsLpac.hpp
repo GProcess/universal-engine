@@ -59,6 +59,7 @@ namespace ue::isolation
         std::error_code Error;
         bool SubjectMayHaveRun = false;
         std::error_code CleanupError{};
+        const char* NativeCheck = nullptr; // Static diagnostic label, not a resource name.
     };
 
     struct SWindowsLpacReceipt
@@ -84,9 +85,9 @@ namespace ue::isolation
     {
         [[nodiscard]] inline std::unexpected<SWindowsLpacFailure>
         WindowsLpacRefuse(EWindowsLpacPhase phase, std::error_code error, bool ran = false,
-                          std::error_code cleanup = {}) noexcept
+                          std::error_code cleanup = {}, const char* check = nullptr) noexcept
         {
-            return std::unexpected(SWindowsLpacFailure{phase, error, ran, cleanup});
+            return std::unexpected(SWindowsLpacFailure{phase, error, ran, cleanup, check});
         }
 
         [[nodiscard]] inline bool ValidPackageName(const std::wstring& name) noexcept
@@ -443,37 +444,48 @@ namespace ue::isolation
                         return std::make_error_code(std::errc::timed_out);
                     return WindowsLpacNativeError();
                 };
+                const char* check = nullptr;
                 const auto fail = [&](EWindowsLpacPhase phase, std::error_code error)
-                { return WindowsLpacRefuse(phase, error, ran, stop()); };
+                { return WindowsLpacRefuse(phase, error, ran, stop(), check); };
                 const auto verify = [&]() noexcept -> TResult<void>
                 {
+                    check = "job.membership";
                     BOOL member = FALSE;
                     if (!::IsProcessInJob(process.Value, nativeJob, &member))
                         return std::unexpected(WindowsLpacNativeError());
                     if (!member)
                         return std::unexpected(denied);
+                    check = "child.policy";
                     PROCESS_MITIGATION_CHILD_PROCESS_POLICY childPolicy{};
                     if (!::GetProcessMitigationPolicy(process.Value, ProcessChildProcessPolicy,
                                                       &childPolicy, sizeof(childPolicy)))
                         return std::unexpected(WindowsLpacNativeError());
                     if (!childPolicy.NoChildProcessCreation)
                         return std::unexpected(denied);
+                    check = "job.settings";
                     const auto settings = job->VerifyState(1);
                     if (!settings)
                         return settings;
+                    check = "token.open";
                     WindowsLpacHandle token;
-                    if (!::OpenProcessToken(process.Value, TOKEN_QUERY, &token.Value))
+                    if (!::OpenProcessToken(process.Value, TOKEN_QUERY | TOKEN_DUPLICATE,
+                                            &token.Value))
                         return std::unexpected(WindowsLpacNativeError());
-                    const auto tokenCheck = VerifyWindowsLpacToken(token.Value, package.Value);
+                    const auto tokenCheck = VerifyWindowsLpacToken(token.Value, package.Value, &check);
                     if (!tokenCheck)
                         return tokenCheck;
+                    check = "image.hash";
                     const auto currentHash = HashWindowsImage(pinned.Value);
                     if (!currentHash)
                         return std::unexpected(currentHash.error());
                     if (*currentHash != request.ArtifactSha256)
                         return std::unexpected(denied);
-                    return VerifyWindowsProcessImage(process.Value, pinned.Value,
-                                                     request.Executable);
+                    check = "image.identity";
+                    const auto imageCheck =
+                        VerifyWindowsProcessImage(process.Value, pinned.Value, request.Executable);
+                    if (imageCheck)
+                        check = nullptr;
+                    return imageCheck;
                 };
 
                 const auto verified = verify();
