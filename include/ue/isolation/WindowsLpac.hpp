@@ -471,7 +471,8 @@ namespace ue::isolation
                     if (!::OpenProcessToken(process.Value, TOKEN_QUERY | TOKEN_DUPLICATE,
                                             &token.Value))
                         return std::unexpected(WindowsLpacNativeError());
-                    const auto tokenCheck = VerifyWindowsLpacToken(token.Value, package.Value, &check);
+                    const auto tokenCheck =
+                        VerifyWindowsLpacToken(token.Value, package.Value, &check);
                     if (!tokenCheck)
                         return tokenCheck;
                     check = "image.hash";
