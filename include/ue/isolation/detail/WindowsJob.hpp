@@ -30,8 +30,8 @@ namespace ue::isolation::detail
     [[nodiscard]] constexpr bool ValidWindowsJobLimits(SWindowsJobLimits limits) noexcept
     {
         constexpr auto MaximumTime = std::numeric_limits<std::int64_t>::max() / 10000;
-        return limits.CommitBytes != 0 && limits.CommitBytes <=
-                   std::numeric_limits<std::uintptr_t>::max() &&
+        constexpr auto MaximumBytes = std::numeric_limits<std::uintptr_t>::max();
+        return limits.CommitBytes != 0 && limits.CommitBytes <= MaximumBytes &&
                limits.UserTimeMilliseconds != 0 &&
                limits.UserTimeMilliseconds <= static_cast<std::uint64_t>(MaximumTime) &&
                limits.ActiveProcesses != 0;
@@ -107,6 +107,20 @@ namespace ue::isolation::detail
             if (!::QueryInformationJobObject(Handle_, JobObjectEndOfJobTimeInformation, &end,
                                              static_cast<DWORD>(sizeof(end)), nullptr))
                 return std::unexpected(NativeError());
+
+            DWORD handleFlags = 0;
+            if (!::GetHandleInformation(Handle_, &handleFlags))
+                return std::unexpected(NativeError());
+
+            JOBOBJECT_BASIC_ACCOUNTING_INFORMATION accounting{};
+            if (!::QueryInformationJobObject(Handle_, JobObjectBasicAccountingInformation,
+                                             &accounting, static_cast<DWORD>(sizeof(accounting)),
+                                             nullptr))
+                return std::unexpected(NativeError());
+
+            if ((handleFlags & HANDLE_FLAG_INHERIT) || accounting.TotalProcesses != 0 ||
+                accounting.ActiveProcesses != 0)
+                return std::unexpected(std::make_error_code(std::errc::state_not_recoverable));
 
             const auto& basic = information.BasicLimitInformation;
             if (basic.LimitFlags != RequiredFlags ||

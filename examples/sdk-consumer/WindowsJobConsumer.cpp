@@ -1,4 +1,6 @@
+#include <ue/isolation/detail/WindowsAdmission.hpp>
 #include <ue/isolation/detail/WindowsJob.hpp>
+#include <ue/isolation/detail/WindowsToken.hpp>
 
 #include <cstdlib>
 #include <iostream>
@@ -7,6 +9,7 @@
 
 namespace
 {
+    using namespace ue::isolation;
     using namespace ue::isolation::detail;
 
     template <typename Condition>
@@ -30,7 +33,54 @@ namespace
     static_assert(!ValidWindowsJobLimits({0, Valid.UserTimeMilliseconds, Valid.ActiveProcesses}));
     static_assert(!ValidWindowsJobLimits(
         {Valid.CommitBytes, std::numeric_limits<std::uint64_t>::max(), 1}));
+    bool Authorize(const SIsolationRequest&, EAdmissionPhase phase, void* context) noexcept
+    {
+        ++*static_cast<unsigned int*>(context);
+        return phase == EAdmissionPhase::InitialAuthority;
+    }
+
+    void RefusalTests()
+    {
+        unsigned int calls = 0;
+        SIsolationRequest request{};
+        const SIsolationPolicy policy{&Authorize, &calls};
+        const auto invalid = CheckWindowsAdmission(request, policy);
+        Check(!invalid && invalid.error().Reason == EAdmissionReason::InvalidRequest);
+        Check(calls == 0);
+
+        request.Subject.Artifact[0] = std::byte{1};
+        request.Subject.LaunchPlan[31] = std::byte{2};
+        request.Profile.Limits = {1024, 1000, 2000, 1, 16, 0};
+        const auto denied = CheckWindowsAdmission(request, {});
+        Check(!denied && denied.error().Reason == EAdmissionReason::AuthorityDenied);
+        Check(calls == 0);
+
+        for (const auto trust : {ESubjectTrust::Untrusted, ESubjectTrust::Trusted})
+        {
+            request.Subject.Trust = trust;
+            const auto unsupported = CheckWindowsAdmission(request, policy);
+            Check(!unsupported && unsupported.error().Phase == EAdmissionPhase::Capability);
+            Check(unsupported.error().Reason == EAdmissionReason::MissingGuarantees);
+            Check(unsupported.error().Missing == RequiredV1);
+            Check(unsupported.error().Error == std::errc::not_supported);
+        }
+        Check(calls == 2);
+    }
+
 #if defined(_WIN32)
+    void TokenTests()
+    {
+        Check(!VerifyWindowsLpacToken(nullptr, nullptr));
+        HANDLE token = nullptr;
+        Check(::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token));
+        alignas(DWORD) std::array<std::byte, SECURITY_MAX_SID_SIZE> sid{};
+        DWORD size = static_cast<DWORD>(sid.size());
+        Check(::CreateWellKnownSid(WinWorldSid, nullptr, sid.data(), &size));
+        const auto refused = VerifyWindowsLpacToken(token, sid.data());
+        Check(::CloseHandle(token));
+        Check(!refused);
+    }
+
     static_assert(!std::is_copy_constructible_v<WindowsJob>);
     static_assert(std::is_nothrow_move_constructible_v<WindowsJob>);
     static_assert(!std::is_move_assignable_v<WindowsJob>);
@@ -40,7 +90,9 @@ namespace
 int main()
 {
     Check(ValidWindowsJobLimits(Valid));
+    RefusalTests();
 #if defined(_WIN32)
+    TokenTests();
     auto invalid = WindowsJob::Create({});
     Check(!invalid && invalid.error() == std::errc::invalid_argument);
 

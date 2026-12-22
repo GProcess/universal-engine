@@ -219,6 +219,9 @@ add_custom_target(ue-isolation-consumer-run
 
 add_executable(ue-windows-job-consumer WindowsJobConsumer.cpp)
 target_link_libraries(ue-windows-job-consumer PRIVATE ue::core)
+if(WIN32)
+    target_link_libraries(ue-windows-job-consumer PRIVATE advapi32)
+endif()
 target_compile_features(ue-windows-job-consumer PRIVATE cxx_std_23)
 set_target_properties(ue-windows-job-consumer PROPERTIES COMPILE_WARNING_AS_ERROR ON)
 if(MSVC)
