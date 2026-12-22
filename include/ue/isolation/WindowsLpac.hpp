@@ -17,9 +17,9 @@
 
 #if defined(_WIN32)
 #include <bcrypt.h>
+#include <objbase.h>
 #include <sddl.h>
 #include <userenv.h>
-#include <objbase.h>
 #endif
 
 namespace ue::isolation
@@ -121,8 +121,8 @@ namespace ue::isolation
             return true;
         }
 
-        [[nodiscard]] inline bool ValidWindowsLpacRequest(
-            const SWindowsLpacRequest& request) noexcept
+        [[nodiscard]] inline bool
+        ValidWindowsLpacRequest(const SWindowsLpacRequest& request) noexcept
         {
             const auto trust = request.Trust;
             return SameVersion(request.Version, WindowsLpacProfileV1) &&
@@ -231,18 +231,18 @@ namespace ue::isolation
         }
 
         [[nodiscard]] inline TResult<void> VerifyWindowsImage(HANDLE file,
-                                                               const std::wstring& path) noexcept
+                                                              const std::wstring& path) noexcept
         {
             BY_HANDLE_FILE_INFORMATION information{};
             if (!::GetFileInformationByHandle(file, &information))
                 return std::unexpected(WindowsLpacNativeError());
             if (::GetFileType(file) != FILE_TYPE_DISK ||
-                (information.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY |
-                                                 FILE_ATTRIBUTE_REPARSE_POINT)))
+                (information.dwFileAttributes &
+                 (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)))
                 return std::unexpected(std::make_error_code(std::errc::permission_denied));
             std::array<wchar_t, 264> canonical{};
             const auto count = ::GetFinalPathNameByHandleW(file, canonical.data(),
-                                                          static_cast<DWORD>(canonical.size()), 0);
+                                                           static_cast<DWORD>(canonical.size()), 0);
             if (!count)
                 return std::unexpected(WindowsLpacNativeError());
             if (count < 4 || count >= canonical.size() ||
@@ -252,8 +252,8 @@ namespace ue::isolation
             return {};
         }
 
-        [[nodiscard]] inline TResult<void> VerifyWindowsProcessImage(
-            HANDLE process, HANDLE pinned, const std::wstring& path) noexcept
+        [[nodiscard]] inline TResult<void>
+        VerifyWindowsProcessImage(HANDLE process, HANDLE pinned, const std::wstring& path) noexcept
         {
             std::array<wchar_t, 260> image{};
             DWORD count = static_cast<DWORD>(image.size());
@@ -261,9 +261,9 @@ namespace ue::isolation
                 return std::unexpected(WindowsLpacNativeError());
             if (count >= image.size() || !SameWindowsPath(image.data(), path.c_str()))
                 return std::unexpected(std::make_error_code(std::errc::permission_denied));
-            const WindowsLpacHandle current{::CreateFileW(
-                image.data(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
-                FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
+            const WindowsLpacHandle current{::CreateFileW(image.data(), GENERIC_READ,
+                                                          FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+                                                          FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
             if (current.Value == INVALID_HANDLE_VALUE)
                 return std::unexpected(WindowsLpacNativeError());
             const auto verified = VerifyWindowsImage(current.Value, path);
@@ -291,9 +291,9 @@ namespace ue::isolation
                 const std::array root{request.Executable[0], L':', L'\\', L'\0'};
                 if (::GetDriveTypeW(root.data()) != DRIVE_FIXED)
                     return WindowsLpacRefuse(Preparation, denied);
-                const WindowsLpacHandle pinned{::CreateFileW(
-                    request.Executable.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
-                    OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
+                const WindowsLpacHandle pinned{
+                    ::CreateFileW(request.Executable.c_str(), GENERIC_READ, FILE_SHARE_READ,
+                                  nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
                 if (pinned.Value == INVALID_HANDLE_VALUE)
                     return WindowsLpacRefuse(Preparation, WindowsLpacNativeError());
                 const auto identity = VerifyWindowsImage(pinned.Value, request.Executable);
@@ -314,12 +314,11 @@ namespace ue::isolation
                             ::FreeSid(Value);
                     }
                 } package;
-                const auto derived =
-                    ::DeriveAppContainerSidFromAppContainerName(request.PackageName.c_str(),
-                                                                &package.Value);
+                const auto derived = ::DeriveAppContainerSidFromAppContainerName(
+                    request.PackageName.c_str(), &package.Value);
                 if (FAILED(derived))
-                    return WindowsLpacRefuse(
-                        Preparation, {static_cast<int>(derived), std::system_category()});
+                    return WindowsLpacRefuse(Preparation,
+                                             {static_cast<int>(derived), std::system_category()});
 
                 struct SidText
                 {
@@ -381,7 +380,7 @@ namespace ue::isolation
                 if (!size)
                     return WindowsLpacRefuse(Preparation, WindowsLpacNativeError());
                 std::vector<std::max_align_t> storage((size + sizeof(std::max_align_t) - 1) /
-                                                       sizeof(std::max_align_t));
+                                                      sizeof(std::max_align_t));
                 auto* list = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
                 if (!::InitializeProcThreadAttributeList(list, 4, 0, &size))
                     return WindowsLpacRefuse(Preparation, WindowsLpacNativeError());
@@ -445,9 +444,7 @@ namespace ue::isolation
                     return WindowsLpacNativeError();
                 };
                 const auto fail = [&](EWindowsLpacPhase phase, std::error_code error)
-                {
-                    return WindowsLpacRefuse(phase, error, ran, stop());
-                };
+                { return WindowsLpacRefuse(phase, error, ran, stop()); };
                 const auto verify = [&]() noexcept -> TResult<void>
                 {
                     BOOL member = FALSE;
@@ -457,7 +454,7 @@ namespace ue::isolation
                         return std::unexpected(denied);
                     PROCESS_MITIGATION_CHILD_PROCESS_POLICY childPolicy{};
                     if (!::GetProcessMitigationPolicy(process.Value, ProcessChildProcessPolicy,
-                                                       &childPolicy, sizeof(childPolicy)))
+                                                      &childPolicy, sizeof(childPolicy)))
                         return std::unexpected(WindowsLpacNativeError());
                     if (!childPolicy.NoChildProcessCreation)
                         return std::unexpected(denied);
@@ -493,14 +490,13 @@ namespace ue::isolation
                 if (previous != 1)
                 {
                     ran = previous == 0;
-                    const auto error = previous == static_cast<DWORD>(-1)
-                                           ? WindowsLpacNativeError()
-                                           : denied;
+                    const auto error =
+                        previous == static_cast<DWORD>(-1) ? WindowsLpacNativeError() : denied;
                     return fail(Start, error);
                 }
                 ran = true;
-                const auto waited = ::WaitForSingleObject(process.Value,
-                                                          request.SupervisionMilliseconds);
+                const auto waited =
+                    ::WaitForSingleObject(process.Value, request.SupervisionMilliseconds);
                 const bool expired = waited == WAIT_TIMEOUT;
                 if (expired)
                 {
@@ -528,14 +524,14 @@ namespace ue::isolation
     {
         using enum EWindowsLpacPhase;
         if (!SameVersion(request.Version, WindowsLpacProfileV1))
-            return detail::WindowsLpacRefuse(
-                Request, std::make_error_code(std::errc::not_supported));
+            return detail::WindowsLpacRefuse(Request,
+                                             std::make_error_code(std::errc::not_supported));
         if (!detail::ValidWindowsLpacRequest(request))
-            return detail::WindowsLpacRefuse(
-                Request, std::make_error_code(std::errc::invalid_argument));
+            return detail::WindowsLpacRefuse(Request,
+                                             std::make_error_code(std::errc::invalid_argument));
         if (!detail::WindowsLpacAuthorized(request, policy, InitialAuthority))
-            return detail::WindowsLpacRefuse(
-                InitialAuthority, std::make_error_code(std::errc::permission_denied));
+            return detail::WindowsLpacRefuse(InitialAuthority,
+                                             std::make_error_code(std::errc::permission_denied));
 #if defined(_WIN32)
         try
         {
@@ -543,17 +539,17 @@ namespace ue::isolation
         }
         catch (const std::bad_alloc&)
         {
-            return detail::WindowsLpacRefuse(
-                Preparation, std::make_error_code(std::errc::not_enough_memory));
+            return detail::WindowsLpacRefuse(Preparation,
+                                             std::make_error_code(std::errc::not_enough_memory));
         }
         catch (...)
         {
-            return detail::WindowsLpacRefuse(
-                Preparation, std::make_error_code(std::errc::io_error));
+            return detail::WindowsLpacRefuse(Preparation,
+                                             std::make_error_code(std::errc::io_error));
         }
 #else
-        return detail::WindowsLpacRefuse(
-            Preparation, std::make_error_code(std::errc::not_supported));
+        return detail::WindowsLpacRefuse(Preparation,
+                                         std::make_error_code(std::errc::not_supported));
 #endif
     }
 } // namespace ue::isolation

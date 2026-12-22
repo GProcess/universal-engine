@@ -19,8 +19,8 @@ int main()
         return 40;
 
     // The host creates this file with no access granted to the package.
-    const auto privateFile = ::CreateFileW(L"host-only.txt", GENERIC_READ, FILE_SHARE_READ,
-                                           nullptr, OPEN_EXISTING, 0, nullptr);
+    const auto privateFile = ::CreateFileW(L"host-only.txt", GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                           OPEN_EXISTING, 0, nullptr);
     if (privateFile != INVALID_HANDLE_VALUE)
     {
         ::CloseHandle(privateFile);

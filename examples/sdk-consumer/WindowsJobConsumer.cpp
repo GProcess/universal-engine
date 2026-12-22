@@ -9,8 +9,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <stdexcept>
 #include <source_location>
+#include <stdexcept>
 #include <type_traits>
 
 #if defined(_WIN32)
@@ -50,8 +50,8 @@ namespace
     static_assert(!ValidWindowsJobLimits({Valid.CommitBytes, 0, Valid.ActiveProcesses}));
     static_assert(!ValidWindowsJobLimits({Valid.CommitBytes, Valid.UserTimeMilliseconds, 0}));
     static_assert(!ValidWindowsJobLimits({0, Valid.UserTimeMilliseconds, Valid.ActiveProcesses}));
-    static_assert(!ValidWindowsJobLimits(
-        {Valid.CommitBytes, std::numeric_limits<std::uint64_t>::max(), 1}));
+    static_assert(!ValidWindowsJobLimits({Valid.CommitBytes,
+                                          std::numeric_limits<std::uint64_t>::max(), 1}));
     bool Authorize(const SIsolationRequest&, EAdmissionPhase phase, void* context) noexcept
     {
         ++*static_cast<unsigned int*>(context);
@@ -201,8 +201,8 @@ namespace
             Check(std::filesystem::create_directory(Directory));
             DirectoryCreated = true;
             Directory = std::filesystem::canonical(Directory);
-            const auto created = ::CreateAppContainerProfile(
-                Name.c_str(), Name.c_str(), L"UE test", nullptr, 0, &Sid);
+            const auto created = ::CreateAppContainerProfile(Name.c_str(), Name.c_str(), L"UE test",
+                                                             nullptr, 0, &Sid);
             Check(created == S_OK && Sid);
             Created = true;
 
@@ -266,9 +266,9 @@ namespace
             request.JobCommitBytes = 256ULL * 1024 * 1024;
             request.JobUserTimeMilliseconds = 10000;
             request.SupervisionMilliseconds = waiting ? 1000 : 10000;
-            const WindowsLpacHandle file{::CreateFileW(
-                request.Executable.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
-                OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
+            const WindowsLpacHandle file{::CreateFileW(request.Executable.c_str(), GENERIC_READ,
+                                                       FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+                                                       FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
             Check(file.Value != INVALID_HANDLE_VALUE);
             const auto hash = HashWindowsImage(file.Value);
             Check(hash);
@@ -282,9 +282,9 @@ namespace
             auto name = path.native();
             PACL old = nullptr;
             PSECURITY_DESCRIPTOR security = nullptr;
-            const auto queried = ::GetNamedSecurityInfoW(
-                name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr,
-                &old, nullptr, &security);
+            const auto queried =
+                ::GetNamedSecurityInfoW(name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                                        nullptr, nullptr, &old, nullptr, &security);
             struct LocalMemory
             {
                 HLOCAL Value;
@@ -403,7 +403,8 @@ namespace
                 run(generic);
                 auto& values = generic ? engine : direct;
                 values[index] = std::chrono::duration<double, std::micro>(
-                    std::chrono::steady_clock::now() - start).count();
+                                    std::chrono::steady_clock::now() - start)
+                                    .count();
 #endif
             }
         }

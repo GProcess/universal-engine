@@ -126,8 +126,8 @@ namespace ue::isolation::detail
                                              nullptr))
                 return std::unexpected(NativeError());
 
-            if ((handleFlags & HANDLE_FLAG_INHERIT) ||
-                accounting.TotalProcesses != processes || accounting.ActiveProcesses != processes)
+            if ((handleFlags & HANDLE_FLAG_INHERIT) || accounting.TotalProcesses != processes ||
+                accounting.ActiveProcesses != processes)
                 return std::unexpected(std::make_error_code(std::errc::state_not_recoverable));
 
             const auto& basic = information.BasicLimitInformation;
@@ -141,10 +141,9 @@ namespace ue::isolation::detail
             return {};
         }
 
-        static constexpr DWORD RequiredFlags = JOB_OBJECT_LIMIT_ACTIVE_PROCESS |
-                                               JOB_OBJECT_LIMIT_JOB_MEMORY |
-                                               JOB_OBJECT_LIMIT_JOB_TIME |
-                                               JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        static constexpr DWORD RequiredFlags =
+            JOB_OBJECT_LIMIT_ACTIVE_PROCESS | JOB_OBJECT_LIMIT_JOB_MEMORY |
+            JOB_OBJECT_LIMIT_JOB_TIME | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
 
         WindowsJob(HANDLE handle, SWindowsJobLimits limits) noexcept
             : Handle_(handle), Limits_(limits)
