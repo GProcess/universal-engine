@@ -184,6 +184,7 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/process/ExternalProtocol.hpp"
     "${UE_INCLUDE_DIR}/ue/process/ExternalSession.hpp"
     "${UE_INCLUDE_DIR}/ue/isolation/Admission.hpp"
+    "${UE_INCLUDE_DIR}/ue/isolation/detail/WindowsJob.hpp"
     "${UE_INCLUDE_DIR}/ue/boundary/Frame.hpp"
     "${UE_INCLUDE_DIR}/ue/boundary/LocalEndpoint.hpp"
     "${UE_INCLUDE_DIR}/ue/boundary/FramedEndpoint.hpp"
@@ -304,6 +305,7 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalSessionProducer.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/IsolationConsumer.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/IsolationFixture.hpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/WindowsJobConsumer.cpp"
 )
 
 file(GLOB_RECURSE documentation

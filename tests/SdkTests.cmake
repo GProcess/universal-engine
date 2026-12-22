@@ -247,3 +247,5 @@ RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-external-s
 message(STATUS "Installed SDK external session: OK")
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-isolation-consumer-run)
 message(STATUS "Installed SDK isolation admission: OK")
+RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-windows-job-consumer-run)
+message(STATUS "Installed SDK Windows job preparation: OK")
