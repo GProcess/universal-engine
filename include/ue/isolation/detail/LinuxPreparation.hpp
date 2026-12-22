@@ -77,17 +77,20 @@ namespace ue::isolation::detail
         return {static_cast<int>(-result), std::generic_category()};
     }
 
-    [[nodiscard]] inline TResult<void> CheckLinuxPreparationEnvironment() noexcept
+    [[nodiscard]] inline TResult<void> CheckLinuxPreparationEnvironment(const char*& check) noexcept
     {
+        check = "bootstrap.environment.identity";
         const auto identity = LinuxUnprivileged();
         if (identity < 0)
             return std::unexpected(LinuxRawError(identity));
+        check = "bootstrap.environment.landlock";
         const auto abi =
             LinuxRaw(SYS_landlock_create_ruleset, 0, 0, LANDLOCK_CREATE_RULESET_VERSION);
         if (abi < 0)
             return std::unexpected(LinuxRawError(abi));
         if (abi < 3)
             return std::unexpected(std::make_error_code(std::errc::not_supported));
+        check = "bootstrap.environment.seccomp_sizes";
         seccomp_notif_sizes sizes{};
         const auto size = LinuxRaw(SYS_seccomp, SECCOMP_GET_NOTIF_SIZES, 0, LinuxPointer(&sizes));
         if (size < 0)
@@ -96,6 +99,7 @@ namespace ue::isolation::detail
             sizes.seccomp_notif_resp != sizeof(seccomp_notif_resp) ||
             sizes.seccomp_data != sizeof(seccomp_data))
             return std::unexpected(std::make_error_code(std::errc::not_supported));
+        check = "bootstrap.environment.sigchld";
         struct sigaction action{};
         if (::sigaction(SIGCHLD, nullptr, &action) != 0)
             return std::unexpected(LinuxImageError());
@@ -103,6 +107,7 @@ namespace ue::isolation::detail
             return std::unexpected(std::make_error_code(std::errc::not_supported));
         // RLIMIT_CORE is ignored for piped core collectors. Require a host
         // policy for which the zero core-file limit actually applies.
+        check = "bootstrap.environment.core_pattern";
         const LinuxImageDescriptor core{
             ::open("/proc/sys/kernel/core_pattern", O_RDONLY | O_CLOEXEC | O_NOFOLLOW)};
         if (core.Get() < 0)
@@ -492,10 +497,10 @@ namespace ue::isolation::detail
     [[nodiscard]] inline std::expected<LinuxPreparedChild, SLinuxPreparationFailure>
     PrepareLinuxChild(int image, std::uint64_t addressSpace, std::uint32_t cpu) noexcept
     {
-        const auto environment = CheckLinuxPreparationEnvironment();
+        const char* check = nullptr;
+        const auto environment = CheckLinuxPreparationEnvironment(check);
         if (!environment)
-            return std::unexpected(
-                SLinuxPreparationFailure{environment.error(), {}, "bootstrap.environment"});
+            return std::unexpected(SLinuxPreparationFailure{environment.error(), {}, check});
         int pair[2]{};
         if (::socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, pair) != 0)
             return std::unexpected(
