@@ -673,21 +673,26 @@ namespace ue::process
                     {
                         if ((descriptor.revents & POLLIN) == 0)
                             return std::unexpected(std::make_error_code(std::errc::io_error));
+                        // Linux may report pidfd readability before the exit is
+                        // collectable. An empty nonblocking waitid is not an error.
+                        // With a deadline, preserve bounded observation; without
+                        // one, block for the exclusively owned child's receipt.
                         siginfo_t info{};
-                        if (::waitid(P_PIDFD, static_cast<id_t>(Fd_), &info, WEXITED | WNOHANG) !=
-                            0)
+                        const int options = WEXITED | (deadline ? WNOHANG : 0);
+                        if (::waitid(P_PIDFD, static_cast<id_t>(Fd_), &info, options) != 0)
                         {
                             if (errno == EINTR)
                                 continue;
                             return std::unexpected(NativeError());
                         }
-                        if (info.si_pid == 0)
-                            return std::unexpected(std::make_error_code(std::errc::io_error));
-                        Exit_ = SProcessExit{info.si_code == CLD_EXITED
-                                                 ? EProcessExitKind::NativeExitCode
-                                                 : EProcessExitKind::Signal,
-                                             static_cast<std::uint32_t>(info.si_status)};
-                        return Exit_;
+                        if (info.si_pid != 0)
+                        {
+                            Exit_ = SProcessExit{info.si_code == CLD_EXITED
+                                                     ? EProcessExitKind::NativeExitCode
+                                                     : EProcessExitKind::Signal,
+                                                 static_cast<std::uint32_t>(info.si_status)};
+                            return Exit_;
+                        }
                     }
 #else
                     (void)milliseconds;

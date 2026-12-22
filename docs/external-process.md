@@ -174,3 +174,9 @@ contract. The ordinary launch path retains its original inheritance rules.
 Task 063 composes this owner with bounded local transport in
 [ExternalSession](external-session.md). It does not change the process
 launch trust or exclusive-collection prerequisites.
+
+Linux pidfd readability may precede collection of a native exit receipt.
+A successful nonblocking waitid with no status is an unconfirmed
+observation, not a native I/O error. Deadline-bound waits continue
+until collection or expiry; unbounded waits may block in waitid after
+readability under the exclusive-collection precondition.

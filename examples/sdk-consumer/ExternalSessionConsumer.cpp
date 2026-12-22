@@ -267,6 +267,26 @@ namespace
             Check(child->Close());
         }
     }
+    void ExitRaces(const std::filesystem::path& producer)
+    {
+        // Peer EOF and native process collection are independent observations.
+        // Exercise the natural-exit / cleanup race without a sleep-based oracle.
+        Definitions definitions;
+        for (std::size_t iteration = 0; iteration < 32; ++iteration)
+        {
+            Gate gate{};
+            auto session = Take(Open(producer, "good", {}, definitions.Views, gate));
+            const auto binding = Bind(*session, definitions.Pure, "demo.scalar");
+            const std::uint64_t value = Maximum - 4;
+            const auto result = session->Invoke(binding, Inputs(definitions, value), Policy(gate),
+                                                InvokePolicy, Control());
+            Check(!result && result.error().Outcome == EExternalOutcome::Indeterminate);
+            const auto observed = Take(session->ObserveExit());
+            if (observed)
+                Check(*observed == SProcessExit{EProcessExitKind::NativeExitCode, 0});
+            Check(session->Close() && session->ProcessId() == 0);
+        }
+    }
 } // namespace
 
 #if defined(_WIN32)
@@ -282,6 +302,7 @@ int main(int argc, char** argv)
     OpenTests(producer, marker);
     InvocationTests(producer, marker);
     Interrupted(producer);
+    ExitRaces(producer);
     ResetMarker(marker);
     std::cout << "External session and independent contributions: OK\n";
 }
