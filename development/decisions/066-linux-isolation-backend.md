@@ -59,3 +59,21 @@ bootstrap request, never a subject-controlled request, and close the listener
 so later execveat requests are denied by the kernel. See
 [seccomp user notifications](https://man7.org/linux/man-pages/man2/seccomp_unotify.2.html)
 and [execveat](https://man7.org/linux/man-pages/man2/execveat.2.html).
+
+## Controlled commit increment
+
+The kernel notification from trusted bootstrap code is the sole commit point.
+After renewed authority, host environment, image and notification verification,
+send exactly one continuation response and close the listener; never service
+subject notifications and never retry a possibly committed response. Use
+pidfd poll and waitid to observe the same child, enforce the monotonic deadline,
+terminate on expiry, reap and distinguish cleanup uncertainty. The bootstrap
+control socket reports returned exec failures and closes on successful exec.
+An exit receipt is not a guarantee of entry-point execution.
+
+Qualification host provisioning is limited to disposable GitHub-hosted VMs
+with a non-piped core pattern; the runtime refuses unsupported environments
+without attempting to alter host policy. The native fixture and SDK prove
+controlled normal/negative behavior, deadline and resource controls. This
+increment remains unqualified until the full evidence and distribution gates
+pass.

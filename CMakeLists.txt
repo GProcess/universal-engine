@@ -192,13 +192,25 @@ if(BUILD_TESTING)
     ue_add_windows_lpac_example(ue_windows_job_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
         "${UE_WARNINGS_AS_ERRORS}" ue.windows_job_preparation)
-    add_executable(ue_linux_native_tests examples/sdk-consumer/LinuxNativeConsumer.cpp)
-    target_link_libraries(ue_linux_native_tests PRIVATE ue::core)
-    ue_enable_warnings(ue_linux_native_tests)
-    add_test(NAME ue.linux_native_preparation COMMAND ue_linux_native_tests)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/LinuxNative.cmake")
+    ue_add_linux_native_example(ue_linux_native_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${UE_WARNINGS_AS_ERRORS}" ue.linux_native_preparation)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
+        include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/LinuxNative.cmake")
+        ue_add_linux_native_example(ue_linux_native_benchmarks
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer" "${UE_WARNINGS_AS_ERRORS}" "")
+        ue_add_linux_native_example(ue_linux_native_allocation_benchmarks
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer" "${UE_WARNINGS_AS_ERRORS}" "")
+        target_compile_definitions(ue_linux_native_benchmarks PRIVATE UE_LINUX_NATIVE_BENCHMARK=1)
+        target_compile_definitions(ue_linux_native_allocation_benchmarks PRIVATE
+            UE_LINUX_NATIVE_ALLOCATION_BENCHMARK=1)
+        target_sources(ue_linux_native_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
+        target_include_directories(ue_linux_native_allocation_benchmarks PRIVATE benchmarks)
+    endif()
     if(WIN32)
         include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/WindowsLpac.cmake")
         ue_add_windows_lpac_example(ue_windows_lpac_benchmarks

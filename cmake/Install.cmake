@@ -130,9 +130,18 @@ install(
         "${ue_sdk_consumer_dir}/IsolationConsumer.cpp"
         "${ue_sdk_consumer_dir}/IsolationFixture.hpp"
         "${ue_sdk_consumer_dir}/LinuxNativeConsumer.cpp"
+        "${ue_sdk_consumer_dir}/LinuxNative.cmake"
         "${ue_sdk_consumer_dir}/WindowsJobConsumer.cpp"
         "${ue_sdk_consumer_dir}/WindowsLpac.cmake"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
+    COMPONENT SDK
+)
+
+install(
+    FILES
+        "${ue_sdk_consumer_dir}/linux-native-fixture/CMakeLists.txt"
+        "${ue_sdk_consumer_dir}/linux-native-fixture/Main.cpp"
+    DESTINATION "${ue_data_install_dir}/examples/sdk-consumer/linux-native-fixture"
     COMPONENT SDK
 )
 
