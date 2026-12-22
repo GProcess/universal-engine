@@ -25,7 +25,7 @@ explicitly document justified revisions.
 | Property | Value |
 | --- | --- |
 | Current development version | 0.4.0 |
-| Latest published version | 0.3.0 |
+| Latest published version | 0.4.0 |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
 | Architecture documentation | Integrated |
@@ -59,6 +59,11 @@ bounded delegation, restriction, expiry and issuer-controlled revocation
 are implemented within the trusted synchronous native boundary.
 The M03 foundation has passed local integrated qualification.
 See [Dynamic Foundation Qualification](dynamic-foundation-qualification.md).
+M04 execution and interaction and M05 trusted native extension integration
+are completed. The [v0.4.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.4.0)
+is published at the qualified revision `e984577a6225b0437054d3b372e18eb7e2752d44`.
+The [M05 closure and publication receipts](https://github.com/GProcess/universal-engine/pull/52)
+record the applicable evidence.
 The completion status describes the qualified foundation;
 official release publication is a separate gate.
 
@@ -71,7 +76,7 @@ official release publication is a separate gate.
 | M02 | Native Foundation | 0.1.0 | Completed |
 | M03 | Dynamic and Authorized Invocation | 0.2.0 | Completed |
 | M04 | Execution and Interaction | 0.3.0 | Completed |
-| M05 | Native Extension and Integration | 0.4.0 | In progress |
+| M05 | Native Extension and Integration | 0.4.0 | Completed |
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Planned |
 | M07 | Composition and Recursive Extension | 0.6.0 | Planned |
 | M08 | Universal Foundation Qualification | 1.0.0 | Planned |
@@ -357,7 +362,7 @@ and security decisions retain their separate approval gates.
 | 057 | Contribution Publication and Invocation | Coherent operational publication and invocation using existing dynamic contracts and authority mechanisms | 056, M03 | Completed |
 | 058 | Extension Lifetime and Removal | Active reference and callback lifetime protection, quiescence and safe unloading or refusal | 055–057 | Completed |
 | 059 | Controlled Extension Replacement | Representative substitution preserving applicable lifetime and operational invariants | 058 | Completed |
-| 060 | Native Extension and Integration Qualification | Integrated qualification of all M05 exit criteria and development candidate 0.4.0; official release remains separate | 051–059 | Implemented, qualification pending |
+| 060 | Native Extension and Integration Qualification | Integrated qualification of all M05 exit criteria and development candidate 0.4.0; official release remains separate | 051–059 | Completed |
 
 Execute in task order. Independent documentation and test preparation
 may be grouped where dependencies permit; trust precedes native
@@ -427,7 +432,60 @@ and representative distributed cooperation.
 | Failure containment | Interruption and component failure handling |
 | Qualification | Positive, negative and adversarial tests |
 
-### 9.3. Exit Criteria
+### 9.3. Implementation Tasks
+
+Approved by the maintainer on 2026-12-22, before Task 061 implementation.
+The complete milestone plan is recorded in
+[development/decisions/m06-task-plan.md](../development/decisions/m06-task-plan.md).
+Task-specific public contracts, mechanisms and security decisions retain
+their separate approval gates.
+
+| Task | Responsibility | Expected deliverable and scope | Prerequisites | Status |
+| --- | --- | --- | --- | --- |
+| 061 | External Process Foundation | Windows/Linux trusted external process creation, supervision, observation and explicit lifetime; no untrusted execution | M04, M05 | Planned |
+| 062 | Boundary Representation and Local Transport | Versioned portable information representation, validated bounded framing and local IPC; no native pointer transfer | 061, M03, M04 | Planned |
+| 063 | External Process Integration | Representative trusted external contribution discovery, negotiation, invocation, authority and interruption semantics | 061–062 | Planned |
+| 064 | Isolation Contracts and Admission | Explicit required protection profiles, restrictive policies, applicable guarantees and refusal if protection cannot be established | 061–063 | Planned |
+| 065 | Windows Isolation Backend | Effective supported confinement established before untrusted execution, with applicable access restrictions and resource limits | 064 | Planned |
+| 066 | Linux Isolation Backend | Effective supported confinement established before untrusted execution, with applicable access restrictions and resource limits; refusal on insufficient environments | 064 | Planned |
+| 067 | Resource Control and Failure Containment | Controlled resource access, mediated authorized effects, enforced consumption limits and representative failure containment | 063–066 | Planned |
+| 068 | Local Multi-Instance Interaction | Authenticated independent instance identity, discovery and compatible local cooperation without mandatory central coordination | 062–063, 067 | Planned |
+| 069 | Remote Distributed Interaction | Representative authenticated and protected remote transport, local authority, interruption and indeterminate outcomes | 068, M04 | Planned |
+| 070 | Isolation and Distributed Interaction Qualification | Integrated positive, negative and controlled adversarial qualification, resource/performance evidence, distribution and development candidate 0.5.0 | 061–069 | Planned |
+
+Execute in task order. Windows and Linux backends share approved
+contracts but are independently qualified; documentation and test
+preparation may proceed in parallel where justified. Tasks 061–063
+are restricted to trusted external processes. Untrusted execution
+requires established and qualified effective protections, not merely
+process separation or logical authorization. No automatic fallback to
+weaker protections. The initial distributed profile preserves instance
+autonomy and local resource-owner authority, with optional coordination.
+No implicit retry of an effect whose outcome is indeterminate.
+The mandatory portable core and existing qualified contracts remain
+preserved. Mechanism choices are deferred to their task decisions.
+
+| Exit criterion | Planned qualification evidence |
+| --- | --- |
+| External process participates in compatible interactions | 061–063: independent producer and actual compatible invocation |
+| Confinement established before untrusted execution | 064–067: pre-execution protection evidence and refusal |
+| Prohibited resource access effectively prevented | 065–067: controlled negative resource-access tests |
+| Required resource limits enforced | 065–067: controlled limit exceedance and observed enforcement |
+| Refusal if necessary protections unavailable | 064–067: insufficient environment and policy refusal |
+| Independent cooperation without mandatory central coordination | 068: two autonomous instances |
+| Representative remote communication operational | 069: authenticated remote peer interaction |
+| Interruption preserves uncertainty semantics | 063, 068–070: interruption at relevant invocation boundaries |
+| Applicable failure containment demonstrated | 061, 067–070: process exit, failure, disconnect and controlled recovery |
+
+Task 070 consolidates all nine criteria and the applicable full
+qualification matrix. Official publication is a separate gate.
+General distributed orchestration, consensus and storage, proprietary
+hypervisors or container systems, automatic process migration,
+programmable composition (M07) and universal all-platform confinement
+are not required by M06. These scope boundaries do not limit the
+long-term Universal Engine architecture.
+
+### 9.4. Exit Criteria
 
 - An external process can participate in compatible interactions.
 - Required confinement is established before untrusted execution.
