@@ -66,8 +66,8 @@ namespace ue::resource
     }
 
     [[nodiscard]] inline TResult<void> PerformFileRead(authority::FileReadAccess& file,
-                                                        const std::uint32_t& count,
-                                                        SFileReadResult& result)
+                                                       const std::uint32_t& count,
+                                                       SFileReadResult& result)
     {
         if (!count || count > result.Bytes.size() || result.Entered)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
@@ -87,15 +87,15 @@ namespace ue::resource
     class ReadSession final
     {
     public:
-        ReadSession(boundary::LocalEndpoint endpoint, std::uint64_t session,
-                    std::uint64_t resource, SReadLimits limits,
+        ReadSession(boundary::LocalEndpoint endpoint, std::uint64_t session, std::uint64_t resource,
+                    SReadLimits limits,
                     std::reference_wrapper<const authority::ProtectedOperation> operation) noexcept
             : Channel_(std::move(endpoint), ReadBodyLimit), Session_(session), Resource_(resource),
               Limits_(limits), Operation_(operation.get())
         {
             if (!session || !resource || !limits.PerRequest ||
-                limits.PerRequest > MaximumReadBytes || !limits.Requests ||
-                !limits.TotalBytes || limits.PerRequest > limits.TotalBytes ||
+                limits.PerRequest > MaximumReadBytes || !limits.Requests || !limits.TotalBytes ||
+                limits.PerRequest > limits.TotalBytes ||
                 execution::IsExpired(limits.Deadline, execution::MonotonicClock::now()) ||
                 !Channel_.HasValue())
                 Channel_.Close();
@@ -130,13 +130,16 @@ namespace ue::resource
         {
             using enum EReadOutcome;
             if (Busy_)
-                return std::unexpected(
-                    SReadFailure{NotExecuted, std::make_error_code(std::errc::device_or_resource_busy)});
+                return std::unexpected(SReadFailure{
+                    NotExecuted, std::make_error_code(std::errc::device_or_resource_busy)});
             Busy_ = true;
             const struct SReset
             {
                 bool& Busy;
-                ~SReset() { Busy = false; }
+                ~SReset()
+                {
+                    Busy = false;
+                }
             } reset{Busy_};
             SFileReadResult result{};
             try
@@ -151,7 +154,8 @@ namespace ue::resource
                 const auto request = DecodeReadRequest(Incoming_);
                 if (!request)
                     return Fail(NotExecuted, request.error());
-                if (request->Identity.Session != Session_ || request->Identity.Resource != Resource_ ||
+                if (request->Identity.Session != Session_ ||
+                    request->Identity.Resource != Resource_ ||
                     request->Identity.Request != static_cast<std::uint64_t>(Usage_.Requests) + 1)
                     return Fail(NotExecuted, std::make_error_code(std::errc::protocol_error));
                 if (request->Count > Limits_.PerRequest || Usage_.Requests >= Limits_.Requests ||
@@ -164,9 +168,9 @@ namespace ue::resource
                 // reservation, including short reads and uncertain outcomes.
                 ++Usage_.Requests;
                 Usage_.ReservedBytes += request->Count;
-                const auto performed = access.Perform(
-                    Operation_, information::ValueView::Borrow(request->Count),
-                    information::MutableValueView::Borrow(result));
+                const auto performed =
+                    access.Perform(Operation_, information::ValueView::Borrow(request->Count),
+                                   information::MutableValueView::Borrow(result));
                 if (!performed)
                     return Fail(result.Entered ? Indeterminate : NotExecuted, performed.error());
                 if (!result.Entered || result.Count > request->Count)
@@ -179,7 +183,8 @@ namespace ue::resource
                     reply);
                 if (!encoded)
                     return Fail(Indeterminate, encoded.error());
-                const auto sent = Channel_.Send(std::span{reply}.first(*encoded), stop, Limits_.Deadline);
+                const auto sent =
+                    Channel_.Send(std::span{reply}.first(*encoded), stop, Limits_.Deadline);
                 if (sent.Stop != execution::ETransferStop::Completed)
                     return Fail(Indeterminate, TransferError(sent));
                 return SReadReceipt{request->Identity, result.Count};
@@ -209,11 +214,12 @@ namespace ue::resource
         [[nodiscard]] static std::error_code
         TransferError(const boundary::SLocalTransferProgress& progress) noexcept
         {
-            return progress.Error ? progress.Error : std::make_error_code(std::errc::connection_reset);
+            return progress.Error ? progress.Error
+                                  : std::make_error_code(std::errc::connection_reset);
         }
 
-        [[nodiscard]] std::unexpected<SReadFailure>
-        Fail(EReadOutcome outcome, std::error_code error) noexcept
+        [[nodiscard]] std::unexpected<SReadFailure> Fail(EReadOutcome outcome,
+                                                         std::error_code error) noexcept
         {
             Channel_.Close();
             return std::unexpected(SReadFailure{

@@ -91,8 +91,11 @@ namespace ue::resource
         std::array<std::byte, detail::RequestSize> payload{};
         detail::WriteIdentity(payload, request.Identity);
         boundary::detail::WriteUnsigned(std::span{payload}.last(4), request.Count);
-        return boundary::EncodeFrame({detail::ReadRequestId, boundary::BytesRepresentation,
-                                      ReadProtocolV1, {1, 0, 0}, payload},
+        return boundary::EncodeFrame({detail::ReadRequestId,
+                                      boundary::BytesRepresentation,
+                                      ReadProtocolV1,
+                                      {1, 0, 0},
+                                      payload},
                                      output, ReadBodyLimit);
     }
 
@@ -112,8 +115,8 @@ namespace ue::resource
     }
 
     // Payload and output must not overlap. The result echoes the exact request.
-    [[nodiscard]] inline TResult<std::size_t>
-    EncodeReadReply(const SReadReplyView& reply, std::span<std::byte> output) noexcept
+    [[nodiscard]] inline TResult<std::size_t> EncodeReadReply(const SReadReplyView& reply,
+                                                              std::span<std::byte> output) noexcept
     {
         if (!detail::ValidIdentity(reply.Identity) || reply.Bytes.size() > MaximumReadBytes)
             return detail::ProtocolError();
@@ -121,7 +124,10 @@ namespace ue::resource
         detail::WriteIdentity(payload, reply.Identity);
         std::copy(reply.Bytes.begin(), reply.Bytes.end(), payload.begin() + detail::IdentitySize);
         return boundary::EncodeFrame(
-            {detail::ReadReplyId, boundary::BytesRepresentation, ReadProtocolV1, {1, 0, 0},
+            {detail::ReadReplyId,
+             boundary::BytesRepresentation,
+             ReadProtocolV1,
+             {1, 0, 0},
              std::span{payload}.first(detail::IdentitySize + reply.Bytes.size())},
             output, ReadBodyLimit);
     }

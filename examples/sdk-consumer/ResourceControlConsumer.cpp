@@ -123,12 +123,13 @@ namespace
                                            EContractPropertyKind::Effect)),
              Take(ContractProperty::Create(Take(ContractPropertyId::Parse("demo.authority.read")),
                                            EContractPropertyKind::AuthorityRequirement))},
-            {.Effects = EDeclarationCoverage::Complete, .Authority = EDeclarationCoverage::Complete}));
+            {.Effects = EDeclarationCoverage::Complete,
+             .Authority = EDeclarationCoverage::Complete}));
         ContractView Contract =
             Take(ContractView::Create(Signature, {.Declarations = std::cref(Declarations)}));
-        ContributionDescriptor Descriptor = Take(ContributionDescriptor::Create(
-            Take(ContributionId::Parse("demo.resource")), {1, 0, 0},
-            Take(ContributionKindId::Parse("demo.native"))));
+        ContributionDescriptor Descriptor = Take(
+            ContributionDescriptor::Create(Take(ContributionId::Parse("demo.resource")), {1, 0, 0},
+                                           Take(ContributionKindId::Parse("demo.native"))));
         ContributionView Contribution = Take(ContributionView::Create(Descriptor, Contract));
         ContributionBinding Binding = Take(ContributionBinding::Create(Contract, Contribution));
         ProtectedOperation Operation;
@@ -137,11 +138,11 @@ namespace
         EffectBindings Effects;
 
         explicit SFixture(const std::filesystem::path& path)
-            : Operation(Take(ProtectedOperation::Create<FileReadAccess, std::uint32_t,
-                                                         SFileReadResult, &CheckFileRead,
-                                                         &PerformFileRead>(
-                  Declarations, Declarations.Properties()[0],
-                  Value::Make<FileReadAccess>(Take(GrantFileRead(path)))))),
+            : Operation(
+                  Take(ProtectedOperation::Create<FileReadAccess, std::uint32_t, SFileReadResult,
+                                                  &CheckFileRead, &PerformFileRead>(
+                      Declarations, Declarations.Properties()[0],
+                      Value::Make<FileReadAccess>(Take(GrantFileRead(path)))))),
               Requirements{std::cref(Declarations.Properties()[1])},
               Mappings{SEffectBinding{std::ref(Operation), Requirements}},
               Effects(Take(EffectBindings::Create(Contribution, Mappings)))
@@ -153,8 +154,8 @@ namespace
 
         InvocationResult Call(SCallState& state, AuthorityScopeView scope)
         {
-            const auto endpoint = Take(ProtectedInvocationEndpoint::Create(
-                Effects, &Serve, ValueView::Borrow(state)));
+            const auto endpoint = Take(
+                ProtectedInvocationEndpoint::Create(Effects, &Serve, ValueView::Borrow(state)));
             return InvokeProtected(Binding, endpoint, {}, scope, {.Admit = &Admit});
         }
     };
@@ -176,8 +177,7 @@ namespace
                std::string_view expected)
     {
         std::vector<std::byte> received;
-        Check(client.Receive(received, {}, Deadline()).Stop ==
-              execution::ETransferStop::Completed);
+        Check(client.Receive(received, {}, Deadline()).Stop == execution::ETransferStop::Completed);
         const auto reply = Take(DecodeReadReply(received, request));
         const auto actual = boundary::detail::Text(reply.Bytes);
         Check(actual == expected);
@@ -220,12 +220,12 @@ namespace
         for (unsigned int scenario = 0; scenario < 7; ++scenario)
         {
             SFixture fixture{path};
-            auto authority = Take(SControlledAuthority::Issue(
-                fixture.Operation, fixture.Requirements[0]));
+            auto authority =
+                Take(SControlledAuthority::Issue(fixture.Operation, fixture.Requirements[0]));
             const std::array scope{std::cref(authority.Grant)};
             auto pair = Take(boundary::LocalEndpoint::CreatePair());
-            ReadSession server{std::move(pair[0]), 17, 29, {4, 1, 10, Deadline()},
-                               fixture.Operation};
+            ReadSession server{
+                std::move(pair[0]), 17, 29, {4, 1, 10, Deadline()}, fixture.Operation};
             boundary::FramedEndpoint client{std::move(pair[1]), ReadBodyLimit};
             std::optional<std::expected<SReadReceipt, SReadFailure>> receipt;
             SCallState state{server, receipt};
