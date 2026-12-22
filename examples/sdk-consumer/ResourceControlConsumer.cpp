@@ -284,8 +284,8 @@ namespace
         std::optional<std::expected<SLinuxReadReceipt, SLinuxReadFailure>>& Receipt;
     };
 
-    TResult<void> ServeLinux(ValueView state, ArgumentSequenceView,
-                            ProtectedEffectAccess& access, InvocationOutputWriter&)
+    TResult<void> ServeLinux(ValueView state, ArgumentSequenceView, ProtectedEffectAccess& access,
+                             InvocationOutputWriter&)
     {
         const auto* call = state.TryGet<SLinuxCallState>();
         if (!call)
@@ -365,12 +365,12 @@ namespace
             if (scenario == 5)
                 request.Resource = 30;
             std::optional<std::expected<SLinuxReadReceipt, SLinuxReadFailure>> receipt;
-            SLinuxCallState state{request, fixture.Operation, {&AllowLinux, &AllowLinux, &gate},
-                                  receipt};
+            SLinuxCallState state{
+                request, fixture.Operation, {&AllowLinux, &AllowLinux, &gate}, receipt};
             const auto endpoint = Take(ProtectedInvocationEndpoint::Create(
                 fixture.Effects, &ServeLinux, ValueView::Borrow(state)));
-            const auto invoked = InvokeProtected(fixture.Binding, endpoint, {}, scope,
-                                                 {.Admit = &Admit});
+            const auto invoked =
+                InvokeProtected(fixture.Binding, endpoint, {}, scope, {.Admit = &Admit});
             if (scenario == 0)
             {
                 if (receipt && !*receipt)
@@ -389,9 +389,9 @@ namespace
             if (scenario == 1 || scenario == 5)
             {
                 Check(!error.Native.SubjectMayHaveRun && error.Usage.Requests == 0);
-                Check(error.Native.Phase == (scenario == 1 ?
-                          isolation::ELinuxNativePhase::FinalAuthority :
-                          isolation::ELinuxNativePhase::InitialAuthority));
+                Check(error.Native.Phase == (scenario == 1
+                                                 ? isolation::ELinuxNativePhase::FinalAuthority
+                                                 : isolation::ELinuxNativePhase::InitialAuthority));
             }
             else
             {
@@ -437,15 +437,16 @@ namespace
             Check(std::filesystem::create_directory(Directory));
             DirectoryCreated = true;
             Directory = std::filesystem::canonical(Directory);
-            const auto created = ::CreateAppContainerProfile(Name.c_str(), Name.c_str(), L"UE read test",
-                                                             nullptr, 0, &Sid);
+            const auto created = ::CreateAppContainerProfile(Name.c_str(), Name.c_str(),
+                                                             L"UE read test", nullptr, 0, &Sid);
             Check(created == S_OK && Sid);
             Created = true;
             SetAccess(Directory, GRANT_ACCESS, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
             for (std::size_t index = 0; index < Images.size(); ++index)
             {
                 Images[index] = Directory / (L"subject-" + std::to_wstring(index) + L".exe");
-                Check(std::filesystem::copy_file(std::filesystem::path{paths[index]}, Images[index]));
+                Check(
+                    std::filesystem::copy_file(std::filesystem::path{paths[index]}, Images[index]));
                 SetAccess(Images[index], GRANT_ACCESS, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
             }
             Resource = Directory / L"host-only.txt";
@@ -468,9 +469,9 @@ namespace
             request.Native.JobCommitBytes = 256ULL * 1024 * 1024;
             request.Native.JobUserTimeMilliseconds = 10000;
             request.Native.SupervisionMilliseconds = 10000;
-            const isolation::detail::WindowsLpacHandle file{::CreateFileW(
-                request.Native.Executable.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
-                OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
+            const isolation::detail::WindowsLpacHandle file{
+                ::CreateFileW(request.Native.Executable.c_str(), GENERIC_READ, FILE_SHARE_READ,
+                              nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
             Check(file.Value != INVALID_HANDLE_VALUE);
             request.Native.ArtifactSha256 = Take(isolation::detail::HashWindowsImage(file.Value));
             request.Session = 17;
@@ -501,9 +502,9 @@ namespace
             auto name = path.native();
             PACL old = nullptr;
             PSECURITY_DESCRIPTOR security = nullptr;
-            const auto queried = ::GetNamedSecurityInfoW(
-                name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr, &old,
-                nullptr, &security);
+            const auto queried =
+                ::GetNamedSecurityInfoW(name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                                        nullptr, nullptr, &old, nullptr, &security);
             struct LocalMemory
             {
                 HLOCAL Value;
@@ -544,8 +545,8 @@ namespace
         std::optional<std::expected<SWindowsReadReceipt, SWindowsReadFailure>>& Receipt;
     };
 
-    TResult<void> ServeWindows(ValueView state, ArgumentSequenceView,
-                              ProtectedEffectAccess& access, InvocationOutputWriter&)
+    TResult<void> ServeWindows(ValueView state, ArgumentSequenceView, ProtectedEffectAccess& access,
+                               InvocationOutputWriter&)
     {
         const auto* call = state.TryGet<SWindowsCallState>();
         if (!call)
@@ -593,16 +594,17 @@ namespace
             if (scenario == 5)
                 request.Resource = 30;
             std::optional<std::expected<SWindowsReadReceipt, SWindowsReadFailure>> receipt;
-            SWindowsCallState state{request, fixture.Operation, {&AllowWindows, &AllowWindows, &gate},
-                                   receipt};
+            SWindowsCallState state{
+                request, fixture.Operation, {&AllowWindows, &AllowWindows, &gate}, receipt};
             const auto endpoint = Take(ProtectedInvocationEndpoint::Create(
                 fixture.Effects, &ServeWindows, ValueView::Borrow(state)));
-            const auto invoked = InvokeProtected(fixture.Binding, endpoint, {}, scope,
-                                                 {.Admit = &Admit});
+            const auto invoked =
+                InvokeProtected(fixture.Binding, endpoint, {}, scope, {.Admit = &Admit});
             if (receipt && !*receipt)
                 std::cout << "Windows mediated scenario " << scenario << ": "
-                          << (receipt->error().Native.NativeCheck ?
-                                  receipt->error().Native.NativeCheck : "-")
+                          << (receipt->error().Native.NativeCheck
+                                  ? receipt->error().Native.NativeCheck
+                                  : "-")
                           << ", " << receipt->error().Native.Error.message() << '\n';
             if (scenario == 0)
             {
@@ -618,9 +620,9 @@ namespace
             if (scenario == 1 || scenario == 5)
             {
                 Check(!error.Native.SubjectMayHaveRun && error.Usage.Requests == 0);
-                Check(error.Native.Phase == (scenario == 1 ?
-                          isolation::EWindowsLpacPhase::FinalAuthority :
-                          isolation::EWindowsLpacPhase::InitialAuthority));
+                Check(error.Native.Phase == (scenario == 1
+                                                 ? isolation::EWindowsLpacPhase::FinalAuthority
+                                                 : isolation::EWindowsLpacPhase::InitialAuthority));
             }
             else
             {

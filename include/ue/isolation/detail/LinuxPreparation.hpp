@@ -189,8 +189,7 @@ namespace ue::isolation::detail
             BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 4, 0, 3),
             BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, args[0]) + 4),
             BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 0, 0, 1),
-            BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
-            BPF_STMT(BPF_RET | BPF_K, denied)};
+            BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW), BPF_STMT(BPF_RET | BPF_K, denied)};
         sock_fprog program{static_cast<unsigned short>(sizeof(instructions) / sizeof(sock_filter)),
                            instructions};
         return LinuxRaw(SYS_seccomp, SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_NEW_LISTENER,
@@ -274,8 +273,7 @@ namespace ue::isolation::detail
         control = 4;
         const bool mediated = mediation >= 0;
         if (mediated &&
-            (LinuxRaw(SYS_dup3, mediation, 5, 0) != 5 ||
-             LinuxRaw(SYS_fcntl, 5, F_GETFD) != 0))
+            (LinuxRaw(SYS_dup3, mediation, 5, 0) != 5 || LinuxRaw(SYS_fcntl, 5, F_GETFD) != 0))
             LinuxBootstrapFail(control, Descriptors, -EPERM);
         if (LinuxRaw(SYS_close_range, 0, 2, 0) != 0 ||
             LinuxRaw(SYS_close_range, mediated ? 6 : 5, UINT_MAX, 0) != 0 ||

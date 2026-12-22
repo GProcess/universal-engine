@@ -52,20 +52,19 @@ namespace ue::resource
         [[nodiscard]] inline bool ValidLinuxRead(const SLinuxReadRequest& request) noexcept
         {
             return isolation::SameVersion(request.Version, LinuxReadProfileV1) &&
-                   isolation::detail::ValidLinuxNativeRequest(request.Native) &&
-                   request.Session && request.Resource && request.Exchanges &&
+                   isolation::detail::ValidLinuxNativeRequest(request.Native) && request.Session &&
+                   request.Resource && request.Exchanges &&
                    request.Exchanges <= request.Limits.Requests &&
                    request.Exchanges <= request.Limits.TotalBytes && request.Limits.PerRequest &&
                    request.Limits.PerRequest <= MaximumReadBytes &&
                    request.Limits.PerRequest <= request.Limits.TotalBytes &&
-                   !execution::IsExpired(request.Limits.Deadline,
-                                         execution::MonotonicClock::now());
+                   !execution::IsExpired(request.Limits.Deadline, execution::MonotonicClock::now());
         }
 
         [[nodiscard]] inline bool
         LinuxReadAuthorized(const SLinuxReadRequest& request,
-                            const authority::ProtectedOperation& operation,
-                            SLinuxReadPolicy policy, isolation::ELinuxNativePhase phase) noexcept
+                            const authority::ProtectedOperation& operation, SLinuxReadPolicy policy,
+                            isolation::ELinuxNativePhase phase) noexcept
         {
             return policy.Authorize && policy.Environment &&
                    policy.Authorize(request, operation, phase, policy.Context) &&
@@ -103,7 +102,7 @@ namespace ue::resource
                                        std::make_error_code(std::errc::permission_denied));
 #if defined(__linux__) && defined(__x86_64__)
             auto image = isolation::detail::PrepareLinuxImage(snapshot.Native.Executable,
-                                                               snapshot.Native.ArtifactSha256);
+                                                              snapshot.Native.ArtifactSha256);
             if (!image)
                 return LinuxReadRefuse(Preparation, image.error(), "image.sealed");
             auto endpoints = boundary::LocalEndpoint::CreatePair();
@@ -114,13 +113,16 @@ namespace ue::resource
                 (*endpoints)[1].Native());
             (*endpoints)[1].Close();
             if (!child)
-                return std::unexpected(SLinuxReadFailure{
-                    {Preparation, child.error().Error, false, child.error().CleanupError,
-                     child.error().Check}, {}, std::nullopt});
+                return std::unexpected(
+                    SLinuxReadFailure{{Preparation, child.error().Error, false,
+                                       child.error().CleanupError, child.error().Check},
+                                      {},
+                                      std::nullopt});
             bool attempted = false;
-            const auto deadline = std::min(
-                snapshot.Limits.Deadline, execution::MonotonicClock::now() +
-                    std::chrono::milliseconds{snapshot.Native.SupervisionMilliseconds});
+            const auto deadline =
+                std::min(snapshot.Limits.Deadline,
+                         execution::MonotonicClock::now() +
+                             std::chrono::milliseconds{snapshot.Native.SupervisionMilliseconds});
             auto limits = snapshot.Limits;
             limits.Deadline = deadline;
             ReadSession session{std::move((*endpoints)[0]), snapshot.Session, snapshot.Resource,
@@ -133,7 +135,8 @@ namespace ue::resource
                 const auto stopped = child->Stop();
                 return std::unexpected(SLinuxReadFailure{
                     {phase, error, attempted, stopped ? std::error_code{} : stopped.error(), check},
-                    session.Usage(), read});
+                    session.Usage(),
+                    read});
             };
             if (!session.IsActive())
                 return refuse(Preparation, std::make_error_code(std::errc::timed_out),

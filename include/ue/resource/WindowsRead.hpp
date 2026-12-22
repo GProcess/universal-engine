@@ -51,14 +51,13 @@ namespace ue::resource
         [[nodiscard]] inline bool ValidWindowsRead(const SWindowsReadRequest& request) noexcept
         {
             return isolation::SameVersion(request.Version, WindowsReadProfileV1) &&
-                   isolation::detail::ValidWindowsLpacRequest(request.Native) &&
-                   request.Session && request.Resource && request.Exchanges &&
+                   isolation::detail::ValidWindowsLpacRequest(request.Native) && request.Session &&
+                   request.Resource && request.Exchanges &&
                    request.Exchanges <= request.Limits.Requests &&
                    request.Exchanges <= request.Limits.TotalBytes && request.Limits.PerRequest &&
                    request.Limits.PerRequest <= MaximumReadBytes &&
                    request.Limits.PerRequest <= request.Limits.TotalBytes &&
-                   !execution::IsExpired(request.Limits.Deadline,
-                                         execution::MonotonicClock::now());
+                   !execution::IsExpired(request.Limits.Deadline, execution::MonotonicClock::now());
         }
 
         [[nodiscard]] inline std::unexpected<SWindowsReadFailure>
@@ -129,7 +128,8 @@ namespace ue::resource
         {
             const SWindowsReadRequest snapshot{request};
             if (!ValidWindowsRead(snapshot))
-                return WindowsReadRefuse(Request, std::make_error_code(std::errc::invalid_argument));
+                return WindowsReadRefuse(Request,
+                                         std::make_error_code(std::errc::invalid_argument));
             if (!policy.Authorize || !policy.Environment ||
                 !policy.Authorize(snapshot, operation.get(), InitialAuthority, policy.Context) ||
                 !policy.Environment(snapshot, operation.get(), InitialAuthority, policy.Context))
@@ -139,9 +139,10 @@ namespace ue::resource
             auto endpoints = boundary::LocalEndpoint::CreatePair();
             if (!endpoints)
                 return WindowsReadRefuse(Preparation, endpoints.error(), "mediation.channel");
-            const auto deadline = std::min(
-                snapshot.Limits.Deadline, execution::MonotonicClock::now() +
-                    std::chrono::milliseconds{snapshot.Native.SupervisionMilliseconds});
+            const auto deadline =
+                std::min(snapshot.Limits.Deadline,
+                         execution::MonotonicClock::now() +
+                             std::chrono::milliseconds{snapshot.Native.SupervisionMilliseconds});
             auto limits = snapshot.Limits;
             limits.Deadline = deadline;
             ReadSession session{std::move((*endpoints)[0]), snapshot.Session, snapshot.Resource,
@@ -157,8 +158,8 @@ namespace ue::resource
                 {&SWindowsReadContext::Authorize, &SWindowsReadContext::Environment, &context},
                 &mediation);
             if (!result)
-                return std::unexpected(SWindowsReadFailure{result.error(), session.Usage(),
-                                                           context.Failure});
+                return std::unexpected(
+                    SWindowsReadFailure{result.error(), session.Usage(), context.Failure});
             return SWindowsReadReceipt{*result, session.Usage()};
 #else
             (void)access;
@@ -168,7 +169,8 @@ namespace ue::resource
         }
         catch (const std::bad_alloc&)
         {
-            return WindowsReadRefuse(Preparation, std::make_error_code(std::errc::not_enough_memory));
+            return WindowsReadRefuse(Preparation,
+                                     std::make_error_code(std::errc::not_enough_memory));
         }
         catch (...)
         {

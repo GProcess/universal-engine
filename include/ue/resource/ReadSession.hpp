@@ -66,8 +66,8 @@ namespace ue::resource
     }
 
     [[nodiscard]] static inline TResult<void> PerformFileRead(authority::FileReadAccess& file,
-                                                       const std::uint32_t& count,
-                                                       SFileReadResult& result)
+                                                              const std::uint32_t& count,
+                                                              SFileReadResult& result)
     {
         if (!count || count > result.Bytes.size() || result.Entered)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));

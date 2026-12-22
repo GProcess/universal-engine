@@ -308,9 +308,11 @@ namespace ue::isolation
                 if (mediated)
                 {
                     if (!mediation->Peer || !mediation->Peer->HasValue() || !mediation->Serve ||
-                        execution::IsExpired(mediation->Deadline, execution::MonotonicClock::now()) ||
+                        execution::IsExpired(mediation->Deadline,
+                                             execution::MonotonicClock::now()) ||
                         ::GetFileType(mediation->Peer->Native()) != FILE_TYPE_PIPE)
-                        return WindowsLpacRefuse(Preparation, denied, false, {}, "mediation.channel");
+                        return WindowsLpacRefuse(Preparation, denied, false, {},
+                                                 "mediation.channel");
                     if (!::DuplicateHandle(::GetCurrentProcess(), mediation->Peer->Native(),
                                            ::GetCurrentProcess(), &inherited.Value, 0, TRUE,
                                            DUPLICATE_SAME_ACCESS))
@@ -319,7 +321,8 @@ namespace ue::isolation
                     DWORD handleFlags = 0;
                     if (!::GetHandleInformation(inherited.Value, &handleFlags) ||
                         handleFlags != HANDLE_FLAG_INHERIT)
-                        return WindowsLpacRefuse(Preparation, denied, false, {}, "mediation.handle");
+                        return WindowsLpacRefuse(Preparation, denied, false, {},
+                                                 "mediation.handle");
                     mediation->Peer->Close();
                 }
                 const std::array root{request.Executable[0], L':', L'\\', L'\0'};
@@ -399,7 +402,8 @@ namespace ue::isolation
                 addEnvironment(L"TMP", folder.Value);
                 if (mediated)
                 {
-                    const auto channel = std::to_wstring(reinterpret_cast<std::uintptr_t>(inherited.Value));
+                    const auto channel =
+                        std::to_wstring(reinterpret_cast<std::uintptr_t>(inherited.Value));
                     addEnvironment(L"UE_RESOURCE_CHANNEL", channel.c_str());
                 }
                 addEnvironment(L"USERPROFILE", folder.Value);
@@ -464,9 +468,9 @@ namespace ue::isolation
                 if (!prepared)
                     return WindowsLpacRefuse(Preparation, prepared.error(), false, {}, sourceCheck);
                 if (!::CreateProcessAsUserW(source.Value, request.Executable.c_str(),
-                                            command.data(), nullptr, nullptr, mediated ? TRUE : FALSE, flags,
-                                            environment.data(), directory.c_str(),
-                                            &startup.StartupInfo, &information))
+                                            command.data(), nullptr, nullptr,
+                                            mediated ? TRUE : FALSE, flags, environment.data(),
+                                            directory.c_str(), &startup.StartupInfo, &information))
                     return WindowsLpacRefuse(Preparation, WindowsLpacNativeError(), false, {},
                                              "source.create");
 
@@ -554,8 +558,8 @@ namespace ue::isolation
                 if (!final)
                     return fail(FinalVerification, final.error());
 
-                if (mediated && execution::IsExpired(mediation->Deadline,
-                                                        execution::MonotonicClock::now()))
+                if (mediated &&
+                    execution::IsExpired(mediation->Deadline, execution::MonotonicClock::now()))
                 {
                     check = "mediation.deadline";
                     return fail(FinalVerification, std::make_error_code(std::errc::timed_out));
@@ -583,8 +587,10 @@ namespace ue::isolation
                 {
                     if (!mediated)
                         return request.SupervisionMilliseconds;
-                    const auto remaining = std::chrono::ceil<std::chrono::milliseconds>(
-                        mediation->Deadline - execution::MonotonicClock::now()).count();
+                    const auto remaining =
+                        std::chrono::ceil<std::chrono::milliseconds>(
+                            mediation->Deadline - execution::MonotonicClock::now())
+                            .count();
                     return remaining <= 0 ? 0U : static_cast<DWORD>(remaining);
                 }();
                 const auto waited = ::WaitForSingleObject(process.Value, waitMilliseconds);
