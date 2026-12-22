@@ -147,6 +147,8 @@ association, no dispatch on authority/input refusal, scalar and protected
 invocations, remote failure, host-invalid output, concurrency refusal,
 truncation, wrong request, disconnect, deadline expiry, effect refusal,
 cancellation after an effect, duplicate effect, and confirmed exit/release.
+A repeated natural-exit/cleanup race test distinguishes channel EOF,
+pidfd readiness, and collection of an actual native exit receipt.
 Installed SDK execution and complete pre/post qualification are required.
 Separate release timing and allocation programs compare the general session
 adapter with a specialized direct composition for the exact independent
