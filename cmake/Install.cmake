@@ -120,6 +120,7 @@ install(
         "${ue_sdk_consumer_dir}/ExternalProcess.cmake"
         "${ue_sdk_consumer_dir}/ExternalProcessConsumer.cpp"
         "${ue_sdk_consumer_dir}/ExternalProcessFixture.cpp"
+        "${ue_sdk_consumer_dir}/BoundaryFrameConsumer.cpp"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
     COMPONENT SDK
 )
@@ -138,6 +139,7 @@ install(
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-replacement.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/native-extension-integration-qualification.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/external-process.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/boundary-representation.md"
     DESTINATION "${ue_data_install_dir}"
     COMPONENT SDK
 )

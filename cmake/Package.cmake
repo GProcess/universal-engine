@@ -181,6 +181,7 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/extension/NativeLifetime.hpp"
     "${UE_INCLUDE_DIR}/ue/extension/NativeReplacement.hpp"
     "${UE_INCLUDE_DIR}/ue/process/ExternalProcess.hpp"
+    "${UE_INCLUDE_DIR}/ue/boundary/Frame.hpp"
     "${UE_INCLUDE_DIR}/ue/abi/Compatibility.hpp"
     "${UE_INCLUDE_DIR}/ue/extension/Metadata.hpp"
     "${UE_INCLUDE_DIR}/ue/extension/Trust.hpp"
@@ -252,6 +253,7 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/extension-replacement.md"
     "${UE_DATA_INSTALL_DIR}/native-extension-integration-qualification.md"
     "${UE_DATA_INSTALL_DIR}/external-process.md"
+    "${UE_DATA_INSTALL_DIR}/boundary-representation.md"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/CMakeLists.txt"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/Main.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.hpp"
@@ -286,6 +288,7 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalProcess.cmake"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalProcessConsumer.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalProcessFixture.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/BoundaryFrameConsumer.cpp"
 )
 
 file(GLOB_RECURSE documentation
