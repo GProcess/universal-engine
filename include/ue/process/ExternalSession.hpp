@@ -455,8 +455,9 @@ namespace ue::process
                     std::move(*id), description->Version, std::move(*kind), Origin_);
                 if (!descriptor)
                     return std::unexpected(descriptor.error());
-                auto entry = std::make_unique<Entry>(std::move(*descriptor), *match, description->Profile,
-                                                     static_cast<std::uint16_t>(ordinal));
+                auto entry =
+                    std::make_unique<Entry>(std::move(*descriptor), *match, description->Profile,
+                                            static_cast<std::uint16_t>(ordinal));
                 const auto view = contributions::ContributionView::Create(
                     std::cref(entry->Descriptor), entry->Contract);
                 if (!view)

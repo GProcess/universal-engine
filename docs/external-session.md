@@ -148,4 +148,21 @@ invocations, remote failure, host-invalid output, concurrency refusal,
 truncation, wrong request, disconnect, deadline expiry, effect refusal,
 cancellation after an effect, duplicate effect, and confirmed exit/release.
 Installed SDK execution and complete pre/post qualification are required.
-Performance and allocation qualification remains in progress in the task PR.
+Separate release timing and allocation programs compare the general session
+adapter with a specialized direct composition for the exact independent
+two-entry fixture. Both launch the same producer, authorize negotiation,
+validate the catalog, use the same local framing and interaction codec,
+perform M03 admission and output validation, and mediate the protected
+effect with M03 authority. The fixed reference does not implement the
+generic session's full dynamic validation, failure and lifecycle handling.
+Seven alternating samples measure open (excluding preparation and cleanup)
+and batches of 64 scalar and 64 protected invocations, excluding binding
+and authority fixture construction. Output values and effect counts are
+checked on both paths. Allocation tracking observes host C++ allocation
+calls, not kernel or independent producer allocations; open retains
+owned state and therefore releases are counted separately from cleanup.
+Failure injection exercises every observed host allocation in successful
+open, scalar and protected invocation paths, with no published partial
+session, no dispatch on pre-dispatch failure and no hidden or repeated
+protected effects. The task PR records exact candidate qualification
+evidence and limitations.

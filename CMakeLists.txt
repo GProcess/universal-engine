@@ -431,6 +431,36 @@ if(UE_BUILD_BENCHMARKS)
     add_custom_target(ue_run_local_transport_allocation_benchmarks
         DEPENDS ue_local_transport_allocation_benchmarks-run)
 
+    add_executable(ue_external_session_benchmark_fixture
+        examples/sdk-consumer/ExternalSessionProducer.cpp)
+    target_compile_features(ue_external_session_benchmark_fixture PRIVATE cxx_std_23)
+    ue_enable_warnings(ue_external_session_benchmark_fixture)
+    set_target_properties(ue_external_session_benchmark_fixture PROPERTIES
+        INTERPROCEDURAL_OPTIMIZATION OFF INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
+    add_executable(ue_external_session_benchmarks benchmarks/ExternalSessionBenchmarks.cpp)
+    add_executable(ue_external_session_allocation_benchmarks
+        benchmarks/ExternalSessionBenchmarks.cpp benchmarks/AllocationTracking.cpp)
+    target_compile_definitions(ue_external_session_allocation_benchmarks PRIVATE
+        UE_EXTERNAL_SESSION_ALLOCATION_BENCHMARK=1 UE_ALLOCATION_FAILURE_INJECTION=1)
+    foreach(target IN ITEMS ue_external_session_benchmarks ue_external_session_allocation_benchmarks)
+        target_include_directories(${target} PRIVATE examples/sdk-consumer benchmarks)
+        target_link_libraries(${target} PRIVATE ue::core Threads::Threads)
+        target_compile_features(${target} PRIVATE cxx_std_23)
+        ue_enable_warnings(${target})
+        if(WIN32)
+            target_link_libraries(${target} PRIVATE advapi32)
+        endif()
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+                "$<TARGET_FILE:ue_external_session_benchmark_fixture>"
+                "${CMAKE_CURRENT_BINARY_DIR}/${target}.marker"
+            DEPENDS ${target} ue_external_session_benchmark_fixture
+            VERBATIM USES_TERMINAL)
+    endforeach()
+
     add_executable(ue_boundary_benchmarks
         benchmarks/BoundaryBenchmarks.cpp benchmarks/BoundaryWorkload.cpp)
     add_executable(ue_boundary_allocation_benchmarks
