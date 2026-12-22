@@ -1,3 +1,4 @@
+#include <ue/resource/LinuxRead.hpp>
 #include <ue/resource/ReadSession.hpp>
 
 #include <array>
@@ -267,16 +268,154 @@ namespace
             Check(server.Usage().Requests == ((scenario == 3 || scenario == 4) ? 1U : 0U));
         }
     }
+
+#if defined(__linux__) && defined(__x86_64__)
+    struct SLinuxCallState
+    {
+        const SLinuxReadRequest& Request;
+        const ProtectedOperation& Operation;
+        SLinuxReadPolicy Policy;
+        std::optional<std::expected<SLinuxReadReceipt, SLinuxReadFailure>>& Receipt;
+    };
+
+    TResult<void> ServeLinux(ValueView state, ArgumentSequenceView,
+                            ProtectedEffectAccess& access, InvocationOutputWriter&)
+    {
+        const auto* call = state.TryGet<SLinuxCallState>();
+        if (!call)
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        call->Receipt.emplace(RunLinuxRead(call->Request, call->Policy, call->Operation, access));
+        if (!*call->Receipt)
+            return std::unexpected(call->Receipt->error().Native.Error);
+        return {};
+    }
+
+    struct SLinuxGate
+    {
+        const ProtectedOperation* Operation;
+        unsigned int Calls = 0;
+        bool Final = true;
+    };
+
+    bool AllowLinux(const SLinuxReadRequest& request, const ProtectedOperation& operation,
+                    isolation::ELinuxNativePhase phase, void* context) noexcept
+    {
+        auto& gate = *static_cast<SLinuxGate*>(context);
+        ++gate.Calls;
+        return gate.Operation == &operation && request.Session == 17 && request.Resource == 29 &&
+               (phase == isolation::ELinuxNativePhase::InitialAuthority || gate.Final);
+    }
+
+    SLinuxReadRequest LinuxRequest(const char* fixture)
+    {
+        const isolation::detail::LinuxImageDescriptor file{
+            ::open(fixture, O_RDONLY | O_CLOEXEC | O_NOFOLLOW)};
+        Check(file.Get() >= 0);
+        struct stat info{};
+        Check(::fstat(file.Get(), &info) == 0 && S_ISREG(info.st_mode) && info.st_size > 0 &&
+              static_cast<std::uint64_t>(info.st_size) <=
+                  isolation::detail::LinuxMaximumImageBytes);
+        SLinuxReadRequest request{};
+        request.Version = LinuxReadProfileV1;
+        request.Native.Version = isolation::LinuxNativeProfileV1;
+        request.Native.Executable.resize(static_cast<std::size_t>(info.st_size));
+        std::size_t offset = 0;
+        while (offset < request.Native.Executable.size())
+        {
+            const auto count = ::read(file.Get(), request.Native.Executable.data() + offset,
+                                      request.Native.Executable.size() - offset);
+            if (count < 0 && errno == EINTR)
+                continue;
+            Check(count > 0);
+            offset += static_cast<std::size_t>(count);
+        }
+        request.Native.ArtifactSha256 = Take(isolation::detail::HashLinuxImage(file.Get()));
+        request.Native.EnvironmentRevision = 1;
+        request.Native.AddressSpaceBytes = 64U * 1024U * 1024U;
+        request.Native.CpuSeconds = 2;
+        request.Native.SupervisionMilliseconds = 5000;
+        request.Session = 17;
+        request.Resource = 29;
+        request.Limits = {4, 2, 6, Deadline()};
+        request.Exchanges = 2;
+        return request;
+    }
+
+    void LinuxProfile(const std::filesystem::path& path, char** fixtures)
+    {
+        for (unsigned int scenario = 0; scenario < 6; ++scenario)
+        {
+            SFixture fixture{path};
+            auto grant = Take(AuthorityGrant::Issue(fixture.Operation, fixture.Requirements[0]));
+            const std::array scope{std::cref(grant)};
+            auto request = LinuxRequest(fixtures[scenario == 2 ? 1 : scenario == 3 ? 2 : 0]);
+            SLinuxGate gate{&fixture.Operation};
+            if (scenario == 1)
+                gate.Final = false;
+            if (scenario == 3)
+                request.Native.SupervisionMilliseconds = 150;
+            if (scenario == 4)
+                request.Limits.TotalBytes = 5;
+            if (scenario == 5)
+                request.Resource = 30;
+            std::optional<std::expected<SLinuxReadReceipt, SLinuxReadFailure>> receipt;
+            SLinuxCallState state{request, fixture.Operation, {&AllowLinux, &AllowLinux, &gate},
+                                  receipt};
+            const auto endpoint = Take(ProtectedInvocationEndpoint::Create(
+                fixture.Effects, &ServeLinux, ValueView::Borrow(state)));
+            const auto invoked = InvokeProtected(fixture.Binding, endpoint, {}, scope,
+                                                 {.Admit = &Admit});
+            if (scenario == 0)
+            {
+                if (receipt && !*receipt)
+                    std::cerr << "Linux mediated check: " << receipt->error().Native.NativeCheck
+                              << ", " << receipt->error().Native.Error.message() << '\n';
+                Check(invoked && receipt && *receipt);
+                Check((*receipt)->Native.ExitCode == 42 && (*receipt)->Native.Signal == 0 &&
+                      !(*receipt)->Native.SupervisionExpired);
+                Check((*receipt)->Usage.Requests == 2 && (*receipt)->Usage.ReservedBytes == 6 &&
+                      gate.Calls == 4);
+                continue;
+            }
+            Check(!invoked && receipt && !*receipt);
+            const auto& error = receipt->error();
+            Check(!error.Native.CleanupError);
+            if (scenario == 1 || scenario == 5)
+            {
+                Check(!error.Native.SubjectMayHaveRun && error.Usage.Requests == 0);
+                Check(error.Native.Phase == (scenario == 1 ?
+                          isolation::ELinuxNativePhase::FinalAuthority :
+                          isolation::ELinuxNativePhase::InitialAuthority));
+            }
+            else
+            {
+                Check(error.Native.SubjectMayHaveRun && error.Read &&
+                      error.Read->Outcome == EReadOutcome::NotExecuted);
+                Check(error.Usage.Requests == (scenario == 3 ? 0U : 1U));
+                if (scenario == 3)
+                    Check(error.Read->Error == std::errc::timed_out);
+            }
+        }
+        std::cout << "Native Linux mediated execution and failure containment: OK\n";
+    }
+#endif
 #endif
 } // namespace
 
 int main(int argc, char** argv)
 {
-    Check(argc == 2);
     Protocol();
+#if defined(__linux__) && defined(__x86_64__)
+    Check(argc == 5);
+#else
+    Check(argc == 2);
+#endif
 #if defined(_WIN32) || defined(__linux__)
     NativeChannel(argv[1]);
     Refusals(argv[1]);
+#if defined(__linux__) && defined(__x86_64__)
+    LinuxProfile(argv[1], argv + 2);
+#endif
 #else
     (void)argv;
     Check(!boundary::LocalEndpoint::CreatePair());

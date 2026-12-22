@@ -58,14 +58,14 @@ namespace ue::resource
         bool Entered = false;
     };
 
-    [[nodiscard]] inline TResult<void> CheckFileRead(const authority::FileReadAccess& file)
+    [[nodiscard]] static inline TResult<void> CheckFileRead(const authority::FileReadAccess& file)
     {
         if (!file.IsValid())
             return std::unexpected(std::make_error_code(std::errc::permission_denied));
         return {};
     }
 
-    [[nodiscard]] inline TResult<void> PerformFileRead(authority::FileReadAccess& file,
+    [[nodiscard]] static inline TResult<void> PerformFileRead(authority::FileReadAccess& file,
                                                        const std::uint32_t& count,
                                                        SFileReadResult& result)
     {
