@@ -396,3 +396,9 @@ same optional native-loader example option. Build
 `ue-native-lifetime-consumer-run` to qualify the separate C lifecycle
 interface, leases, quiescence, producer release and conditional OS
 reference release from the installed SDK.
+
+[Controlled native replacement](extension-replacement.md) uses the
+same optional native-loader example option. Build
+`ue-native-replacement-consumer-run` to qualify private preparation,
+exact-generation leases, compatible cutover and deferred retirement
+using independently compiled C producers and the installed SDK.

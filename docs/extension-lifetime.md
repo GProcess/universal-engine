@@ -187,3 +187,8 @@ acquisition, atomic quiescence and pre-attempt Finish refusals, with
 retry and marker/state checks. Full Windows/Linux installed SDK,
 optional builds, sanitizer and pre/post archive qualification remain
 required.
+
+[Controlled replacement](extension-replacement.md) uses independent
+coordinators and an explicit operational facade. The original plan's
+closed admission is never reopened; a replacement generation does not
+reuse its native instance, catalog or lease anchor.
