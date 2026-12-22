@@ -26,8 +26,9 @@ int main()
         ::CloseHandle(privateFile);
         return 41;
     }
-    if (::GetLastError() != ERROR_ACCESS_DENIED)
-        return 43;
+    const auto readError = ::GetLastError();
+    if (readError != ERROR_ACCESS_DENIED)
+        return static_cast<int>(0x10000U | (readError & 0xffffU));
 
     // A controlled attempt to create another suspended copy of this fixture.
     // Never resume the extra copy, including on an unexpected success.

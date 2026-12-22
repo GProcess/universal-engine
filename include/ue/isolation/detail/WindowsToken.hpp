@@ -50,8 +50,8 @@ namespace ue::isolation::detail
         if (!::OpenProcessToken(::GetCurrentProcess(), access, &host.Value))
             return std::unexpected(WindowsTokenError());
         mark("source.restrict");
-        if (!::CreateRestrictedToken(host.Value, LUA_TOKEN | DISABLE_MAX_PRIVILEGE, 0,
-                                     nullptr, 0, nullptr, 0, nullptr, &restricted.Value))
+        if (!::CreateRestrictedToken(host.Value, LUA_TOKEN | DISABLE_MAX_PRIVILEGE, 0, nullptr, 0,
+                                     nullptr, 0, nullptr, &restricted.Value))
             return std::unexpected(WindowsTokenError());
         mark("source.elevation");
         TOKEN_ELEVATION elevation{};

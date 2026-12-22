@@ -126,3 +126,10 @@ No timing threshold is a correctness oracle.
 Native documentation: [LPAC creation](https://learn.microsoft.com/windows/win32/secauthz/implementing-an-appcontainer),
 [process attributes](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute),
 [Job Object limits](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information).
+
+The normal and waiting fixtures report their exact native exit codes and
+supervision outcomes before checking expected results. A normal-fixture
+read failure other than access denied is encoded as 0x10000 plus the low
+16 bits of the Win32 error. Loader or bootstrap exits are not accepted as
+successful controlled execution. The waiting fixture must actually reach
+supervisor expiry; an early exit is not a successful timeout test.
