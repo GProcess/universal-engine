@@ -109,6 +109,13 @@ namespace
         return !result && result.error().Reason == reason;
     }
 
+    TResult<SPropertyAssessment> UnexpectedAssessment(const SContributionRegistration&,
+                                                         const ContractDescriptor&,
+                                                         const ContractProperty&)
+    {
+        std::abort();
+    }
+
     struct CallbackGate
     {
         Fixture& Test;
@@ -124,8 +131,9 @@ namespace
 
     TResult<void> CheckCallback(const CallbackTarget& target)
     {
-        return target.Gate ? TResult<void>{} :
-                            TResult<void>{std::unexpected(std::make_error_code(std::errc::invalid_argument))};
+        if (!target.Gate)
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        return {};
     }
 
     TResult<void> BlockingEffect(CallbackTarget& target, const std::uint64_t& input,
@@ -152,6 +160,12 @@ namespace
         Check(Marker(marker) == initial);
         Check(test.Start() && test.CurrentValue(42));
         Check(engine.Current() == Gen::Original);
+        auto requirements = SResolutionRequirements{test.Contracts.Pure};
+        requirements.AssessProperty = &UnexpectedAssessment;
+        const auto untracked = engine.Acquire(test.Scalar, {1, 0, 0}, requirements);
+        Check(!untracked && untracked.error() == std::make_error_code(std::errc::operation_not_supported));
+        Check(!engine.Acquire(test.Scalar, {9, 0, 0}, {test.Contracts.Pure}));
+        Check(!engine.Acquire(test.Protected, {1, 0, 0}, {test.Contracts.Pure}));
         const auto before = Marker(marker);
         auto denied = PreparePolicy;
         denied.Trust = {};
@@ -349,6 +363,27 @@ namespace
         test.Stop(test.Original, Gen::Original);
     }
 
+    bool RefuseLoad(ENativeEnvironmentStage stage, const ExtensionMetadata&,
+                    const std::filesystem::path&, void*) noexcept
+    {
+        return stage == ENativeEnvironmentStage::Prepare;
+    }
+
+    void TestLoadRefusal(char** argv, const std::filesystem::path& marker)
+    {
+        Fixture test{argv[1], argv[2], argv[3], argv[4]};
+        Check(test.Start());
+        const auto prior = Marker(marker);
+        auto policy = PreparePolicy;
+        policy.Environment = {&RefuseLoad, nullptr};
+        const auto result = test.Engine.Prepare(Gen::Candidate, test.Candidate, test.CandidatePath,
+                                               Evidence(test.Candidate), test.Contracts.Views, policy);
+        Check(!result && result.error().Phase == EReplacementPhase::Loading &&
+              result.error().Load && result.error().Load->Reason == ENativeLoadReason::EnvironmentRefused);
+        Check(Marker(marker) == prior && test.CurrentValue(42) && !test.Switch());
+        test.Stop(test.Original, Gen::Original);
+    }
+
     void TestRetirementFailure(char** argv, const std::filesystem::path& marker)
     {
         Fixture test{argv[13], argv[14], argv[3], argv[4]};
@@ -374,6 +409,7 @@ namespace
         TestPreparation(argv, marker, 9, EReplacementPhase::Activation, false);
         TestPreparation(argv, marker, 11, EReplacementPhase::Publication, true);
         TestDigest(argv);
+        TestLoadRefusal(argv, marker);
         TestRetirementFailure(argv, marker);
     }
 

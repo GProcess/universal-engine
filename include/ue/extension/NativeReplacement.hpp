@@ -251,6 +251,10 @@ namespace ue::extension
             auto* target = Operational();
             if (!target)
                 return std::unexpected(make_error_code(EErrorCode::InvalidState));
+            // A custom assessor could retain an untracked private descriptor.
+            // This initial facade only admits the built-in resolution path.
+            if (requirements.AssessProperty)
+                return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
             try
             {
                 const auto resolved = contributions::ResolveExplicit(

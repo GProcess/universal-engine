@@ -105,6 +105,12 @@ static void Mark(char event)
 #endif
 }
 
+#if defined(UE_REPLACEMENT_NEW)
+#define UE_FIXTURE_INCREMENT UINT64_C(2)
+#else
+#define UE_FIXTURE_INCREMENT UINT64_C(1)
+#endif
+
 static int Valid(void* instance)
 {
     return instance && *(const int*)instance == 17;
@@ -200,12 +206,7 @@ UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_contribution_invoke(
             return UE_ABI_OK; // Deliberately malformed successful output.
         if (input == UINT64_MAX - 2)
             return UINT32_C(999);
-        *output = input == UINT64_MAX - 3 ? 0 : input +
-#if defined(UE_REPLACEMENT_NEW)
-            2;
-#else
-            1;
-#endif
+        *output = input == UINT64_MAX - 3 ? 0 : input + UE_FIXTURE_INCREMENT;
     }
     else
     {
@@ -219,12 +220,7 @@ UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_contribution_invoke(
         if (status != UE_ABI_OK && input != 99)
             return status;
         // For 99 deliberately ignore the bridge refusal. Host must reject.
-        *output = response +
-#if defined(UE_REPLACEMENT_NEW)
-            2;
-#else
-            1;
-#endif
+        *output = response + UE_FIXTURE_INCREMENT;
     }
     *written = UE_CONTRIBUTION_SCALAR_SIZE;
     return UE_ABI_OK;

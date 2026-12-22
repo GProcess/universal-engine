@@ -114,6 +114,9 @@ install(
         "${ue_sdk_consumer_dir}/NativeLifetime.cmake"
         "${ue_sdk_consumer_dir}/NativeLifetimeConsumer.cpp"
         "${ue_sdk_consumer_dir}/NativeLifetimeRun.cmake"
+        "${ue_sdk_consumer_dir}/NativeReplacement.cmake"
+        "${ue_sdk_consumer_dir}/NativeReplacementConsumer.cpp"
+        "${ue_sdk_consumer_dir}/NativeReplacementRun.cmake"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
     COMPONENT SDK
 )
@@ -129,6 +132,7 @@ install(
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-activation.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-publication.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-lifetime.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-replacement.md"
     DESTINATION "${ue_data_install_dir}"
     COMPONENT SDK
 )

@@ -355,8 +355,8 @@ and security decisions retain their separate approval gates.
 | 055 | Native Extension Loading | Controlled Windows and Linux native loading subject to trust and dependency prerequisites | 051–054 | Completed |
 | 056 | Extension Activation | Controlled initialization, failure cleanup and activation state | 054–055 | Completed |
 | 057 | Contribution Publication and Invocation | Coherent operational publication and invocation using existing dynamic contracts and authority mechanisms | 056, M03 | Completed |
-| 058 | Extension Lifetime and Removal | Active reference and callback lifetime protection, quiescence and safe unloading or refusal | 055–057 | Implemented, qualification pending |
-| 059 | Controlled Extension Replacement | Representative substitution preserving applicable lifetime and operational invariants | 058 | Planned |
+| 058 | Extension Lifetime and Removal | Active reference and callback lifetime protection, quiescence and safe unloading or refusal | 055–057 | Completed |
+| 059 | Controlled Extension Replacement | Representative substitution preserving applicable lifetime and operational invariants | 058 | Implemented, qualification pending |
 | 060 | Native Extension and Integration Qualification | Integrated qualification of all M05 exit criteria and development candidate 0.4.0; official release remains separate | 051–059 | Planned |
 
 Execute in task order. Independent documentation and test preparation
