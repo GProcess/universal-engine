@@ -65,10 +65,22 @@ was approved. Task 059 implements [controlled replacement](../docs/extension-rep
 [qualified and closed (PR 51)](https://github.com/GProcess/universal-engine/pull/51#issuecomment-7932213517).
 [Round 56 — Native Extension and Integration Qualification](decisions/060-native-extension-integration-qualification.md)
 was approved. Task 060 implements the [integrated M05 qualification](../docs/native-extension-integration-qualification.md)
-and advances the development candidate to 0.4.0, subject to actual integration
-and qualification evidence. After closure, complete the consolidated
-maintainer-local MSVC qualification and release dossier before requesting
-explicit official publication approval. The official version remains v0.3.0.
+and advances the development candidate to 0.4.0.
+[Task 060 and M05 qualified and closed](https://github.com/GProcess/universal-engine/pull/52#issuecomment-7933026842).
+Maintainer-local qualification and explicit publication approval were
+recorded in PR 52. The official stable
+[v0.4.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.4.0)
+was published on 2026-12-22 at the qualified commit
+e984577a6225b0437054d3b372e18eb7e2752d44, with nine verified archives
+and nine SHA-256 sidecars. See the
+[publication receipt](https://github.com/GProcess/universal-engine/pull/52#issuecomment-7946517113).
+Local synchronization was reported successful.
+
+The maintainer approved the [complete M06 task plan](decisions/m06-task-plan.md)
+on 2026-12-22. After its actual integration and applicable qualification,
+collaborate on Round 57 — Task 061, External Process Foundation.
+No Task 061 implementation or untrusted execution is authorized by
+planning alone. Development and official versions remain 0.4.0.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
