@@ -50,3 +50,13 @@ provides no process-creation or resume operation, no handle export and no
 portable protection receipt. The native job values are deliberately named
 after the Windows semantics rather than copied from the full-profile limits.
 This increment alone does not close Task 065.
+
+The follow-up increment adds conservative full-profile preflight refusal
+before any native operation, including both trust classifications and
+initial authority. The empty job must remain empty and noninheritable.
+A native token observation helper verifies primary token type, AppContainer
+and LPAC classification, the exact expected package SID, zero capabilities
+and no elevation; unsupported token queries fail closed. These observations
+are not proof of all privilege or resource restrictions. The native negative
+test queries the actual host process token with an unrelated SID, without
+creating a subject. Neither primitive can authorize or resume execution.
