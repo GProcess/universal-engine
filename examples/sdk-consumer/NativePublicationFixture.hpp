@@ -80,8 +80,9 @@ namespace
     constexpr SInvocationPolicy InvokePolicy{&Admit, nullptr, {true}};
     constexpr SProtectedInvocationPolicy ProtectedPolicy{&AdmitProtected, nullptr, {true}};
 
-    ExtensionMetadata Metadata(std::string_view id, std::string_view digest,
-                               std::span<const SDependencyDeclaration> dependencies = {})
+    [[maybe_unused]] ExtensionMetadata
+    Metadata(std::string_view id, std::string_view digest,
+             std::span<const SDependencyDeclaration> dependencies = {})
     {
         constexpr std::array versions{ue::abi::AbiV1};
         return Take(ExtensionMetadata::Create(2, id, {1, 0, 0}, versions, digest, dependencies));
@@ -92,13 +93,14 @@ namespace
         return {&metadata, metadata.DeclaredSha256()};
     }
 
-    TrustAssessment Assess(const ExtensionMetadata& metadata)
+    [[maybe_unused]] TrustAssessment Assess(const ExtensionMetadata& metadata)
     {
         return TrustAssessment::Evaluate(Take(metadata.Clone()), Evidence(metadata), Trust);
     }
 
-    std::size_t Load(ActivationCoordinator& coordinator, const std::filesystem::path& path,
-                     const ExtensionMetadata& metadata)
+    [[maybe_unused]] std::size_t Load(ActivationCoordinator& coordinator,
+                                     const std::filesystem::path& path,
+                                     const ExtensionMetadata& metadata)
     {
         auto prepared = Take(coordinator.PrepareNext(path, NativeEnvironment));
         return Take(coordinator.LoadNext(std::move(prepared), metadata, Trust, NativeEnvironment));

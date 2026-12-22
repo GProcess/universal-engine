@@ -167,9 +167,9 @@ namespace
         Check(Marker(marker) == initial);
         Check(test.Start() && test.CurrentValue(42));
         Check(engine.Current() == Gen::Original);
-        auto requirements = SResolutionRequirements{test.Contracts.Pure};
-        requirements.AssessProperty = &UnexpectedAssessment;
-        const auto untracked = engine.Acquire(test.Scalar, {1, 0, 0}, requirements);
+        auto resolution = SResolutionRequirements{test.Contracts.Pure};
+        resolution.AssessProperty = &UnexpectedAssessment;
+        const auto untracked = engine.Acquire(test.Scalar, {1, 0, 0}, resolution);
         Check(!untracked &&
               untracked.error() == std::make_error_code(std::errc::operation_not_supported));
         Check(!engine.Acquire(test.Scalar, {9, 0, 0}, {test.Contracts.Pure}));
