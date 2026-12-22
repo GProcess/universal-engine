@@ -2,6 +2,23 @@
 
 Workflow revisions are identified by Git commits and dated entries, not independent version numbers. See [unified versioning](VERSIONING.md).
 
+## 2026-12-22 — Bounded Clang runner preparation
+
+- Following Task 064's cancelled Clang distribution download, centralize
+  compiler preparation in `.github/scripts/setup_clang.sh`.
+- Reuse a working Clang 19 C/C++ toolchain when available; for sanitizers,
+  require a successful ASan/UBSan link probe. Otherwise use authenticated
+  Ubuntu packages, a bounded primary download and one official mirror
+  fallback. Skip translation indexes and unrelated repositories; do not
+  persist modified system sources, cache executable objects across jobs,
+  or change the compiler major version.
+- Preserve all required CI context names, native configurations,
+  sanitizer and benchmark gates, independent distribution builds and
+  pre/post archive audits. Retain the full qualification policy for this
+  CI change; speed improvement must be measured, not assumed.
+- Task 064 closure: [PR #57](https://github.com/GProcess/universal-engine/pull/57#issuecomment-7960568238).
+  This is infrastructure maintenance, not a product release.
+
 ## 2026-12-21 — Mandatory milestone planning gate
 
 - Before the first implementation task of every milestone, establish

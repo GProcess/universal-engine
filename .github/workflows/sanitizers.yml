@@ -49,9 +49,8 @@ jobs:
       - name: Install Clang toolchain
         if: matrix.toolchain == 'Clang'
         shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-19 libclang-rt-19-dev
+        timeout-minutes: 8
+        run: bash .github/scripts/setup_clang.sh sanitizers
       - name: Configure, build and qualify
         shell: pwsh
         env:
