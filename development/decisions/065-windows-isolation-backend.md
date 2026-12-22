@@ -41,8 +41,8 @@ resources or writable storage. An observed handle count is not enforcement.
 Do not set EnforcedLimits from these partial primitives, and do not silently
 reinterpret or weaken the required profile. Actual executable admission
 requires all remaining proof obligations, or an explicitly approved separate
-versioned profile with precisely defined semantics. No such change is
-approved by Round 61.
+versioned profile with precisely defined semantics. The complementary
+Round 61 approval below authorizes such a separate profile.
 
 The initial increment prepares and queries an empty unnamed job with native
 commit-memory, user-mode time, active-process and kill-on-close limits. It
@@ -60,3 +60,32 @@ and no elevation; unsupported token queries fail closed. These observations
 are not proof of all privilege or resource restrictions. The native negative
 test queries the actual host process token with an unrelated SID, without
 creating a subject. Neither primitive can authorize or resume execution.
+
+## Complementary decisions — approved 2026-12-22
+
+| ID | Approved decision |
+| --- | --- |
+| WIN-61-C01 | Preserve the complete strict portable profile without modification. |
+| WIN-61-C02 | Introduce an independently identified and versioned, explicitly selected Windows profile with precisely scoped native guarantees and documented residual risks. |
+| WIN-61-C03 | Refuse execution whenever the selected profile's required protections cannot be established; no automatic substitution. |
+
+The initial Windows LPAC profile is deliberately separate from
+`SProtectionProfile`. It admits a single executable with no arguments,
+a caller-provisioned registered package identity, and a host-attested
+immutable bootstrap/environment. Native guarantees are LPAC primary
+token with zero capability SIDs, low integrity and no elevation;
+no caller-inherited handles; Job Object association at creation, one
+active process, aggregate job commit-memory and job user-time limits,
+and kill-on-close; explicit environment, pinned local executable with
+SHA-256 and file identity; renewed authorization and re-verification of
+the same suspended process before resuming; supervised wall wait and
+termination on expiry. These native limits are not the strict profile's
+total memory, total CPU, hard elapsed time, open-resource or storage
+ceilings. LPAC allows OS-granted and provisioned package resources,
+including its own writable data; it is not an all-resource deny policy.
+The trusted host must provision a dedicated package and immutable
+bootstrap directory and attest the effective environment. The backend
+does not claim to defend against privileged or concurrent hostile host
+actors, arbitrary system policy changes, malicious bootstrap libraries,
+or OS vulnerabilities. No mediation channel or general resource grants
+are included in the initial native profile.

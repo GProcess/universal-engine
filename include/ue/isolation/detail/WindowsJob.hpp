@@ -38,8 +38,8 @@ namespace ue::isolation::detail
     }
 
 #if defined(_WIN32)
-    // Own an empty, unnamed native job. No process creation, attachment,
-    // resume operation or raw handle export is provided by this primitive.
+    // Own an unnamed native job. The native runner alone may attach the
+    // prepared process at creation; no public handle export.
     class WindowsJob final
     {
     public:
@@ -94,6 +94,14 @@ namespace ue::isolation::detail
         // settings of this empty job, not for protection of any subject.
         [[nodiscard]] TResult<void> Verify() const noexcept
         {
+            return VerifyState(0);
+        }
+
+    private:
+        friend struct WindowsLpacRunner;
+
+        [[nodiscard]] TResult<void> VerifyState(DWORD processes) const noexcept
+        {
             if (!Handle_)
                 return std::unexpected(std::make_error_code(std::errc::operation_not_permitted));
 
@@ -118,8 +126,8 @@ namespace ue::isolation::detail
                                              nullptr))
                 return std::unexpected(NativeError());
 
-            if ((handleFlags & HANDLE_FLAG_INHERIT) || accounting.TotalProcesses != 0 ||
-                accounting.ActiveProcesses != 0)
+            if ((handleFlags & HANDLE_FLAG_INHERIT) ||
+                accounting.TotalProcesses != processes || accounting.ActiveProcesses != processes)
                 return std::unexpected(std::make_error_code(std::errc::state_not_recoverable));
 
             const auto& basic = information.BasicLimitInformation;
@@ -133,7 +141,6 @@ namespace ue::isolation::detail
             return {};
         }
 
-    private:
         static constexpr DWORD RequiredFlags = JOB_OBJECT_LIMIT_ACTIVE_PROCESS |
                                                JOB_OBJECT_LIMIT_JOB_MEMORY |
                                                JOB_OBJECT_LIMIT_JOB_TIME |

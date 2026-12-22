@@ -73,6 +73,19 @@ namespace ue::isolation::detail
         if (capabilities.GroupCount != 0)
             return std::unexpected(denied);
 
+        alignas(TOKEN_MANDATORY_LABEL)
+            std::array<std::byte, sizeof(TOKEN_MANDATORY_LABEL) + SECURITY_MAX_SID_SIZE> label{};
+        if (!::GetTokenInformation(token, TokenIntegrityLevel, label.data(),
+                                   static_cast<DWORD>(label.size()), &size))
+            return std::unexpected(nativeError());
+        const auto* mandatory = reinterpret_cast<const TOKEN_MANDATORY_LABEL*>(label.data());
+        const auto sid = mandatory->Label.Sid;
+        if (!sid || !::IsValidSid(sid))
+            return std::unexpected(denied);
+        const auto count = *::GetSidSubAuthorityCount(sid);
+        if (!count || *::GetSidSubAuthority(sid, count - 1) > SECURITY_MANDATORY_LOW_RID)
+            return std::unexpected(denied);
+
         TOKEN_ELEVATION elevation{};
         if (!::GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &size))
             return std::unexpected(nativeError());
