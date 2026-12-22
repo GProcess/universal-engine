@@ -95,19 +95,11 @@ namespace ue::isolation
         {
             return std::unexpected(SLinuxNativeFailure{phase, error, false, {}, check});
         }
-    } // namespace detail
-
-    // In-flight preparation increment: native launch remains impossible.
-    [[nodiscard]] inline std::expected<SLinuxNativeReceipt, SLinuxNativeFailure>
-    RunLinuxNative(const SLinuxNativeRequest& request, SLinuxNativePolicy policy) noexcept
-    {
-        using namespace detail;
-        using enum ELinuxNativePhase;
-        if (!ValidLinuxNativeRequest(request))
-            return LinuxNativeRefuse(Request, std::make_error_code(std::errc::invalid_argument));
-        try
+        // The caller supplies an already owned, validated immutable snapshot.
+        [[nodiscard]] inline std::expected<SLinuxNativeReceipt, SLinuxNativeFailure>
+        RunLinuxNativeSnapshot(const SLinuxNativeRequest& snapshot, SLinuxNativePolicy policy) noexcept
         {
-            const SLinuxNativeRequest snapshot{request};
+            using enum ELinuxNativePhase;
             if (!LinuxNativeAuthorized(snapshot, policy, InitialAuthority))
                 return LinuxNativeRefuse(InitialAuthority,
                                          std::make_error_code(std::errc::permission_denied));
@@ -121,12 +113,13 @@ namespace ue::isolation
                 return std::unexpected(SLinuxNativeFailure{Preparation, child.error().Error, false,
                                                            child.error().CleanupError,
                                                            child.error().Check});
+            bool attempted = false;
             const auto refuse =
                 [&](ELinuxNativePhase phase, std::error_code error, const char* check)
             {
                 const auto stopped = child->Stop();
                 return std::unexpected(SLinuxNativeFailure{
-                    phase, error, false, stopped ? std::error_code{} : stopped.error(), check});
+                    phase, error, attempted, stopped ? std::error_code{} : stopped.error(), check});
             };
             const auto first = child->Verify();
             if (!first)
@@ -134,20 +127,41 @@ namespace ue::isolation
             if (!LinuxNativeAuthorized(snapshot, policy, FinalAuthority))
                 return refuse(FinalAuthority, std::make_error_code(std::errc::permission_denied),
                               "authority.final");
+            const char* check = nullptr;
+            const auto environment = CheckLinuxPreparationEnvironment(check);
+            if (!environment)
+                return refuse(FinalVerification, environment.error(), check);
             const auto pinned =
                 VerifyLinuxImage(image->Get(), snapshot.Executable.size(), snapshot.ArtifactSha256);
             if (!pinned)
                 return refuse(FinalVerification, pinned.error(), "image.sealed");
-            const auto verified = child->Verify();
-            if (!verified)
-                return refuse(FinalVerification, verified.error(), "bootstrap.verify");
-            // Intentionally do not continue the kernel notification.
-            return refuse(Start, std::make_error_code(std::errc::not_supported),
-                          "sandbox.incomplete");
+            const auto deadline = std::chrono::steady_clock::now() +
+                                  std::chrono::milliseconds{snapshot.SupervisionMilliseconds};
+            const auto started = child->Commit(attempted);
+            if (!started)
+                return refuse(Start, started.error(), "bootstrap.commit");
+            const auto exited = child->Collect(deadline, check);
+            if (!exited)
+                return refuse(Wait, exited.error(), check);
+            return SLinuxNativeReceipt{exited->ExitCode, exited->Signal, exited->Expired};
 #else
             return LinuxNativeRefuse(Preparation, std::make_error_code(std::errc::not_supported),
-                                     "sandbox.incomplete");
+                                     "sandbox.platform");
 #endif
+        }
+    } // namespace detail
+
+    [[nodiscard]] inline std::expected<SLinuxNativeReceipt, SLinuxNativeFailure>
+    RunLinuxNative(const SLinuxNativeRequest& request, SLinuxNativePolicy policy) noexcept
+    {
+        using namespace detail;
+        using enum ELinuxNativePhase;
+        if (!ValidLinuxNativeRequest(request))
+            return LinuxNativeRefuse(Request, std::make_error_code(std::errc::invalid_argument));
+        try
+        {
+            const SLinuxNativeRequest snapshot{request};
+            return RunLinuxNativeSnapshot(snapshot, policy);
         }
         catch (const std::bad_alloc&)
         {

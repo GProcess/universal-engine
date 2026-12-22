@@ -220,15 +220,5 @@ add_custom_target(ue-isolation-consumer-run
 include("${CMAKE_CURRENT_SOURCE_DIR}/WindowsLpac.cmake")
 ue_add_windows_lpac_example(ue-windows-job-consumer "${CMAKE_CURRENT_SOURCE_DIR}" ON "")
 
-add_executable(ue-linux-native-consumer LinuxNativeConsumer.cpp)
-target_link_libraries(ue-linux-native-consumer PRIVATE ue::core)
-target_compile_features(ue-linux-native-consumer PRIVATE cxx_std_23)
-set_target_properties(ue-linux-native-consumer PROPERTIES COMPILE_WARNING_AS_ERROR ON)
-if(MSVC)
-    target_compile_options(ue-linux-native-consumer PRIVATE /W4 /permissive-)
-elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
-    target_compile_options(ue-linux-native-consumer PRIVATE -Wall -Wextra -Wpedantic)
-endif()
-add_custom_target(ue-linux-native-consumer-run
-    COMMAND "$<TARGET_FILE:ue-linux-native-consumer>" DEPENDS ue-linux-native-consumer
-    VERBATIM USES_TERMINAL)
+include("${CMAKE_CURRENT_SOURCE_DIR}/LinuxNative.cmake")
+ue_add_linux_native_example(ue-linux-native-consumer "${CMAKE_CURRENT_SOURCE_DIR}" ON "")

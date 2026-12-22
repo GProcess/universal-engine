@@ -149,8 +149,8 @@ namespace ue::isolation::detail
     UE_LINUX_BOOTSTRAP inline long LinuxInstallNotificationFilter() noexcept
     {
         // All execveat calls notify, not merely those with a particular fd.
-        // Absolute pathnames ignore dirfd. A future transition may continue
-        // exactly one trusted bootstrap notification and close the listener.
+        // Absolute pathnames ignore dirfd. The commit transition continues
+        // exactly one trusted bootstrap notification and closes the listener.
         // No arbitrary subject notification may ever be continued.
         constexpr auto denied = SECCOMP_RET_ERRNO | EPERM;
         sock_filter instructions[]{
@@ -304,8 +304,8 @@ namespace ue::isolation::detail
             LinuxBootstrapFail(control, Seccomp, sent);
 
         // Only trusted bootstrap code reaches this syscall. The kernel stops
-        // it at USER_NOTIF before the image can execute. This increment has
-        // no NOTIF_SEND operation anywhere.
+        // it at USER_NOTIF before the image can execute. The host may continue
+        // this exact notification once, after renewed authorization.
         result =
             LinuxRaw(SYS_execveat, 3, LinuxPointer(LinuxExecPath), LinuxPointer(LinuxExecArguments),
                      LinuxPointer(LinuxExecEnvironment), AT_EMPTY_PATH);
@@ -353,6 +353,13 @@ namespace ue::isolation::detail
         const char* Check = nullptr;
     };
 
+    struct SLinuxChildExit
+    {
+        int ExitCode = 0;
+        int Signal = 0;
+        bool Expired = false;
+    };
+
     class LinuxPreparedChild final
     {
     public:
@@ -374,24 +381,76 @@ namespace ue::isolation::detail
         {
             if (Reaped_)
                 return {};
-            (void)LinuxRaw(SYS_pidfd_send_signal, Pidfd_.Get(), SIGKILL, 0, 0);
-            const auto ready = LinuxPoll(
-                Pidfd_.Get(), -1, std::chrono::steady_clock::now() + LinuxPreparationTimeout);
-            if (!ready)
-                return std::unexpected(ready.error());
-            siginfo_t information{};
-            int result;
+            Listener_.Reset();
+            const auto sent = LinuxRaw(SYS_pidfd_send_signal, Pidfd_.Get(), SIGKILL, 0, 0);
+            const auto reaped = Reap(std::chrono::steady_clock::now() + LinuxPreparationTimeout);
+            if (!reaped)
+                return std::unexpected(sent < 0 && sent != -ESRCH ? LinuxRawError(sent)
+                                                                 : reaped.error());
+            return {};
+        }
+
+        [[nodiscard]] TResult<void> Commit(bool& attempted) noexcept
+        {
+            if (attempted)
+                return std::unexpected(std::make_error_code(std::errc::operation_not_permitted));
+            const auto verified = Verify();
+            if (!verified)
+                return verified;
+            seccomp_notif_resp response{};
+            response.id = Notification_.id;
+            response.flags = SECCOMP_USER_NOTIF_FLAG_CONTINUE;
+            // Do not retry a possibly committed notification. No subject
+            // notification is ever received or answered by the host.
+            attempted = true;
+            const auto result = ::ioctl(Listener_.Get(), SECCOMP_IOCTL_NOTIF_SEND, &response);
+            const auto error = result != 0 ? LinuxImageError() : std::error_code{};
+            Listener_.Reset();
+            if (error)
+                return std::unexpected(error);
+            return {};
+        }
+
+        [[nodiscard]] TResult<SLinuxChildExit> Collect(LinuxDeadline deadline,
+                                                      const char*& check) noexcept
+        {
+            check = "supervision.wait";
+            bool expired = false;
+            auto reaped = Reap(deadline);
+            if (!reaped && reaped.error() == std::errc::timed_out)
+            {
+                expired = true;
+                const auto sent = LinuxRaw(SYS_pidfd_send_signal, Pidfd_.Get(), SIGKILL, 0, 0);
+                if (sent < 0 && sent != -ESRCH)
+                    return std::unexpected(LinuxRawError(sent));
+                reaped = Reap(std::chrono::steady_clock::now() + LinuxPreparationTimeout);
+            }
+            if (!reaped)
+                return std::unexpected(reaped.error());
+
+            check = "supervision.notice";
+            SLinuxBootstrapNotice notice{};
+            ssize_t received;
             do
             {
-                result = ::waitid(P_PIDFD, static_cast<id_t>(Pidfd_.Get()), &information,
-                                  WEXITED | WNOHANG);
-            } while (result < 0 && errno == EINTR);
-            if (result < 0)
+                received = ::recv(Control_.Get(), &notice, sizeof(notice), MSG_DONTWAIT | MSG_TRUNC);
+            } while (received < 0 && errno == EINTR);
+            if (received < 0)
                 return std::unexpected(LinuxImageError());
-            if (information.si_pid != Pid_)
-                return std::unexpected(std::make_error_code(std::errc::state_not_recoverable));
-            Reaped_ = true;
-            return {};
+            if (received)
+            {
+                if (received != static_cast<ssize_t>(sizeof(notice)) ||
+                    notice.Check != ELinuxBootstrapCheck::Exec || notice.Error <= 0)
+                    return std::unexpected(std::make_error_code(std::errc::protocol_error));
+                check = "bootstrap.exec";
+                return std::unexpected(std::error_code{notice.Error, std::generic_category()});
+            }
+            check = "supervision.status";
+            if (reaped->si_code == CLD_EXITED)
+                return SLinuxChildExit{reaped->si_status, 0, expired};
+            if (reaped->si_code == CLD_KILLED)
+                return SLinuxChildExit{0, reaped->si_status, expired};
+            return std::unexpected(std::make_error_code(std::errc::state_not_recoverable));
         }
 
         [[nodiscard]] std::unexpected<SLinuxPreparationFailure> Refuse(std::error_code error,
@@ -486,6 +545,28 @@ namespace ue::isolation::detail
         }
 
     private:
+        [[nodiscard]] TResult<siginfo_t> Reap(LinuxDeadline deadline) noexcept
+        {
+            if (Reaped_)
+                return std::unexpected(std::make_error_code(std::errc::no_child_process));
+            const auto ready = LinuxPoll(Pidfd_.Get(), -1, deadline);
+            if (!ready)
+                return std::unexpected(ready.error());
+            siginfo_t information{};
+            int result;
+            do
+            {
+                result = ::waitid(P_PIDFD, static_cast<id_t>(Pidfd_.Get()), &information,
+                                  WEXITED | WNOHANG);
+            } while (result < 0 && errno == EINTR);
+            if (result < 0)
+                return std::unexpected(LinuxImageError());
+            if (information.si_pid != Pid_)
+                return std::unexpected(std::make_error_code(std::errc::state_not_recoverable));
+            Reaped_ = true;
+            return information;
+        }
+
         int Pid_;
         LinuxImageDescriptor Pidfd_;
         LinuxImageDescriptor Control_;

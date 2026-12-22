@@ -6,6 +6,9 @@
 #include <source_location>
 #include <stdexcept>
 #include <type_traits>
+#if defined(UE_LINUX_NATIVE_ALLOCATION_BENCHMARK)
+#include "AllocationTracking.hpp"
+#endif
 
 namespace
 {
@@ -21,6 +24,11 @@ namespace
             std::cerr << "Linux native preparation check failed at line " << where.line() << '\n';
             if constexpr (requires { condition.error().message(); })
                 std::cerr << condition.error().message() << '\n';
+            if constexpr (requires { condition.error().NativeCheck; })
+                if (!condition)
+                    std::cerr << "Native check: "
+                              << (condition.error().NativeCheck ? condition.error().NativeCheck : "-")
+                              << ", " << condition.error().Error.message() << '\n';
             throw std::runtime_error("Linux native preparation check failed");
         }
     }
@@ -31,7 +39,7 @@ namespace
         return phase == ELinuxNativePhase::InitialAuthority;
     }
 
-    void Refusals()
+    [[maybe_unused]] void Refusals()
     {
         SLinuxNativeRequest request{};
         unsigned int calls = 0;
@@ -82,7 +90,7 @@ namespace
         return file;
     }
 
-    void NativePreparation()
+    [[maybe_unused]] void NativePreparation()
     {
         const std::array abc{std::byte{0x61}, std::byte{0x62}, std::byte{0x63}};
         const auto vector = Bytes(abc);
@@ -174,30 +182,193 @@ namespace
                       << denied.error().Error.message() << '\n';
         Check(denied.error().Phase == ELinuxNativePhase::FinalAuthority);
         Check(calls == 3 && !denied.error().SubjectMayHaveRun && !denied.error().CleanupError);
-        calls = 0;
-        const auto allow = [](const SLinuxNativeRequest&, ELinuxNativePhase, void* context) noexcept
-        {
-            ++*static_cast<unsigned int*>(context);
-            return true;
-        };
-        const auto blocked = RunLinuxNative(request, {allow, allow, &calls});
-        Check(!blocked && blocked.error().Phase == ELinuxNativePhase::Start);
-        Check(blocked.error().Error == std::errc::not_supported);
-        Check(calls == 4 && !blocked.error().SubjectMayHaveRun && !blocked.error().CleanupError);
-        std::cout << "Native bootstrap notification and reaping: OK (no continuation)\n";
+        std::cout << "Native bootstrap notification and reaping: OK (refused authority)\n";
     }
+
+    bool Allow(const SLinuxNativeRequest&, ELinuxNativePhase, void* context) noexcept
+    {
+        ++*static_cast<unsigned int*>(context);
+        return true;
+    }
+
+    SLinuxNativeRequest FixtureRequest(const char* path)
+    {
+        const LinuxImageDescriptor source{::open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW)};
+        Check(source.Get() >= 0);
+        struct stat information{};
+        Check(::fstat(source.Get(), &information) == 0);
+        Check(S_ISREG(information.st_mode) && information.st_size > 0 &&
+              static_cast<std::uint64_t>(information.st_size) <= LinuxMaximumImageBytes);
+        SLinuxNativeRequest request{};
+        request.Version = LinuxNativeProfileV1;
+        request.Executable.resize(static_cast<std::size_t>(information.st_size));
+        std::size_t offset = 0;
+        while (offset < request.Executable.size())
+        {
+            const auto count = ::read(source.Get(), request.Executable.data() + offset,
+                                      request.Executable.size() - offset);
+            if (count < 0 && errno == EINTR)
+                continue;
+            Check(count > 0);
+            offset += static_cast<std::size_t>(count);
+        }
+        Check(ValidLinuxStaticImage(request.Executable));
+        const auto digest = HashLinuxImage(source.Get());
+        Check(digest);
+        request.ArtifactSha256 = *digest;
+        request.EnvironmentRevision = 1;
+        request.AddressSpaceBytes = 64U * 1024U * 1024U;
+        request.CpuSeconds = 5;
+        request.SupervisionMilliseconds = 5000;
+        return request;
+    }
+
+    void ExpectExit(const std::expected<SLinuxNativeReceipt, SLinuxNativeFailure>& result,
+                    int code)
+    {
+        Check(result);
+        Check(result->ExitCode == code && result->Signal == 0 && !result->SupervisionExpired);
+    }
+
+    [[maybe_unused]] void NativeExecution(char** paths)
+    {
+        auto request = FixtureRequest(paths[0]);
+        const LinuxImageDescriptor source{::open("/dev/null", O_RDONLY | O_CLOEXEC)};
+        Check(source.Get() >= 0);
+        const LinuxImageDescriptor sentinel{::fcntl(source.Get(), F_DUPFD, 200)};
+        Check(sentinel.Get() == 200);
+        unsigned int calls = 0;
+        auto denied = RunLinuxNative(request, {&Authorize, &Authorize, &calls});
+        Check(!denied && denied.error().Phase == ELinuxNativePhase::FinalAuthority &&
+              !denied.error().SubjectMayHaveRun && !denied.error().CleanupError && calls == 3);
+        calls = 0;
+        ExpectExit(RunLinuxNative(request, {&Allow, &Allow, &calls}), 42);
+        Check(calls == 4 && ::fcntl(sentinel.Get(), F_GETFD) >= 0);
+        request = FixtureRequest(paths[1]);
+        calls = 0;
+        ExpectExit(RunLinuxNative(request, {&Allow, &Allow, &calls}), 99);
+        Check(calls == 4);
+        request.SupervisionMilliseconds = 100;
+        calls = 0;
+        const auto timeout = RunLinuxNative(request, {&Allow, &Allow, &calls});
+        Check(timeout);
+        Check(timeout->SupervisionExpired && timeout->Signal == SIGKILL && calls == 4);
+
+        request = FixtureRequest(paths[2]);
+        request.CpuSeconds = 1;
+        request.SupervisionMilliseconds = 10000;
+        calls = 0;
+        const auto cpu = RunLinuxNative(request, {&Allow, &Allow, &calls});
+        Check(cpu);
+        Check(cpu->Signal == SIGKILL && !cpu->SupervisionExpired && calls == 4);
+
+        request = FixtureRequest(paths[3]);
+        request.AddressSpaceBytes = 256U * 1024U * 1024U;
+        calls = 0;
+        ExpectExit(RunLinuxNative(request, {&Allow, &Allow, &calls}), 77);
+        Check(calls == 4);
+        request.AddressSpaceBytes = 64U * 1024U * 1024U;
+        calls = 0;
+        const auto memory = RunLinuxNative(request, {&Allow, &Allow, &calls});
+        Check(calls == 4);
+        if (memory)
+            Check(memory->Signal == SIGSEGV && !memory->SupervisionExpired);
+        else
+            Check(memory.error().Phase == ELinuxNativePhase::Wait &&
+                  memory.error().Error == std::errc::not_enough_memory &&
+                  !memory.error().CleanupError);
+        std::cout << "Native Linux controlled execution, denial, timeout and limits: OK\n";
+    }
+
+#if defined(UE_LINUX_NATIVE_BENCHMARK) || defined(UE_LINUX_NATIVE_ALLOCATION_BENCHMARK)
+    void Benchmarks(const char* fixture)
+    {
+        constexpr std::size_t Samples = 7;
+        const auto request = FixtureRequest(fixture);
+        auto run = [&](bool engine)
+        {
+            unsigned int calls = 0;
+            const SLinuxNativePolicy policy{&Allow, &Allow, &calls};
+            if (engine)
+                ExpectExit(RunLinuxNative(request, policy), 42);
+            else
+            {
+                Check(ValidLinuxNativeRequest(request));
+                ExpectExit(RunLinuxNativeSnapshot(request, policy), 42);
+            }
+            Check(calls == 4);
+        };
+        run(false);
+        run(true);
+#if defined(UE_LINUX_NATIVE_ALLOCATION_BENCHMARK)
+        ue::benchmarks::SAllocationStats control{};
+        {
+            const ue::benchmarks::AllocationScope tracking{control};
+            void* allocation = ::operator new(1);
+            ::operator delete(allocation);
+        }
+        Check(control.Allocations == 1 && control.Deallocations == 1);
+        std::array<ue::benchmarks::SAllocationStats, 2> stats{};
+#else
+        std::array<double, Samples> direct{}, engine{};
+#endif
+        for (std::size_t index = 0; index < Samples; ++index)
+        {
+            for (std::size_t order = 0; order < 2; ++order)
+            {
+                const bool generic = (index + order) % 2 != 0;
+#if defined(UE_LINUX_NATIVE_ALLOCATION_BENCHMARK)
+                const ue::benchmarks::AllocationScope tracking{stats[generic ? 1 : 0]};
+                run(generic);
+#else
+                const auto start = std::chrono::steady_clock::now();
+                run(generic);
+                auto& values = generic ? engine : direct;
+                values[index] = std::chrono::duration<double, std::micro>(
+                                    std::chrono::steady_clock::now() - start)
+                                    .count();
+#endif
+            }
+        }
+#if defined(UE_LINUX_NATIVE_ALLOCATION_BENCHMARK)
+        for (std::size_t index = 0; index < stats.size(); ++index)
+        {
+            const auto& item = stats[index];
+            Check(item.Allocations == item.Deallocations);
+            std::cout << (index ? "Engine" : "Direct") << " Linux native: " << Samples
+                      << " executions, C++ allocations " << item.Allocations << ", bytes "
+                      << item.RequestedBytes << ", releases " << item.Deallocations << '\n';
+        }
+#else
+        std::sort(direct.begin(), direct.end());
+        std::sort(engine.begin(), engine.end());
+        std::cout << "Linux native median microseconds: direct " << direct[Samples / 2]
+                  << ", engine " << engine[Samples / 2] << '\n';
+#endif
+    }
+#endif
 #endif
 } // namespace
 
-int main()
+int main(int argc, char** argv)
 {
     try
     {
-        Refusals();
 #if defined(__linux__) && defined(__x86_64__)
+        Check(argc == 5);
+#if defined(UE_LINUX_NATIVE_BENCHMARK) || defined(UE_LINUX_NATIVE_ALLOCATION_BENCHMARK)
+        Benchmarks(argv[1]);
+#else
+        Refusals();
         NativePreparation();
+        NativeExecution(argv + 1);
 #endif
-        std::cout << "Linux native request and immutable image preparation: OK (no launch)\n";
+#else
+        (void)argv;
+        Check(argc == 1);
+        Refusals();
+#endif
+        std::cout << "Linux native profile consumer: OK\n";
         return EXIT_SUCCESS;
     }
     catch (const std::exception& error)
