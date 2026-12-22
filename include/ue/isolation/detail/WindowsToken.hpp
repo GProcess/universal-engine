@@ -35,21 +35,21 @@ namespace ue::isolation::detail
 
         TOKEN_TYPE type{};
         DWORD size = 0;
-        if (!::GetTokenInformation(token, TokenType, &type, sizeof(type), &size))
+        if (!::GetTokenInformation(token, TokenType, &type, static_cast<DWORD>(sizeof(type)), &size))
             return std::unexpected(nativeError());
         if (type != TokenPrimary)
             return std::unexpected(denied);
 
         DWORD appContainer = 0;
         if (!::GetTokenInformation(token, TokenIsAppContainer, &appContainer,
-                                   sizeof(appContainer), &size))
+                                   static_cast<DWORD>(sizeof(appContainer)), &size))
             return std::unexpected(nativeError());
         if (!appContainer)
             return std::unexpected(denied);
 
         DWORD lpac = 0;
-        if (!::GetTokenInformation(token, TokenIsLessPrivilegedAppContainer, &lpac, sizeof(lpac),
-                                   &size))
+        if (!::GetTokenInformation(token, TokenIsLessPrivilegedAppContainer, &lpac,
+                                   static_cast<DWORD>(sizeof(lpac)), &size))
             return std::unexpected(nativeError());
         if (!lpac)
             return std::unexpected(denied);
@@ -67,8 +67,8 @@ namespace ue::isolation::detail
             return std::unexpected(denied);
 
         TOKEN_GROUPS capabilities{};
-        if (!::GetTokenInformation(token, TokenCapabilities, &capabilities, sizeof(capabilities),
-                                   &size))
+        if (!::GetTokenInformation(token, TokenCapabilities, &capabilities,
+                                   static_cast<DWORD>(sizeof(capabilities)), &size))
             return std::unexpected(nativeError());
         if (capabilities.GroupCount != 0)
             return std::unexpected(denied);
@@ -87,7 +87,8 @@ namespace ue::isolation::detail
             return std::unexpected(denied);
 
         TOKEN_ELEVATION elevation{};
-        if (!::GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &size))
+        if (!::GetTokenInformation(token, TokenElevation, &elevation,
+                                   static_cast<DWORD>(sizeof(elevation)), &size))
             return std::unexpected(nativeError());
         if (elevation.TokenIsElevated)
             return std::unexpected(denied);
