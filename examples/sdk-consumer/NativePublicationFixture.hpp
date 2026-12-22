@@ -99,8 +99,8 @@ namespace
     }
 
     [[maybe_unused]] std::size_t Load(ActivationCoordinator& coordinator,
-                                     const std::filesystem::path& path,
-                                     const ExtensionMetadata& metadata)
+                                      const std::filesystem::path& path,
+                                      const ExtensionMetadata& metadata)
     {
         auto prepared = Take(coordinator.PrepareNext(path, NativeEnvironment));
         return Take(coordinator.LoadNext(std::move(prepared), metadata, Trust, NativeEnvironment));
