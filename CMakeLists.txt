@@ -203,6 +203,17 @@ if(BUILD_TESTING)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
+    if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$"))
+        include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/ResourceControl.cmake")
+        ue_add_resource_control_example(ue_resource_control_benchmarks
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer" "${UE_WARNINGS_AS_ERRORS}" "")
+        ue_add_resource_control_example(ue_resource_control_allocation_benchmarks
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer" "${UE_WARNINGS_AS_ERRORS}" "")
+        target_compile_definitions(ue_resource_control_benchmarks PRIVATE UE_RESOURCE_CONTROL_BENCHMARK=1)
+        target_compile_definitions(ue_resource_control_allocation_benchmarks PRIVATE UE_RESOURCE_CONTROL_ALLOCATION_BENCHMARK=1)
+        target_sources(ue_resource_control_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
+        target_include_directories(ue_resource_control_allocation_benchmarks PRIVATE benchmarks)
+    endif()
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
         include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/LinuxNative.cmake")
         ue_add_linux_native_example(ue_linux_native_benchmarks

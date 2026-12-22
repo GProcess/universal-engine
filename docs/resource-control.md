@@ -1,4 +1,4 @@
-# Resource control and failure containment (in flight)
+# Resource control and failure containment
 
 The optional read mediation foundation reuses M03 protected invocations
 and the bounded M06 boundary frame. It is not a native sandbox or an
@@ -34,6 +34,17 @@ entry is indeterminate. Any failed exchange invalidates the channel. The
 deadline is checked at boundaries; the synchronous native file read itself
 is not guaranteed interruptible. No retry or ambient resource authority.
 
-The initial increment does not establish a mediated native profile.
-Private endpoint inheritance, effective isolation of the mediated subject,
-native lifetime/termination, and paired qualification remain mandatory.
+The separately selected LinuxReadProfileV1 and WindowsReadProfileV1 reuse
+native isolation preparation and verification. Linux x86-64 admits only the
+private stream on fd 5, with read/write restricted to that descriptor and no
+resource descriptor transfer. Windows LPAC inherits only the private pipe
+through its explicit handle list and provides its numeric channel handle in
+the fixed environment. Closed profiles retain their original admission rules.
+Both require a host-selected exact number of exchanges within the quota and
+use a bounded supervision deadline. On exchange failure the channel is
+invalidated and the native child is stopped and collected; cleanup errors are
+reported separately from effect uncertainty. No automatic fallback or retry.
+The paired Release benchmarks compare the trusted immutable snapshot path
+against the public owned snapshot path with the same native child, two reads,
+M03 invocation, policy gates and reply validation. Acquisition and setup are
+outside the measured scope; seven interleaved pairs follow two warmups.

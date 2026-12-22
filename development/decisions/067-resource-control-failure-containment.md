@@ -29,3 +29,15 @@ and never refunds it. Any invalid or uncertain exchange closes the channel.
 It has no native isolation admission or child termination mechanism yet.
 Do not select a mediated native profile or execute an untrusted subject
 until the independent Windows and Linux admission/channel proofs exist.
+
+## Native mediated profiles
+
+The next increment composes separate versioned Linux and Windows profiles
+with the initial read session and native supervision. The host chooses an
+exact exchange count within its quotas, supplies the stable typed operation,
+and approves both admission gates. Linux uses one explicitly inherited stream;
+Windows LPAC uses one explicitly inherited pipe handle. Failure terminates
+and collects the child, with cleanup errors distinct from effect uncertainty.
+The paired timing and allocation benchmarks compare identical native work
+with and without the public owned-snapshot copy. Qualification is required
+before integration; existing closed profiles are not broadened.

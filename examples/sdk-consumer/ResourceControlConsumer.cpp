@@ -16,6 +16,10 @@
 #include <source_location>
 #include <type_traits>
 
+#if defined(UE_RESOURCE_CONTROL_ALLOCATION_BENCHMARK)
+#include "AllocationTracking.hpp"
+#endif
+
 namespace
 {
     using namespace ue;
@@ -47,7 +51,7 @@ namespace
         return std::move(*result);
     }
 
-    void Protocol()
+    [[maybe_unused]] void Protocol()
     {
         constexpr SReadRequest request{{17, 29, 1}, 4};
         std::array<std::byte, ReadFrameCapacity> bytes{};
@@ -190,7 +194,7 @@ namespace
         Check(actual == expected);
     }
 
-    void NativeChannel(const std::filesystem::path& path)
+    [[maybe_unused]] void NativeChannel(const std::filesystem::path& path)
     {
         SFixture fixture{path};
         auto grant = Take(AuthorityGrant::Issue(fixture.Operation, fixture.Requirements[0]));
@@ -222,7 +226,7 @@ namespace
         Check(!server.IsActive() && server.Usage().Requests == 2);
     }
 
-    void Refusals(const std::filesystem::path& path)
+    [[maybe_unused]] void Refusals(const std::filesystem::path& path)
     {
         for (unsigned int scenario = 0; scenario < 7; ++scenario)
         {
@@ -282,6 +286,7 @@ namespace
         const ProtectedOperation& Operation;
         SLinuxReadPolicy Policy;
         std::optional<std::expected<SLinuxReadReceipt, SLinuxReadFailure>>& Receipt;
+        bool Direct = false;
     };
 
     TResult<void> ServeLinux(ValueView state, ArgumentSequenceView, ProtectedEffectAccess& access,
@@ -290,7 +295,9 @@ namespace
         const auto* call = state.TryGet<SLinuxCallState>();
         if (!call)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
-        call->Receipt.emplace(RunLinuxRead(call->Request, call->Policy, call->Operation, access));
+        call->Receipt.emplace(call->Direct ? ue::resource::detail::RunLinuxReadSnapshot(
+                                                call->Request, call->Policy, call->Operation, access)
+                                          : RunLinuxRead(call->Request, call->Policy, call->Operation, access));
         if (!*call->Receipt)
             return std::unexpected(call->Receipt->error().Native.Error);
         return {};
@@ -347,7 +354,7 @@ namespace
         return request;
     }
 
-    void LinuxProfile(const std::filesystem::path& path, char** fixtures)
+    [[maybe_unused]] void LinuxProfile(const std::filesystem::path& path, char** fixtures)
     {
         for (unsigned int scenario = 0; scenario < 6; ++scenario)
         {
@@ -543,6 +550,7 @@ namespace
         const ProtectedOperation& Operation;
         SWindowsReadPolicy Policy;
         std::optional<std::expected<SWindowsReadReceipt, SWindowsReadFailure>>& Receipt;
+        bool Direct = false;
     };
 
     TResult<void> ServeWindows(ValueView state, ArgumentSequenceView, ProtectedEffectAccess& access,
@@ -551,7 +559,9 @@ namespace
         const auto* call = state.TryGet<SWindowsCallState>();
         if (!call)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
-        call->Receipt.emplace(RunWindowsRead(call->Request, call->Policy, call->Operation, access));
+        call->Receipt.emplace(call->Direct ? ue::resource::detail::RunWindowsReadSnapshot(
+                                                call->Request, call->Policy, call->Operation, access)
+                                          : RunWindowsRead(call->Request, call->Policy, call->Operation, access));
         if (!*call->Receipt)
             return std::unexpected(call->Receipt->error().Native.Error);
         return {};
@@ -573,7 +583,7 @@ namespace
                (phase == isolation::EWindowsLpacPhase::InitialAuthority || gate.Final);
     }
 
-    void WindowsProfile(char** paths)
+    [[maybe_unused]] void WindowsProfile(char** paths)
     {
         WindowsReadFixture provisioned;
         provisioned.Provision(paths);
@@ -638,11 +648,104 @@ namespace
         std::cout << "Native Windows mediated execution and failure containment: OK\n";
     }
 #endif
+#if defined(UE_RESOURCE_CONTROL_BENCHMARK) || defined(UE_RESOURCE_CONTROL_ALLOCATION_BENCHMARK)
+    template <typename Run> void Benchmark(Run run)
+    {
+        constexpr std::size_t Samples = 7;
+        run(true, false);
+        run(false, false);
+        for (std::size_t i = 0; i < Samples; ++i)
+        {
+            run(i % 2 == 0, true);
+            run(i % 2 != 0, true);
+        }
+    }
+
+    template <typename Invoke> void Measure(bool direct, bool record, Invoke invoke)
+    {
+#if defined(UE_RESOURCE_CONTROL_ALLOCATION_BENCHMARK)
+        ue::benchmarks::SAllocationStats stats{};
+        {
+            ue::benchmarks::AllocationScope tracking{stats};
+            invoke();
+        }
+        Check(stats.Allocations == stats.Deallocations);
+        if (record)
+            std::cout << (direct ? "Direct snapshot" : "Owned snapshot") << ": allocations="
+                      << stats.Allocations << ", bytes=" << stats.RequestedBytes
+                      << ", deallocations=" << stats.Deallocations << '\n';
+#else
+        const auto start = std::chrono::steady_clock::now();
+        invoke();
+        const auto end = std::chrono::steady_clock::now();
+        if (record)
+            std::cout << (direct ? "Direct snapshot" : "Owned snapshot") << ": ns="
+                      << std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count()
+                      << '\n';
+#endif
+    }
+
+    void NativeBenchmarks(char** argv)
+    {
+#if defined(UE_RESOURCE_CONTROL_ALLOCATION_BENCHMARK)
+        ue::benchmarks::SAllocationStats control{};
+        {
+            ue::benchmarks::AllocationScope tracking{control};
+            auto* volatile ptr = new std::byte[257];
+            delete[] ptr;
+        }
+        Check(control.Allocations == 1 && control.Deallocations == 1 &&
+              control.RequestedBytes >= 257);
+#endif
+#if defined(_WIN32)
+        WindowsReadFixture provisioned;
+        provisioned.Provision(argv + 2);
+        Benchmark([&](bool direct, bool record) {
+            SFixture fixture{provisioned.ResourcePath()};
+            auto request = provisioned.Request(0);
+            SWindowsGate gate{&fixture.Operation};
+            std::optional<std::expected<SWindowsReadReceipt, SWindowsReadFailure>> receipt;
+            SWindowsCallState state{request, fixture.Operation, {&AllowWindows, &AllowWindows, &gate},
+                                   receipt, direct};
+            const auto endpoint = Take(ProtectedInvocationEndpoint::Create(
+                fixture.Effects, &ServeWindows, ValueView::Borrow(state)));
+#elif defined(__linux__) && defined(__x86_64__)
+        Benchmark([&](bool direct, bool record) {
+            SFixture fixture{argv[1]};
+            auto request = LinuxRequest(argv[2]);
+            SLinuxGate gate{&fixture.Operation};
+            std::optional<std::expected<SLinuxReadReceipt, SLinuxReadFailure>> receipt;
+            SLinuxCallState state{request, fixture.Operation, {&AllowLinux, &AllowLinux, &gate},
+                                 receipt, direct};
+            const auto endpoint = Take(ProtectedInvocationEndpoint::Create(
+                fixture.Effects, &ServeLinux, ValueView::Borrow(state)));
+#endif
+#if defined(_WIN32) || (defined(__linux__) && defined(__x86_64__))
+            auto grant = Take(AuthorityGrant::Issue(fixture.Operation, fixture.Requirements[0]));
+            const std::array scope{std::cref(grant)};
+            Measure(direct, record, [&] {
+                Check(InvokeProtected(fixture.Binding, endpoint, {}, scope, {.Admit = &Admit}));
+                Check(receipt && *receipt && (*receipt)->Native.ExitCode == 42 &&
+                      !(*receipt)->Native.SupervisionExpired);
+                Check((*receipt)->Usage.Requests == 2 && (*receipt)->Usage.ReservedBytes == 6 &&
+                      gate.Calls == 4);
+            });
+        });
+#if defined(_WIN32)
+        provisioned.Close();
+#endif
+#endif
+    }
+#endif
 #endif
 } // namespace
 
 int main(int argc, char** argv)
 {
+#if defined(UE_RESOURCE_CONTROL_BENCHMARK) || defined(UE_RESOURCE_CONTROL_ALLOCATION_BENCHMARK)
+    Check(argc == 5);
+    NativeBenchmarks(argv);
+#else
     Protocol();
 #if defined(_WIN32) || (defined(__linux__) && defined(__x86_64__))
     Check(argc == 5);
@@ -661,6 +764,7 @@ int main(int argc, char** argv)
     (void)argv;
     Check(!boundary::LocalEndpoint::CreatePair());
 #endif
-    std::cout << "Bounded resource read mediation foundation: OK\n";
+    std::cout << "Bounded resource read mediation: OK\n";
+#endif
     return EXIT_SUCCESS;
 }
