@@ -104,3 +104,13 @@ with an explicit non-elevation check before CreateProcessAsUserW. Subject
 non-elevation is independently verified before resumption; neither check is
 weakened. The ordinary negative control uses the same source, and no retry
 with the original unrestricted token is allowed.
+
+Hosted Windows qualification subsequently established the intended token
+checks and final authorization, but CRT-based controlled children either
+expired or returned STATUS_DLL_INIT_FAILED (0xc0000142). The native fixture
+is therefore reduced to a headless Win32 entry point with no CRT startup,
+retaining environment, access and child-creation checks. The sleeping
+fixture must first exit normally with a longer supervision interval and
+then expire with a shorter interval. This is a more specific independent
+qualification fixture, not a new resource grant or evidence of arbitrary
+runtime compatibility. The exact failing DLL is not established.

@@ -410,6 +410,20 @@ namespace
         Check(result);
         Check(gate.Authorization == 2 && gate.Environment == 2);
 
+        // Prove the waiting image can reach its own entry and return normally
+        // before treating expiry of that same image as a supervision test.
+        auto waitControl = fixture.Request(true);
+        waitControl.SupervisionMilliseconds = 10000;
+        gate = {};
+        const auto completed = RunWindowsLpac(waitControl, NativePolicy(gate));
+        if (completed)
+        {
+            std::cout << "LPAC wait control exit: 0x" << std::hex << completed->ExitCode;
+            std::cout << std::dec << ", expired: " << completed->SupervisionExpired << '\n';
+        }
+        Check(completed);
+        Check(gate.Authorization == 2 && gate.Environment == 2);
+
         gate = {};
         const auto waited = RunWindowsLpac(fixture.Request(true), NativePolicy(gate));
         if (waited)
@@ -420,6 +434,7 @@ namespace
         Check(waited);
         Check(gate.Authorization == 2 && gate.Environment == 2);
         Check(result->ExitCode == 42 && !result->SupervisionExpired);
+        Check(completed->ExitCode == 99 && !completed->SupervisionExpired);
         Check(waited->SupervisionExpired);
         std::cout << "Native Windows LPAC controlled execution: OK\n";
     }
@@ -447,8 +462,8 @@ namespace
             const auto receipt = invoke();
             Check(receipt);
             if (receipt->ExitCode != 42 || receipt->SupervisionExpired)
-                std::cout << "LPAC benchmark exit: 0x" << std::hex << receipt->ExitCode
-                          << std::dec << ", expired: " << receipt->SupervisionExpired << '\n';
+                std::cout << "LPAC benchmark exit: 0x" << std::hex << receipt->ExitCode << std::dec
+                          << ", expired: " << receipt->SupervisionExpired << '\n';
             Check(receipt->ExitCode == 42 && !receipt->SupervisionExpired);
             Check(gate.Authorization == 2 && gate.Environment == 2);
         };
