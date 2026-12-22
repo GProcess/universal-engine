@@ -446,8 +446,8 @@ their separate approval gates.
 | 062 | Boundary Representation and Local Transport | Versioned portable information representation, validated bounded framing and local IPC; no native pointer transfer | 061, M03, M04 | Qualified |
 | 063 | External Process Integration | Representative trusted external contribution discovery, negotiation, invocation, authority and interruption semantics | 061–062 | Qualified |
 | 064 | Isolation Contracts and Admission | Explicit required protection profiles, restrictive policies, applicable guarantees and refusal if protection cannot be established | 061–063 | Qualified |
-| 065 | Windows Isolation Backend | Effective supported confinement established before untrusted execution, with applicable access restrictions and resource limits | 064 | Implementation in progress |
-| 066 | Linux Isolation Backend | Effective supported confinement established before untrusted execution, with applicable access restrictions and resource limits; refusal on insufficient environments | 064 | Planned |
+| 065 | Windows Isolation Backend | Effective supported confinement established before untrusted execution, with applicable access restrictions and resource limits | 064 | Qualified |
+| 066 | Linux Isolation Backend | Effective supported confinement established before untrusted execution, with applicable access restrictions and resource limits; refusal on insufficient environments | 064 | Implementation in progress |
 | 067 | Resource Control and Failure Containment | Controlled resource access, mediated authorized effects, enforced consumption limits and representative failure containment | 063–066 | Planned |
 | 068 | Local Multi-Instance Interaction | Authenticated independent instance identity, discovery and compatible local cooperation without mandatory central coordination | 062–063, 067 | Planned |
 | 069 | Remote Distributed Interaction | Representative authenticated and protected remote transport, local authority, interruption and indeterminate outcomes | 068, M04 | Planned |

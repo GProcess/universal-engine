@@ -192,6 +192,10 @@ if(BUILD_TESTING)
     ue_add_windows_lpac_example(ue_windows_job_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
         "${UE_WARNINGS_AS_ERRORS}" ue.windows_job_preparation)
+    add_executable(ue_linux_native_tests examples/sdk-consumer/LinuxNativeConsumer.cpp)
+    target_link_libraries(ue_linux_native_tests PRIVATE ue::core)
+    ue_enable_warnings(ue_linux_native_tests)
+    add_test(NAME ue.linux_native_preparation COMMAND ue_linux_native_tests)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
