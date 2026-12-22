@@ -180,6 +180,10 @@ if(BUILD_TESTING)
     ue_add_local_transport_example(ue_local_transport_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
         "${UE_WARNINGS_AS_ERRORS}" ue_external_process_tests-fixture ue.local_transport)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/ExternalSession.cmake")
+    ue_add_external_session_example(ue_external_session_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${UE_WARNINGS_AS_ERRORS}" ue.external_session)
 endif()
 
 if(UE_BUILD_BENCHMARKS)

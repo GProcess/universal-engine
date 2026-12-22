@@ -181,6 +181,8 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/extension/NativeLifetime.hpp"
     "${UE_INCLUDE_DIR}/ue/extension/NativeReplacement.hpp"
     "${UE_INCLUDE_DIR}/ue/process/ExternalProcess.hpp"
+    "${UE_INCLUDE_DIR}/ue/process/ExternalProtocol.hpp"
+    "${UE_INCLUDE_DIR}/ue/process/ExternalSession.hpp"
     "${UE_INCLUDE_DIR}/ue/boundary/Frame.hpp"
     "${UE_INCLUDE_DIR}/ue/boundary/LocalEndpoint.hpp"
     "${UE_INCLUDE_DIR}/ue/boundary/FramedEndpoint.hpp"
@@ -256,6 +258,7 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/native-extension-integration-qualification.md"
     "${UE_DATA_INSTALL_DIR}/external-process.md"
     "${UE_DATA_INSTALL_DIR}/boundary-representation.md"
+    "${UE_DATA_INSTALL_DIR}/external-session.md"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/CMakeLists.txt"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/Main.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/DynamicFoundation.hpp"
@@ -293,6 +296,10 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/BoundaryFrameConsumer.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/LocalTransport.cmake"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/LocalTransportConsumer.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalSession.cmake"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalSessionConsumer.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalSessionFixture.hpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExternalSessionProducer.cpp"
 )
 
 file(GLOB_RECURSE documentation

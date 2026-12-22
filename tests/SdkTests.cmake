@@ -243,3 +243,5 @@ RunChecked("${consumer_build}/ue-boundary-frame-consumer${UE_EXECUTABLE_SUFFIX}"
 message(STATUS "Installed SDK boundary framing: OK")
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-local-transport-consumer-run)
 message(STATUS "Installed SDK local transport: OK")
+RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-external-session-consumer-run)
+message(STATUS "Installed SDK external session: OK")
