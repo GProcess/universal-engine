@@ -189,14 +189,14 @@ namespace ue::isolation
     {
         [[nodiscard]] constexpr bool HasIdentity(const SubjectIdentity& identity) noexcept
         {
+            // Reduce the complete fixed-width identity, without treating
+            // object padding or a partial prefix as identity bytes.
+            unsigned int bits = 0;
             for (const auto byte : identity)
             {
-                if (byte != std::byte{})
-                {
-                    return true;
-                }
+                bits |= std::to_integer<unsigned int>(byte);
             }
-            return false;
+            return bits != 0;
         }
 
         [[nodiscard]] constexpr bool ValidLimits(const SResourceLimits& limits) noexcept
@@ -223,9 +223,12 @@ namespace ue::isolation
             }
             if ((subject.Trust != ESubjectTrust::Trusted &&
                  subject.Trust != ESubjectTrust::Untrusted) ||
-                !HasIdentity(subject.Artifact) || !HasIdentity(subject.LaunchPlan) ||
                 (profile.Required & ~RequiredV1) || (profile.Access.Mediated & ~KnownResources) ||
                 !ValidLimits(profile.Limits))
+            {
+                return Refuse(EAdmissionPhase::Request, EAdmissionReason::InvalidRequest);
+            }
+            if (!HasIdentity(subject.Artifact) || !HasIdentity(subject.LaunchPlan))
             {
                 return Refuse(EAdmissionPhase::Request, EAdmissionReason::InvalidRequest);
             }

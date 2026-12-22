@@ -1,5 +1,6 @@
 #include "IsolationFixture.hpp"
 
+#include <cstddef>
 #include <cstdlib>
 #include <iostream>
 #include <source_location>
@@ -26,7 +27,7 @@ namespace
         }
     }
 
-    void Refused(SFixture& fixture, SIsolationRequest request, EAdmissionPhase phase,
+    void Refused(SFixture& fixture, const SIsolationRequest& request, EAdmissionPhase phase,
                  EAdmissionReason reason, unsigned int cleanup, GuaranteeMask missing = 0,
                  std::source_location where = std::source_location::current())
     {
@@ -36,10 +37,10 @@ namespace
         {
             if (result.error().Phase != phase || result.error().Reason != reason)
             {
-                std::cerr << "Expected phase/reason: " << static_cast<int>(phase) << '/'
-                          << static_cast<int>(reason) << ", actual: "
-                          << static_cast<int>(result.error().Phase) << '/'
-                          << static_cast<int>(result.error().Reason) << '\n';
+                std::cerr << "Expected phase: " << static_cast<int>(phase) << '\n';
+                std::cerr << "Expected reason: " << static_cast<int>(reason) << '\n';
+                std::cerr << "Actual phase: " << static_cast<int>(result.error().Phase) << '\n';
+                std::cerr << "Actual reason: " << static_cast<int>(result.error().Reason) << '\n';
             }
         }
         else
@@ -62,7 +63,8 @@ namespace
         request.Subject.Trust = static_cast<ESubjectTrust>(255);
         Refused(fixture, request, EAdmissionPhase::Request, InvalidRequest, 0);
         request = isolation_fixture::Request();
-        request.Subject.LaunchPlan = {};
+        request.Subject.LaunchPlan.fill(std::byte{0});
+        Check(request.Subject.LaunchPlan == SubjectIdentity{});
         Refused(fixture, request, EAdmissionPhase::Request, InvalidRequest, 0);
         request = isolation_fixture::Request();
         request.Profile.Access.Mediated = 1U << 31;
@@ -81,6 +83,35 @@ namespace
             Refused(fixture, request, EAdmissionPhase::Request, MissingGuarantees, 0, bit);
             request.Subject.Trust = ESubjectTrust::Trusted;
             Refused(fixture, request, EAdmissionPhase::Request, MissingGuarantees, 0, bit);
+        }
+    }
+
+    void Identities()
+    {
+        const auto valid = isolation_fixture::Request();
+        SFixture fixture;
+        // Construct independently with one missing identity and otherwise
+        // identical request data. Neither missing identity may reach authority.
+        const SIsolationSubject noArtifact{valid.Subject.Trust, {}, valid.Subject.LaunchPlan};
+        const SIsolationSubject noPlan{valid.Subject.Trust, valid.Subject.Artifact, {}};
+        Refused(fixture, {noArtifact, valid.Profile}, EAdmissionPhase::Request, InvalidRequest, 0);
+        Refused(fixture, {noPlan, valid.Profile}, EAdmissionPhase::Request, InvalidRequest, 0);
+        Check(fixture.AuthorizationCalls == 0 && fixture.CapabilityCalls == 0);
+
+        SubjectIdentity identity{};
+        Check(!ue::isolation::detail::HasIdentity(identity));
+        for (std::size_t index = 0; index < identity.size(); ++index)
+        {
+            identity.fill(std::byte{0});
+            identity[index] = std::byte{0x80};
+            Check(ue::isolation::detail::HasIdentity(identity));
+            const SIsolationSubject subject{valid.Subject.Trust, identity, identity};
+            const SIsolationRequest request{subject, valid.Profile};
+            SFixture accepted;
+            Backend backend{accepted};
+            const auto result = SimulateAdmission(request, {&Authorize, &accepted}, backend);
+            Check(result && result->Evidence.BoundRequest == request);
+            Check(accepted.AuthorizationCalls == 2 && accepted.CleanupCalls == 1);
         }
     }
 
@@ -192,6 +223,7 @@ namespace
 int main()
 {
     Requests();
+    Identities();
     CapabilitiesAndAuthority();
     Evidence();
     std::cout << "Isolation admission simulation: OK\n";
