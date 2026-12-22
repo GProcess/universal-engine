@@ -77,7 +77,10 @@ Qualification uses independent static fixtures with no runtime: a positive
 entry-point code and negative checks for inherited descriptors, environment,
 filesystem, sockets, descendants and repeated execution; a timed fixture
 with a positive completion and a short deadline; a CPU-loop fixture and
-an address-space fixture with a positive high-limit control. The host test
+an address-space fixture with a positive high-limit control. Independent
+native controls establish Landlock read denial after a positive read-open,
+and parent-loss termination after observing the committed image identity
+on a controlled CPU-loop child. The host test
 remains instrumented in sanitizer configurations. Separate timing and
 allocation programs compare an already owned validated request with the
 public snapshot boundary while performing the same native execution and

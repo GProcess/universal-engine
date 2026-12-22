@@ -297,17 +297,17 @@ namespace
         return info;
     }
 
-    [[maybe_unused]] void LandlockControl()
+    [[maybe_unused]] void LandlockControl(const char* fixture)
     {
         const auto pid = ::fork();
         Check(pid >= 0);
         if (!pid)
         {
-            const auto open = ::open("/dev/null", O_RDONLY | O_CLOEXEC);
+            const auto open = ::open(fixture, O_RDONLY | O_CLOEXEC);
             if (open < 0 || ::close(open) != 0 ||
                 LinuxRaw(SYS_prctl, PR_SET_NO_NEW_PRIVS, 1) != 0 || LinuxInstallLandlock() != 0)
                 ::_exit(70);
-            const auto denied = ::open("/dev/null", O_RDONLY | O_CLOEXEC);
+            const auto denied = ::open(fixture, O_RDONLY | O_CLOEXEC);
             ::_exit(denied < 0 && errno == EACCES ? 0 : 71);
         }
         const LinuxImageDescriptor pidfd{static_cast<int>(LinuxRaw(SYS_pidfd_open, pid, 0))};
@@ -519,7 +519,7 @@ int main(int argc, char** argv)
         Refusals();
         NativePreparation();
         NativeExecution(argv + 1);
-        LandlockControl();
+        LandlockControl(argv[1]);
         ParentLoss(argv[3]);
 #endif
 #else
