@@ -1,4 +1,6 @@
 // Independent trusted program; no Universal Engine headers or linkage.
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -16,6 +18,8 @@
 #else
 #include <cerrno>
 #include <fcntl.h>
+#include <poll.h>
+#include <sys/socket.h>
 #include <unistd.h>
 #endif
 
@@ -49,8 +53,92 @@ namespace
     }
 #endif
 
+    // Independent wire fixture: no UE headers, no codec or transport reuse.
+    // Read exactly the fixed golden frame and return those bytes.
+    int Echo(std::string_view token)
+    {
+        const auto numeric = std::stoull(std::string{token});
+#if defined(_WIN32)
+        const auto endpoint = reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(numeric));
+        if (!::SetHandleInformation(endpoint, HANDLE_FLAG_INHERIT, 0))
+            return 71;
+        const HANDLE event = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        if (!event)
+            return 72;
+#else
+        if (numeric != 3 || ::fcntl(3, F_SETFD, FD_CLOEXEC) != 0)
+            return 71;
+        constexpr int endpoint = 3;
+#endif
+        std::array<unsigned char, 47> frame{};
+        const std::array<unsigned char, 47> expected{
+            0x55, 0x45, 0x42, 0x46, 0, 1, 0, 0, 0, 0, 0, 35, 0, 3, 0, 3, 0, 0, 0, 1,
+            0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0, 5, 0, 0, 0, 6, 0x78, 0x2e,
+            0x79, 0x7a, 0x2e, 0x77, 5};
+        int exitCode = 42;
+        for (const bool write : {false, true})
+        {
+            if (write && frame != expected)
+            {
+                exitCode = 73;
+                break;
+            }
+            std::size_t offset = 0;
+            while (offset < frame.size())
+            {
+#if defined(_WIN32)
+                OVERLAPPED operation{};
+                operation.hEvent = event;
+                (void)::ResetEvent(event);
+                DWORD transferred = 0;
+                const auto count = static_cast<DWORD>(frame.size() - offset);
+                const BOOL ok = write ? ::WriteFile(endpoint, frame.data() + offset, count,
+                                                    &transferred, &operation)
+                                      : ::ReadFile(endpoint, frame.data() + offset, count,
+                                                   &transferred, &operation);
+                if (!ok &&
+                    (::GetLastError() != ERROR_IO_PENDING ||
+                     !::GetOverlappedResult(endpoint, &operation, &transferred, TRUE)))
+                {
+                    exitCode = 74;
+                    break;
+                }
+#else
+                const auto transferred = write
+                    ? ::send(endpoint, frame.data() + offset, frame.size() - offset, MSG_NOSIGNAL)
+                    : ::recv(endpoint, frame.data() + offset, frame.size() - offset, 0);
+                if (transferred < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR))
+                {
+                    pollfd ready{endpoint, static_cast<short>(write ? POLLOUT : POLLIN), 0};
+                    if (::poll(&ready, 1, 15000) > 0)
+                        continue;
+                    exitCode = 74;
+                    break;
+                }
+#endif
+                if (transferred <= 0)
+                {
+                    exitCode = 75;
+                    break;
+                }
+                offset += static_cast<std::size_t>(transferred);
+            }
+            if (exitCode != 42)
+                break;
+        }
+#if defined(_WIN32)
+        (void)::CloseHandle(event);
+        (void)::CloseHandle(endpoint);
+#else
+        (void)::close(endpoint);
+#endif
+        return exitCode;
+    }
+
     int Run(const std::vector<std::string>& args)
     {
+        if (args.size() == 3 && args[1] == "--ipc-echo")
+            return Echo(args[2]);
         if (args.size() == 2 && args[1] == "--exit")
             return 42;
         if (args.size() == 2 && args[1] == "--hold")

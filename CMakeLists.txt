@@ -176,6 +176,10 @@ if(BUILD_TESTING)
         target_compile_options(ue_boundary_frame_tests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME ue.boundary_frame COMMAND ue_boundary_frame_tests)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/LocalTransport.cmake")
+    ue_add_local_transport_example(ue_local_transport_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${UE_WARNINGS_AS_ERRORS}" ue_external_process_tests-fixture ue.local_transport)
 endif()
 
 if(UE_BUILD_BENCHMARKS)

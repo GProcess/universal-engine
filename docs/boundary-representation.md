@@ -54,6 +54,62 @@ by successful framing.
 
 Initial independent golden-byte and generated-mutation tests,
 truncation, invalid version and size cases, UTF-8 and integer
-boundary tests are provided. The transport, child inheritance,
-interruption, performance and complete integration qualification
+boundary tests are provided. The local transport and child bootstrap are implemented as described below;
+performance, adversarial coverage and complete integration qualification
 remain outstanding until their evidence is recorded.
+
+## Local transport
+
+The optional LocalEndpoint owns one native duplex stream endpoint.
+CreatePair establishes a connected pair in the current process. Linux
+uses AF_UNIX SOCK_STREAM with atomic nonblocking and close-on-exec flags,
+poll and eventfd cancellation; writes suppress SIGPIPE. Windows uses a
+single-instance duplex overlapped byte-mode named pipe with remote
+clients rejected, a DACL granting the current token user access and
+both connected process IDs checked against the creating process.
+A competing connection or name collision is refused, not retried.
+The initial host trust profile does not defend against an already
+compromised same-user process. Windows consumers link Advapi32.
+
+Read and Write return local transfer progress; the caller serializes
+each direction and can have one concurrent reader and writer.
+No permanent worker or application queue is created. A stop callback
+signals a native wait object; deadlines use the existing monotonic
+clock. Readiness is checked before expiry. Windows cancellation drains
+the exact overlapped operation before releasing its buffers; cleanup
+may outlast a deadline. Failure is not confirmation of peer receipt.
+The caller must quiesce all operations before move, close or destruction.
+
+FramedEndpoint accepts one complete encoded frame per send, assembles one
+frame per receive and validates the header before resizing caller-owned
+storage. A partial interruption, malformed frame or native failure
+invalidates subsequent framed operations. Close the invalidated channel
+after both directions are quiescent. An already active opposite direction
+may complete; no rollback is implied. EOF between frames is distinct
+from truncation. No automatic resynchronization, acknowledgement, retry
+or implicit payload execution occurs.
+
+## Trusted child bootstrap
+
+ExternalProcess::LaunchWithEndpoint consumes a selected LocalEndpoint
+and a prepared trusted process. In addition to existing admission and
+abandonment checks, it requires explicit EndpointTransfer authorization.
+The extra decimal native token counts against the argument bounds.
+On Windows only a temporary inheritable duplicate is added to the
+controlled handle list; on Linux a close-on-exec duplicate above fd 3
+is mapped to descriptor 3 before closing all higher descriptors.
+The token is appended as the final argument; Linux uses 3. The parent
+copy is closed on return, including refusal. Standard streams and other
+existing process semantics are unchanged. The child can adopt an
+explicitly received native endpoint, clearing inheritance, or use
+equivalent independent platform code. Native token values are not
+portable information and must not be sent in frames. Adoption requires
+a trusted bootstrap and unique valid native ownership; it does not
+authenticate arbitrary integers, establish isolation or grant business
+authority. No additional handle inheritance, remote connection or
+untrusted execution is authorized.
+
+The independent external fixture reads and echoes a fixed portable frame
+using native platform operations, without engine headers. The installed
+SDK consumer exercises actual child communication and checks refusal,
+expiry, cancellation, ownership, EOF, malformed and truncated framing.

@@ -413,3 +413,9 @@ independent of the native extension loader. Configure with
 `-DUE_BUILD_EXTERNAL_PROCESS_EXAMPLE=ON` and build
 `ue-external-process-consumer-run`. The child fixture is independently
 compiled and does not link the engine. No untrusted integration is supported.
+
+Boundary framing is exercised by `ue-boundary-frame-consumer`.
+With `UE_BUILD_EXTERNAL_PROCESS_EXAMPLE=ON`, the
+`ue-local-transport-consumer-run` target also exercises a separate
+native fixture through the local transport. Windows local transport
+consumers link `Advapi32`. See [boundary representation and local transport](boundary-representation.md).
