@@ -24,3 +24,25 @@ Other platforms refuse the native operation.
 The approved subsequent confinement gates remain mandatory: unprivileged
 bootstrap, Landlock, Seccomp, limits, descriptor and environment isolation,
 renewed authorization, exact descriptor execution and supervision.
+
+## Trusted bootstrap preparation
+
+The next increment owns an atomically acquired pidfd and a private control
+socket. The trusted child runs a bounded x86-64 raw syscall bootstrap with
+signals blocked, a parent-death signal, verified unprivileged identity, no
+new privileges, exact address-space, CPU, core-file, descriptor and file-size
+limits, an empty Landlock ABI-3 filesystem ruleset, and a default-deny
+Seccomp filter. It closes all inherited descriptors except the exact sealed
+image and private control channel, both close-on-exec. The host must provide
+exclusive descriptor and child-reaping ownership, a stable nonprivileged
+calling thread and immutable trusted system policy, including a non-piped
+core pattern. Missing support refuses the profile.
+
+Every execveat is directed to a Seccomp user-notification listener transferred
+to the host. The child closes its copy and reaches a kernel-blocked request;
+the parent validates its exact identity and syscall arguments, renews authority,
+and reverifies the same sealed image and notification. The bootstrap never
+continues the notification in this increment; all paths terminate and reap
+through the owned pidfd or report cleanup uncertainty. The host remains
+sanitizer-instrumented; only the bounded post-clone raw syscall path avoids
+inherited sanitizer-runtime calls. No subject execution is authorized.
