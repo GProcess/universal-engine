@@ -23,9 +23,10 @@ namespace
     constexpr SRemovalPolicy Retain{Policy, {}};
     constexpr SRemovalPolicy Unload{Policy, Policy};
 
-    ExtensionMetadata Versioned(std::string_view digest, SVersion version,
-                                std::string_view id = "demo.replacement.long_identity_for_allocations",
-                                std::span<const SDependencyDeclaration> dependencies = {})
+    ExtensionMetadata
+    Versioned(std::string_view digest, SVersion version,
+              std::string_view id = "demo.replacement.long_identity_for_allocations",
+              std::span<const SDependencyDeclaration> dependencies = {})
     {
         constexpr std::array versions{ue::abi::AbiV1};
         return Take(ExtensionMetadata::Create(2, id, version, versions, digest, dependencies));
@@ -43,14 +44,18 @@ namespace
 
         bool Start()
         {
-            return Engine.Prepare(Gen::Original, Original, OriginalPath, Evidence(Original),
-                                  Contracts.Views, PreparePolicy).has_value();
+            return Engine
+                .Prepare(Gen::Original, Original, OriginalPath, Evidence(Original), Contracts.Views,
+                         PreparePolicy)
+                .has_value();
         }
 
         bool Stage()
         {
-            return Engine.Prepare(Gen::Candidate, Candidate, CandidatePath, Evidence(Candidate),
-                                  Contracts.Views, PreparePolicy).has_value();
+            return Engine
+                .Prepare(Gen::Candidate, Candidate, CandidatePath, Evidence(Candidate),
+                         Contracts.Views, PreparePolicy)
+                .has_value();
         }
 
         std::expected<void, SReplacementFailure> Switch()
@@ -69,13 +74,15 @@ namespace
         {
             const std::uint64_t value = 41;
             return OutputIs(Engine.Invoke(binding, Inputs(Contracts, value), Evidence(metadata),
-                                          Trust, Policy, InvokePolicy), expected);
+                                          Trust, Policy, InvokePolicy),
+                            expected);
         }
 
         bool CurrentValue(std::uint64_t expected)
         {
             const auto lease = Lease();
-            const auto binding = Take(ContributionBinding::Create(Contracts.Pure, *lease.Lease.View()));
+            const auto binding =
+                Take(ContributionBinding::Create(Contracts.Pure, *lease.Lease.View()));
             return InvokeValue(binding, lease.Generation == Gen::Original ? Original : Candidate,
                                expected);
         }
@@ -110,8 +117,8 @@ namespace
     }
 
     TResult<SPropertyAssessment> UnexpectedAssessment(const SContributionRegistration&,
-                                                         const ContractDescriptor&,
-                                                         const ContractProperty&)
+                                                      const ContractDescriptor&,
+                                                      const ContractProperty&)
     {
         std::abort();
     }
@@ -141,7 +148,7 @@ namespace
     {
         auto& gate = *target.Gate;
         gate.NestedRefused = Rejected(gate.Test.Switch(), EReplacementPhase::Admission,
-                                    std::make_error_code(std::errc::device_or_resource_busy));
+                                      std::make_error_code(std::errc::device_or_resource_busy));
         gate.Entered.count_down();
         gate.Proceed.wait();
         response = input * 2;
@@ -163,7 +170,8 @@ namespace
         auto requirements = SResolutionRequirements{test.Contracts.Pure};
         requirements.AssessProperty = &UnexpectedAssessment;
         const auto untracked = engine.Acquire(test.Scalar, {1, 0, 0}, requirements);
-        Check(!untracked && untracked.error() == std::make_error_code(std::errc::operation_not_supported));
+        Check(!untracked &&
+              untracked.error() == std::make_error_code(std::errc::operation_not_supported));
         Check(!engine.Acquire(test.Scalar, {9, 0, 0}, {test.Contracts.Pure}));
         Check(!engine.Acquire(test.Protected, {1, 0, 0}, {test.Contracts.Pure}));
         const auto before = Marker(marker);
@@ -196,10 +204,12 @@ namespace
         Check(!test.Stage());
         Check(!engine.Switch(Evidence(test.Original), Admission, Evidence(test.Candidate), {}));
         Check(!engine.Switch(Evidence(test.Original), {}, Evidence(test.Candidate), Admission));
-        Check(!engine.Switch(Evidence(test.Original), Admission, Evidence(test.Original), Admission));
+        Check(
+            !engine.Switch(Evidence(test.Original), Admission, Evidence(test.Original), Admission));
         Check(engine.Current() == Gen::Original && test.CurrentValue(42));
-        Check(RemovalRefused(engine.FinishInactive(Gen::Original, Evidence(test.Original),
-                                                  Trust, Retain), ERemovalReason::InvalidState));
+        Check(RemovalRefused(
+            engine.FinishInactive(Gen::Original, Evidence(test.Original), Trust, Retain),
+            ERemovalReason::InvalidState));
 
         {
             auto originalLease = test.Lease();
@@ -214,32 +224,37 @@ namespace
                 Take(ContributionBinding::Create(test.Contracts.Protected, oldView));
             CallbackGate gate{test};
             const auto properties = test.Contracts.ProtectedDeclarations.Properties();
-            auto operation = Take(authority::ProtectedOperation::Create<
-                CallbackTarget, std::uint64_t, std::uint64_t, &CheckCallback, &BlockingEffect>(
-                std::cref(test.Contracts.ProtectedDeclarations), std::cref(properties[0]),
-                Value::Make<CallbackTarget>(CallbackTarget{&gate})));
+            auto operation = Take(
+                authority::ProtectedOperation::Create<CallbackTarget, std::uint64_t, std::uint64_t,
+                                                      &CheckCallback, &BlockingEffect>(
+                    std::cref(test.Contracts.ProtectedDeclarations), std::cref(properties[0]),
+                    Value::Make<CallbackTarget>(CallbackTarget{&gate})));
             const std::array requirements{std::cref(properties[1])};
             const std::array mappings{authority::SEffectBinding{std::ref(operation), requirements}};
             const auto oldEffects = Take(authority::EffectBindings::Create(oldView, mappings));
-            const auto grant = Take(authority::AuthorityGrant::Issue(std::cref(operation),
-                                                                     std::cref(properties[1])));
+            const auto grant = Take(
+                authority::AuthorityGrant::Issue(std::cref(operation), std::cref(properties[1])));
             const std::array scope{std::cref(grant)};
             const std::uint64_t value = 41;
             const auto inputs = Inputs(test.Contracts, value);
             bool succeeded = false;
             const auto prior = Marker(marker);
-            std::thread worker{[&]
-            {
-                succeeded = OutputIs(engine.InvokeProtected(oldProtectedBinding, inputs,
-                    Evidence(test.Original), Trust, Policy, oldEffects, scope, ProtectedPolicy), 83);
-            }};
+            std::thread worker{
+                [&]
+                {
+                    succeeded = OutputIs(
+                        engine.InvokeProtected(oldProtectedBinding, inputs, Evidence(test.Original),
+                                               Trust, Policy, oldEffects, scope, ProtectedPolicy),
+                        83);
+                }};
             gate.Entered.wait();
             const auto concurrent = test.Switch();
             const auto acquire = engine.Acquire(test.Scalar, {1, 0, 0}, {test.Contracts.Pure});
-            const bool busy = Rejected(concurrent, EReplacementPhase::Admission,
-                                      std::make_error_code(std::errc::device_or_resource_busy)) &&
-                              !acquire && acquire.error() ==
-                                  std::make_error_code(std::errc::device_or_resource_busy);
+            const bool busy =
+                Rejected(concurrent, EReplacementPhase::Admission,
+                         std::make_error_code(std::errc::device_or_resource_busy)) &&
+                !acquire &&
+                acquire.error() == std::make_error_code(std::errc::device_or_resource_busy);
             gate.Proceed.count_down();
             worker.join();
             Check(busy && gate.NestedRefused && succeeded && Marker(marker) == prior + "I");
@@ -248,19 +263,20 @@ namespace
             Check(test.Switch());
             Check(engine.Current() == Gen::Candidate && Marker(marker) == cutover);
             Check(!test.Switch());
-            Check(RemovalRefused(engine.FinishInactive(Gen::Original, Evidence(test.Original),
-                                                       Trust, Unload),
-                                 ERemovalReason::OutstandingLeases));
-            Check(Refused(engine.Invoke(originalBinding, inputs, Evidence(test.Original),
-                                       Trust, Policy, InvokePolicy)));
-            Check(Refused(engine.Invoke(originalBinding, inputs, Evidence(test.Candidate),
-                                       Trust, Policy, InvokePolicy)));
-            Check(originalView.Descriptor().HasValue() &&
-                  oldView.Descriptor().HasValue() && Marker(marker) == cutover);
+            Check(RemovalRefused(
+                engine.FinishInactive(Gen::Original, Evidence(test.Original), Trust, Unload),
+                ERemovalReason::OutstandingLeases));
+            Check(Refused(engine.Invoke(originalBinding, inputs, Evidence(test.Original), Trust,
+                                        Policy, InvokePolicy)));
+            Check(Refused(engine.Invoke(originalBinding, inputs, Evidence(test.Candidate), Trust,
+                                        Policy, InvokePolicy)));
+            Check(originalView.Descriptor().HasValue() && oldView.Descriptor().HasValue() &&
+                  Marker(marker) == cutover);
 
             auto newLease = test.Lease();
             auto newProtected = test.Lease(true);
-            Check(newLease.Generation == Gen::Candidate && newProtected.Generation == Gen::Candidate);
+            Check(newLease.Generation == Gen::Candidate &&
+                  newProtected.Generation == Gen::Candidate);
             const auto newView = *newProtected.Lease.View();
             Check(&newLease.Lease.View()->Descriptor() != &originalView.Descriptor());
             const auto binding =
@@ -268,68 +284,74 @@ namespace
             const auto protectedBinding =
                 Take(ContributionBinding::Create(test.Contracts.Protected, newView));
             Check(Refused(engine.Invoke(binding, inputs, Evidence(test.Original), Trust, Policy,
-                                       InvokePolicy)));
+                                        InvokePolicy)));
             Check(Refused(engine.Invoke(binding, inputs, Evidence(test.Candidate), {}, Policy,
-                                       InvokePolicy)));
-            Check(Refused(engine.Invoke(binding, inputs, Evidence(test.Candidate), Trust, {},
-                                       InvokePolicy)));
+                                        InvokePolicy)));
+            Check(Refused(
+                engine.Invoke(binding, inputs, Evidence(test.Candidate), Trust, {}, InvokePolicy)));
             // A mapping associated with an old descriptor is not valid for the
             // new generation, even when its declarations are canonical.
-            Check(Refused(engine.InvokeProtected(protectedBinding, inputs, Evidence(test.Candidate),
-                Trust, Policy, oldEffects, scope, ProtectedPolicy)));
+            Check(
+                Refused(engine.InvokeProtected(protectedBinding, inputs, Evidence(test.Candidate),
+                                               Trust, Policy, oldEffects, scope, ProtectedPolicy)));
             std::size_t calls = 0;
-            auto newOperation = Take(authority::ProtectedOperation::Create<
-                Target, std::uint64_t, std::uint64_t, &CheckTarget, &ExecuteEffect>(
-                std::cref(test.Contracts.ProtectedDeclarations), std::cref(properties[0]),
-                Value::Make<Target>(Target{&calls})));
-            const std::array newMappings{authority::SEffectBinding{std::ref(newOperation), requirements}};
+            auto newOperation =
+                Take(authority::ProtectedOperation::Create<Target, std::uint64_t, std::uint64_t,
+                                                           &CheckTarget, &ExecuteEffect>(
+                    std::cref(test.Contracts.ProtectedDeclarations), std::cref(properties[0]),
+                    Value::Make<Target>(Target{&calls})));
+            const std::array newMappings{
+                authority::SEffectBinding{std::ref(newOperation), requirements}};
             const auto effects = Take(authority::EffectBindings::Create(newView, newMappings));
             Check(Refused(engine.InvokeProtected(protectedBinding, inputs, Evidence(test.Candidate),
-                Trust, Policy, effects, {}, ProtectedPolicy)));
+                                                 Trust, Policy, effects, {}, ProtectedPolicy)));
             Check(Refused(engine.InvokeProtected(protectedBinding, inputs, Evidence(test.Candidate),
-                Trust, Policy, effects, scope, ProtectedPolicy)));
+                                                 Trust, Policy, effects, scope, ProtectedPolicy)));
             Check(calls == 0 && Marker(marker) == cutover);
-            const auto newGrant = Take(authority::AuthorityGrant::Issue(
-                std::cref(newOperation), std::cref(properties[1])));
+            const auto newGrant = Take(authority::AuthorityGrant::Issue(std::cref(newOperation),
+                                                                        std::cref(properties[1])));
             const std::array newScope{std::cref(newGrant)};
-            Check(OutputIs(engine.InvokeProtected(protectedBinding, inputs, Evidence(test.Candidate),
-                Trust, Policy, effects, newScope, ProtectedPolicy), 84));
+            Check(
+                OutputIs(engine.InvokeProtected(protectedBinding, inputs, Evidence(test.Candidate),
+                                                Trust, Policy, effects, newScope, ProtectedPolicy),
+                         84));
             Check(calls == 1 && test.InvokeValue(binding, test.Candidate, 43));
             Check(Marker(marker) == cutover + "II");
         }
         const auto beforeRelease = Marker(marker);
-        const auto receipt = Take(engine.FinishInactive(Gen::Original, Evidence(test.Original),
-                                                        Trust, Unload));
+        const auto receipt =
+            Take(engine.FinishInactive(Gen::Original, Evidence(test.Original), Trust, Unload));
         Check(receipt.InstanceReleased && receipt.Module == EModuleDisposition::ReferenceReleased);
         Check(Marker(marker) == beforeRelease + "LDR" && test.CurrentValue(43));
-        Check(RemovalRefused(engine.FinishInactive(Gen::Original, Evidence(test.Original),
-                                                   Trust, Unload),
-                             ERemovalReason::InvalidState));
+        Check(RemovalRefused(
+            engine.FinishInactive(Gen::Original, Evidence(test.Original), Trust, Unload),
+            ERemovalReason::InvalidState));
         test.Stop(test.Candidate, Gen::Candidate);
         Check(!engine.Acquire(test.Scalar, {1, 0, 0}, {test.Contracts.Pure}));
         Check(!test.Start() && !test.Switch());
     }
 
-    void TestPreparation(char** argv, const std::filesystem::path& marker,
-                         int candidateIndex, EReplacementPhase phase, bool cleanup)
+    void TestPreparation(char** argv, const std::filesystem::path& marker, int candidateIndex,
+                         EReplacementPhase phase, bool cleanup)
     {
         Fixture test{argv[1], argv[2], argv[candidateIndex], argv[candidateIndex + 1]};
         Check(test.Start());
-        const auto failed = test.Engine.Prepare(Gen::Candidate, test.Candidate, test.CandidatePath,
-                                               Evidence(test.Candidate), test.Contracts.Views,
-                                               PreparePolicy);
+        const auto failed =
+            test.Engine.Prepare(Gen::Candidate, test.Candidate, test.CandidatePath,
+                                Evidence(test.Candidate), test.Contracts.Views, PreparePolicy);
         Check(!failed && failed.error().Phase == phase && test.Engine.Current() == Gen::Original);
         Check(!test.Switch() && test.CurrentValue(42));
         if (cleanup)
         {
             const auto prior = Marker(marker);
-            Check(test.Engine.FinishInactive(Gen::Candidate, Evidence(test.Candidate), Trust, Retain));
+            Check(test.Engine.FinishInactive(Gen::Candidate, Evidence(test.Candidate), Trust,
+                                             Retain));
             Check(Marker(marker) == prior + "LDR");
         }
         else
-            Check(RemovalRefused(test.Engine.FinishInactive(Gen::Candidate, Evidence(test.Candidate),
-                                                            Trust, Retain),
-                                 ERemovalReason::InvalidState));
+            Check(RemovalRefused(
+                test.Engine.FinishInactive(Gen::Candidate, Evidence(test.Candidate), Trust, Retain),
+                ERemovalReason::InvalidState));
         test.Stop(test.Original, Gen::Original);
     }
 
@@ -338,10 +360,9 @@ namespace
         Fixture test{argv[1], argv[2], argv[candidateIndex], argv[candidateIndex + 1]};
         Definitions alternate;
         Check(test.Start());
-        Check(test.Engine.Prepare(Gen::Candidate, test.Candidate, test.CandidatePath,
-                                  Evidence(test.Candidate),
-                                  alternateContracts ? alternate.Views : test.Contracts.Views,
-                                  PreparePolicy));
+        Check(test.Engine.Prepare(
+            Gen::Candidate, test.Candidate, test.CandidatePath, Evidence(test.Candidate),
+            alternateContracts ? alternate.Views : test.Contracts.Views, PreparePolicy));
         const auto failed = test.Switch();
         Check(!failed && failed.error().Phase == EReplacementPhase::Compatibility);
         Check(test.Engine.Current() == Gen::Original && test.CurrentValue(42));
@@ -354,11 +375,12 @@ namespace
     {
         Fixture test{argv[1], argv[2], argv[3], argv[4]};
         Check(test.Start());
-        const auto result = test.Engine.Prepare(Gen::Candidate, test.Candidate, test.OriginalPath,
-                                               Evidence(test.Candidate), test.Contracts.Views,
-                                               PreparePolicy);
+        const auto result =
+            test.Engine.Prepare(Gen::Candidate, test.Candidate, test.OriginalPath,
+                                Evidence(test.Candidate), test.Contracts.Views, PreparePolicy);
         Check(!result && result.error().Phase == EReplacementPhase::Preparation &&
-              result.error().Load && result.error().Load->Reason == ENativeLoadReason::DigestMismatch);
+              result.error().Load &&
+              result.error().Load->Reason == ENativeLoadReason::DigestMismatch);
         Check(test.CurrentValue(42) && !test.Switch());
         test.Stop(test.Original, Gen::Original);
     }
@@ -376,10 +398,12 @@ namespace
         const auto prior = Marker(marker);
         auto policy = PreparePolicy;
         policy.Environment = {&RefuseLoad, nullptr};
-        const auto result = test.Engine.Prepare(Gen::Candidate, test.Candidate, test.CandidatePath,
-                                               Evidence(test.Candidate), test.Contracts.Views, policy);
+        const auto result =
+            test.Engine.Prepare(Gen::Candidate, test.Candidate, test.CandidatePath,
+                                Evidence(test.Candidate), test.Contracts.Views, policy);
         Check(!result && result.error().Phase == EReplacementPhase::Loading &&
-              result.error().Load && result.error().Load->Reason == ENativeLoadReason::EnvironmentRefused);
+              result.error().Load &&
+              result.error().Load->Reason == ENativeLoadReason::EnvironmentRefused);
         Check(Marker(marker) == prior && test.CurrentValue(42) && !test.Switch());
         test.Stop(test.Original, Gen::Original);
     }
@@ -389,13 +413,13 @@ namespace
         Fixture test{argv[13], argv[14], argv[3], argv[4]};
         Check(test.Start() && test.Stage() && test.Switch());
         const auto prior = Marker(marker);
-        const auto retired = test.Engine.FinishInactive(Gen::Original, Evidence(test.Original),
-                                                        Trust, Retain);
+        const auto retired =
+            test.Engine.FinishInactive(Gen::Original, Evidence(test.Original), Trust, Retain);
         Check(RemovalRefused(retired, ERemovalReason::InstanceReleaseFailed));
         Check(retired.error().Attempted && Marker(marker) == prior + "LDR");
-        Check(RemovalRefused(test.Engine.FinishInactive(Gen::Original, Evidence(test.Original),
-                                                        Trust, Retain),
-                             ERemovalReason::InvalidState));
+        Check(RemovalRefused(
+            test.Engine.FinishInactive(Gen::Original, Evidence(test.Original), Trust, Retain),
+            ERemovalReason::InvalidState));
         Check(test.Engine.Current() == Gen::Candidate && test.CurrentValue(43));
         test.Stop(test.Candidate, Gen::Candidate);
     }
@@ -442,8 +466,7 @@ namespace
     {
         explicit Reference(Fixture& test)
             : Test(test), Original(test.Original, test.OriginalPath, test.Contracts),
-              Candidate(test.Candidate, test.CandidatePath, test.Contracts),
-              Current(&Original)
+              Candidate(test.Candidate, test.CandidatePath, test.Contracts), Current(&Original)
         {
         }
 
@@ -479,17 +502,22 @@ namespace
         {
             Check(Current == &Candidate);
             const auto lease = Take(Current->Publication.Acquire(Test.Scalar, {1, 0, 0}));
-            const auto binding = Take(ContributionBinding::Create(Test.Contracts.Pure, *lease.View()));
+            const auto binding =
+                Take(ContributionBinding::Create(Test.Contracts.Pure, *lease.View()));
             const std::uint64_t value = 41;
             Check(OutputIs(Current->Publication.Invoke(binding, Inputs(Test.Contracts, value),
-                Evidence(Test.Candidate), Trust, Policy, InvokePolicy), 43));
+                                                       Evidence(Test.Candidate), Trust, Policy,
+                                                       InvokePolicy),
+                           43));
         }
 
         void Cleanup()
         {
             Check(Original.Lifetime.Finish(Original.Index, Evidence(Test.Original), Trust, Retain));
-            Check(Candidate.Lifetime.Quiesce(Candidate.Index, Evidence(Test.Candidate), Trust, Policy));
-            Check(Candidate.Lifetime.Finish(Candidate.Index, Evidence(Test.Candidate), Trust, Retain));
+            Check(Candidate.Lifetime.Quiesce(Candidate.Index, Evidence(Test.Candidate), Trust,
+                                             Policy));
+            Check(Candidate.Lifetime.Finish(Candidate.Index, Evidence(Test.Candidate), Trust,
+                                            Retain));
         }
         Fixture& Test;
         ReferenceContext Original;
@@ -532,8 +560,8 @@ namespace
     void Report(std::string_view name, Measurements& result)
     {
 #if defined(UE_NATIVE_REPLACEMENT_ALLOCATION_BENCHMARK)
-        std::cout << name << ": 7 operations, C++ allocations " << result.Allocations
-                  << ", bytes " << result.Bytes << ", releases " << result.Releases << '\n';
+        std::cout << name << ": 7 operations, C++ allocations " << result.Allocations << ", bytes "
+                  << result.Bytes << ", releases " << result.Releases << '\n';
 #else
         std::ranges::sort(result.Time);
         std::cout << name << " min/median/max (us): " << result.Time.front() << '/'
@@ -566,7 +594,8 @@ namespace
             ref.Finish();
             Check(test.Engine.Current() == Gen::Candidate && test.CurrentValue(43));
             ref.Cleanup();
-            Check(test.Engine.FinishInactive(Gen::Original, Evidence(test.Original), Trust, Retain));
+            Check(
+                test.Engine.FinishInactive(Gen::Original, Evidence(test.Original), Trust, Retain));
             test.Stop(test.Candidate, Gen::Candidate);
         }
         Report("Reference replacement", reference);
@@ -587,7 +616,8 @@ namespace
             Check(baseline.Switch());
         }
         Check(baselineStats.Attempts > 0);
-        Check(baseline.Engine.FinishInactive(Gen::Original, Evidence(baseline.Original), Trust, Retain));
+        Check(baseline.Engine.FinishInactive(Gen::Original, Evidence(baseline.Original), Trust,
+                                             Retain));
         baseline.Stop(baseline.Candidate, Gen::Candidate);
         for (std::uint64_t attempt = 1; attempt <= baselineStats.Attempts; ++attempt)
         {
@@ -607,7 +637,8 @@ namespace
             Check(stats.Attempts == attempt && test.Engine.Current() == Gen::Original &&
                   Marker(marker) == prior);
             Check(test.CurrentValue(42) && test.Switch() && test.CurrentValue(43));
-            Check(test.Engine.FinishInactive(Gen::Original, Evidence(test.Original), Trust, Retain));
+            Check(
+                test.Engine.FinishInactive(Gen::Original, Evidence(test.Original), Trust, Retain));
             test.Stop(test.Candidate, Gen::Candidate);
         }
         std::cout << "Injected replacement allocation failures: " << baselineStats.Attempts << '/'
