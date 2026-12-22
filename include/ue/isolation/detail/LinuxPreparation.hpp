@@ -149,7 +149,7 @@ namespace ue::isolation::detail
         return applied < 0 ? applied : closed;
     }
 
-    UE_LINUX_BOOTSTRAP inline long LinuxInstallNotificationFilter() noexcept
+    UE_LINUX_BOOTSTRAP inline long LinuxInstallNotificationFilter(bool mediated) noexcept
     {
         // All execveat calls notify, not merely those with a particular fd.
         // Absolute pathnames ignore dirfd. The commit transition continues
@@ -160,6 +160,16 @@ namespace ue::isolation::detail
             BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, arch)),
             BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, AUDIT_ARCH_X86_64, 1, 0),
             BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS),
+            BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, nr)),
+            // Only read/write on the sole explicitly admitted stream fd.
+            // No sendmsg/recvmsg, dup, open, connect or descriptor transfer.
+            BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_read, 1, 0),
+            BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_write, 0, 5),
+            BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, args[0])),
+            BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 5, 0, 3),
+            BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, args[0]) + 4),
+            BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 0, 0, 1),
+            BPF_STMT(BPF_RET | BPF_K, mediated ? SECCOMP_RET_ALLOW : denied),
             BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, nr)),
             BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_execveat, 0, 1),
             BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_USER_NOTIF),
@@ -246,7 +256,8 @@ namespace ue::isolation::detail
 
     [[noreturn]] UE_LINUX_BOOTSTRAP inline void LinuxBootstrap(int image, int control, long parent,
                                                                std::uint64_t addressSpace,
-                                                               std::uint32_t cpu) noexcept
+                                                               std::uint32_t cpu,
+                                                               int mediation) noexcept
     {
         using enum ELinuxBootstrapCheck;
         auto result = LinuxRaw(SYS_prctl, PR_SET_PDEATHSIG, SIGKILL);
@@ -261,8 +272,13 @@ namespace ue::isolation::detail
         if (result != 4)
             LinuxBootstrapFail(control, Descriptors, result);
         control = 4;
+        const bool mediated = mediation >= 0;
+        if (mediated &&
+            (LinuxRaw(SYS_dup3, mediation, 5, 0) != 5 ||
+             LinuxRaw(SYS_fcntl, 5, F_GETFD) != 0))
+            LinuxBootstrapFail(control, Descriptors, -EPERM);
         if (LinuxRaw(SYS_close_range, 0, 2, 0) != 0 ||
-            LinuxRaw(SYS_close_range, 5, UINT_MAX, 0) != 0 ||
+            LinuxRaw(SYS_close_range, mediated ? 6 : 5, UINT_MAX, 0) != 0 ||
             LinuxRaw(SYS_fcntl, 3, F_GETFD) != FD_CLOEXEC ||
             LinuxRaw(SYS_fcntl, 4, F_GETFD) != FD_CLOEXEC)
             LinuxBootstrapFail(control, Descriptors, -EPERM);
@@ -278,13 +294,13 @@ namespace ue::isolation::detail
         if ((result = LinuxSetExactLimit(RLIMIT_AS, addressSpace)) < 0 ||
             (result = LinuxSetExactLimit(RLIMIT_CPU, cpu)) < 0 ||
             (result = LinuxSetExactLimit(RLIMIT_CORE, 0)) < 0 ||
-            (result = LinuxSetExactLimit(RLIMIT_NOFILE, 5)) < 0 ||
+            (result = LinuxSetExactLimit(RLIMIT_NOFILE, mediated ? 6 : 5)) < 0 ||
             (result = LinuxSetExactLimit(RLIMIT_FSIZE, 0)) < 0)
             LinuxBootstrapFail(control, Limits, result);
         result = LinuxInstallLandlock();
         if (result < 0)
             LinuxBootstrapFail(control, Landlock, result);
-        const auto listener = LinuxInstallNotificationFilter();
+        const auto listener = LinuxInstallNotificationFilter(mediated);
         if (listener < 0)
             LinuxBootstrapFail(control, Seccomp, listener);
 
@@ -585,7 +601,8 @@ namespace ue::isolation::detail
     };
 
     [[nodiscard]] inline std::expected<LinuxPreparedChild, SLinuxPreparationFailure>
-    PrepareLinuxChild(int image, std::uint64_t addressSpace, std::uint32_t cpu) noexcept
+    PrepareLinuxChild(int image, std::uint64_t addressSpace, std::uint32_t cpu,
+                      int mediation = -1) noexcept
     {
         const char* check = nullptr;
         const auto environment = CheckLinuxPreparationEnvironment(check);
@@ -597,14 +614,20 @@ namespace ue::isolation::detail
                 SLinuxPreparationFailure{LinuxImageError(), {}, "bootstrap.channel"});
         LinuxImageDescriptor host{pair[0]};
         LinuxImageDescriptor child{pair[1]};
-        LinuxImageDescriptor imageCopy{::fcntl(image, F_DUPFD_CLOEXEC, 5)};
+        const int minimum = mediation >= 0 ? 6 : 5;
+        LinuxImageDescriptor imageCopy{::fcntl(image, F_DUPFD_CLOEXEC, minimum)};
         if (imageCopy.Get() < 0)
             return std::unexpected(
                 SLinuxPreparationFailure{LinuxImageError(), {}, "bootstrap.image"});
-        LinuxImageDescriptor childCopy{::fcntl(child.Get(), F_DUPFD_CLOEXEC, 5)};
+        LinuxImageDescriptor childCopy{::fcntl(child.Get(), F_DUPFD_CLOEXEC, minimum)};
         if (childCopy.Get() < 0)
             return std::unexpected(
                 SLinuxPreparationFailure{LinuxImageError(), {}, "bootstrap.channel"});
+        LinuxImageDescriptor mediationCopy{
+            mediation >= 0 ? ::fcntl(mediation, F_DUPFD_CLOEXEC, minimum) : -1};
+        if (mediation >= 0 && mediationCopy.Get() < 0)
+            return std::unexpected(
+                SLinuxPreparationFailure{LinuxImageError(), {}, "bootstrap.mediation"});
         const std::uint64_t blocked = UINT64_MAX;
         std::uint64_t previous = 0;
         const auto mask = LinuxRaw(SYS_rt_sigprocmask, SIG_SETMASK, LinuxPointer(&blocked),
@@ -620,14 +643,16 @@ namespace ue::isolation::detail
         const auto parent = LinuxRaw(SYS_getpid);
         const auto imageFd = imageCopy.Get();
         const auto controlFd = childCopy.Get();
+        const auto mediationFd = mediationCopy.Get();
         const auto cloned = LinuxRaw(SYS_clone3, LinuxPointer(&arguments), sizeof(arguments));
         if (!cloned)
-            LinuxBootstrap(imageFd, controlFd, parent, addressSpace, cpu);
+            LinuxBootstrap(imageFd, controlFd, parent, addressSpace, cpu, mediationFd);
         const auto restored =
             LinuxRaw(SYS_rt_sigprocmask, SIG_SETMASK, LinuxPointer(&previous), 0, sizeof(previous));
         child.Reset();
         childCopy.Reset();
         imageCopy.Reset();
+        mediationCopy.Reset();
         if (cloned < 0)
             return std::unexpected(SLinuxPreparationFailure{
                 LinuxRawError(cloned), restored < 0 ? LinuxRawError(restored) : std::error_code{},
