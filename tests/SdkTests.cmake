@@ -249,3 +249,5 @@ RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-isolation-
 message(STATUS "Installed SDK isolation admission: OK")
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-windows-job-consumer-run)
 message(STATUS "Installed SDK Windows job preparation: OK")
+RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-linux-native-consumer-run)
+message(STATUS "Installed SDK Linux native preparation: OK")

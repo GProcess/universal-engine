@@ -129,6 +129,7 @@ install(
         "${ue_sdk_consumer_dir}/ExternalSessionProducer.cpp"
         "${ue_sdk_consumer_dir}/IsolationConsumer.cpp"
         "${ue_sdk_consumer_dir}/IsolationFixture.hpp"
+        "${ue_sdk_consumer_dir}/LinuxNativeConsumer.cpp"
         "${ue_sdk_consumer_dir}/WindowsJobConsumer.cpp"
         "${ue_sdk_consumer_dir}/WindowsLpac.cmake"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
@@ -161,6 +162,7 @@ install(
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/external-session.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/isolation-admission.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/windows-lpac.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/linux-native-isolation.md"
     DESTINATION "${ue_data_install_dir}"
     COMPONENT SDK
 )
