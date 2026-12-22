@@ -59,6 +59,9 @@ namespace ue::isolation::detail
         if (!realUser || realUser != effectiveUser || realUser != savedUser || !realGroup ||
             realGroup != effectiveGroup || realGroup != savedGroup)
             return -EPERM;
+        // A trusted host must not retain a distinct filesystem identity.
+        if (LinuxRaw(SYS_setfsuid, -1) != realUser || LinuxRaw(SYS_setfsgid, -1) != realGroup)
+            return -EPERM;
         __user_cap_header_struct header{_LINUX_CAPABILITY_VERSION_3, 0};
         __user_cap_data_struct caps[2]{};
         result = LinuxRaw(SYS_capget, LinuxPointer(&header), LinuxPointer(caps));
@@ -375,6 +378,11 @@ namespace ue::isolation::detail
         {
             if (!Reaped_ && Pidfd_.Get() >= 0)
                 (void)LinuxRaw(SYS_pidfd_send_signal, Pidfd_.Get(), SIGKILL, 0, 0);
+        }
+
+        [[nodiscard]] int ProcessId() const noexcept
+        {
+            return Pid_;
         }
 
         [[nodiscard]] TResult<void> Stop() noexcept
