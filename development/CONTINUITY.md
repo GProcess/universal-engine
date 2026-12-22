@@ -77,10 +77,14 @@ and nine SHA-256 sidecars. See the
 Local synchronization was reported successful.
 
 The maintainer approved the [complete M06 task plan](decisions/m06-task-plan.md)
-on 2026-12-22. After its actual integration and applicable qualification,
-collaborate on Round 57 — Task 061, External Process Foundation.
-No Task 061 implementation or untrusted execution is authorized by
-planning alone. Development and official versions remain 0.4.0.
+on 2026-12-22, qualified and integrated (PR 53) at
+83e408e98c0cdc15e42db19b48f5d22cced15205.
+[Round 57 — External Process Foundation](decisions/061-external-process-foundation.md)
+was approved. Task 061 implements the optional
+[trusted process adapter](../docs/external-process.md), subject to actual
+integration and qualification. After closure, collaborate on Round 58 —
+Task 062, Boundary Representation and Local Transport.
+No untrusted execution is authorized. Development and official versions remain 0.4.0.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

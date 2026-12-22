@@ -407,3 +407,9 @@ using independently compiled C producers and the installed SDK.
 extends the existing replacement consumer with parsed declarations, a real
 selected dependency, native invocation with explicit authority, and reverse
 retirement. The installed SDK target remains ue-native-replacement-consumer-run.
+
+The optional [trusted external process example](external-process.md) is
+independent of the native extension loader. Configure with
+`-DUE_BUILD_EXTERNAL_PROCESS_EXAMPLE=ON` and build
+`ue-external-process-consumer-run`. The child fixture is independently
+compiled and does not link the engine. No untrusted integration is supported.

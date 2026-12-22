@@ -23,6 +23,9 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
 #elif defined(__linux__)
 #include <features.h>
@@ -34,6 +37,11 @@
 #include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#if defined(__GLIBC__) && defined(SYS_pidfd_open) && defined(SYS_pidfd_send_signal)
+#if __GLIBC_PREREQ(2, 34)
+#define UE_DETAIL_PROCESS_LINUX 1
+#endif
+#endif
 #endif
 
 namespace ue::process
@@ -334,9 +342,7 @@ namespace ue::process
             command.append(2 * slashes, L'\\');
             command += L'"';
         }
-#elif defined(__linux__) && defined(__GLIBC__) && __GLIBC_PREREQ(2, 34) && \
-    defined(SYS_pidfd_open) && defined(SYS_pidfd_send_signal)
-#define UE_DETAIL_PROCESS_LINUX 1
+#elif defined(UE_DETAIL_PROCESS_LINUX)
         inline std::error_code NativeError(int error = errno) noexcept
         {
             return {error, std::generic_category()};

@@ -162,6 +162,10 @@ if(BUILD_TESTING)
     ue_add_native_replacement_example(ue_native_replacement_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
         "${CMAKE_CURRENT_SOURCE_DIR}/include" "${UE_WARNINGS_AS_ERRORS}" ue.native_replacement)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/ExternalProcess.cmake")
+    ue_add_external_process_example(ue_external_process_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${UE_WARNINGS_AS_ERRORS}" ue.external_process)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
@@ -376,6 +380,21 @@ if(UE_BUILD_BENCHMARKS)
     add_custom_target(ue_run_native_replacement_benchmarks DEPENDS ue_native_replacement_benchmarks-run)
     add_custom_target(ue_run_native_replacement_allocation_benchmarks
         DEPENDS ue_native_replacement_allocation_benchmarks-run)
+
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/ExternalProcess.cmake")
+    ue_add_external_process_example(ue_external_process_benchmarks
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer" "${UE_WARNINGS_AS_ERRORS}" "")
+    ue_add_external_process_example(ue_external_process_allocation_benchmarks
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer" "${UE_WARNINGS_AS_ERRORS}" "")
+    target_sources(ue_external_process_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
+    target_include_directories(ue_external_process_allocation_benchmarks PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks")
+    target_compile_definitions(ue_external_process_benchmarks PRIVATE UE_PROCESS_BENCHMARK=1)
+    target_compile_definitions(ue_external_process_allocation_benchmarks PRIVATE
+        UE_PROCESS_ALLOCATION_BENCHMARK=1 UE_ALLOCATION_FAILURE_INJECTION=1)
+    add_custom_target(ue_run_external_process_benchmarks DEPENDS ue_external_process_benchmarks-run)
+    add_custom_target(ue_run_external_process_allocation_benchmarks
+        DEPENDS ue_external_process_allocation_benchmarks-run)
 endif()
 
 if(UE_BUILD_APP)
