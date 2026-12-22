@@ -22,20 +22,19 @@ namespace ue::isolation::detail
     // Borrowed queryable primary token and valid, live expected SID storage.
     // These are partial native observations only; no full-profile evidence.
     [[nodiscard]] inline TResult<void> VerifyWindowsLpacToken(HANDLE token,
-                                                             PSID expectedSid) noexcept
+                                                              PSID expectedSid) noexcept
     {
         if (!token || !expectedSid || !::IsValidSid(expectedSid))
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
 
         const auto nativeError = []
-        {
-            return std::error_code{static_cast<int>(::GetLastError()), std::system_category()};
-        };
+        { return std::error_code{static_cast<int>(::GetLastError()), std::system_category()}; };
         const auto denied = std::make_error_code(std::errc::permission_denied);
 
         TOKEN_TYPE type{};
         DWORD size = 0;
-        if (!::GetTokenInformation(token, TokenType, &type, static_cast<DWORD>(sizeof(type)), &size))
+        if (!::GetTokenInformation(token, TokenType, &type, static_cast<DWORD>(sizeof(type)),
+                                   &size))
             return std::unexpected(nativeError());
         if (type != TokenPrimary)
             return std::unexpected(denied);
@@ -62,8 +61,8 @@ namespace ue::isolation::detail
             return std::unexpected(nativeError());
         const auto* information =
             reinterpret_cast<const TOKEN_APPCONTAINER_INFORMATION*>(identity.data());
-        if (!information->TokenAppContainer || !::EqualSid(information->TokenAppContainer,
-                                                          expectedSid))
+        if (!information->TokenAppContainer ||
+            !::EqualSid(information->TokenAppContainer, expectedSid))
             return std::unexpected(denied);
 
         TOKEN_GROUPS capabilities{};
@@ -74,7 +73,8 @@ namespace ue::isolation::detail
             return std::unexpected(denied);
 
         alignas(TOKEN_MANDATORY_LABEL)
-            std::array<std::byte, sizeof(TOKEN_MANDATORY_LABEL) + SECURITY_MAX_SID_SIZE> label{};
+            std::array<std::byte, sizeof(TOKEN_MANDATORY_LABEL) + SECURITY_MAX_SID_SIZE>
+                label{};
         if (!::GetTokenInformation(token, TokenIntegrityLevel, label.data(),
                                    static_cast<DWORD>(label.size()), &size))
             return std::unexpected(nativeError());
