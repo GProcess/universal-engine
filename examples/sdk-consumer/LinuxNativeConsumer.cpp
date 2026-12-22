@@ -243,9 +243,10 @@ namespace
               !denied.error().SubjectMayHaveRun && !denied.error().CleanupError && calls == 3);
         calls = 0;
         const auto environmentDenied = RunLinuxNative(request, {&Allow, &Authorize, &calls});
-        Check(!environmentDenied && environmentDenied.error().Phase == ELinuxNativePhase::FinalAuthority &&
-              !environmentDenied.error().SubjectMayHaveRun && !environmentDenied.error().CleanupError &&
-              calls == 4);
+        Check(!environmentDenied &&
+              environmentDenied.error().Phase == ELinuxNativePhase::FinalAuthority &&
+              !environmentDenied.error().SubjectMayHaveRun &&
+              !environmentDenied.error().CleanupError && calls == 4);
         calls = 0;
         ExpectExit(RunLinuxNative(request, {&Allow, &Allow, &calls}), 42);
         Check(calls == 4 && ::fcntl(sentinel.Get(), F_GETFD) >= 0);
@@ -284,7 +285,6 @@ namespace
                   !memory.error().CleanupError);
         std::cout << "Native Linux controlled execution, denial, timeout and limits: OK\n";
     }
-
 
     // These controls run in the standalone test process, with no other
     // children. They independently observe native Landlock and parent loss.
@@ -393,7 +393,8 @@ namespace
             if (!prepared->Commit(attempted))
                 ::_exit(75);
             const SParentLossNotice notice{prepared->ProcessId(), info.st_dev, info.st_ino};
-            if (::write(sent.Get(), &notice, sizeof(notice)) != static_cast<ssize_t>(sizeof(notice)))
+            if (::write(sent.Get(), &notice, sizeof(notice)) !=
+                static_cast<ssize_t>(sizeof(notice)))
                 ::_exit(76);
             for (;;)
                 (void)::pause();
