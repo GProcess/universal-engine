@@ -271,13 +271,14 @@ namespace
             SECURITY_CAPABILITIES capabilities{};
             capabilities.AppContainerSid = Sid;
             Check(::UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
-                                              &capabilities, sizeof(capabilities), nullptr, nullptr));
+                                              &capabilities, sizeof(capabilities), nullptr,
+                                              nullptr));
             STARTUPINFOEXW startup{};
             startup.StartupInfo.cb = static_cast<DWORD>(sizeof(startup));
             startup.lpAttributeList = list;
             PROCESS_INFORMATION information{};
-            constexpr DWORD flags = CREATE_SUSPENDED | CREATE_NO_WINDOW |
-                                    EXTENDED_STARTUPINFO_PRESENT;
+            constexpr DWORD flags =
+                CREATE_SUSPENDED | CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT;
             Check(::CreateProcessW(Image.c_str(), nullptr, nullptr, nullptr, FALSE, flags, nullptr,
                                    Directory.c_str(), &startup.StartupInfo, &information));
             const WindowsLpacHandle process{information.hProcess};
@@ -286,9 +287,8 @@ namespace
             const char* operation = nullptr;
             const auto opened =
                 ::OpenProcessToken(process.Value, TOKEN_QUERY | TOKEN_DUPLICATE, &token.Value);
-            const auto refused =
-                opened ? VerifyWindowsLpacToken(token.Value, Sid, &operation)
-                       : ue::TResult<void>{std::unexpected(WindowsTokenError())};
+            const auto refused = opened ? VerifyWindowsLpacToken(token.Value, Sid, &operation)
+                                        : ue::TResult<void>{std::unexpected(WindowsTokenError())};
             // Never resume the ordinary control. Confirm termination before
             // any assertion that could throw.
             const auto stopped = ::TerminateProcess(process.Value, 1);

@@ -13,8 +13,8 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
-#include <windows.h>
 #include <sddl.h>
+#include <windows.h>
 #endif
 
 namespace ue::isolation::detail
@@ -38,7 +38,8 @@ namespace ue::isolation::detail
             return std::unexpected(WindowsTokenError());
 
         constexpr DWORD right = 1;
-        constexpr auto aclSize = sizeof(ACL) + 2 * (sizeof(ACCESS_ALLOWED_ACE) + SECURITY_MAX_SID_SIZE);
+        constexpr auto aclSize =
+            sizeof(ACL) + 2 * (sizeof(ACCESS_ALLOWED_ACE) + SECURITY_MAX_SID_SIZE);
         alignas(ACL) std::array<std::byte, aclSize> data{};
         auto* acl = reinterpret_cast<PACL>(data.data());
         if (!::InitializeAcl(acl, static_cast<DWORD>(data.size()), ACL_REVISION) ||
@@ -68,8 +69,9 @@ namespace ue::isolation::detail
 
     // Borrowed primary token with QUERY and DUPLICATE access, and valid SID.
     // Every native operation and expected access result must be established.
-    [[nodiscard]] inline TResult<void> VerifyWindowsLpacToken(
-        HANDLE token, PSID expectedSid, const char** operation = nullptr) noexcept
+    [[nodiscard]] inline TResult<void>
+    VerifyWindowsLpacToken(HANDLE token, PSID expectedSid,
+                           const char** operation = nullptr) noexcept
     {
         if (!token || !expectedSid || !::IsValidSid(expectedSid))
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
