@@ -239,3 +239,5 @@ RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-native-rep
 message(STATUS "Installed SDK controlled native replacement: OK")
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-external-process-consumer-run)
 message(STATUS "Installed SDK trusted external process: OK")
+RunChecked("${consumer_build}/ue-boundary-frame-consumer${UE_EXECUTABLE_SUFFIX}")
+message(STATUS "Installed SDK boundary framing: OK")

@@ -187,3 +187,13 @@ if(UE_BUILD_EXTERNAL_PROCESS_EXAMPLE)
     ue_add_external_process_example(ue-external-process-consumer
         "${CMAKE_CURRENT_SOURCE_DIR}" ON "")
 endif()
+
+add_executable(ue-boundary-frame-consumer BoundaryFrameConsumer.cpp)
+target_link_libraries(ue-boundary-frame-consumer PRIVATE ue::core)
+target_compile_features(ue-boundary-frame-consumer PRIVATE cxx_std_23)
+set_target_properties(ue-boundary-frame-consumer PROPERTIES COMPILE_WARNING_AS_ERROR ON)
+if(MSVC)
+    target_compile_options(ue-boundary-frame-consumer PRIVATE /W4 /permissive-)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+    target_compile_options(ue-boundary-frame-consumer PRIVATE -Wall -Wextra -Wpedantic)
+endif()

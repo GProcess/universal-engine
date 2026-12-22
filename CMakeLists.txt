@@ -166,6 +166,16 @@ if(BUILD_TESTING)
     ue_add_external_process_example(ue_external_process_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
         "${UE_WARNINGS_AS_ERRORS}" ue.external_process)
+    add_executable(ue_boundary_frame_tests examples/sdk-consumer/BoundaryFrameConsumer.cpp)
+    target_link_libraries(ue_boundary_frame_tests PRIVATE ue::core)
+    target_compile_features(ue_boundary_frame_tests PRIVATE cxx_std_23)
+    set_target_properties(ue_boundary_frame_tests PROPERTIES COMPILE_WARNING_AS_ERROR "${UE_WARNINGS_AS_ERRORS}")
+    if(MSVC)
+        target_compile_options(ue_boundary_frame_tests PRIVATE /W4 /permissive-)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+        target_compile_options(ue_boundary_frame_tests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME ue.boundary_frame COMMAND ue_boundary_frame_tests)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
