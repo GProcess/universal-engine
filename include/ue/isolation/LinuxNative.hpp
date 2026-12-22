@@ -102,7 +102,8 @@ namespace ue::isolation
         {
             using enum ELinuxNativePhase;
             if (!ValidLinuxNativeRequest(snapshot))
-                return LinuxNativeRefuse(Request, std::make_error_code(std::errc::invalid_argument));
+                return LinuxNativeRefuse(Request,
+                                         std::make_error_code(std::errc::invalid_argument));
             if (!LinuxNativeAuthorized(snapshot, policy, InitialAuthority))
                 return LinuxNativeRefuse(InitialAuthority,
                                          std::make_error_code(std::errc::permission_denied));
