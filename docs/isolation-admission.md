@@ -114,3 +114,7 @@ omits general structured refusal diagnostics. Both paths must show zero
 measured C++ allocations, with an explicit positive allocation control.
 Backend preparation failure is tested independently; native costs and
 actual enforcement are not measured by this workload.
+
+Identity validation reduces all 32 bytes. Tests independently construct
+requests missing either identity, verify the zeroed launch-plan input,
+and exercise a nonzero byte at every identity position through admission.
