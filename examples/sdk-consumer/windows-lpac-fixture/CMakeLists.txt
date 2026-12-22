@@ -18,12 +18,12 @@ foreach(program IN ITEMS ue_windows_lpac_fixture ue_windows_lpac_wait_fixture)
         target_compile_options(${program} PRIVATE /W4 /permissive- /Zl /JMC-)
         target_compile_definitions(${program} PRIVATE UE_LPAC_RAW_ENTRY=1)
         target_link_libraries(${program} PRIVATE kernel32)
-        target_link_options(${program} PRIVATE /NODEFAULTLIB /SUBSYSTEM:CONSOLE /ENTRY:FixtureEntry)
-        if(CMAKE_DUMPBIN)
-            add_custom_command(TARGET ${program} POST_BUILD
-                COMMAND "${CMAKE_DUMPBIN}" /dependents "$<TARGET_FILE:${program}>"
-                VERBATIM)
-        endif()
+        # Avoid implicit console initialization in the independent headless child.
+        set_target_properties(${program} PROPERTIES WIN32_EXECUTABLE ON)
+        target_link_options(${program} PRIVATE /NODEFAULTLIB /ENTRY:FixtureEntry)
+        add_custom_command(TARGET ${program} POST_BUILD
+            COMMAND "${CMAKE_LINKER}" /dump /headers /imports "$<TARGET_FILE:${program}>"
+            VERBATIM)
     elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
         target_compile_options(${program} PRIVATE -Wall -Wextra -Wpedantic)
     endif()
