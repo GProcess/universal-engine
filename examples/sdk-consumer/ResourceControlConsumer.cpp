@@ -176,12 +176,12 @@ namespace
                                 std::size_t* readBytes)
         {
             if (peer)
-                return Take(ProtectedOperation::Create<SDisconnectTarget, std::uint32_t,
-                                                       SFileReadResult, &CheckDisconnect,
-                                                       &PerformDisconnect>(
-                    Declarations, Declarations.Properties()[0],
-                    Value::Make<SDisconnectTarget>(
-                        SDisconnectTarget{Take(GrantFileRead(path)), peer, readBytes})));
+                return Take(
+                    ProtectedOperation::Create<SDisconnectTarget, std::uint32_t, SFileReadResult,
+                                               &CheckDisconnect, &PerformDisconnect>(
+                        Declarations, Declarations.Properties()[0],
+                        Value::Make<SDisconnectTarget>(
+                            SDisconnectTarget{Take(GrantFileRead(path)), peer, readBytes})));
             return Take(ProtectedOperation::Create<FileReadAccess, std::uint32_t, SFileReadResult,
                                                    &CheckFileRead, &PerformFileRead>(
                 Declarations, Declarations.Properties()[0],
@@ -189,7 +189,8 @@ namespace
         }
 
         explicit SFixture(const std::filesystem::path& path,
-                          boundary::FramedEndpoint* peer = nullptr, std::size_t* readBytes = nullptr)
+                          boundary::FramedEndpoint* peer = nullptr,
+                          std::size_t* readBytes = nullptr)
             : Operation(Open(path, peer, readBytes)),
               Requirements{std::cref(Declarations.Properties()[1])},
               Mappings{SEffectBinding{std::ref(Operation), Requirements}},
@@ -272,7 +273,8 @@ namespace
             SFixture fixture{path, &client, &readBytes};
             auto grant = Take(AuthorityGrant::Issue(fixture.Operation, fixture.Requirements[0]));
             const std::array scope{std::cref(grant)};
-            ReadSession server{std::move(pair[0]), 17, 29, {4, 2, 8, Deadline()}, fixture.Operation};
+            ReadSession server{
+                std::move(pair[0]), 17, 29, {4, 2, 8, Deadline()}, fixture.Operation};
             std::optional<std::expected<SReadReceipt, SReadFailure>> receipt;
             SCallState state{server, receipt};
             Send(client, {{17, 29, 1}, 4});
@@ -289,7 +291,9 @@ namespace
             auto grant = Take(AuthorityGrant::Issue(fixture.Operation, fixture.Requirements[0]));
             const std::array scope{std::cref(grant)};
             auto pair = Take(boundary::LocalEndpoint::CreatePair());
-            ReadSession server{std::move(pair[0]), 17, 29,
+            ReadSession server{std::move(pair[0]),
+                               17,
+                               29,
                                {MaximumReadBytes, 2, 3 * MaximumReadBytes, Deadline()},
                                fixture.Operation};
             boundary::FramedEndpoint client{std::move(pair[1]), ReadBodyLimit};
@@ -381,9 +385,10 @@ namespace
         const auto* call = state.TryGet<SLinuxCallState>();
         if (!call)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
-        call->Receipt.emplace(call->Direct ? ue::resource::detail::RunLinuxReadSnapshot(
-                                                call->Request, call->Policy, call->Operation, access)
-                                          : RunLinuxRead(call->Request, call->Policy, call->Operation, access));
+        call->Receipt.emplace(
+            call->Direct ? ue::resource::detail::RunLinuxReadSnapshot(call->Request, call->Policy,
+                                                                      call->Operation, access)
+                         : RunLinuxRead(call->Request, call->Policy, call->Operation, access));
         if (!*call->Receipt)
             return std::unexpected(call->Receipt->error().Native.Error);
         return {};
@@ -645,9 +650,10 @@ namespace
         const auto* call = state.TryGet<SWindowsCallState>();
         if (!call)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
-        call->Receipt.emplace(call->Direct ? ue::resource::detail::RunWindowsReadSnapshot(
-                                                call->Request, call->Policy, call->Operation, access)
-                                          : RunWindowsRead(call->Request, call->Policy, call->Operation, access));
+        call->Receipt.emplace(
+            call->Direct ? ue::resource::detail::RunWindowsReadSnapshot(call->Request, call->Policy,
+                                                                        call->Operation, access)
+                         : RunWindowsRead(call->Request, call->Policy, call->Operation, access));
         if (!*call->Receipt)
             return std::unexpected(call->Receipt->error().Native.Error);
         return {};
@@ -757,8 +763,8 @@ namespace
         }
         Check(stats.Allocations == stats.Deallocations);
         if (record)
-            std::cout << (direct ? "Direct snapshot" : "Owned snapshot") << ": allocations="
-                      << stats.Allocations << ", bytes=" << stats.RequestedBytes
+            std::cout << (direct ? "Direct snapshot" : "Owned snapshot")
+                      << ": allocations=" << stats.Allocations << ", bytes=" << stats.RequestedBytes
                       << ", deallocations=" << stats.Deallocations << '\n';
 #else
         const auto start = std::chrono::steady_clock::now();
@@ -786,37 +792,46 @@ namespace
 #if defined(_WIN32)
         WindowsReadFixture provisioned;
         provisioned.Provision(argv + 2);
-        Benchmark([&](bool direct, bool record) {
-            SFixture fixture{provisioned.ResourcePath()};
-            auto request = provisioned.Request(0);
-            SWindowsGate gate{&fixture.Operation};
-            std::optional<std::expected<SWindowsReadReceipt, SWindowsReadFailure>> receipt;
-            SWindowsCallState state{request, fixture.Operation, {&AllowWindows, &AllowWindows, &gate},
-                                   receipt, direct};
-            const auto endpoint = Take(ProtectedInvocationEndpoint::Create(
-                fixture.Effects, &ServeWindows, ValueView::Borrow(state)));
+        Benchmark(
+            [&](bool direct, bool record)
+            {
+                SFixture fixture{provisioned.ResourcePath()};
+                auto request = provisioned.Request(0);
+                SWindowsGate gate{&fixture.Operation};
+                std::optional<std::expected<SWindowsReadReceipt, SWindowsReadFailure>> receipt;
+                SWindowsCallState state{request,
+                                        fixture.Operation,
+                                        {&AllowWindows, &AllowWindows, &gate},
+                                        receipt,
+                                        direct};
+                const auto endpoint = Take(ProtectedInvocationEndpoint::Create(
+                    fixture.Effects, &ServeWindows, ValueView::Borrow(state)));
 #elif defined(__linux__) && defined(__x86_64__)
         Benchmark([&](bool direct, bool record) {
             SFixture fixture{argv[1]};
             auto request = LinuxRequest(argv[2]);
             SLinuxGate gate{&fixture.Operation};
             std::optional<std::expected<SLinuxReadReceipt, SLinuxReadFailure>> receipt;
-            SLinuxCallState state{request, fixture.Operation, {&AllowLinux, &AllowLinux, &gate},
-                                 receipt, direct};
+            SLinuxCallState state{
+                request, fixture.Operation, {&AllowLinux, &AllowLinux, &gate}, receipt, direct};
             const auto endpoint = Take(ProtectedInvocationEndpoint::Create(
                 fixture.Effects, &ServeLinux, ValueView::Borrow(state)));
 #endif
 #if defined(_WIN32) || (defined(__linux__) && defined(__x86_64__))
-            auto grant = Take(AuthorityGrant::Issue(fixture.Operation, fixture.Requirements[0]));
-            const std::array scope{std::cref(grant)};
-            Measure(direct, record, [&] {
-                Check(InvokeProtected(fixture.Binding, endpoint, {}, scope, {.Admit = &Admit}));
-                Check(receipt && *receipt && (*receipt)->Native.ExitCode == 42 &&
-                      !(*receipt)->Native.SupervisionExpired);
-                Check((*receipt)->Usage.Requests == 2 && (*receipt)->Usage.ReservedBytes == 6 &&
-                      gate.Calls == 4);
+                auto grant =
+                    Take(AuthorityGrant::Issue(fixture.Operation, fixture.Requirements[0]));
+                const std::array scope{std::cref(grant)};
+                Measure(direct, record,
+                        [&]
+                        {
+                            Check(InvokeProtected(fixture.Binding, endpoint, {}, scope,
+                                                  {.Admit = &Admit}));
+                            Check(receipt && *receipt && (*receipt)->Native.ExitCode == 42 &&
+                                  !(*receipt)->Native.SupervisionExpired);
+                            Check((*receipt)->Usage.Requests == 2 &&
+                                  (*receipt)->Usage.ReservedBytes == 6 && gate.Calls == 4);
+                        });
             });
-        });
 #if defined(_WIN32)
         provisioned.Close();
 #endif

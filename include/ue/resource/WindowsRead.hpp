@@ -113,74 +113,80 @@ namespace ue::resource
         };
 #endif
 
-    [[nodiscard]] inline std::expected<SWindowsReadReceipt, SWindowsReadFailure>
-    RunWindowsReadSnapshot(const SWindowsReadRequest& snapshot, SWindowsReadPolicy policy,
-                   std::reference_wrapper<const authority::ProtectedOperation> operation,
-                   invocation::ProtectedEffectAccess& access) noexcept
-    {
-        using isolation::EWindowsLpacPhase;
-        using enum EWindowsLpacPhase;
-        if (!ValidWindowsRead(snapshot))
-            return WindowsReadRefuse(Request, std::make_error_code(std::errc::invalid_argument));
-        try
+        [[nodiscard]] inline std::expected<SWindowsReadReceipt, SWindowsReadFailure>
+        RunWindowsReadSnapshot(
+            const SWindowsReadRequest& snapshot, SWindowsReadPolicy policy,
+            std::reference_wrapper<const authority::ProtectedOperation> operation,
+            invocation::ProtectedEffectAccess& access) noexcept
         {
-            if (!policy.Authorize || !policy.Environment ||
-                !policy.Authorize(snapshot, operation.get(), InitialAuthority, policy.Context) ||
-                !policy.Environment(snapshot, operation.get(), InitialAuthority, policy.Context))
-                return WindowsReadRefuse(InitialAuthority,
-                                         std::make_error_code(std::errc::permission_denied));
+            using isolation::EWindowsLpacPhase;
+            using enum EWindowsLpacPhase;
+            if (!ValidWindowsRead(snapshot))
+                return WindowsReadRefuse(Request,
+                                         std::make_error_code(std::errc::invalid_argument));
+            try
+            {
+                if (!policy.Authorize || !policy.Environment ||
+                    !policy.Authorize(snapshot, operation.get(), InitialAuthority,
+                                      policy.Context) ||
+                    !policy.Environment(snapshot, operation.get(), InitialAuthority,
+                                        policy.Context))
+                    return WindowsReadRefuse(InitialAuthority,
+                                             std::make_error_code(std::errc::permission_denied));
 #if defined(_WIN32)
-            auto endpoints = boundary::LocalEndpoint::CreatePair();
-            if (!endpoints)
-                return WindowsReadRefuse(Preparation, endpoints.error(), "mediation.channel");
-            const auto deadline =
-                std::min(snapshot.Limits.Deadline,
-                         execution::MonotonicClock::now() +
-                             std::chrono::milliseconds{snapshot.Native.SupervisionMilliseconds});
-            auto limits = snapshot.Limits;
-            limits.Deadline = deadline;
-            ReadSession session{std::move((*endpoints)[0]), snapshot.Session, snapshot.Resource,
-                                limits, operation};
-            if (!session.IsActive())
-                return WindowsReadRefuse(Preparation, std::make_error_code(std::errc::timed_out),
-                                         "mediation.session");
-            SWindowsReadContext context{snapshot, operation.get(), policy, session, access, {}};
-            isolation::detail::SWindowsLpacMediation mediation{
-                &(*endpoints)[1], deadline, &SWindowsReadContext::Serve, &context};
-            const auto result = isolation::detail::WindowsLpacRunner::Run(
-                snapshot.Native,
-                {&SWindowsReadContext::Authorize, &SWindowsReadContext::Environment, &context},
-                &mediation);
-            if (!result)
-                return std::unexpected(
-                    SWindowsReadFailure{result.error(), session.Usage(), context.Failure});
-            return SWindowsReadReceipt{*result, session.Usage()};
+                auto endpoints = boundary::LocalEndpoint::CreatePair();
+                if (!endpoints)
+                    return WindowsReadRefuse(Preparation, endpoints.error(), "mediation.channel");
+                const auto deadline = std::min(
+                    snapshot.Limits.Deadline,
+                    execution::MonotonicClock::now() +
+                        std::chrono::milliseconds{snapshot.Native.SupervisionMilliseconds});
+                auto limits = snapshot.Limits;
+                limits.Deadline = deadline;
+                ReadSession session{std::move((*endpoints)[0]), snapshot.Session, snapshot.Resource,
+                                    limits, operation};
+                if (!session.IsActive())
+                    return WindowsReadRefuse(Preparation,
+                                             std::make_error_code(std::errc::timed_out),
+                                             "mediation.session");
+                SWindowsReadContext context{snapshot, operation.get(), policy, session, access, {}};
+                isolation::detail::SWindowsLpacMediation mediation{
+                    &(*endpoints)[1], deadline, &SWindowsReadContext::Serve, &context};
+                const auto result = isolation::detail::WindowsLpacRunner::Run(
+                    snapshot.Native,
+                    {&SWindowsReadContext::Authorize, &SWindowsReadContext::Environment, &context},
+                    &mediation);
+                if (!result)
+                    return std::unexpected(
+                        SWindowsReadFailure{result.error(), session.Usage(), context.Failure});
+                return SWindowsReadReceipt{*result, session.Usage()};
 #else
-            (void)access;
-            return WindowsReadRefuse(Preparation, std::make_error_code(std::errc::not_supported),
-                                     "sandbox.platform");
+                (void)access;
+                return WindowsReadRefuse(Preparation,
+                                         std::make_error_code(std::errc::not_supported),
+                                         "sandbox.platform");
 #endif
+            }
+            catch (const std::bad_alloc&)
+            {
+                return WindowsReadRefuse(Preparation,
+                                         std::make_error_code(std::errc::not_enough_memory));
+            }
+            catch (...)
+            {
+                return WindowsReadRefuse(Preparation, std::make_error_code(std::errc::io_error));
+            }
         }
-        catch (const std::bad_alloc&)
-        {
-            return WindowsReadRefuse(Preparation,
-                                     std::make_error_code(std::errc::not_enough_memory));
-        }
-        catch (...)
-        {
-            return WindowsReadRefuse(Preparation, std::make_error_code(std::errc::io_error));
-        }
-    }
     } // namespace detail
 
     [[nodiscard]] inline std::expected<SWindowsReadReceipt, SWindowsReadFailure>
     RunWindowsRead(const SWindowsReadRequest& request, SWindowsReadPolicy policy,
-                 std::reference_wrapper<const authority::ProtectedOperation> operation,
-                 invocation::ProtectedEffectAccess& access) noexcept
+                   std::reference_wrapper<const authority::ProtectedOperation> operation,
+                   invocation::ProtectedEffectAccess& access) noexcept
     {
         if (!detail::ValidWindowsRead(request))
             return detail::WindowsReadRefuse(isolation::EWindowsLpacPhase::Request,
-                                          std::make_error_code(std::errc::invalid_argument));
+                                             std::make_error_code(std::errc::invalid_argument));
         try
         {
             const SWindowsReadRequest snapshot{request};
@@ -189,7 +195,7 @@ namespace ue::resource
         catch (const std::bad_alloc&)
         {
             return detail::WindowsReadRefuse(isolation::EWindowsLpacPhase::Preparation,
-                                          std::make_error_code(std::errc::not_enough_memory));
+                                             std::make_error_code(std::errc::not_enough_memory));
         }
     }
 } // namespace ue::resource
