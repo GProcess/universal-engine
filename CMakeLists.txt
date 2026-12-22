@@ -465,6 +465,28 @@ if(UE_BUILD_BENCHMARKS)
             VERBATIM USES_TERMINAL)
     endforeach()
 
+    add_executable(ue_isolation_benchmarks
+        benchmarks/IsolationBenchmarks.cpp benchmarks/IsolationWorkload.cpp)
+    add_executable(ue_isolation_allocation_benchmarks
+        benchmarks/IsolationBenchmarks.cpp benchmarks/IsolationWorkload.cpp
+        benchmarks/AllocationTracking.cpp)
+    target_compile_definitions(ue_isolation_allocation_benchmarks PRIVATE
+        UE_ISOLATION_ALLOCATION_BENCHMARK=1)
+    foreach(target IN ITEMS ue_isolation_benchmarks ue_isolation_allocation_benchmarks)
+        target_include_directories(${target} PRIVATE examples/sdk-consumer)
+        target_link_libraries(${target} PRIVATE ue::core)
+        target_compile_features(${target} PRIVATE cxx_std_23)
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM USES_TERMINAL)
+    endforeach()
+
     add_executable(ue_boundary_benchmarks
         benchmarks/BoundaryBenchmarks.cpp benchmarks/BoundaryWorkload.cpp)
     add_executable(ue_boundary_allocation_benchmarks

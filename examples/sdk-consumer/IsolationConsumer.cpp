@@ -9,7 +9,6 @@ namespace
 {
     using namespace ue::isolation;
     using namespace isolation_fixture;
-    using enum EAdmissionPhase;
     using enum EAdmissionReason;
 
     static_assert(!std::is_copy_constructible_v<isolation_fixture::Preparation>);
@@ -76,34 +75,34 @@ namespace
         SFixture fixture;
         Backend backend{fixture};
         const auto denied = SimulateAdmission(request, {}, backend);
-        Check(!denied && denied.error().Phase == InitialAuthority);
+        Check(!denied && denied.error().Phase == EAdmissionPhase::InitialAuthority);
         fixture.DenyInitial = true;
-        Refused(fixture, request, InitialAuthority, AuthorityDenied, 0);
+        Refused(fixture, request, EAdmissionPhase::InitialAuthority, AuthorityDenied, 0);
         Check(fixture.CapabilityCalls == 0);
         fixture = {};
         fixture.Scenario = EScenario::CapabilityFailure;
-        Refused(fixture, request, Capability, BackendFailure, 0);
+        Refused(fixture, request, EAdmissionPhase::Capability, BackendFailure, 0);
         fixture = {};
         fixture.Available.Version = {1, 1, 0};
-        Refused(fixture, request, Capability, UnsupportedProfile, 0);
+        Refused(fixture, request, EAdmissionPhase::Capability, UnsupportedProfile, 0);
         for (GuaranteeMask bit = 1; bit <= RequiredV1; bit <<= 1)
         {
             fixture = {};
             fixture.Available.Supported &= ~bit;
-            Refused(fixture, request, Capability, MissingGuarantees, 0, bit);
+            Refused(fixture, request, EAdmissionPhase::Capability, MissingGuarantees, 0, bit);
             Check(fixture.PreparationCalls == 0);
             fixture = {};
             fixture.Missing = bit;
-            Refused(fixture, request, Verification, MissingGuarantees, 1, bit);
+            Refused(fixture, request, EAdmissionPhase::Verification, MissingGuarantees, 1, bit);
         }
         auto mediated = request;
         mediated.Profile.Access.Mediated = Mask(EResource::Filesystem);
         fixture = {};
         fixture.Available.SupportedMediation = 0;
-        Refused(fixture, mediated, Capability, UnsupportedMediation, 0);
+        Refused(fixture, mediated, EAdmissionPhase::Capability, UnsupportedMediation, 0);
         fixture = {};
         fixture.DenyFinal = true;
-        Refused(fixture, request, FinalAuthority, AuthorityDenied, 1);
+        Refused(fixture, request, EAdmissionPhase::FinalAuthority, AuthorityDenied, 1);
         Check(fixture.VerificationCalls == 1 && fixture.AuthorizationCalls == 2);
     }
 
@@ -120,21 +119,21 @@ namespace
             fixture.Scenario = scenario;
             const auto reason = scenario == EScenario::FirstVerifyFailure ? BackendFailure
                                                                           : EvidenceMismatch;
-            Refused(fixture, request, Verification, reason, 1);
+            Refused(fixture, request, EAdmissionPhase::Verification, reason, 1);
             Check(fixture.AuthorizationCalls == 1);
         }
         fixture = {};
         fixture.Scenario = EScenario::FinalVerifyFailure;
-        Refused(fixture, request, FinalVerification, BackendFailure, 1);
+        Refused(fixture, request, EAdmissionPhase::FinalVerification, BackendFailure, 1);
         for (const auto scenario : {EScenario::ChangedEnvironment, EScenario::ChangedPreparation})
         {
             fixture = {};
             fixture.Scenario = scenario;
-            Refused(fixture, request, FinalVerification, ChangedPreparation, 1);
+            Refused(fixture, request, EAdmissionPhase::FinalVerification, ChangedPreparation, 1);
         }
         fixture = {};
         fixture.Scenario = EScenario::FinalMissing;
-        Refused(fixture, request, FinalVerification, MissingGuarantees, 1,
+        Refused(fixture, request, EAdmissionPhase::FinalVerification, MissingGuarantees, 1,
                 Mask(EGuarantee::PinnedLaunch));
         fixture = {};
         Backend backend{fixture};
