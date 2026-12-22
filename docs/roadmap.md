@@ -443,8 +443,8 @@ their separate approval gates.
 | Task | Responsibility | Expected deliverable and scope | Prerequisites | Status |
 | --- | --- | --- | --- | --- |
 | 061 | External Process Foundation | Windows/Linux trusted external process creation, supervision, observation and explicit lifetime; no untrusted execution | M04, M05 | Qualified |
-| 062 | Boundary Representation and Local Transport | Versioned portable information representation, validated bounded framing and local IPC; no native pointer transfer | 061, M03, M04 | Implementation and qualification in progress |
-| 063 | External Process Integration | Representative trusted external contribution discovery, negotiation, invocation, authority and interruption semantics | 061–062 | Planned |
+| 062 | Boundary Representation and Local Transport | Versioned portable information representation, validated bounded framing and local IPC; no native pointer transfer | 061, M03, M04 | Qualified |
+| 063 | External Process Integration | Representative trusted external contribution discovery, negotiation, invocation, authority and interruption semantics | 061–062 | Implementation and qualification in progress |
 | 064 | Isolation Contracts and Admission | Explicit required protection profiles, restrictive policies, applicable guarantees and refusal if protection cannot be established | 061–063 | Planned |
 | 065 | Windows Isolation Backend | Effective supported confinement established before untrusted execution, with applicable access restrictions and resource limits | 064 | Planned |
 | 066 | Linux Isolation Backend | Effective supported confinement established before untrusted execution, with applicable access restrictions and resource limits; refusal on insufficient environments | 064 | Planned |
