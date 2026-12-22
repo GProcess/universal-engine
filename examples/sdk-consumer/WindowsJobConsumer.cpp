@@ -279,8 +279,15 @@ namespace
             PROCESS_INFORMATION information{};
             constexpr DWORD flags =
                 CREATE_SUSPENDED | CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT;
-            Check(::CreateProcessW(Image.c_str(), nullptr, nullptr, nullptr, FALSE, flags, nullptr,
-                                   Directory.c_str(), &startup.StartupInfo, &information));
+            WindowsLpacHandle source;
+            const char* sourceCheck = nullptr;
+            const auto prepared = PrepareWindowsLpacSource(source.Value, &sourceCheck);
+            if (sourceCheck)
+                std::cout << "Source token check: " << sourceCheck << '\n';
+            Check(prepared);
+            Check(::CreateProcessAsUserW(source.Value, Image.c_str(), nullptr, nullptr, nullptr,
+                                         FALSE, flags, nullptr, Directory.c_str(),
+                                         &startup.StartupInfo, &information));
             const WindowsLpacHandle process{information.hProcess};
             const WindowsLpacHandle thread{information.hThread};
             WindowsLpacHandle token;

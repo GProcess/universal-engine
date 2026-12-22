@@ -25,6 +25,48 @@ namespace ue::isolation::detail
         return {static_cast<int>(::GetLastError()), std::system_category()};
     }
 
+    // Own a restricted primary source derived only from the current host.
+    // Never request elevation, impersonate another identity or fall back.
+    [[nodiscard]] inline TResult<void>
+    PrepareWindowsLpacSource(HANDLE& result, const char** operation = nullptr) noexcept
+    {
+        const auto mark = [&](const char* name)
+        {
+            if (operation)
+                *operation = name;
+        };
+        result = nullptr;
+        struct OwnedToken
+        {
+            HANDLE Value = nullptr;
+            ~OwnedToken()
+            {
+                if (Value)
+                    ::CloseHandle(Value);
+            }
+        } host, restricted;
+        constexpr DWORD access = TOKEN_QUERY | TOKEN_DUPLICATE | TOKEN_ASSIGN_PRIMARY;
+        mark("source.open");
+        if (!::OpenProcessToken(::GetCurrentProcess(), access, &host.Value))
+            return std::unexpected(WindowsTokenError());
+        mark("source.restrict");
+        if (!::CreateRestrictedToken(host.Value, LUA_TOKEN | DISABLE_MAX_PRIVILEGE, 0,
+                                     nullptr, 0, nullptr, 0, nullptr, &restricted.Value))
+            return std::unexpected(WindowsTokenError());
+        mark("source.elevation");
+        TOKEN_ELEVATION elevation{};
+        DWORD size = 0;
+        if (!::GetTokenInformation(restricted.Value, TokenElevation, &elevation,
+                                   static_cast<DWORD>(sizeof(elevation)), &size))
+            return std::unexpected(WindowsTokenError());
+        if (elevation.TokenIsElevated)
+            return std::unexpected(std::make_error_code(std::errc::permission_denied));
+        result = restricted.Value;
+        restricted.Value = nullptr;
+        mark(nullptr);
+        return {};
+    }
+
     // Exercise the real access-check semantics without impersonating the subject
     // or opening any resource. World grants the normal-token access; the second
     // ACE tests the restricted package access for the same right.
