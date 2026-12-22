@@ -97,9 +97,10 @@ The maintainer approved [Round 61 — Windows Isolation Backend](decisions/065-w
 [Task 065 qualified and closed (PR 59)](https://github.com/GProcess/universal-engine/pull/59#issuecomment-7967989954).
 The maintainer approved [Round 62 — Linux Isolation Backend](decisions/066-linux-isolation-backend.md)
 conditional on Task 065 closure; the condition is satisfied. Task 066
-implementation is in progress. The initial immutable image preparation
-increment does not launch a subject. No untrusted execution is authorized
-until all applicable proof obligations are met. Development and official
+implements the [optional Linux native profile](../docs/linux-native-isolation.md),
+including controlled single-commit execution, native limits, and pidfd
+supervision. Qualification and closure are tracked in PR 60. No arbitrary
+untrusted execution is authorized until all applicable proof obligations are met. Development and official
 versions remain 0.4.0.
 Local synchronization can be grouped.
 
