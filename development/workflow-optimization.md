@@ -129,3 +129,19 @@ Cache reuse across runner trust boundaries and independent Release build
 elimination are not authorized by these helpers. The remaining experiments
 must demonstrate exact input/toolchain provenance and real gains; until then
 all native pre/post checks and independent distributions remain mandatory.
+
+## Cache and measurement experiment
+
+Options workers probe a fresh, runner-local ccache only if the existing image
+provides both tools. No downloaded cache, remote cache backend or cached
+qualification objects. An observed preprocessed cache hit, identical cold/warm
+object and executable result, and transitive-header invalidation are mandatory
+for a successful probe; unsupported or unavailable cache results confer no
+qualification proof. Tool executable SHA-256 values and cold/warm times are
+reported. This is a feasibility probe, not full-workload cache qualification.
+
+`.github/scripts/measure_workflow.py LOG...` emits individual and aggregate
+job log spans and their observed wall span. It refuses missing log evidence
+and does not invent queue or billing durations. Existing phase timings remain.
+Production compiler caching and elimination of independently built configurations
+remain conditional on actual full-workload measurements and applicable proof.
