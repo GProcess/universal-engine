@@ -161,3 +161,36 @@ the manifest builder, then the original ZIPs feed the audit. No successful
 provider status alone proves source/byte integrity. Local verifier execution
 remains independent from candidate CI. A changed workflow matrix must update
 the explicit receipt policy and its tests; unknown job inventories fail closed.
+
+## Third increment: bounded same-job compilation reuse
+
+Second candidate 8fc0cace41cc836ebf6a19364558b9cce6333276 / test merge
+216938feb93d9e689c4e76926f1399bb81c35224 passed 27/27 jobs and all 11
+archive byte checks against the previously qualified first candidate.
+All nonbinary contents except build metadata were identical. Independent
+GCC runner kernel versions differed (7.0.0-1018-aws and 7.0.0-1020-azure);
+the audit now compares every other metadata field exactly between normal
+and library-only builds and still validates both kernel-version fields.
+Normal profile metadata remains byte-identical within one package operation.
+
+The second measured qualification log span was 436.353 seconds (48.0%
+below the old 838.386-second baseline). The MSVC local ccache probe
+reported 4.902 s cold, 0.069 s warm, one preprocessed hit, and header
+invalidation. GCC/Clang cache probes reported the tool absent. This is
+not a full-workload cache speedup.
+
+Only options workers may use a freshly created runner-local compiler
+cache for the without-app and library-only builds after a real control
+passes. The signed Ubuntu package may provision a missing Linux cache
+on a disposable runner. No shared or restored object cache, remote
+storage, hard links, relaxed compiler identity or direct mode. The
+compiler-content check and preprocessed input include actual flags and
+transitive headers. Controls reject prepopulated storage and test
+header/flag changes. Unsupported or absent cache means direct builds.
+Record per-configuration timings and hit statistics. Preserve fresh
+independent normal Release/distribution, sanitizer, mixed ABI and
+benchmark builds, extracted SDK and runtime checks and full pre/post
+qualification. Cross-run object reuse and native proof reuse beyond
+the existing governance-only impact policy are deliberately excluded
+until stronger trust/provenance evidence is available. The same-job
+cache deduplicates compiler work, not independently configured checks.

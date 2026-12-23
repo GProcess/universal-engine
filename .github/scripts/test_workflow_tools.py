@@ -8,7 +8,8 @@ import tempfile
 import unittest
 import zipfile
 
-from audit_distributions import read_archive, safe_path, verify_source
+from audit_distributions import library_only_parity, read_archive, safe_path, verify_source
+from cache_probe import isolated_environment
 from build_audit_manifest import build, package_groups, platform_inventory
 from qualification_inventory import inventory
 from provider_receipt import EXPECTED, complete_list, seconds
@@ -41,6 +42,33 @@ class ArchiveTests(unittest.TestCase):
             archive.writestr(member, 'target')
         with self.assertRaises(ValueError):
             read_archive(buffer.getvalue(), 'zip')
+
+    def test_library_metadata(self):
+        path = 'share/UniversalEngine/build-info.txt'
+        normal = {path: b'compiler=GNU\nsystem_version=kernel-a\n',
+                  'lib/libue_core.a': b'a', 'include/test.hpp': b'same'}
+        library = normal | {path: b'compiler=GNU\nsystem_version=kernel-b\n',
+                            'lib/libue_core.a': b'b'}
+        library_only_parity(normal, library, 'gcc')
+        with self.assertRaises(ValueError):
+            library_only_parity(normal, library | {path: b'compiler=Clang\nsystem_version=kernel-b\n'}, 'gcc')
+        with self.assertRaises(ValueError):
+            library_only_parity(normal, library | {'include/test.hpp': b'changed'}, 'gcc')
+
+    def test_cache_refuses_preexisting_data(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / 'untrusted').write_bytes(b'poisoned data')
+            with self.assertRaises(ValueError):
+                isolated_environment(work)
+            (work / 'untrusted').unlink()
+            env = isolated_environment(work)
+            config = Path(env['CCACHE_CONFIGPATH']).read_text()
+            self.assertIn('remote_storage =\n', config)
+            self.assertIn('direct_mode = false\n', config)
+            self.assertIn('compiler_check = content\n', config)
+            with self.assertRaises(ValueError):
+                isolated_environment(work)
 
     def test_hash(self):
         spec = {'algorithm': 'sha256', 'digest': hashlib.sha256(b'good').hexdigest()}

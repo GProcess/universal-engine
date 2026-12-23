@@ -105,6 +105,23 @@ def verify_source(data, spec, label):
             f'Source bytes mismatch: {label}')
 
 
+def library_only_parity(normal, library, compiler):
+    """Independent runners may differ only in recorded host kernel revision."""
+    require(set(normal) == set(library), f'Library-only inventory mismatch: {compiler}')
+    binary = 'lib/ue_core.lib' if compiler == 'msvc' else 'lib/libue_core.a'
+    metadata = 'share/UniversalEngine/build-info.txt'
+    require(all(normal[n] == v for n, v in library.items() if n not in (binary, metadata)),
+            f'Library-only non-library contents mismatch: {compiler}')
+    def stable_fields(content):
+        pairs = [line.split('=', 1) for line in content.decode('utf-8').splitlines()]
+        fields = dict(pairs)
+        require(len(fields) == len(pairs) and bool(fields.pop('system_version', None)),
+                'Invalid independent-runner metadata')
+        return fields
+    require(stable_fields(normal[metadata]) == stable_fields(library[metadata]),
+            f'Library-only build configuration mismatch: {compiler}')
+
+
 def audit(manifest, directory):
     started = time.perf_counter()
     require(manifest.get('schema') == 1, 'Unknown audit manifest schema')
@@ -181,10 +198,7 @@ def audit(manifest, directory):
     for compiler in ('gcc', 'msvc'):
         normal = groups[(compiler, False)]['sdk']
         library = groups[(compiler, True)]['sdk']
-        require(set(normal) == set(library), f'Library-only inventory mismatch: {compiler}')
-        binary = 'lib/ue_core.lib' if compiler == 'msvc' else 'lib/libue_core.a'
-        require(all(normal[n] == v for n, v in library.items() if n != binary),
-                f'Library-only non-library contents mismatch: {compiler}')
+        library_only_parity(normal, library, compiler)
     return {'schema': 1, 'revision': revision, 'version': version, 'outer_artifacts': len(results),
             'inner_archives': sum(len(r['archives']) for r in results),
             'portable_source_files': {p: len(v) for p, v in portable.items()},

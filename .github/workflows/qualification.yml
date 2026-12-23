@@ -80,6 +80,20 @@ jobs:
           [[ "$(cat /proc/sys/kernel/core_pattern)" != '|'* ]]
           printf 'Qualification host: uid=%s; non-piped core pattern\n' "$(id -u)"
 
+      - name: Provision optional local compiler cache
+        if: runner.os == 'Linux' && matrix.mode == 'options'
+        shell: bash
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(id -u)" -ne 0
+          if ! command -v ccache >/dev/null; then
+            if ! sudo -n apt-get install -y --no-install-recommends ccache; then
+              echo 'Compiler cache unavailable; direct compilation retained.'
+            fi
+          fi
+
       - name: Configure, build and qualify
         shell: pwsh
         env:
@@ -110,10 +124,10 @@ jobs:
           }
           $env:CMAKE_BUILD_PARALLEL_LEVEL = [string]$jobs
           Write-Output "Qualification build parallelism: $jobs"
-          function Invoke-Qualification($preset, $mode) {
+          function Invoke-Qualification($preset, $mode, [string[]]$launcher = @()) {
               $timer = [Diagnostics.Stopwatch]::StartNew()
               $build = "build/ci-$mode"
-              cmake --preset $preset -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER"
+              cmake --preset $preset -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" @launcher
               cmake --build $build --parallel $jobs --verbose
               cmake "-DUE_BUILD_DIR=$build" "-DUE_QUALIFICATION=$mode" -P cmake/Qualification.cmake
               $timer.Stop()
@@ -122,9 +136,39 @@ jobs:
           if ($env:UE_MODE -eq "benchmarks") {
               Invoke-Qualification "qualification-benchmarks" "benchmarks"
           } elseif ($env:UE_MODE -eq "options") {
-          python .github/scripts/cache_probe.py $env:UE_COMPILER
-          Invoke-Qualification "qualification-without-app" "without-app"
-          Invoke-Qualification "qualification-library-only" "library-only"
+          # No cache from another job, revision, or contributor is imported.
+          $cacheRoot = Join-Path $env:RUNNER_TEMP ("ue-cache-" + [Guid]::NewGuid().ToString("N"))
+          [void](New-Item -ItemType Directory -Path $cacheRoot)
+          $probe = python .github/scripts/cache_probe.py $env:UE_COMPILER --prepare $cacheRoot
+          $cache = $probe | ConvertFrom-Json
+          $launch = @()
+          Write-Output ("Compiler cache experiment: " + ($cache | Select-Object -Property status, reason, compiler, compiler_sha256, cache_sha256, cold_seconds, warm_seconds, preprocessed_hits, header_invalidation, flag_invalidation | ConvertTo-Json -Compress))
+          if ($cache.status -eq "verified-local-probe") {
+              Get-ChildItem Env: | Where-Object { $_.Name -like "CCACHE_*" } |
+                  ForEach-Object { Remove-Item ("Env:" + $_.Name) }
+              foreach ($property in $cache.environment.PSObject.Properties) {
+                  Set-Item ("Env:" + $property.Name) $property.Value
+              }
+              $launch = @("-DCMAKE_CXX_COMPILER_LAUNCHER=$($cache.launcher)",
+                          "-DCMAKE_C_COMPILER_LAUNCHER=$($cache.launcher)")
+              & $cache.launcher --zero-stats
+          }
+          try {
+              Invoke-Qualification "qualification-without-app" "without-app" $launch
+              if ($launch.Count) {
+                  Write-Output "Cache stats after without-app:"
+                  & $cache.launcher --print-stats
+              }
+              Invoke-Qualification "qualification-library-only" "library-only" $launch
+              if ($launch.Count) {
+                  Write-Output "Cache stats after library-only:"
+                  & $cache.launcher --print-stats
+              }
+          } finally {
+              if ($launch.Count) {
+                  $env:CCACHE_DISABLE = "true"
+              }
+          }
           if ($env:UE_COMPILER -ne "g++-14") {
               $build = "build/ci-without-tests"
               cmake --preset release -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" -DUE_WARNINGS_AS_ERRORS=ON -DUE_BUILD_APP=ON -DBUILD_TESTING=OFF -DUE_BUILD_BENCHMARKS=OFF
