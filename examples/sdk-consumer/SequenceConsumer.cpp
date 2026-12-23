@@ -39,6 +39,11 @@ namespace
                result.error().Error == error;
     }
 
+    ue::TResult<void> RejectFinal(const contracts::SConditionContext&)
+    {
+        return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
+    }
+
     void TestArithmetic()
     {
         seq::SArithmeticFixture f;
@@ -135,6 +140,20 @@ namespace
         Require(Failed(timed, ESequencePhase::Boundary, 0, comp::NoNode,
                        std::make_error_code(std::errc::timed_out)),
                 "Expired monotonic deadline");
+
+        const auto conditions = contracts::ContractConditions::Create(
+            f.Interface.Signature, {contracts::ContractCondition::Create(
+                "reject_final", contracts::EConditionPhase::Postcondition, RejectFinal).value()}).value();
+        const auto view = contracts::ContractView::Create(
+            f.Interface.Signature, {.Conditions = std::cref(conditions),
+                                    .Declarations = std::cref(f.Interface.Declarations)}).value();
+        const auto graph = comp::CompositionDefinition::Create(
+            view, f.Nodes, seq::Chain, fixture::Limits).value();
+        const auto plan = comp::SequencePlan::Create(graph, f.Steps).value();
+        const auto finalFailure = plan.Execute(f.Inputs, seq::Policy);
+        Require(Failed(finalFailure, ESequencePhase::AfterExecution, 2, comp::NoNode,
+                       std::make_error_code(std::errc::result_out_of_range)),
+                "Final condition refuses publication after both nodes");
     }
 
     struct SNumber
@@ -163,6 +182,7 @@ namespace
         const information::NativeRepresentation* Representation;
         unsigned int* Destroyed;
         const SNumber** Observed;
+        bool Fail = false;
     };
 
     ue::TResult<void> Track(information::ValueView value, contracts::ArgumentSequenceView inputs,
@@ -177,6 +197,10 @@ namespace
         }
 
         *state->Observed = number;
+        if (state->Fail)
+        {
+            return std::unexpected(std::make_error_code(std::errc::io_error));
+        }
         auto owned = information::SemanticValue::Bind(
             *state->Representation, information::Value::Make<SNumber>(number->Value + 1,
                                                                        state->Destroyed));
@@ -204,7 +228,7 @@ namespace
         const SNumber* seenFirst = nullptr;
         const SNumber* seenSecond = nullptr;
         const STrackedState state1{&representation, &destroyed, &seenFirst};
-        const STrackedState state2{&representation, &destroyed, &seenSecond};
+        STrackedState state2{&representation, &destroyed, &seenSecond};
         const auto first = ue::invocation::InvocationEndpoint::Create(
             contribution, Track, information::ValueView::Borrow(state1)).value();
         const auto second = ue::invocation::InvocationEndpoint::Create(
@@ -232,6 +256,15 @@ namespace
         }
 
         Require(destroyed == 2, "All intermediate and result owners released");
+
+        state2.Fail = true;
+        const SNumber input{20, nullptr};
+        const std::array arguments{contracts::SNamedArgument{
+            "input", information::SemanticValueView::Bind(
+                representation, information::ValueView::Borrow(input)).value()}};
+        const auto failed = plan.Execute(arguments, seq::Policy);
+        Require(!failed && failed.error().CompletedNodes == 1 && destroyed == 3,
+                "Failed call destroys retained successful node owner");
     }
 
     void TestOptionalAndFanout()
