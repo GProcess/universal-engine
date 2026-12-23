@@ -14,8 +14,8 @@ namespace
         std::optional<std::expected<SReadReceipt, SReadFailure>>& Receipt;
     };
 
-    TResult<void> ServeResource(ValueView state, ArgumentSequenceView, ProtectedEffectAccess& access,
-                                InvocationOutputWriter&)
+    TResult<void> ServeResource(ValueView state, ArgumentSequenceView,
+                                ProtectedEffectAccess& access, InvocationOutputWriter&)
     {
         const auto* call = state.TryGet<SReadState>();
         if (!call)
@@ -37,21 +37,24 @@ namespace
             signature.Descriptor(),
             {Take(ContractProperty::Create(Take(ContractPropertyId::Parse("demo.m06.read_effect")),
                                            EContractPropertyKind::Effect)),
-             Take(ContractProperty::Create(Take(ContractPropertyId::Parse("demo.m06.read_authority")),
-                                           EContractPropertyKind::AuthorityRequirement))},
+             Take(ContractProperty::Create(
+                 Take(ContractPropertyId::Parse("demo.m06.read_authority")),
+                 EContractPropertyKind::AuthorityRequirement))},
             {EDeclarationCoverage::Complete, EDeclarationCoverage::Complete}));
-        const auto contract = Take(ContractView::Create(signature, {.Declarations = std::cref(declarations)}));
+        const auto contract =
+            Take(ContractView::Create(signature, {.Declarations = std::cref(declarations)}));
         const auto descriptor = Take(ContributionDescriptor::Create(
             Take(ContributionId::Parse("demo.m06.resource")), {1, 0, 0},
             Take(ContributionKindId::Parse("demo.native"))));
         const auto contribution = Take(ContributionView::Create(descriptor, contract));
         const auto binding = Take(ContributionBinding::Create(contract, contribution));
-        auto operation = Take(ProtectedOperation::Create<FileReadAccess, std::uint32_t, SFileReadResult,
-                                                        &CheckFileRead, &PerformFileRead>(
-            declarations, declarations.Properties()[0],
-            Value::Make<FileReadAccess>(Take(GrantFileRead(context.Resource)))));
+        auto operation =
+            Take(ProtectedOperation::Create<FileReadAccess, std::uint32_t, SFileReadResult,
+                                            &CheckFileRead, &PerformFileRead>(
+                declarations, declarations.Properties()[0],
+                Value::Make<FileReadAccess>(Take(GrantFileRead(context.Resource)))));
         const std::array requirements{std::cref(declarations.Properties()[1])};
-        const std::array mappings{SEffectBinding{std::cref(operation), requirements}};
+        const std::array mappings{SEffectBinding{std::ref(operation), requirements}};
         const auto effects = Take(EffectBindings::Create(contribution, mappings));
         const auto grant = Take(AuthorityGrant::Issue(operation, requirements[0]));
         const std::array grants{std::cref(grant)};
@@ -60,8 +63,8 @@ namespace
         boundary::FramedEndpoint client{std::move(pair[1]), ReadBodyLimit};
         std::optional<std::expected<SReadReceipt, SReadFailure>> receipt;
         SReadState state{server, receipt};
-        const auto endpoint = Take(ProtectedInvocationEndpoint::Create(
-            effects, &ServeResource, ValueView::Borrow(state)));
+        const auto endpoint = Take(
+            ProtectedInvocationEndpoint::Create(effects, &ServeResource, ValueView::Borrow(state)));
         const auto send = [&](const SReadRequest& request)
         {
             std::array<std::byte, ReadFrameCapacity> frame{};
@@ -76,7 +79,8 @@ namespace
         Check(InvokeProtected(binding, endpoint, {}, AuthorityScopeView{grants}, ProtectedPolicy));
         Check(receipt && *receipt && (*receipt)->Bytes == 1);
         std::vector<std::byte> bytes;
-        Check(client.Receive(bytes, {}, context.Deadline).Stop == execution::ETransferStop::Completed);
+        Check(client.Receive(bytes, {}, context.Deadline).Stop ==
+              execution::ETransferStop::Completed);
         const auto reply = Take(DecodeReadReply(bytes, first));
         Check(reply.Bytes.size() == 1);
         const auto value = std::to_integer<std::uint64_t>(reply.Bytes[0]);
@@ -85,7 +89,8 @@ namespace
         Check(!InvokeProtected(binding, endpoint, {}, AuthorityScopeView{grants}, ProtectedPolicy));
         Check(receipt && !*receipt && receipt->error().Outcome == EReadOutcome::NotExecuted &&
               receipt->error().Error == std::errc::no_buffer_space);
-        Check(server.Usage().Requests == 1 && server.Usage().ReservedBytes == 1 && !server.IsActive());
+        Check(server.Usage().Requests == 1 && server.Usage().ReservedBytes == 1 &&
+              !server.IsActive());
         return value;
     }
 
@@ -103,7 +108,7 @@ namespace
     }
 
     TResult<void> PerformProducerEffect(SProducerEffect& target, const std::uint64_t& input,
-                                       std::uint64_t& output)
+                                        std::uint64_t& output)
     {
         Check(input == 41 && *target.Calls == 0);
         ++*target.Calls;
@@ -121,7 +126,8 @@ void RunM06IntegratedEffect(const SIntegratedEffect& context, std::uint64_t inpu
     Gate gate{};
     ResetMarker(context.Marker);
     const SInteractionControl control{{}, context.Deadline};
-    auto session = Take(Open(context.Producer, "good", context.Marker, definitions.Views, gate, control));
+    auto session =
+        Take(Open(context.Producer, "good", context.Marker, definitions.Views, gate, control));
     Check(session->IsActive() && session->ProcessId() == gate.Child && gate.Negotiations == 2);
     const auto pure = Bind(*session, definitions.Pure, "demo.scalar");
     const auto binding = Bind(*session, definitions.Protected, "demo.protected");
@@ -132,18 +138,20 @@ void RunM06IntegratedEffect(const SIntegratedEffect& context, std::uint64_t inpu
     const auto properties = definitions.ProtectedDeclarations.Properties();
     std::size_t calls = 0;
     auto operation = Take(ProtectedOperation::Create<SProducerEffect, std::uint64_t, std::uint64_t,
-                                                      &CheckProducerEffect, &PerformProducerEffect>(
+                                                     &CheckProducerEffect, &PerformProducerEffect>(
         std::cref(definitions.ProtectedDeclarations), std::cref(properties[0]),
         Value::Make<SProducerEffect>(SProducerEffect{&context, &calls})));
     const std::array requirements{std::cref(properties[1])};
-    const std::array mappings{SEffectBinding{std::cref(operation), requirements}};
+    const std::array mappings{SEffectBinding{std::ref(operation), requirements}};
     const auto effects = Take(EffectBindings::Create(binding.Contribution(), mappings));
     const auto grant = Take(AuthorityGrant::Issue(operation, properties[1]));
     const std::array grants{std::cref(grant)};
-    Check(Refused(session->InvokeProtected(binding, inputs, Policy(gate), effects, {}, ProtectedPolicy, control)));
+    Check(Refused(session->InvokeProtected(binding, inputs, Policy(gate), effects, {},
+                                           ProtectedPolicy, control)));
     Check(calls == 0 && Marker(context.Marker) == "SHI");
-    const auto result = session->InvokeProtected(binding, inputs, Policy(gate), effects,
-                                                  AuthorityScopeView{grants}, ProtectedPolicy, control);
+    const auto result =
+        session->InvokeProtected(binding, inputs, Policy(gate), effects, AuthorityScopeView{grants},
+                                 ProtectedPolicy, control);
     Check(OutputIs(result, 42) && calls == 1 && Marker(context.Marker) == "SHIIE");
     const auto* value = result->Find("output")->Value.NativeView().TryGet<std::uint64_t>();
     Check(value);
