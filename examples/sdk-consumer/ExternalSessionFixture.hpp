@@ -246,7 +246,7 @@ namespace
         return {&AuthorizeSession, &gate};
     }
 
-    SInteractionControl Control(std::stop_token token = {}) noexcept
+    [[maybe_unused]] SInteractionControl Control(std::stop_token token = {}) noexcept
     {
         return {token, execution::MonotonicClock::now() + std::chrono::seconds{15}};
     }
