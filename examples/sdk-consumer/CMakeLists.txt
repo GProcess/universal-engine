@@ -137,6 +137,16 @@ if(UE_BUILD_ABI_EXAMPLE)
     endforeach()
 endif()
 
+add_executable(ue-composition-consumer CompositionConsumer.cpp)
+target_compile_features(ue-composition-consumer PRIVATE cxx_std_23)
+target_link_libraries(ue-composition-consumer PRIVATE ue::core)
+set_target_properties(ue-composition-consumer PROPERTIES COMPILE_WARNING_AS_ERROR ON)
+if(MSVC)
+    target_compile_options(ue-composition-consumer PRIVATE /W4 /permissive-)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+    target_compile_options(ue-composition-consumer PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
 # Discovery is independent of the C producer and the optional ABI example.
 add_executable(ue-extension-discovery-consumer ExtensionDiscoveryConsumer.cpp)
 target_compile_features(ue-extension-discovery-consumer PRIVATE cxx_std_23)

@@ -57,6 +57,10 @@ resource interactions without modifying the engine.
 See [Dynamic Foundation Qualification](dynamic-foundation-qualification.md)
 for the scenario matrix and limitations.
 
+The independent composition consumer demonstrates bounded typed graph
+validation and explicit binding without execution. See
+[Composition Contracts](composition-contracts.md).
+
 The installed SDK consumer also demonstrates the optional native
 execution lifecycle record, including refusal of an invalid transition.
 The record requires external synchronization for concurrent access

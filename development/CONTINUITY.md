@@ -123,8 +123,11 @@ is authorized. [PR 66 is fully qualified and closed](https://github.com/GProcess
 The condition on [Round 67 approval CMP-67-01–12](https://github.com/GProcess/universal-engine/pull/66#issuecomment-8008597283)
 is satisfied. The maintainer subsequently approved [exact-tree integration
 qualification](decisions/integration-equivalence.md) before Task 071.
-Qualify and integrate the policy first, then implement the approved
-Composition Contracts; Round 68 remains a separate material decision.
+[Policy qualification closed (PR 67)](https://github.com/GProcess/universal-engine/pull/67#issuecomment-8010027280).
+[Round 67 — Composition Contracts](decisions/071-composition-contracts.md)
+is approved. Task 071 implements [composition contracts](../docs/composition-contracts.md),
+subject to applicable qualification and integration. Round 68 remains a
+separate material decision.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
