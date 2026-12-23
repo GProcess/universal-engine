@@ -25,7 +25,7 @@ explicitly document justified revisions.
 | Property | Value |
 | --- | --- |
 | Current development version | 0.5.0 |
-| Latest published version | 0.4.0 |
+| Latest published version | 0.5.0 |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
 | Architecture documentation | Integrated |
@@ -64,8 +64,12 @@ are completed. The [v0.4.0 release](https://github.com/GProcess/universal-engine
 is published at the qualified revision `e984577a6225b0437054d3b372e18eb7e2752d44`.
 The [M05 closure and publication receipts](https://github.com/GProcess/universal-engine/pull/52)
 record the applicable evidence.
-The completion status describes the qualified foundation;
-official release publication is a separate gate.
+M06 isolation and distributed interaction is completed. The official
+[v0.5.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.5.0)
+is published at the qualified revision `fda5ce13b3c262d797fac56f99ef3cb2acbcc460`.
+The [M06 qualification and publication receipt](https://github.com/GProcess/universal-engine/pull/65#issuecomment-8008011861)
+records all applicable evidence. The completion status describes the qualified
+foundation; official release publication is a separate gate.
 
 ## 3. Milestone Overview
 
@@ -77,8 +81,8 @@ official release publication is a separate gate.
 | M03 | Dynamic and Authorized Invocation | 0.2.0 | Completed |
 | M04 | Execution and Interaction | 0.3.0 | Completed |
 | M05 | Native Extension and Integration | 0.4.0 | Completed |
-| M06 | Isolation and Distributed Interaction | 0.5.0 | Qualification candidate |
-| M07 | Composition and Recursive Extension | 0.6.0 | Planned |
+| M06 | Isolation and Distributed Interaction | 0.5.0 | Completed |
+| M07 | Composition and Recursive Extension | 0.6.0 | Plan approved |
 | M08 | Universal Foundation Qualification | 1.0.0 | Planned |
 
 ```mermaid
@@ -451,7 +455,7 @@ their separate approval gates.
 | 067 | Resource Control and Failure Containment | Controlled resource access, mediated authorized effects, enforced consumption limits and representative failure containment | 063–066 | Qualified |
 | 068 | Local Multi-Instance Interaction | Authenticated independent instance identity, discovery and compatible local cooperation without mandatory central coordination | 062–063, 067 | Qualified |
 | 069 | Remote Distributed Interaction | Representative authenticated and protected remote transport, local authority, interruption and indeterminate outcomes | 068, M04 | Qualified |
-| 070 | Isolation and Distributed Interaction Qualification | Integrated positive, negative and controlled adversarial qualification, resource/performance evidence, distribution and development candidate 0.5.0 | 061–069 | Qualification candidate |
+| 070 | Isolation and Distributed Interaction Qualification | Integrated positive, negative and controlled adversarial qualification, resource/performance evidence, distribution and development candidate 0.5.0 | 061–069 | Qualified |
 
 Execute in task order. Windows and Linux backends share approved
 contracts but are independently qualified; documentation and test
@@ -479,7 +483,9 @@ preserved. Mechanism choices are deferred to their task decisions.
 
 Task 070 consolidates all nine criteria and the applicable full
 qualification matrix in the [M06 integrated qualification](isolation-distributed-qualification.md).
-Candidate-specific integration receipts establish final status. Official publication is a separate gate.
+The [Task 070 qualification receipt](https://github.com/GProcess/universal-engine/pull/65#issuecomment-8006048655)
+and [official publication receipt](https://github.com/GProcess/universal-engine/pull/65#issuecomment-8008011861)
+close the milestone within the approved profiles. Official publication is a separate gate.
 General distributed orchestration, consensus and storage, proprietary
 hypervisors or container systems, automatic process migration,
 programmable composition (M07) and universal all-platform confinement
@@ -525,7 +531,50 @@ recursive extension of fundamental mechanisms.
 | Authority extension | Compatible specialized protection mechanism |
 | Qualification | Recursive and cross-mechanism interoperability |
 
-### 10.3. Exit Criteria
+### 10.3. Implementation Tasks
+
+Approved on 2026-12-23. See the [complete M07 decision](../development/decisions/m07-task-plan.md).
+The approved orientation is fundamental typed composition independent of
+any particular textual language, visual editor or workflow UI. Preserve
+existing contracts, explicit effects and authority, lifetime and isolation.
+
+| Task | Responsibility | Expected deliverable and scope | Prerequisites | Status |
+| --- | --- | --- | --- | --- |
+| 071 | Composition Contracts | Versioned typed operation and port references, explicit binding and validation rules, data/effect/authority/lifetime requirements; no general-purpose language | M03–M06 | Planned |
+| 072 | Dynamic Data and Sequence Composition | Bounded runtime construction, compatible operation resolution and representative ordered execution with explicit data ownership | 071 | Planned |
+| 073 | Conditional Control and Repetition | Typed predicates, explicit branches and bounded repetition; cancellation, deadlines and uncertain outcomes | 071–072, M04 | Planned |
+| 074 | Reusable Recursive Composition | Publish a validated composition as a compatible contribution, nest under explicit limits and preserve scope/effects | 071–073 | Planned |
+| 075 | Custom Extension Points | Versioned typed extension-point contract, registration/discovery/resolution, lifecycle and authority constraints | 071–074, M05 | Planned |
+| 076 | Extension-provided Loading Mechanism | Trusted loader extension admits a further compatible independent extension through the same trust/isolation/lifecycle gates | 075, M05–M06 | Planned |
+| 077 | Extension-provided Execution Mechanism | Representative alternate executor behind compatible admission, task/outcome/cancellation/resource contracts | 075, M04, M06 | Planned |
+| 078 | Extension-provided Interaction Mechanism | Representative alternate interaction adapter with explicit boundary and failure semantics | 075, M04, M06 | Planned |
+| 079 | Extension-provided Authority Mechanism | Representative restrictive authority adapter preserving resource-owner authority, effect-time checks and deny-by-default | 075, M03, M06 | Planned |
+| 080 | Integrated M07 Qualification | Continuous recursive composition and extension-of-extension scenarios, adversarial invariants, phase-specific benchmarks, distributions and development candidate 0.6.0 | 071–079 | Planned |
+
+Execute 071–080 in order. Independent adapter design/test preparation may
+proceed after the Task 075 decisions are approved; actual implementation
+remains subject to task-specific material decisions and qualification.
+No mandatory new language, plugin runtime, global scheduler or registry,
+implicit authority transfer, native untrusted execution, unbounded recursion
+or retry of indeterminate effects is required.
+
+| Exit criterion | Planned qualification evidence |
+| --- | --- |
+| Dynamic compatible invocation | 071–072: typed construction and actual invocation |
+| Conditional control and repetition | 073: branch and bounded repetition controls |
+| Data, authority and lifetime guarantees | 071–074, 080: negative compatibility, ownership and permission controls |
+| Reusable composed behavior | 074: independently invocable composed contribution |
+| Custom extension point | 075: compatible registration/discovery and rejection |
+| Extension-provided additional loader | 076: trusted compatible loading mechanism |
+| Further extension through the loader | 076: independently admitted extension with actual invocation |
+| Additional execution mechanism | 077: compatible alternate execution and failure controls |
+| Additional interaction and authority mechanisms | 078–079: alternate adapters within mandatory guarantees |
+| Recursive mandatory protection invariants | 074–080: nested limits, refusal and integrated adversarial controls |
+
+Task 080 consolidates all ten criteria and the applicable full
+qualification matrix. Official publication remains a separate gate.
+
+### 10.4. Exit Criteria
 
 - Dynamic composition can invoke compatible operations.
 - Conditional control and repetition are demonstrated.
