@@ -80,13 +80,54 @@ Repository-native development changes ownership and scheduling of work, not the 
 
 Remote coverage includes six normal builds, all three without-tests/without-app/library-only and benchmark gates, sanitizers, three complete distribution builds and MSVC/GCC library-only packaging with extracted SDK qualification. Task 045 adds the previously local-only configuration and library-only archive gates to existing remote jobs. Relevant new timing paths run on remote runners with separate allocation instrumentation; these measurements are not controlled local timing evidence. For changes requiring local environment-specific or controlled timing guarantees, obtain that evidence through a necessary consolidated local handoff. Do not silently drop required evidence. For governance-only changes, justify which unchanged product/configuration proofs remain valid and check that operational files do not enter runtime or SDK packaging.
 
-Impact-based qualification is approved. The shared [impact assessment](../.github/workflows/impact.yml) compares exact candidate and base trees. The lightweight path is deliberately conservative: README.md, AGENTS.md, Markdown under development/ and modifications to the existing strategic vision document, with unchanged non-Mermaid fenced examples and regular file modes. It checks relative link targets, fence closure and diff whitespace. It requires successful push runs of all four workflows for the exact preceding main revision. Unknown events, manual dispatch, absent baseline evidence, technical contract documents, source/build/CI changes, package membership changes, changed examples, removals and mixed changes retain full qualification. Malformed eligible documentation fails the assessment. This is a limited syntactic check, not semantic review or Mermaid rendering.
+Impact-based qualification is approved. The shared [impact assessment](../.github/workflows/impact.yml) compares exact candidate and base trees. The lightweight path is deliberately conservative: README.md, AGENTS.md, Markdown under development/ and modifications to the existing strategic vision and roadmap documents, with unchanged non-Mermaid fenced examples and regular file modes. It checks relative link targets, fence closure and diff whitespace. It requires successful push runs of all four workflows for the exact preceding main revision. Unknown events, manual dispatch, absent baseline evidence, technical contract documents, source/build/CI changes, package membership changes, changed examples, removals and mixed changes retain full qualification. Malformed eligible documentation fails the assessment. This is a limited syntactic check, not semantic review or Mermaid rendering.
 
 For a verified documentation-only change, retain the previous native qualification evidence: no native build, sanitizer, allocation benchmark, distribution reconstruction or independent archive audit is required on either phase. The existing Complete documentation content may change; do not claim new archive bytes or publish a release. The next actual distribution build must include and qualify the updated content. Changing package membership or rules requires the full distribution gates. The eight existing required status names remain intact as individually named conditional jobs, so valid documentation-only changes skip native runner allocation. A failed or invalid impact assessment cannot satisfy the required CI checks.
 
-For all other changes preserve the existing full pre/post remote qualification and applicable local-only guarantees. Under AUTO-01 and AUTO-02, the qualified remote matrix is the primary release evidence; do not routinely repeat equivalent qualification on the maintainer's machine. Record the applicability and reason for any indispensable local evidence. No required protection setting is changed. Future CI consolidation or evidence reuse beyond this policy must demonstrate equivalent coverage and provenance; do not silently reduce guarantees.
+For other changes preserve the existing full pre-integration qualification and applicable local-only guarantees. Apply the approved [exact-tree integration equivalence](decisions/integration-equivalence.md) on main only when all checks below succeed; otherwise retain full post-integration qualification. Under AUTO-01 and AUTO-02, the qualified remote matrix is the primary release evidence; do not routinely repeat equivalent qualification on the maintainer's machine. Record the applicability and reason for any indispensable local evidence. No required protection setting is changed. Future CI consolidation or evidence reuse beyond this policy must demonstrate equivalent coverage and provenance; do not silently reduce guarantees.
 
-### 5.1. Workflow optimization experiment
+### 5.1. Exact-tree integration equivalence
+
+On a non-forced main push, the impact policy may retain the full PR
+source qualification rather than rebuild an identical source tree.
+Require a single integration commit with the exact preceding main
+parent, one associated merged same-repository PR with the exact target
+and base, matching original PR head and tested merge trees, and tested
+merge parents equal to the exact base and head. Require the latest
+successful full attempts of all four PR workflows, all named native
+and impact jobs and successful applicable steps completed before merge.
+Use provider-owned impact logs to identify the actual tested merge
+revision across all workflows; the PR head SHA alone is insufficient.
+Require the five original non-expired distribution artifacts and
+provider digests. The assistant must have independently audited their
+actual bytes before protected integration under section 6.
+
+The policy has a conservative source/change allowlist. Version changes,
+workflow/protection or dependency/input changes, changed source
+metadata generation, newly introduced or modified revision-sensitive
+inputs, removals, mode changes, multiple integration commits and unknown
+or missing evidence retain full qualification. Treat any additional
+unmodeled dependence on Git history, commit identity, environment or
+generated inputs as a full-qualification requirement. Manual dispatch
+always qualifies fully. The approval is for transferring observed
+source-tree qualification under the tested configurations, not for
+proving equal binaries, runner environments or arbitrary program
+semantics. Existing build-info.txt source revision belongs to the actual
+PR build; never relabel it as main. Retain the original audited
+artifact hashes and evidence, and the per-workflow equivalence proof.
+On main, the four impact jobs validate the same exact proof independently;
+the original named native checks may be skipped only with a successful
+assessment. Missing/expired/truncated/failed or inconsistent evidence
+falls back to the full native matrix. A failed impact assessment itself
+cannot satisfy qualification. If the four assessments disagree, obtain
+complete applicable evidence before closure; do not infer missing jobs.
+
+Version-transition qualification and official publication retain full
+exact-main distribution provenance and independent archive verification.
+No reuse of PR archive bytes as official release assets. No claim that
+ordinary skipped main jobs generated new distributions.
+
+### 5.2. Workflow optimization experiment
 
 The approved transversal [optimization plan](workflow-optimization.md) preserves
 all existing coverage. The first candidate splits optional configurations from
@@ -96,7 +137,8 @@ can satisfy a full qualification. Timing benchmarks remain sequential within
 their worker. Only the optional, freshly created same-job compiler cache may deduplicate
 identical preprocessing/flags/compiler inputs after its controls pass. Do
 not restore cross-run build objects, omit independent distributions, or skip
-post-integration evidence until the corresponding equivalence policy is qualified.
+post-integration evidence except under the explicitly approved and
+qualified exact-tree policy in section 5.1.
 Run the shared reference formatter preflight before publication whenever a
 local worktree and the exact formatter are available. For connector-only work,
 record this limitation rather than claim a local check. Stop redundant status
@@ -108,7 +150,7 @@ polling at a genuine external dependency; record the exact continuation gate.
 2. Open or update the PR with scope, decision references, actual diff inventory, test plan/results, applicability and limits. Inspect all current required workflows, every job and relevant step. Correct failures in scope, preserve evidence and requalify the new candidate. While CI runs, advance independent work and recheck when useful within session limits.
 3. When distribution qualification is applicable under section 5, independently download actual required distribution artifacts. Verify outer hashes against provider metadata, inner sidecars, archive names and profiles, exact inventories, safe paths, duplicates, links/special entries, shared files, build metadata and revision. Compare portable content with line-ending normalization only where justified; compare binaries byte-for-byte only if performed. Retain durable hashes and provenance. Do not substitute job success for byte inspection when it is required. Never claim execution of downloaded binaries or rendering of diagrams without actual evidence.
 4. Reverify open/nonmerged PR, exact head/base/test-merge content, required green checks, artifacts and unresolved issues. Rebase merge using expected head SHA if supported; never bypass protection or merge an unqualified change. Verify resulting main tree, revision and branch state.
-5. Verify the applicable post-merge workflows; for full qualification, audit new distributions against the candidate under the current coverage policy. For documentation-only qualification, verify the classification, retained baseline, exact integrated tree and required receipts; no new archives are expected. Record discrepancies without guessing causes. Do not repeat already verified checks merely to update continuity.
+5. Verify the applicable post-merge workflows; for full qualification, audit new distributions against the candidate under the current coverage policy. For documentation-only or exact-tree equivalence qualification, verify each classification, retained baseline or complete original PR proof, exact integrated tree, job/step inventories and required receipts; no new archives are expected. Independently validate the equivalence claim against the pre-integration audit rather than treating skipped native checks as fresh tests. Record discrepancies without guessing causes. Do not repeat already verified checks merely to update continuity.
 6. Close integrated work with durable evidence and proceed to the next authorized action or collaborative decision. Local synchronization can be grouped when no local evidence is required; clearly distinguish integrated state from local checkout state. For local sync, require clean working tree, fetch/prune, switch main, fast-forward only and verify exact expected revision. Delete local feature branches only after proving equivalent content and obtaining any necessary local action. Never claim direct access to the maintainer's machine.
 
 If an indispensable local check, a new material decision, an unresolved mandatory failure or a concrete access/session limit blocks progress, report the exact dependency and next executable step. No artificial handoffs.

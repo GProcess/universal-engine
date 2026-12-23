@@ -10,6 +10,7 @@ on:
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 
 jobs:
   assess:
@@ -27,6 +28,7 @@ jobs:
       - name: Test impact policy
         run: |
           python3 -B .github/scripts/test_impact.py
+          python3 -B .github/scripts/test_reuse_qualification.py
           python3 -B .github/scripts/test_workflow_tools.py
       - name: Classify exact candidate
         id: classify

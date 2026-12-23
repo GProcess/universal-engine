@@ -25,6 +25,7 @@ class ImpactTests(unittest.TestCase):
         self.write("README.md", "# Readme\n\n[Workflow](development/WORKFLOW.md)\n")
         self.write("development/WORKFLOW.md", "# Workflow\n")
         self.write("docs/universal-vision.md", "# Vision\n")
+        self.write("docs/roadmap.md", "# Roadmap\n")
         self.write("docs/native-results.md", "# Contract\n")
         self.write("src/main.cpp", "int main() {}\n")
         self.base = self.commit()
@@ -51,6 +52,10 @@ class ImpactTests(unittest.TestCase):
 
     def test_vision(self):
         self.write("docs/universal-vision.md", "# Updated vision\n")
+        self.expect("documentation")
+
+    def test_roadmap(self):
+        self.write("docs/roadmap.md", "# Updated roadmap\n")
         self.expect("documentation")
 
     def test_new_governance_doc(self):

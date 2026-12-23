@@ -2,6 +2,19 @@
 
 Workflow revisions are identified by Git commits and dated entries, not independent version numbers. See [unified versioning](VERSIONING.md).
 
+## 2026-12-23 — Exact-tree integration qualification
+
+- Maintainer approved evidence transfer for demonstrated equivalence
+  after PR 66. Validate the original full PR attempt, exact test merge,
+  integrated Git tree, job inventory and original artifact provenance.
+- Keep the existing named checks and fail-closed full fallback. Version
+  transitions, changed policy/inputs, unknown evidence and manual runs
+  retain full post-integration qualification.
+- Allow roadmap-only prose changes under the existing documentation
+  classifier when package membership and code examples remain unchanged.
+- Distinguish retained source evidence from newly built exact-main
+  distributions; publication still requires original exact-release assets.
+
 ## 2026-12-23 — Remote-first publication and minimal maintainer intervention
 
 - Record AUTO-01–AUTO-06 in [the approved decision](decisions/release-automation.md).
