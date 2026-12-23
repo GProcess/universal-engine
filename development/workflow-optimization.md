@@ -75,3 +75,57 @@ files; the manifest must not be derived from the archive under verification.
 The script does not yet obtain or qualify the trusted manifest automatically.
 Keep the independent verification obligation and manual fallback until the
 manifest builder and adversarial regression tests have also been qualified.
+
+## First measured candidate
+
+Exact head 51f1db66ef20e365c75ea08ee632412e30fc1545, test merge
+8f89fa2b988b638c712e51f23f2153c3d99f7a85. All 27 jobs succeeded:
+CI 51201795496, Sanitizers 51201795396, Distribution 51201795418,
+Qualification 51201795464. The 5/5 original provider ZIPs and 11/11
+inner archives were independently byte-audited against Task 067:
+inventories 5/165/223, portable sources 3/159/216, correct clean revision,
+same-platform and library-only parity, and changed roadmap Git blob
+c824226d966f2cc077770f27a0870456f717b7d4.
+
+| Worker | Seconds (job log span) |
+| --- | ---: |
+| MSVC options | 337.200 |
+| MSVC benchmarks | 337.886 |
+| GCC options | 206.228 |
+| GCC benchmarks | 202.413 |
+| Clang options | 195.099 |
+| Clang benchmarks | 202.237 |
+
+Worker-to-aggregate qualification log span 345.267 seconds versus
+approximately 838.386 seconds for the previous slowest job, about 58.8%
+lower. Aggregate qualification runner execution excluding impact jobs:
+1483.418 versus 1757.776 seconds, about 15.6% lower. Both are observational
+shared-runner measurements, not controlled hardware benchmarks. All workers
+selected three build jobs. No benchmark workloads or allocation tests removed.
+
+## Second increment: deterministic development and evidence helpers
+
+- Local formatter supports a conservative exact Git-base differential; changing
+  formatter/attribute configuration selects the full tracked file set. CI always
+  uses the full reference formatter.
+- `.github/scripts/qualification_inventory.py BASE CANDIDATE` emits JSON
+  with exact commit/tree identity, path-level modes, line counts and hunk ranges,
+  and source-only equivalence. It deliberately does not grant native proof reuse.
+  Existing impact classification still requires full qualification for code,
+  build, CI, packaging and unknown inputs.
+- `.github/scripts/build_audit_manifest.py REVISION PROVIDER.json GENERATED.json MANIFEST.json`
+  constructs the manifest from Git objects and the canonical explicit package
+  inventory, without executing candidate CMake or opening candidate archives.
+  Provider metadata is independently obtained from GitHub Actions. Generated
+  CMake text requires independently qualified per-platform SHA-256 reference
+  values; no generated text is silently exempted. Never reuse these values
+  after relevant build/template/toolchain changes without fresh reference evidence.
+- The archive verifier can validate platform-specific generated text without
+  treating it as portable source. The policy tests exercise malformed paths,
+  duplicate paths, special members, source mismatch, inventory mismatch,
+  missing generated references, exact Git changes and refusal of ambiguous refs.
+
+Cache reuse across runner trust boundaries and independent Release build
+elimination are not authorized by these helpers. The remaining experiments
+must demonstrate exact input/toolchain provenance and real gains; until then
+all native pre/post checks and independent distributions remain mandatory.
