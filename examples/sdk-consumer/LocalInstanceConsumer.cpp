@@ -52,8 +52,8 @@ namespace
 
 #if defined(_WIN32) || defined(__linux__)
     constexpr wire::SDescriptionView Description{
-        wire::EProfile::ProtectedScalar, {1, 0, 0}, {1, 0, 0},
-        "demo.instance.scalar", "demo.function", "demo.instance.contract"};
+        wire::EProfile::ProtectedScalar, {1, 0, 0},       {1, 0, 0},
+        "demo.instance.scalar",          "demo.function", "demo.instance.contract"};
 
     // Test fixture only. Real pairwise secrets must be independently provisioned.
     PairwiseSecret TestSecret()
@@ -138,7 +138,8 @@ namespace
             std::this_thread::sleep_for(std::chrono::milliseconds{2});
         Publication bytes{};
         std::ifstream input{name, std::ios::binary};
-        input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        input.read(reinterpret_cast<char*>(bytes.data()),
+                   static_cast<std::streamsize>(bytes.size()));
         Check(input && input.peek() == std::char_traits<char>::eof());
         return Take(DecodePublication(bytes));
     }
@@ -158,8 +159,8 @@ namespace
                const wire::SDescriptionView& selected, EPhase phase, void* context) noexcept
     {
         auto& gate = *static_cast<SGate*>(context);
-        if (local != gate.Local || peer != gate.Peer ||
-            selected.Identity != Description.Identity || selected.Contract != Description.Contract)
+        if (local != gate.Local || peer != gate.Peer || selected.Identity != Description.Identity ||
+            selected.Contract != Description.Contract)
             return false;
         if (phase == EPhase::Initial)
             return gate.Initial;
@@ -177,17 +178,20 @@ namespace
     {
         const auto semantic = Take(SemanticTypeDescriptor::Create(
             Take(SemanticTypeId::Parse("demo.instance.scalar_value")), {1, 0, 0}));
-        return Take(NativeRepresentation::Create<std::uint64_t>(
-            Take(RepresentationDescriptor::Create(Take(RepresentationId::Parse("demo.instance.u64")),
-                                                   {1, 0, 0}, semantic))));
+        return Take(
+            NativeRepresentation::Create<std::uint64_t>(Take(RepresentationDescriptor::Create(
+                Take(RepresentationId::Parse("demo.instance.u64")), {1, 0, 0}, semantic))));
     }
 
     ContractSignature Signature(const NativeRepresentation& rep)
     {
         return Take(ContractSignature::Create(
-            Take(ContractDescriptor::Create(Take(ContractId::Parse(Description.Contract)), {1, 0, 0})),
-            {Take(InformationRequirement::Create("input", std::cref(rep), EInformationPresence::Required))},
-            {Take(InformationRequirement::Create("output", std::cref(rep), EInformationPresence::Required))}));
+            Take(ContractDescriptor::Create(Take(ContractId::Parse(Description.Contract)),
+                                            {1, 0, 0})),
+            {Take(InformationRequirement::Create("input", std::cref(rep),
+                                                 EInformationPresence::Required))},
+            {Take(InformationRequirement::Create("output", std::cref(rep),
+                                                 EInformationPresence::Required))}));
     }
 
     struct STarget
@@ -219,8 +223,8 @@ namespace
         AuthorityRevoker* Revoker;
     };
 
-    TResult<void> Behavior(ValueView state, ArgumentSequenceView args, ProtectedEffectAccess& access,
-                            InvocationOutputWriter& writer)
+    TResult<void> Behavior(ValueView state, ArgumentSequenceView args,
+                           ProtectedEffectAccess& access, InvocationOutputWriter& writer)
     {
         const auto* call = state.TryGet<SCallState>();
         if (!call || args.size() != 1)
@@ -235,7 +239,8 @@ namespace
         }
         std::uint64_t output = 0;
         if (const auto effect = access.Perform(call->Operation, ValueView::Borrow(*input),
-                                               MutableValueView::Borrow(output)); !effect)
+                                               MutableValueView::Borrow(output));
+            !effect)
             return effect;
         auto value = SemanticValue::Bind(call->Rep, Value::Make<std::uint64_t>(output));
         if (!value)
@@ -257,10 +262,12 @@ namespace
             Sig.Descriptor(),
             {Take(ContractProperty::Create(Take(ContractPropertyId::Parse("demo.instance.effect")),
                                            EContractPropertyKind::Effect)),
-             Take(ContractProperty::Create(Take(ContractPropertyId::Parse("demo.instance.authority")),
-                                           EContractPropertyKind::AuthorityRequirement))},
+             Take(ContractProperty::Create(
+                 Take(ContractPropertyId::Parse("demo.instance.authority")),
+                 EContractPropertyKind::AuthorityRequirement))},
             {EDeclarationCoverage::Complete, EDeclarationCoverage::Complete}));
-        ContractView Contract = Take(ContractView::Create(Sig, {std::nullopt, std::cref(Declarations)}));
+        ContractView Contract =
+            Take(ContractView::Create(Sig, {std::nullopt, std::cref(Declarations)}));
         ContributionDescriptor Descriptor = Take(ContributionDescriptor::Create(
             Take(ContributionId::Parse(Description.Identity)), Description.Version,
             Take(ContributionKindId::Parse(Description.Kind))));
@@ -275,7 +282,7 @@ namespace
 
         explicit SFixture(bool disconnect)
             : Operation(Take(ProtectedOperation::Create<STarget, std::uint64_t, std::uint64_t,
-                                                          &CheckTarget, &Execute>(
+                                                        &CheckTarget, &Execute>(
                   Declarations, Declarations.Properties()[0],
                   Value::Make<STarget>(STarget{&Calls, disconnect ? &Stop : nullptr})))),
               Requirements{std::cref(Declarations.Properties()[1])},
@@ -314,8 +321,8 @@ namespace
         }
         Check(stats.Allocations == stats.Deallocations);
         std::cout << label << ": allocations=" << stats.Allocations
-                  << ", bytes=" << stats.RequestedBytes
-                  << ", deallocations=" << stats.Deallocations << '\n';
+                  << ", bytes=" << stats.RequestedBytes << ", deallocations=" << stats.Deallocations
+                  << '\n';
 #else
         const auto start = execution::MonotonicClock::now();
         work();
@@ -325,9 +332,9 @@ namespace
 #endif
     }
 
-    void DirectClient(boundary::LocalEndpoint endpoint, const SInstance& local, const SInstance& peer,
-                      const PairwiseSecret& key, SLocalPolicy policy, SLocalLimits limits,
-                      const ContributionBinding& binding)
+    void DirectClient(boundary::LocalEndpoint endpoint, const SInstance& local,
+                      const SInstance& peer, const PairwiseSecret& key, SLocalPolicy policy,
+                      SLocalLimits limits, const ContributionBinding& binding)
     {
         native::Description canonical{};
         Check(wire::EncodeDescription(Description, canonical));
@@ -335,12 +342,14 @@ namespace
         Check(native::CheckNative(endpoint.Native(), local, peer, false));
         Check(native::Allowed(policy, local, peer, canonical, EPhase::Initial));
         boundary::FramedEndpoint channel{std::move(endpoint), native::BodyLimit};
-        Check(native::Authenticate(channel, local, peer, false, canonical, key, policy, limits, {}));
+        Check(
+            native::Authenticate(channel, local, peer, false, canonical, key, policy, limits, {}));
         Check(native::Matches(canonical, binding));
         Check(native::Allowed(policy, local, peer, canonical, EPhase::Invocation));
         const auto contract = binding.RequestedContract();
         const std::uint64_t input = 41;
-        const std::array inputs{Take(native::Argument(*contract.Signature().FindInput("input"), input))};
+        const std::array inputs{
+            Take(native::Argument(*contract.Signature().FindInput("input"), input))};
         Check(contract.ValidateBefore(inputs));
         RawInvoke(channel, limits.Deadline, 1);
         std::vector<std::byte> storage;
@@ -348,7 +357,8 @@ namespace
         Check(result.Kind == native::EMessage::Result &&
               boundary::detail::ReadUnsigned(result.Bytes.first(8)) == 1);
         const auto value = boundary::detail::ReadUnsigned(result.Bytes.last(8));
-        const std::array outputs{Take(native::Argument(*contract.Signature().FindOutput("output"), value))};
+        const std::array outputs{
+            Take(native::Argument(*contract.Signature().FindOutput("output"), value))};
         Check(value == 42 && contract.ValidateAfter(inputs, outputs));
         channel.Close();
     }
@@ -370,7 +380,8 @@ namespace
         Check(peer.Logical[0] == (server ? std::byte{2} : std::byte{1}));
         if (!server && scenario == "wrong-pid")
             peer.Process ^= 0x80000000U;
-        auto connected = server ? listener->Accept(peer, Deadline()) : Connect(local, peer, Deadline());
+        auto connected =
+            server ? listener->Accept(peer, Deadline()) : Connect(local, peer, Deadline());
         if (server)
             Check(!listener->Publish());
         if (scenario == "wrong-pid" && (!server || !connected))
@@ -395,23 +406,30 @@ namespace
         const SLocalPolicy policy{&Allow, &gate};
         const bool multiple = scenario == "quota" || scenario == "replay";
         const SLocalLimits limits{multiple ? 2U : 1U,
-            scenario == "expiry" ? execution::MonotonicClock::now() + std::chrono::seconds{2}
-                                 : Deadline()};
+                                  scenario == "expiry"
+                                      ? execution::MonotonicClock::now() + std::chrono::seconds{2}
+                                      : Deadline()};
         SFixture fixture{scenario == "disconnect"};
 
         if (!server && (scenario == "bench-direct" || scenario == "bench-engine"))
         {
             if (scenario == "bench-direct")
-                Measure("Direct authenticated local interaction", [&] {
-                    DirectClient(std::move(endpoint), local, peer, key, policy, limits, fixture.Binding);
-                });
+                Measure("Direct authenticated local interaction",
+                        [&]
+                        {
+                            DirectClient(std::move(endpoint), local, peer, key, policy, limits,
+                                         fixture.Binding);
+                        });
             else
-                Measure("Engine authenticated local interaction", [&] {
-                    auto session = Take(LocalSession::Open(std::move(endpoint), local, peer, false,
-                                                          selected, key, policy, limits));
-                    Check(Take(session->Invoke(fixture.Binding, 41, policy)) == 42);
-                    Check(session->Close());
-                });
+                Measure("Engine authenticated local interaction",
+                        [&]
+                        {
+                            auto session =
+                                Take(LocalSession::Open(std::move(endpoint), local, peer, false,
+                                                        selected, key, policy, limits));
+                            Check(Take(session->Invoke(fixture.Binding, 41, policy)) == 42);
+                            Check(session->Close());
+                        });
             return;
         }
 
@@ -420,7 +438,8 @@ namespace
             native::Description canonical{};
             Check(wire::EncodeDescription(selected, canonical));
             boundary::FramedEndpoint channel{std::move(endpoint), native::BodyLimit};
-            Check(native::Authenticate(channel, local, peer, false, canonical, key, policy, limits, {}));
+            Check(native::Authenticate(channel, local, peer, false, canonical, key, policy, limits,
+                                       {}));
             std::vector<std::byte> bytes;
             if (scenario == "replay")
             {
@@ -432,15 +451,15 @@ namespace
             else
             {
                 std::array<std::byte, 16> invalid{};
-                Check(native::Send(channel, native::EMessage::Result, invalid, limits.Deadline, {}).Stop ==
-                      execution::ETransferStop::Completed);
+                Check(native::Send(channel, native::EMessage::Result, invalid, limits.Deadline, {})
+                          .Stop == execution::ETransferStop::Completed);
             }
             Check(!native::Receive(channel, bytes, limits.Deadline, {}));
             return;
         }
 
-        auto opened = LocalSession::Open(std::move(endpoint), local, peer, server,
-                                         selected, key, policy, limits);
+        auto opened = LocalSession::Open(std::move(endpoint), local, peer, server, selected, key,
+                                         policy, limits);
         if (AuthenticationFailure(scenario))
         {
             Check(!opened && fixture.Calls == 0);
@@ -450,16 +469,19 @@ namespace
         Check(session->IsActive());
         if (server)
         {
-            auto authority = Take(SControlledAuthority::Issue(fixture.Operation, fixture.Requirements[0]));
+            auto authority =
+                Take(SControlledAuthority::Issue(fixture.Operation, fixture.Requirements[0]));
             const std::array grants{std::cref(authority.Grant)};
-            const auto scope = scenario == "no-grant" ? AuthorityScopeView{} : AuthorityScopeView{grants};
+            const auto scope =
+                scenario == "no-grant" ? AuthorityScopeView{} : AuthorityScopeView{grants};
             SCallState state{fixture.Operation, fixture.Rep,
                              scenario == "revoked" ? &authority.Revoker : nullptr};
             const auto behavior = Take(ProtectedInvocationEndpoint::Create(
                 fixture.Effects, &Behavior, ValueView::Borrow(state)));
             if (scenario == "invocation-denial")
                 gate.Invocation = false;
-            const auto serve = [&] {
+            const auto serve = [&]
+            {
                 return session->ServeOne(fixture.Binding, behavior, scope, {.Admit = &Admit},
                                          policy, fixture.Stop.get_token());
             };
@@ -469,9 +491,11 @@ namespace
             else if (scenario == "revoked")
                 Check(first && first->Outcome == EOutcome::Indeterminate && fixture.Calls == 0);
             else if (scenario == "disconnect")
-                Check(!first && first.error().Outcome == EOutcome::Indeterminate && fixture.Calls == 1);
+                Check(!first && first.error().Outcome == EOutcome::Indeterminate &&
+                      fixture.Calls == 1);
             else if (scenario == "malformed" || scenario == "expiry")
-                Check(!first && first.error().Outcome == EOutcome::NotDispatched && fixture.Calls == 0);
+                Check(!first && first.error().Outcome == EOutcome::NotDispatched &&
+                      fixture.Calls == 0);
             else
             {
                 Check(first && first->Outcome == EOutcome::ConfirmedSuccess && fixture.Calls == 1);
@@ -483,7 +507,8 @@ namespace
                 }
                 else if (scenario == "quota")
                 {
-                    Check(Take(serve()).Outcome == EOutcome::ConfirmedSuccess && fixture.Calls == 2);
+                    Check(Take(serve()).Outcome == EOutcome::ConfirmedSuccess &&
+                          fixture.Calls == 2);
                     Check(!serve() && fixture.Calls == 2);
                 }
             }
@@ -497,7 +522,8 @@ namespace
                 std::latch entered{1}, proceed{1};
                 gate.Entered = &entered;
                 gate.Proceed = &proceed;
-                std::jthread worker{[&] { Check(Take(session->Invoke(fixture.Binding, 41, policy)) == 42); }};
+                std::jthread worker{
+                    [&] { Check(Take(session->Invoke(fixture.Binding, 41, policy)) == 42); }};
                 entered.wait();
                 const auto busy = session->Invoke(fixture.Binding, 41, policy);
                 Check(!busy && busy.error().Error == std::errc::device_or_resource_busy);
@@ -510,7 +536,8 @@ namespace
             else
             {
                 const auto result = session->Invoke(fixture.Binding, 41, policy);
-                if (scenario == "no-grant" || scenario == "invocation-denial" || scenario == "expiry")
+                if (scenario == "no-grant" || scenario == "invocation-denial" ||
+                    scenario == "expiry")
                     Check(!result && result.error().Outcome == EOutcome::NotDispatched);
                 else if (scenario == "revoked" || scenario == "disconnect")
                     Check(!result && result.error().Outcome == EOutcome::Indeterminate);

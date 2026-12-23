@@ -98,8 +98,8 @@ namespace ue::instance
             return 0;
         }
 
-        [[nodiscard]] inline std::error_code Interrupted(
-            execution::Deadline deadline, std::stop_token stop) noexcept
+        [[nodiscard]] inline std::error_code Interrupted(execution::Deadline deadline,
+                                                         std::stop_token stop) noexcept
         {
             if (stop.stop_requested())
                 return std::make_error_code(std::errc::operation_canceled);
@@ -112,16 +112,17 @@ namespace ue::instance
         {
             const auto now = execution::MonotonicClock::now();
             const auto upper = execution::MakeDeadline(
-                now, std::chrono::duration_cast<execution::MonotonicDuration>(MaximumSessionDuration));
+                now,
+                std::chrono::duration_cast<execution::MonotonicDuration>(MaximumSessionDuration));
             return limits.Requests && limits.Requests <= MaximumRequests && upper &&
                    limits.Deadline > now && limits.Deadline <= *upper;
         }
 
-        [[nodiscard]] inline std::error_code TransferError(
-            const boundary::SLocalTransferProgress& progress) noexcept
+        [[nodiscard]] inline std::error_code
+        TransferError(const boundary::SLocalTransferProgress& progress) noexcept
         {
-            return progress.Error ? progress.Error :
-                                    std::make_error_code(std::errc::connection_reset);
+            return progress.Error ? progress.Error
+                                  : std::make_error_code(std::errc::connection_reset);
         }
 
         [[nodiscard]] inline boundary::SLocalTransferProgress
@@ -136,9 +137,12 @@ namespace ue::instance
             payload[0] = static_cast<std::byte>(kind);
             std::copy(bytes.begin(), bytes.end(), payload.begin() + 1);
             std::array<std::byte, boundary::FrameHeaderSize + BodyLimit> frame{};
-            const auto encoded = boundary::EncodeFrame(
-                {Protocol, boundary::BytesRepresentation, LocalProfileV1, {1, 0, 0},
-                 std::span{payload}.first(bytes.size() + 1)}, frame, BodyLimit);
+            const auto encoded = boundary::EncodeFrame({Protocol,
+                                                        boundary::BytesRepresentation,
+                                                        LocalProfileV1,
+                                                        {1, 0, 0},
+                                                        std::span{payload}.first(bytes.size() + 1)},
+                                                       frame, BodyLimit);
             if (!encoded)
                 return boundary::detail::Failed(encoded.error());
             return channel.Send(std::span{frame}.first(*encoded), stop, deadline);
@@ -150,9 +154,10 @@ namespace ue::instance
             std::span<const std::byte> Bytes;
         };
 
-        [[nodiscard]] inline TResult<SMessage>
-        Receive(boundary::FramedEndpoint& channel, std::vector<std::byte>& storage,
-                execution::Deadline deadline, std::stop_token stop)
+        [[nodiscard]] inline TResult<SMessage> Receive(boundary::FramedEndpoint& channel,
+                                                       std::vector<std::byte>& storage,
+                                                       execution::Deadline deadline,
+                                                       std::stop_token stop)
         {
             if (const auto interrupted = Interrupted(deadline, stop); interrupted)
                 return std::unexpected(interrupted);
@@ -165,9 +170,11 @@ namespace ue::instance
             if (!frame || frame->SemanticId != Protocol ||
                 frame->RepresentationId != boundary::BytesRepresentation ||
                 !boundary::detail::VersionOne(frame->SemanticVersion) ||
-                !boundary::detail::VersionOne(frame->RepresentationVersion) || frame->Payload.empty())
+                !boundary::detail::VersionOne(frame->RepresentationVersion) ||
+                frame->Payload.empty())
                 return Refuse(std::errc::protocol_error);
-            const auto kind = static_cast<EMessage>(std::to_integer<std::uint8_t>(frame->Payload[0]));
+            const auto kind =
+                static_cast<EMessage>(std::to_integer<std::uint8_t>(frame->Payload[0]));
             if (!PayloadSize(kind) || frame->Payload.size() != 1 + PayloadSize(kind))
                 return Refuse(std::errc::protocol_error);
             return SMessage{kind, frame->Payload.subspan(1)};
@@ -176,17 +183,17 @@ namespace ue::instance
         inline void WriteInstance(std::span<std::byte> output, const SInstance& instance) noexcept
         {
             std::copy(instance.Logical.begin(), instance.Logical.end(), output.begin());
-            std::copy(instance.Incarnation.begin(), instance.Incarnation.end(), output.begin() + 32);
+            std::copy(instance.Incarnation.begin(), instance.Incarnation.end(),
+                      output.begin() + 32);
             boundary::detail::WriteUnsigned(output.subspan(64, 8), instance.Process);
         }
 
         using Transcript = std::array<std::byte, 32 + 144 + 64 + wire::DescriptionSize + 4 + 1>;
 
-        [[nodiscard]] inline Transcript MakeTranscript(const SInstance& client, const SInstance& server,
-                                                       const Identity& clientNonce,
-                                                       const Identity& serverNonce,
-                                                       const Description& description,
-                                                       std::uint32_t requests) noexcept
+        [[nodiscard]] inline Transcript
+        MakeTranscript(const SInstance& client, const SInstance& server,
+                       const Identity& clientNonce, const Identity& serverNonce,
+                       const Description& description, std::uint32_t requests) noexcept
         {
             Transcript result{};
             constexpr std::string_view domain = "ue.instance.local/1.0.0";
@@ -202,8 +209,8 @@ namespace ue::instance
             return result;
         }
 
-        [[nodiscard]] inline TResult<Identity> Proof(const PairwiseSecret& key, Transcript& transcript,
-                                                      EMessage kind) noexcept
+        [[nodiscard]] inline TResult<Identity> Proof(const PairwiseSecret& key,
+                                                     Transcript& transcript, EMessage kind) noexcept
         {
             transcript.back() = static_cast<std::byte>(kind);
             return Mac(key, transcript);
@@ -219,9 +226,10 @@ namespace ue::instance
         }
 
         [[nodiscard]] inline TResult<void>
-        Authenticate(boundary::FramedEndpoint& channel, const SInstance& local, const SInstance& peer,
-                     bool server, const Description& description, const PairwiseSecret& key,
-                     SLocalPolicy policy, SLocalLimits limits, std::stop_token stop)
+        Authenticate(boundary::FramedEndpoint& channel, const SInstance& local,
+                     const SInstance& peer, bool server, const Description& description,
+                     const PairwiseSecret& key, SLocalPolicy policy, SLocalLimits limits,
+                     std::stop_token stop)
         {
             const auto nonce = RandomIdentity();
             if (!nonce)
@@ -244,8 +252,8 @@ namespace ue::instance
                 std::copy(hello->Bytes.begin(), hello->Bytes.end(), other.begin());
                 if (!Nonzero(other) || other == *nonce)
                     return Refuse();
-                auto transcript = MakeTranscript(peer, local, other, *nonce, description,
-                                                 limits.Requests);
+                auto transcript =
+                    MakeTranscript(peer, local, other, *nonce, description, limits.Requests);
                 const auto proof = Proof(key, transcript, EMessage::Challenge);
                 if (!proof)
                     return std::unexpected(proof.error());
@@ -273,7 +281,8 @@ namespace ue::instance
             std::copy_n(challenge->Bytes.begin(), other.size(), other.begin());
             if (!Nonzero(other) || other == *nonce)
                 return Refuse();
-            auto transcript = MakeTranscript(local, peer, *nonce, other, description, limits.Requests);
+            auto transcript =
+                MakeTranscript(local, peer, *nonce, other, description, limits.Requests);
             const auto expected = Proof(key, transcript, EMessage::Challenge);
             if (!expected || !EqualMac(*expected, challenge->Bytes.last(32)) ||
                 !Allowed(policy, local, peer, description, EPhase::Authenticated))
@@ -291,8 +300,9 @@ namespace ue::instance
             return {};
         }
 
-        [[nodiscard]] inline bool Matches(const Description& description,
-                                           const contributions::ContributionBinding& binding) noexcept
+        [[nodiscard]] inline bool
+        Matches(const Description& description,
+                const contributions::ContributionBinding& binding) noexcept
         {
             if (!binding.CheckAssociations())
                 return false;
@@ -306,12 +316,14 @@ namespace ue::instance
             const auto& offeredContract = offered->Signature().Descriptor();
             const auto& descriptor = contribution.Descriptor();
             Description canonical{};
-            const wire::SDescriptionView view{wire::EProfile::ProtectedScalar, descriptor.Version(),
-                                             descriptorContract.Version(), descriptor.Id().Text(),
-                                             descriptor.Kind().Text(), descriptorContract.Id().Text()};
+            const wire::SDescriptionView view{
+                wire::EProfile::ProtectedScalar, descriptor.Version(),
+                descriptorContract.Version(),    descriptor.Id().Text(),
+                descriptor.Kind().Text(),        descriptorContract.Id().Text()};
             if (!wire::EncodeDescription(view, canonical) || canonical != description ||
                 offeredContract.Id() != descriptorContract.Id() ||
-                !information::VersionsEqual(offeredContract.Version(), descriptorContract.Version()))
+                !information::VersionsEqual(offeredContract.Version(),
+                                            descriptorContract.Version()))
                 return false;
             const auto* declarations = requested.Declarations();
             if (!declarations ||
@@ -323,16 +335,19 @@ namespace ue::instance
             for (const auto& property : declarations->Properties())
             {
                 effects += property.Kind() == contract::EContractPropertyKind::Effect ? 1U : 0U;
-                authorities += property.Kind() == contract::EContractPropertyKind::AuthorityRequirement ? 1U : 0U;
+                authorities +=
+                    property.Kind() == contract::EContractPropertyKind::AuthorityRequirement ? 1U
+                                                                                             : 0U;
             }
             if (effects != 1 || !authorities)
                 return false;
             const auto* input = signature.FindInput("input");
             const auto* output = signature.FindOutput("output");
-            return signature.Inputs().size() == 1 && signature.Outputs().size() == 1 &&
-                   input && output && input->IsRequired() && output->IsRequired() &&
+            return signature.Inputs().size() == 1 && signature.Outputs().size() == 1 && input &&
+                   output && input->IsRequired() && output->IsRequired() &&
                    input->Representation() && output->Representation() &&
-                   input->Representation()->NativeType() && output->Representation()->NativeType() &&
+                   input->Representation()->NativeType() &&
+                   output->Representation()->NativeType() &&
                    *input->Representation()->NativeType() == typeid(std::uint64_t) &&
                    *output->Representation()->NativeType() == typeid(std::uint64_t);
         }
@@ -379,8 +394,9 @@ namespace ue::instance
             {
                 auto session = std::unique_ptr<LocalSession>{new LocalSession{
                     std::move(endpoint), local, peer, server, description, limits}};
-                if (const auto authenticated = detail::Authenticate(
-                        session->Channel_, local, peer, server, description, key, policy, limits, stop);
+                if (const auto authenticated =
+                        detail::Authenticate(session->Channel_, local, peer, server, description,
+                                             key, policy, limits, stop);
                     !authenticated)
                     return std::unexpected(authenticated.error());
                 session->Active_.store(true, std::memory_order_release);
@@ -412,7 +428,8 @@ namespace ue::instance
         {
             using enum EOutcome;
             if (Busy_.exchange(true, std::memory_order_acq_rel))
-                return Failure(NotDispatched, std::make_error_code(std::errc::device_or_resource_busy));
+                return Failure(NotDispatched,
+                               std::make_error_code(std::errc::device_or_resource_busy));
             const SRelease release{Busy_};
             bool dispatched = false;
             try
@@ -420,7 +437,8 @@ namespace ue::instance
                 if (Server_ || !IsActive() || Requests_ >= Limits_.Requests ||
                     !detail::Matches(Description_, binding) ||
                     !detail::Allowed(policy, Local_, Peer_, Description_, EPhase::Invocation))
-                    return Failure(NotDispatched, std::make_error_code(std::errc::permission_denied));
+                    return Failure(NotDispatched,
+                                   std::make_error_code(std::errc::permission_denied));
                 const auto requested = binding.RequestedContract();
                 const auto& signature = requested.Signature();
                 const auto arg = detail::Argument(*signature.FindInput("input"), input);
@@ -436,8 +454,8 @@ namespace ue::instance
                 const auto sent = detail::Send(Channel_, detail::EMessage::Invoke, payload,
                                                Limits_.Deadline, stop);
                 if (sent.Stop != execution::ETransferStop::Completed)
-                    return Fail(sent.ProgressKnown && sent.Transferred == 0 ? NotDispatched :
-                                                                                Indeterminate,
+                    return Fail(sent.ProgressKnown && sent.Transferred == 0 ? NotDispatched
+                                                                            : Indeterminate,
                                 detail::TransferError(sent));
                 dispatched = true;
                 const auto reply = detail::Receive(Channel_, Incoming_, Limits_.Deadline, stop);
@@ -476,12 +494,14 @@ namespace ue::instance
         [[nodiscard]] std::expected<SServeReceipt, SLocalFailure>
         ServeOne(const contributions::ContributionBinding& binding,
                  const invocation::ProtectedInvocationEndpoint& endpoint,
-                 authority::AuthorityScopeView scope, invocation::SProtectedInvocationPolicy localPolicy,
-                 SLocalPolicy policy, std::stop_token stop = {})
+                 authority::AuthorityScopeView scope,
+                 invocation::SProtectedInvocationPolicy localPolicy, SLocalPolicy policy,
+                 std::stop_token stop = {})
         {
             using enum EOutcome;
             if (Busy_.exchange(true, std::memory_order_acq_rel))
-                return Failure(NotDispatched, std::make_error_code(std::errc::device_or_resource_busy));
+                return Failure(NotDispatched,
+                               std::make_error_code(std::errc::device_or_resource_busy));
             const SRelease release{Busy_};
             bool entered = false;
             try
@@ -506,7 +526,8 @@ namespace ue::instance
                     !detail::Interrupted(Limits_.Deadline, stop))
                 {
                     const auto requested = binding.RequestedContract();
-                    const auto arg = detail::Argument(*requested.Signature().FindInput("input"), input);
+                    const auto arg =
+                        detail::Argument(*requested.Signature().FindInput("input"), input);
                     if (arg)
                     {
                         const std::array inputs{*arg};
@@ -516,8 +537,9 @@ namespace ue::instance
                         if (result)
                         {
                             const auto* output = result->Find("output");
-                            const auto* value = output ? output->Value.NativeView().TryGet<std::uint64_t>() :
-                                                         nullptr;
+                            const auto* value =
+                                output ? output->Value.NativeView().TryGet<std::uint64_t>()
+                                       : nullptr;
                             if (value)
                             {
                                 boundary::detail::WriteUnsigned(std::span{reply}.last(8), *value);
@@ -539,10 +561,12 @@ namespace ue::instance
                             entered = false;
                     }
                 }
-                const auto sent = detail::Send(Channel_, kind,
-                    std::span{reply}.first(detail::PayloadSize(kind)), Limits_.Deadline, stop);
+                const auto sent =
+                    detail::Send(Channel_, kind, std::span{reply}.first(detail::PayloadSize(kind)),
+                                 Limits_.Deadline, stop);
                 if (sent.Stop != execution::ETransferStop::Completed)
-                    return Fail(entered ? Indeterminate : NotDispatched, detail::TransferError(sent));
+                    return Fail(entered ? Indeterminate : NotDispatched,
+                                detail::TransferError(sent));
                 if (outcome != ConfirmedSuccess)
                     Invalidate();
                 return SServeReceipt{id, outcome};
@@ -563,7 +587,10 @@ namespace ue::instance
         struct SRelease
         {
             std::atomic_bool& Busy;
-            ~SRelease() { Busy.store(false, std::memory_order_release); }
+            ~SRelease()
+            {
+                Busy.store(false, std::memory_order_release);
+            }
         };
 
         LocalSession(boundary::LocalEndpoint endpoint, SInstance local, SInstance peer, bool server,
@@ -579,14 +606,14 @@ namespace ue::instance
             Channel_.Close();
         }
 
-        [[nodiscard]] static std::unexpected<SLocalFailure>
-        Failure(EOutcome outcome, std::error_code error) noexcept
+        [[nodiscard]] static std::unexpected<SLocalFailure> Failure(EOutcome outcome,
+                                                                    std::error_code error) noexcept
         {
             return std::unexpected(SLocalFailure{outcome, error});
         }
 
-        [[nodiscard]] std::unexpected<SLocalFailure>
-        Fail(EOutcome outcome, std::error_code error) noexcept
+        [[nodiscard]] std::unexpected<SLocalFailure> Fail(EOutcome outcome,
+                                                          std::error_code error) noexcept
         {
             Invalidate();
             return Failure(outcome, error);
