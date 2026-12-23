@@ -93,7 +93,9 @@ all existing coverage. The first candidate splits optional configurations from
 benchmark configurations into independent jobs. The three original qualification
 names are aggregate fail-closed gates; neither a skipped nor a failed worker
 can satisfy a full qualification. Timing benchmarks remain sequential within
-their worker. Do not reuse build objects or omit independent distributions or
+their worker. Only the optional, freshly created same-job compiler cache may deduplicate
+identical preprocessing/flags/compiler inputs after its controls pass. Do
+not restore cross-run build objects, omit independent distributions, or skip
 post-integration evidence until the corresponding equivalence policy is qualified.
 Run the shared reference formatter preflight before publication whenever a
 local worktree and the exact formatter are available. For connector-only work,

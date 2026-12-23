@@ -11,6 +11,20 @@ import tempfile
 import time
 
 
+CONFIG = ('compiler_check = content\ndirect_mode = false\n'
+          'sloppiness =\nremote_storage =\nhard_link = false\n'
+          'file_clone = false\nhash_dir = true\nmax_size = 512M\n')
+
+
+def isolated_environment(work):
+    """Fresh, private, per-job storage; do not restore or import any cache."""
+    if not work.is_dir() or any(work.iterdir()):
+        raise ValueError('Cache workspace must be new and empty')
+    config = work / 'ccache.conf'
+    config.write_text(CONFIG, encoding='utf-8')
+    return {'CCACHE_DIR': str(work / 'cache'), 'CCACHE_CONFIGPATH': str(config)}
+
+
 def probe(compiler):
     tool, driver = shutil.which('ccache'), shutil.which(compiler)
     if not tool or not driver:
@@ -22,10 +36,7 @@ def probe(compiler):
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith('CCACHE_')}
     with tempfile.TemporaryDirectory(prefix='ue-cache-probe-') as name:
         work = Path(name)
-        config = work / 'ccache.conf'
-        config.write_text('compiler_check = content\ndirect_mode = false\n'
-                          'sloppiness =\nremote_storage =\n', encoding='utf-8')
-        env.update(CCACHE_DIR=str(work / 'cache'), CCACHE_CONFIGPATH=str(config))
+        env.update(isolated_environment(work))
         def run(*argv):
             return subprocess.check_output(argv, cwd=work, env=env, text=True,
                                            stderr=subprocess.STDOUT, timeout=30)
@@ -42,11 +53,11 @@ def probe(compiler):
             return sum(int(p[1]) for line in stats.splitlines()
                        if len(p := line.split()) == 2 and 'hit' in p[0]
                        and 'preprocess' in p[0] and p[1].isdigit())
-        def compile_once():
+        def compile_once(extra=()):
             target = work / obj
             target.unlink(missing_ok=True)
             start = time.perf_counter()
-            run(tool, driver, *flags)
+            run(tool, driver, *flags, *extra)
             return time.perf_counter() - start, hashlib.sha256(target.read_bytes()).hexdigest()
         def execute(expected):
             if msvc:
@@ -70,23 +81,34 @@ def probe(compiler):
         execute(42)
         if changed_hash == cold_hash or hits() != warm_hits:
             raise ValueError('Header change did not invalidate cache')
+        header.write_text('#ifndef VALUE\n#define VALUE 42\n#endif\n', encoding='utf-8')
+        option = '/DVALUE=43' if msvc else '-DVALUE=43'
+        before_flags = hits()
+        _, flags_hash = compile_once((option,))
+        execute(43)
+        if flags_hash == changed_hash or hits() != before_flags:
+            raise ValueError('Compiler option did not invalidate cache')
         return {'status': 'verified-local-probe', 'compiler': Path(driver).name,
                 'compiler_sha256': hashlib.sha256(Path(driver).read_bytes()).hexdigest(),
                 'cache_sha256': hashlib.sha256(Path(tool).read_bytes()).hexdigest(),
                 'cold_seconds': cold, 'warm_seconds': warm, 'preprocessed_hits': warm_hits,
-                'header_invalidation': True}
+                'header_invalidation': True, 'flag_invalidation': True}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('compiler')
+    parser.add_argument('--prepare', type=Path, help='Fresh empty runner-local workspace')
     args = parser.parse_args()
     try:
         result = probe(args.compiler)
+        if args.prepare is not None and result['status'] == 'verified-local-probe':
+            result['environment'] = isolated_environment(args.prepare)
+            result['launcher'] = str(Path(shutil.which('ccache')).resolve())
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         result = {'status': 'refused', 'reason': type(error).__name__}
     result['qualification_objects_cached'] = False
-    print('Compiler cache experiment: ' + json.dumps(result, sort_keys=True))
+    print(json.dumps(result, sort_keys=True))
 
 
 if __name__ == '__main__':
