@@ -79,7 +79,8 @@ int main()
             ::operator delete(allocation);
         }
 
-        Require(control.Allocations == 1 && control.RequestedBytes == 32 && control.Deallocations == 1,
+        Require(control.Allocations == 1 && control.RequestedBytes == 32 &&
+                    control.Deallocations == 1,
                 "Allocation instrumentation validation failed");
         std::cout << "Allocation instrumentation: OK\n";
 #endif
@@ -91,8 +92,8 @@ int main()
         for (const std::size_t count : {1U, 16U, 128U})
         {
             const composition::SChain chain{count, operation.View};
-            Measure("Specialized chain reference", count,
-                    [&] { return composition::CheckReference(chain, interface.View, operation.View); });
+            Measure("Specialized chain reference", count, [&]
+                    { return composition::CheckReference(chain, interface.View, operation.View); });
             Measure("Owned validated definition", count,
                     [&] { return composition::CheckDefinition(chain, interface.View); });
         }

@@ -86,7 +86,8 @@ namespace ue::composition
 
         CompositionDefinition(CompositionDefinition&& other) noexcept
             : Interface_(other.Interface_), Nodes_(std::move(other.Nodes_)),
-              Connections_(std::move(other.Connections_)), Valid_(std::exchange(other.Valid_, false))
+              Connections_(std::move(other.Connections_)),
+              Valid_(std::exchange(other.Valid_, false))
         {
         }
 
@@ -136,7 +137,8 @@ namespace ue::composition
 
                 if (!Covers(*interface.Declarations(), *node.Contract.Declarations()))
                 {
-                    return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
+                    return std::unexpected(
+                        std::make_error_code(std::errc::operation_not_supported));
                 }
             }
 
@@ -192,11 +194,12 @@ namespace ue::composition
                 if (from.Representation() != to.Representation() ||
                     (to.IsRequired() && !from.IsRequired()))
                 {
-                    return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
+                    return std::unexpected(
+                        std::make_error_code(std::errc::operation_not_supported));
                 }
 
-                const std::size_t sink = target->Node == NoNode ? target->Port
-                                                               : offsets[target->Node] + target->Port;
+                const std::size_t sink =
+                    target->Node == NoNode ? target->Port : offsets[target->Node] + target->Port;
 
                 if (connected[sink] != 0)
                 {
@@ -312,7 +315,8 @@ namespace ue::composition
 
         // Explicit selection only. This never resolves a catalog or admits behavior.
         [[nodiscard]] TResult<void>
-        CheckBinding(std::size_t node, const contributions::ContributionBinding& binding) const noexcept
+        CheckBinding(std::size_t node,
+                     const contributions::ContributionBinding& binding) const noexcept
         {
             if (!Valid_)
             {
@@ -407,7 +411,8 @@ namespace ue::composition
             return {};
         }
 
-        [[nodiscard]] static unsigned int Strength(contract::EPropertyRequirement requirement) noexcept
+        [[nodiscard]] static unsigned int
+        Strength(contract::EPropertyRequirement requirement) noexcept
         {
             using contract::EPropertyRequirement;
 
@@ -441,7 +446,8 @@ namespace ue::composition
                 const auto* declared = composite.Find(property.Kind(), property.Id());
                 const auto required = Strength(property.Requirement());
 
-                if (declared == nullptr || (Strength(declared->Requirement()) & required) != required)
+                if (declared == nullptr ||
+                    (Strength(declared->Requirement()) & required) != required)
                 {
                     return false;
                 }
@@ -450,9 +456,10 @@ namespace ue::composition
             return true;
         }
 
-        [[nodiscard]] static TResult<SResolvedPort>
-        Resolve(contract::ContractView interface, std::span<const SNodeSpec> nodes,
-                SPortReference reference, bool source) noexcept
+        [[nodiscard]] static TResult<SResolvedPort> Resolve(contract::ContractView interface,
+                                                            std::span<const SNodeSpec> nodes,
+                                                            SPortReference reference,
+                                                            bool source) noexcept
         {
             const bool outer = reference.Role == EPortRole::CompositionInput ||
                                reference.Role == EPortRole::CompositionOutput;
@@ -510,8 +517,8 @@ namespace ue::composition
         {
             const auto& signature =
                 port.Node == NoNode ? interface.Signature() : nodes[port.Node].Contract.Signature();
-            const bool input = port.Role == EPortRole::CompositionInput ||
-                               port.Role == EPortRole::NodeInput;
+            const bool input =
+                port.Role == EPortRole::CompositionInput || port.Role == EPortRole::NodeInput;
 
             return (input ? signature.Inputs() : signature.Outputs())[port.Port];
         }

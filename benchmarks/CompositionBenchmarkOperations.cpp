@@ -48,7 +48,8 @@ namespace ue::benchmarks::composition
 
         const auto exact = [](contract::ContractView left, contract::ContractView right)
         {
-            return &left.Signature() == &right.Signature() && left.Conditions() == right.Conditions() &&
+            return &left.Signature() == &right.Signature() &&
+                   left.Conditions() == right.Conditions() &&
                    left.Declarations() == right.Declarations();
         };
 
@@ -56,8 +57,10 @@ namespace ue::benchmarks::composition
         {
             return view.CheckAssociations() && view.Signature().Inputs().size() == 1 &&
                    view.Signature().Outputs().size() == 1 && view.Declarations() != nullptr &&
-                   view.Declarations()->Coverage().Effects == contract::EDeclarationCoverage::Complete &&
-                   view.Declarations()->Coverage().Authority == contract::EDeclarationCoverage::Complete &&
+                   view.Declarations()->Coverage().Effects ==
+                       contract::EDeclarationCoverage::Complete &&
+                   view.Declarations()->Coverage().Authority ==
+                       contract::EDeclarationCoverage::Complete &&
                    view.Declarations()->Properties().empty() &&
                    view.Signature().Inputs()[0].Name() == "input" &&
                    view.Signature().Outputs()[0].Name() == "output" &&
@@ -80,13 +83,15 @@ namespace ue::benchmarks::composition
         {
             const auto& edge = chain.Connections[i];
 
-            if (chain.Nodes[i].Name != chain.Names[i] || !exact(chain.Nodes[i].Contract, operation) ||
-                edge.Target.Role != comp::EPortRole::NodeInput || edge.Target.Node != chain.Names[i] ||
-                edge.Target.Port != "input" ||
+            if (chain.Nodes[i].Name != chain.Names[i] ||
+                !exact(chain.Nodes[i].Contract, operation) ||
+                edge.Target.Role != comp::EPortRole::NodeInput ||
+                edge.Target.Node != chain.Names[i] || edge.Target.Port != "input" ||
                 (i == 0 && (edge.Source.Role != comp::EPortRole::CompositionInput ||
                             !edge.Source.Node.empty() || edge.Source.Port != "input")) ||
-                (i != 0 && (edge.Source.Role != comp::EPortRole::NodeOutput ||
-                            edge.Source.Node != chain.Names[i - 1] || edge.Source.Port != "output")))
+                (i != 0 &&
+                 (edge.Source.Role != comp::EPortRole::NodeOutput ||
+                  edge.Source.Node != chain.Names[i - 1] || edge.Source.Port != "output")))
             {
                 return false;
             }

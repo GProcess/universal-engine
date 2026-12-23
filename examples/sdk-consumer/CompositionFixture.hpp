@@ -32,10 +32,10 @@ namespace ue::examples::composition
 
     inline information::NativeRepresentation MakeRepresentation()
     {
-        const auto semantic = information::SemanticTypeDescriptor::Create(
-                                  information::SemanticTypeId::Parse("example.number").value(),
-                                  {1, 0, 0})
-                                  .value();
+        const auto semantic =
+            information::SemanticTypeDescriptor::Create(
+                information::SemanticTypeId::Parse("example.number").value(), {1, 0, 0})
+                .value();
 
         return information::NativeRepresentation::CreateValidated<int, ValidateNumber>(
                    information::RepresentationDescriptor::Create(
@@ -46,7 +46,7 @@ namespace ue::examples::composition
     }
 
     inline contracts::ContractProperty MakeProperty(contracts::EContractPropertyKind kind,
-                                                     contracts::EPropertyRequirement requirement)
+                                                    contracts::EPropertyRequirement requirement)
     {
         return contracts::ContractProperty::Create(
                    information::ContractPropertyId::Parse("example.effect").value(), kind,
@@ -66,17 +66,18 @@ namespace ue::examples::composition
                             contracts::ContractDescriptor::Create(
                                 information::ContractId::Parse(id).value(), {1, 0, 0})
                                 .value(),
-                            {contracts::InformationRequirement::Create("input", std::cref(representation),
-                                                                       input)
+                            {contracts::InformationRequirement::Create(
+                                 "input", std::cref(representation), input)
                                  .value()},
-                            {contracts::InformationRequirement::Create("output", std::cref(representation),
-                                                                       output)
+                            {contracts::InformationRequirement::Create(
+                                 "output", std::cref(representation), output)
                                  .value()})
                             .value()),
-              Declarations(contracts::ContractDeclarations::Create(
-                               Signature.Descriptor(), std::move(properties), coverage)
+              Declarations(contracts::ContractDeclarations::Create(Signature.Descriptor(),
+                                                                   std::move(properties), coverage)
                                .value()),
-              View(contracts::ContractView::Create(Signature, {.Declarations = std::cref(Declarations)})
+              View(contracts::ContractView::Create(Signature,
+                                                   {.Declarations = std::cref(Declarations)})
                        .value())
         {
         }

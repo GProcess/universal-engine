@@ -69,8 +69,8 @@ namespace
         std::array nodes{comp::SNodeSpec{first, operation.View},
                          comp::SNodeSpec{"second", operation.View}};
 
-        auto definition = comp::CompositionDefinition::Create(composite.View, nodes, Chain,
-                                                               fixture::Limits);
+        auto definition =
+            comp::CompositionDefinition::Create(composite.View, nodes, Chain, fixture::Limits);
         Require(definition && definition->HasValue() && definition->Nodes().size() == 2 &&
                     definition->Connections().size() == 3 && definition->Interface() &&
                     &definition->Interface()->Signature() == &composite.Signature &&
@@ -89,7 +89,8 @@ namespace
                 .value();
         const auto contribution =
             contributions::ContributionView::Create(contributionDescriptor, operation.View).value();
-        const auto binding = contributions::ContributionBinding::Create(operation.View, contribution);
+        const auto binding =
+            contributions::ContributionBinding::Create(operation.View, contribution);
         Require(binding && definition->CheckBinding(0, *binding), "Exact explicit binding");
         Require(HasError(definition->CheckBinding(2, *binding),
                          ue::make_error_code(ue::EErrorCode::NotFound)),
@@ -99,9 +100,8 @@ namespace
             contributions::ContributionView::Create(contributionDescriptor, other.View).value();
         const auto otherBinding =
             contributions::ContributionBinding::Create(other.View, otherContribution);
-        Require(otherBinding &&
-                    HasError(definition->CheckBinding(0, *otherBinding),
-                             std::make_error_code(std::errc::operation_not_supported)),
+        Require(otherBinding && HasError(definition->CheckBinding(0, *otherBinding),
+                                         std::make_error_code(std::errc::operation_not_supported)),
                 "Wrong exact requested association");
 
         auto moved = std::move(*definition);
@@ -111,11 +111,9 @@ namespace
                              ue::make_error_code(ue::EErrorCode::InvalidState)),
                 "Moved owner invalidation");
 
-        const auto invalid = [&](std::span<const comp::SNodeSpec> n,
-                                 std::span<const comp::SConnectionSpec> c)
-        {
-            return !comp::CompositionDefinition::Create(composite.View, n, c, fixture::Limits);
-        };
+        const auto invalid =
+            [&](std::span<const comp::SNodeSpec> n, std::span<const comp::SConnectionSpec> c)
+        { return !comp::CompositionDefinition::Create(composite.View, n, c, fixture::Limits); };
 
         const std::array fanout{comp::SConnectionSpec{Input, FirstIn},
                                 comp::SConnectionSpec{Input, SecondIn},
@@ -155,7 +153,8 @@ namespace
         Require(invalid(duplicate, Chain) && invalid(malformed, Chain), "Invalid node names");
         const std::array incompatible{comp::SNodeSpec{"first", operation.View},
                                       comp::SNodeSpec{"second", other.View}};
-        Require(invalid(incompatible, Chain), "Same metadata and C++ type are not exact association");
+        Require(invalid(incompatible, Chain),
+                "Same metadata and C++ type are not exact association");
 
         const std::array optionalSource{comp::SNodeSpec{"first", optional.View},
                                         comp::SNodeSpec{"second", operation.View}};
@@ -167,14 +166,15 @@ namespace
                                              comp::SConnectionSpec{SecondOut, Output}};
         Require(!invalid(optionalSink, optionalUnconnected), "Optional missing input accepted");
 
-        for (const auto limit : {comp::SCompositionLimits{1, 3, 6, 4096, 0},
-                                 comp::SCompositionLimits{2, 2, 6, 4096, 0},
-                                 comp::SCompositionLimits{2, 3, 5, 4096, 0},
-                                 comp::SCompositionLimits{2, 3, 6, 1, 0}})
+        for (const auto limit :
+             {comp::SCompositionLimits{1, 3, 6, 4096, 0},
+              comp::SCompositionLimits{2, 2, 6, 4096, 0},
+              comp::SCompositionLimits{2, 3, 5, 4096, 0}, comp::SCompositionLimits{2, 3, 6, 1, 0}})
         {
-            Require(HasError(comp::CompositionDefinition::Create(composite.View, nodes, Chain, limit),
-                             std::make_error_code(std::errc::value_too_large)),
-                    "Explicit structural limit");
+            Require(
+                HasError(comp::CompositionDefinition::Create(composite.View, nodes, Chain, limit),
+                         std::make_error_code(std::errc::value_too_large)),
+                "Explicit structural limit");
         }
 
         Require(fixture::ValidationCalls == 0, "No content validation or invocation");
@@ -184,20 +184,20 @@ namespace
     {
         const auto representation = fixture::MakeRepresentation();
         const SContract pure{"example.pure", representation};
-        const SContract child{"example.child",
-                              representation,
-                              EPresence::Required,
-                              EPresence::Required,
-                              {fixture::MakeProperty(EKind::Effect, ERequirement::RequireVerification),
-                               fixture::MakeProperty(EKind::AuthorityRequirement,
-                                                     ERequirement::RequireEnforcement)}};
-        const SContract weak{"example.weak",
-                             representation,
-                             EPresence::Required,
-                             EPresence::Required,
-                             {fixture::MakeProperty(EKind::Effect, ERequirement::RequireSupport),
-                              fixture::MakeProperty(EKind::AuthorityRequirement,
-                                                    ERequirement::RequireEnforcement)}};
+        const SContract child{
+            "example.child",
+            representation,
+            EPresence::Required,
+            EPresence::Required,
+            {fixture::MakeProperty(EKind::Effect, ERequirement::RequireVerification),
+             fixture::MakeProperty(EKind::AuthorityRequirement, ERequirement::RequireEnforcement)}};
+        const SContract weak{
+            "example.weak",
+            representation,
+            EPresence::Required,
+            EPresence::Required,
+            {fixture::MakeProperty(EKind::Effect, ERequirement::RequireSupport),
+             fixture::MakeProperty(EKind::AuthorityRequirement, ERequirement::RequireEnforcement)}};
         const SContract strong{
             "example.strong",
             representation,
@@ -205,16 +205,17 @@ namespace
             EPresence::Required,
             {fixture::MakeProperty(EKind::Effect, ERequirement::RequireVerificationAndEnforcement),
              fixture::MakeProperty(EKind::AuthorityRequirement, ERequirement::RequireEnforcement)}};
-        const SContract incomplete{"example.incomplete", representation, EPresence::Required,
-                                   EPresence::Required, {}, {}};
+        const SContract incomplete{
+            "example.incomplete", representation, EPresence::Required, EPresence::Required, {}, {}};
         const std::array nodes{comp::SNodeSpec{"first", child.View}};
         const std::array links{comp::SConnectionSpec{Input, FirstIn},
                                comp::SConnectionSpec{FirstOut, Output}};
-        Require(!comp::CompositionDefinition::Create(pure.View, nodes, links, fixture::Limits) &&
-                    !comp::CompositionDefinition::Create(weak.View, nodes, links, fixture::Limits) &&
-                    !comp::CompositionDefinition::Create(incomplete.View, nodes, links,
-                                                         fixture::Limits),
-                "Missing, weaker or incomplete declarations refused");
+        Require(
+            !comp::CompositionDefinition::Create(pure.View, nodes, links, fixture::Limits) &&
+                !comp::CompositionDefinition::Create(weak.View, nodes, links, fixture::Limits) &&
+                !comp::CompositionDefinition::Create(incomplete.View, nodes, links,
+                                                     fixture::Limits),
+            "Missing, weaker or incomplete declarations refused");
 
         const auto valid =
             comp::CompositionDefinition::Create(strong.View, nodes, links, fixture::Limits);
