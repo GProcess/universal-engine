@@ -228,3 +228,11 @@ ue_add_resource_control_example(ue-resource-control-consumer "${CMAKE_CURRENT_SO
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/LocalInstance.cmake")
 ue_add_local_instance_example(ue-local-instance-consumer "${CMAKE_CURRENT_SOURCE_DIR}" ON "" test)
+
+option(UE_BUILD_REMOTE_EXAMPLE "Build the optional TCP/TLS SDK example" OFF)
+if(UE_BUILD_REMOTE_EXAMPLE)
+    find_package(UniversalEngine "${UE_REQUIRED_VERSION}" EXACT CONFIG REQUIRED
+        COMPONENTS remote PATHS "${UE_SDK_CONFIG_DIR}" NO_DEFAULT_PATH)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/RemoteInstance.cmake")
+    ue_add_remote_instance_example(ue-remote-instance-consumer "${CMAKE_CURRENT_SOURCE_DIR}" ON "" test)
+endif()

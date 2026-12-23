@@ -1,0 +1,638 @@
+#include <ue/instance/RemoteSession.hpp>
+
+#include <openssl/pem.h>
+
+#include <array>
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <latch>
+#include <source_location>
+#include <thread>
+#include <type_traits>
+
+#if defined(UE_REMOTE_INSTANCE_ALLOCATION_BENCHMARK)
+#include "AllocationTracking.hpp"
+#endif
+
+namespace
+{
+    using namespace ue;
+    using namespace ue::instance;
+    using namespace ue::instance::remote;
+    using namespace ue::authority;
+    using namespace ue::contract;
+    using namespace ue::contributions;
+    using namespace ue::information;
+    using namespace ue::invocation;
+    namespace native = ue::instance::remote::detail;
+    namespace wire = ue::process::interaction;
+    namespace fs = std::filesystem;
+
+    static_assert(!std::is_copy_constructible_v<RemoteListener>);
+    static_assert(!std::is_move_constructible_v<RemoteSession>);
+
+    template <typename T>
+    void Check(const T& condition, std::source_location where = std::source_location::current())
+    {
+        if (!condition)
+        {
+            std::cerr << "Remote instance check failed at line " << where.line() << '\n';
+            if constexpr (requires { condition.error().message(); })
+                std::cerr << condition.error().message() << '\n';
+            else if constexpr (requires { condition.error().Error.message(); })
+                std::cerr << condition.error().Error.message() << '\n';
+            std::abort();
+        }
+    }
+
+    template <typename T, typename E> T Take(std::expected<T, E> value)
+    {
+        Check(value);
+        return std::move(*value);
+    }
+
+    constexpr wire::SDescriptionView Description{
+        wire::EProfile::ProtectedScalar, {1, 0, 0},       {1, 0, 0},
+        "demo.instance.scalar",          "demo.function", "demo.instance.contract"};
+
+    execution::Deadline Deadline()
+    {
+        return execution::MonotonicClock::now() + std::chrono::seconds{12};
+    }
+
+    struct SCredential
+    {
+        native::Key PrivateKey{nullptr, EVP_PKEY_free};
+        native::Certificate Cert{nullptr, X509_free};
+    };
+
+    SCredential Generate(long serial, const char* commonName)
+    {
+        SCredential value;
+        value.PrivateKey.reset(EVP_PKEY_Q_keygen(nullptr, nullptr, "EC", "prime256v1"));
+        value.Cert.reset(X509_new());
+        Check(value.PrivateKey && value.Cert);
+        auto* cert = value.Cert.get();
+        Check(X509_set_version(cert, 2) == 1);
+        Check(ASN1_INTEGER_set(X509_get_serialNumber(cert), serial) == 1);
+        Check(X509_gmtime_adj(X509_getm_notBefore(cert), -60) != nullptr);
+        Check(X509_gmtime_adj(X509_getm_notAfter(cert), 3600) != nullptr);
+        Check(X509_set_pubkey(cert, value.PrivateKey.get()) == 1);
+        auto* subject = X509_get_subject_name(cert);
+        Check(X509_NAME_add_entry_by_txt(subject, "CN", MBSTRING_ASC,
+                                        reinterpret_cast<const unsigned char*>(commonName),
+                                        -1, -1, 0) == 1);
+        Check(X509_set_issuer_name(cert, subject) == 1);
+        Check(X509_sign(cert, value.PrivateKey.get(), EVP_sha256()) > 0);
+        return value;
+    }
+
+
+    SAddress Loopback(bool ipv6, std::uint16_t port = 0)
+    {
+        SAddress address{};
+        address.Port = port;
+        if (ipv6)
+        {
+            address.Family = EAddressFamily::IPv6;
+            address.Bytes.back() = 1;
+        }
+        else
+        {
+            address.Bytes[0] = 127;
+            address.Bytes[3] = 1;
+        }
+        return address;
+    }
+
+    // Only the qualification harness establishes trust through an isolated,
+    // caller-selected directory. Each private key remains in its own process.
+    void Publish(const fs::path& directory, bool server, const SRemoteIdentity& identity,
+                 std::uint16_t port, X509* certificate)
+    {
+        std::array<std::byte, 98> header{};
+        native::WriteIdentity(std::span{header}.first(96), identity);
+        boundary::detail::WriteUnsigned(std::span{header}.last(2), port);
+        native::Bio pem{BIO_new(BIO_s_mem()), BIO_free_all};
+        Check(pem && PEM_write_bio_X509(pem.get(), certificate) == 1);
+        char* bytes = nullptr;
+        const auto size = BIO_get_mem_data(pem.get(), &bytes);
+        Check(size > 0 && size <= 16384);
+        const auto name = directory / (server ? "server" : "client");
+        const auto temporary = directory / (server ? "server.tmp" : "client.tmp");
+        {
+            std::ofstream output{temporary, std::ios::binary};
+            output.write(reinterpret_cast<const char*>(header.data()),
+                         static_cast<std::streamsize>(header.size()));
+            output.write(bytes, static_cast<std::streamsize>(size));
+            output.close();
+            Check(output);
+        }
+        fs::rename(temporary, name);
+    }
+
+    struct SPublication
+    {
+        SRemoteIdentity Identity;
+        std::uint16_t Port;
+        native::Certificate Cert{nullptr, X509_free};
+    };
+
+    SPublication Discover(const fs::path& directory, bool server, execution::Deadline deadline)
+    {
+        const auto name = directory / (server ? "client" : "server");
+        while (!fs::exists(name) && execution::MonotonicClock::now() < deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds{2});
+        std::ifstream input{name, std::ios::binary};
+        std::array<std::byte, 98> header{};
+        input.read(reinterpret_cast<char*>(header.data()),
+                   static_cast<std::streamsize>(header.size()));
+        Check(input);
+        SPublication result{};
+        std::copy_n(header.begin(), 32, result.Identity.Logical.begin());
+        std::copy_n(header.begin() + 32, 32, result.Identity.Incarnation.begin());
+        std::copy_n(header.begin() + 64, 32,
+                    std::as_writable_bytes(std::span{result.Identity.Certificate}).begin());
+        result.Port = static_cast<std::uint16_t>(boundary::detail::ReadUnsigned(
+            std::span{header}.last(2)));
+        std::array<char, 16385> pem{};
+        input.read(pem.data(), static_cast<std::streamsize>(pem.size()));
+        const auto size = input.gcount();
+        Check(input.eof() && size > 0 && size <= 16384);
+        native::Bio source{BIO_new_mem_buf(pem.data(), static_cast<int>(size)), BIO_free_all};
+        Check(source);
+        result.Cert.reset(PEM_read_bio_X509(source.get(), nullptr, nullptr, nullptr));
+        Check(result.Cert && native::Valid(result.Identity));
+        Check(Take(native::Pin(result.Cert.get())) == result.Identity.Certificate);
+        return result;
+    }
+
+    void Controls()
+    {
+        const auto credential = Generate(1, "control");
+        Check(!NewIdentity({}, credential.Cert.get()));
+        Identity logical{};
+        logical.front() = std::byte{1};
+        const auto first = Take(NewIdentity(logical, credential.Cert.get()));
+        const auto second = Take(NewIdentity(logical, credential.Cert.get()));
+        Check(first.Logical == second.Logical && first.Certificate == second.Certificate &&
+              first.Incarnation != second.Incarnation);
+        auto invalid = Loopback(false);
+        invalid.Bytes.back() = 1;
+        Check(!RemoteListener::Open(invalid));
+        auto listener = Take(RemoteListener::Open(Loopback(false)));
+        Check(listener->BoundAddress().Port != 0);
+        Check(!RemoteEndpoint::Connect(Loopback(false), {}, Deadline()));
+        std::stop_source stop;
+        stop.request_stop();
+        const auto cancelled = listener->Accept({}, Deadline(), stop.get_token());
+        Check(!cancelled && cancelled.error() == std::errc::operation_canceled);
+        const auto expired = listener->Accept(
+            {}, execution::MonotonicClock::now() + std::chrono::milliseconds{20});
+        Check(!expired && expired.error() == std::errc::timed_out);
+        Check(!listener->Accept({}, execution::Deadline::max()));
+        auto duplicate = RemoteListener::Open(listener->BoundAddress());
+        Check(!duplicate);
+    }
+
+    struct SGate
+    {
+        SRemoteIdentity Local;
+        SRemoteIdentity Peer;
+        bool Initial = true;
+        bool Final = true;
+        bool Invocation = true;
+        std::latch* Entered = nullptr;
+        std::latch* Proceed = nullptr;
+    };
+
+    bool Allow(const SRemoteIdentity& local, const SRemoteIdentity& peer,
+               const wire::SDescriptionView& selected, EPhase phase, void* context) noexcept
+    {
+        auto& gate = *static_cast<SGate*>(context);
+        if (local != gate.Local || peer != gate.Peer || selected.Identity != Description.Identity ||
+            selected.Contract != Description.Contract)
+            return false;
+        if (phase == EPhase::Initial)
+            return gate.Initial;
+        if (phase == EPhase::Authenticated)
+            return gate.Final;
+        if (gate.Entered)
+        {
+            gate.Entered->count_down();
+            gate.Proceed->wait();
+        }
+        return gate.Invocation;
+    }
+
+    NativeRepresentation Representation()
+    {
+        const auto semantic = Take(SemanticTypeDescriptor::Create(
+            Take(SemanticTypeId::Parse("demo.instance.scalar_value")), {1, 0, 0}));
+        return Take(
+            NativeRepresentation::Create<std::uint64_t>(Take(RepresentationDescriptor::Create(
+                Take(RepresentationId::Parse("demo.instance.u64")), {1, 0, 0}, semantic))));
+    }
+
+    ContractSignature Signature(const NativeRepresentation& rep)
+    {
+        return Take(ContractSignature::Create(
+            Take(ContractDescriptor::Create(Take(ContractId::Parse(Description.Contract)),
+                                            {1, 0, 0})),
+            {Take(InformationRequirement::Create("input", std::cref(rep),
+                                                 EInformationPresence::Required))},
+            {Take(InformationRequirement::Create("output", std::cref(rep),
+                                                 EInformationPresence::Required))}));
+    }
+
+    struct STarget
+    {
+        std::size_t* Calls;
+        std::stop_source* Stop = nullptr;
+    };
+
+    TResult<void> CheckTarget(const STarget& target)
+    {
+        if (!target.Calls)
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        return {};
+    }
+
+    TResult<void> Execute(STarget& target, const std::uint64_t& input, std::uint64_t& output)
+    {
+        ++*target.Calls;
+        output = input + 1;
+        if (target.Stop)
+            target.Stop->request_stop();
+        return {};
+    }
+
+    struct SCallState
+    {
+        const ProtectedOperation& Operation;
+        const NativeRepresentation& Rep;
+        AuthorityRevoker* Revoker;
+    };
+
+    TResult<void> Behavior(ValueView state, ArgumentSequenceView args,
+                           ProtectedEffectAccess& access, InvocationOutputWriter& writer)
+    {
+        const auto* call = state.TryGet<SCallState>();
+        if (!call || args.size() != 1)
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        const auto* input = args[0].Value.NativeView().TryGet<std::uint64_t>();
+        if (!input)
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        if (call->Revoker)
+        {
+            if (const auto revoked = call->Revoker->Revoke(); !revoked)
+                return revoked;
+        }
+        std::uint64_t output = 0;
+        if (const auto effect = access.Perform(call->Operation, ValueView::Borrow(*input),
+                                               MutableValueView::Borrow(output));
+            !effect)
+            return effect;
+        auto value = SemanticValue::Bind(call->Rep, Value::Make<std::uint64_t>(output));
+        if (!value)
+            return std::unexpected(value.error());
+        return writer.Add("output", std::move(*value));
+    }
+
+    TResult<void> Admit(const ContributionBinding&, const ProtectedInvocationEndpoint&,
+                        ArgumentSequenceView, AuthorityScopeView, SArgumentValidationPolicy)
+    {
+        return {};
+    }
+
+    struct SFixture
+    {
+        NativeRepresentation Rep = Representation();
+        ContractSignature Sig = Signature(Rep);
+        ContractDeclarations Declarations = Take(ContractDeclarations::Create(
+            Sig.Descriptor(),
+            {Take(ContractProperty::Create(Take(ContractPropertyId::Parse("demo.instance.effect")),
+                                           EContractPropertyKind::Effect)),
+             Take(ContractProperty::Create(
+                 Take(ContractPropertyId::Parse("demo.instance.authority")),
+                 EContractPropertyKind::AuthorityRequirement))},
+            {EDeclarationCoverage::Complete, EDeclarationCoverage::Complete}));
+        ContractView Contract =
+            Take(ContractView::Create(Sig, {std::nullopt, std::cref(Declarations)}));
+        ContributionDescriptor Descriptor = Take(ContributionDescriptor::Create(
+            Take(ContributionId::Parse(Description.Identity)), Description.Version,
+            Take(ContributionKindId::Parse(Description.Kind))));
+        ContributionView Contribution = Take(ContributionView::Create(Descriptor, Contract));
+        ContributionBinding Binding = Take(ContributionBinding::Create(Contract, Contribution));
+        std::size_t Calls = 0;
+        std::stop_source Stop;
+        ProtectedOperation Operation;
+        std::array<std::reference_wrapper<const ContractProperty>, 1> Requirements;
+        std::array<SEffectBinding, 1> Mappings;
+        EffectBindings Effects;
+
+        explicit SFixture(bool disconnect)
+            : Operation(Take(ProtectedOperation::Create<STarget, std::uint64_t, std::uint64_t,
+                                                        &CheckTarget, &Execute>(
+                  Declarations, Declarations.Properties()[0],
+                  Value::Make<STarget>(STarget{&Calls, disconnect ? &Stop : nullptr})))),
+              Requirements{std::cref(Declarations.Properties()[1])},
+              Mappings{SEffectBinding{std::ref(Operation), Requirements}},
+              Effects(Take(EffectBindings::Create(Contribution, Mappings)))
+        {
+        }
+
+        SFixture(const SFixture&) = delete;
+        SFixture& operator=(const SFixture&) = delete;
+    };
+
+
+    void RawInvoke(native::RemoteFramedEndpoint& channel, execution::Deadline deadline,
+                   std::uint64_t id)
+    {
+        std::array<std::byte, 16> request{};
+        boundary::detail::WriteUnsigned(std::span{request}.first(8), id);
+        boundary::detail::WriteUnsigned(std::span{request}.last(8), 41);
+        Check(native::Send(channel, native::EMessage::Invoke, request, deadline, {}).Stop ==
+              execution::ETransferStop::Completed);
+    }
+
+    bool AuthenticationFailure(std::string_view scenario)
+    {
+        return scenario == "wrong-pin" || scenario == "wrong-trust" || scenario == "stale" ||
+               scenario == "version" || scenario == "initial-denial" || scenario == "final-denial";
+    }
+
+    template <typename Work> void Measure(std::string_view label, Work work)
+    {
+#if defined(UE_REMOTE_INSTANCE_ALLOCATION_BENCHMARK)
+        ue::benchmarks::SAllocationStats stats{};
+        {
+            ue::benchmarks::AllocationScope tracking{stats};
+            work();
+        }
+        Check(stats.Allocations == stats.Deallocations);
+        std::cout << label << ": allocations=" << stats.Allocations
+                  << ", bytes=" << stats.RequestedBytes << ", deallocations=" << stats.Deallocations
+                  << '\n';
+#else
+        const auto start = execution::MonotonicClock::now();
+        work();
+        const auto elapsed = execution::MonotonicClock::now() - start;
+        std::cout << label << ": ns="
+                  << std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count() << '\n';
+#endif
+    }
+
+
+    void DirectClient(std::unique_ptr<RemoteEndpoint> endpoint, const SRemoteIdentity& local,
+                      const SRemoteIdentity& peer, SRemotePolicy policy,
+                      SRemoteLimits limits, const ContributionBinding& binding)
+    {
+        native::Description canonical{};
+        Check(wire::EncodeDescription(Description, canonical));
+        Check(native::ValidLimits(limits) && native::Distinct(local, peer));
+        Check(endpoint->LocalPin() == local.Certificate && endpoint->PeerPin() == peer.Certificate);
+        Check(native::Allowed(policy, local, peer, canonical, EPhase::Initial));
+        native::RemoteFramedEndpoint channel{std::move(endpoint), native::BodyLimit};
+        Check(native::Negotiate(channel, local, peer, false, canonical, policy, limits, {}));
+        Check(native::Matches(canonical, binding));
+        Check(native::Allowed(policy, local, peer, canonical, EPhase::Invocation));
+        const auto contract = binding.RequestedContract();
+        const std::uint64_t input = 41;
+        const std::array inputs{
+            Take(native::Argument(*contract.Signature().FindInput("input"), input))};
+        Check(contract.ValidateBefore(inputs));
+        RawInvoke(channel, limits.Deadline, 1);
+        std::vector<std::byte> storage;
+        const auto result = Take(native::Receive(channel, storage, limits.Deadline, {}));
+        Check(result.Kind == native::EMessage::Result &&
+              boundary::detail::ReadUnsigned(result.Bytes.first(8)) == 1);
+        const auto value = boundary::detail::ReadUnsigned(result.Bytes.last(8));
+        const std::array outputs{
+            Take(native::Argument(*contract.Signature().FindOutput("output"), value))};
+        Check(value == 42 && contract.ValidateAfter(inputs, outputs));
+        channel.Close();
+    }
+
+    void Peer(bool server, const fs::path& directory, std::string_view scenario)
+    {
+        const auto deadline = Deadline();
+        const bool ipv6 = scenario == "ipv6";
+        const auto credential = Generate(server ? 1 : 2, server ? "server" : "client");
+        Identity logical{};
+        logical[0] = server ? std::byte{1} : std::byte{2};
+        const auto local = Take(NewIdentity(logical, credential.Cert.get()));
+        std::unique_ptr<RemoteListener> listener;
+        if (server)
+            listener = Take(RemoteListener::Open(Loopback(ipv6)));
+        Publish(directory, server, local, server ? listener->BoundAddress().Port : 0,
+                credential.Cert.get());
+        const auto publication = Discover(directory, server, deadline);
+        auto peer = publication.Identity;
+        Check(peer.Logical[0] == (server ? std::byte{2} : std::byte{1}));
+        STlsCredentials credentials{credential.Cert.get(), credential.PrivateKey.get(),
+                                    publication.Cert.get(), peer.Certificate};
+        if (!server && scenario == "wrong-pin")
+            credentials.PeerPin.front() ^= 1;
+        if (!server && scenario == "wrong-trust")
+            credentials.TrustAnchor = credential.Cert.get();
+        if (!server && scenario == "stale")
+            peer.Incarnation.back() ^= std::byte{1};
+        auto selected = Description;
+        if (!server && scenario == "version")
+            selected.ContractVersion = {2, 0, 0};
+        SGate gate{local, peer};
+        if (server && scenario == "initial-denial")
+            gate.Initial = false;
+        if (server && scenario == "final-denial")
+            gate.Final = false;
+        const SRemotePolicy policy{&Allow, &gate};
+        const bool multiple = scenario == "quota" || scenario == "replay";
+        const SRemoteLimits limits{multiple ? 2U : 1U,
+                                   scenario == "expiry"
+                                       ? std::min(deadline, execution::MonotonicClock::now() +
+                                                                std::chrono::seconds{2})
+                                       : deadline};
+        SFixture fixture{scenario == "disconnect"};
+
+        const auto connect = [&]
+        {
+            return RemoteEndpoint::Connect(Loopback(ipv6, publication.Port), credentials,
+                                           deadline);
+        };
+        if (!server && (scenario == "bench-direct" || scenario == "bench-engine"))
+        {
+            if (scenario == "bench-direct")
+                Measure("Direct authenticated TCP/TLS interaction",
+                        [&]
+                        {
+                            DirectClient(Take(connect()), local, peer, policy, limits,
+                                         fixture.Binding);
+                        });
+            else
+                Measure("Engine authenticated TCP/TLS interaction",
+                        [&]
+                        {
+                            auto session = Take(RemoteSession::Open(Take(connect()), local, peer,
+                                                                    selected, policy, limits));
+                            Check(Take(session->Invoke(fixture.Binding, 41, policy)) == 42);
+                            Check(session->Close());
+                        });
+            return;
+        }
+        auto connected = server ? listener->Accept(credentials, deadline) : connect();
+        if (!connected && (scenario == "wrong-pin" || scenario == "wrong-trust"))
+        {
+            Check(fixture.Calls == 0);
+            return;
+        }
+        auto endpoint = Take(std::move(connected));
+        if (server)
+        {
+            const auto busy = listener->Accept(credentials, deadline);
+            Check(!busy && busy.error() == std::errc::device_or_resource_busy);
+        }
+
+        if (!server && (scenario == "replay" || scenario == "malformed"))
+        {
+            native::Description canonical{};
+            Check(wire::EncodeDescription(selected, canonical));
+            native::RemoteFramedEndpoint channel{std::move(endpoint), native::BodyLimit};
+            Check(native::Negotiate(channel, local, peer, false, canonical, policy, limits,
+                                       {}));
+            std::vector<std::byte> bytes;
+            if (scenario == "replay")
+            {
+                RawInvoke(channel, limits.Deadline, 1);
+                const auto reply = Take(native::Receive(channel, bytes, limits.Deadline, {}));
+                Check(reply.Kind == native::EMessage::Result);
+                RawInvoke(channel, limits.Deadline, 1);
+            }
+            else
+            {
+                std::array<std::byte, 16> invalid{};
+                Check(native::Send(channel, native::EMessage::Result, invalid, limits.Deadline, {})
+                          .Stop == execution::ETransferStop::Completed);
+            }
+            Check(!native::Receive(channel, bytes, limits.Deadline, {}));
+            return;
+        }
+
+        auto opened = RemoteSession::Open(std::move(endpoint), local, peer, selected,
+                                         policy, limits);
+        if (AuthenticationFailure(scenario))
+        {
+            Check(!opened && fixture.Calls == 0);
+            return;
+        }
+        auto session = Take(std::move(opened));
+        Check(session->IsActive());
+        if (server)
+        {
+            auto authority =
+                Take(SControlledAuthority::Issue(fixture.Operation, fixture.Requirements[0]));
+            const std::array grants{std::cref(authority.Grant)};
+            const auto scope =
+                scenario == "no-grant" ? AuthorityScopeView{} : AuthorityScopeView{grants};
+            SCallState state{fixture.Operation, fixture.Rep,
+                             scenario == "revoked" ? &authority.Revoker : nullptr};
+            const auto behavior = Take(ProtectedInvocationEndpoint::Create(
+                fixture.Effects, &Behavior, ValueView::Borrow(state)));
+            if (scenario == "invocation-denial")
+                gate.Invocation = false;
+            const auto serve = [&]
+            {
+                return session->ServeOne(fixture.Binding, behavior, scope, {.Admit = &Admit},
+                                         policy, fixture.Stop.get_token());
+            };
+            const auto first = serve();
+            if (scenario == "no-grant" || scenario == "invocation-denial")
+                Check(first && first->Outcome == EOutcome::NotDispatched && fixture.Calls == 0);
+            else if (scenario == "revoked")
+                Check(first && first->Outcome == EOutcome::Indeterminate && fixture.Calls == 0);
+            else if (scenario == "disconnect")
+                Check(!first && first.error().Outcome == EOutcome::Indeterminate &&
+                      fixture.Calls == 1);
+            else if (scenario == "malformed" || scenario == "expiry")
+                Check(!first && first.error().Outcome == EOutcome::NotDispatched &&
+                      fixture.Calls == 0);
+            else
+            {
+                Check(first && first->Outcome == EOutcome::ConfirmedSuccess && fixture.Calls == 1);
+                if (scenario == "replay")
+                {
+                    const auto duplicate = serve();
+                    Check(!duplicate && duplicate.error().Outcome == EOutcome::NotDispatched &&
+                          fixture.Calls == 1);
+                }
+                else if (scenario == "quota")
+                {
+                    Check(Take(serve()).Outcome == EOutcome::ConfirmedSuccess &&
+                          fixture.Calls == 2);
+                    Check(!serve() && fixture.Calls == 2);
+                }
+            }
+        }
+        else
+        {
+            if (scenario == "expiry")
+                std::this_thread::sleep_until(limits.Deadline + std::chrono::milliseconds{5});
+            if (scenario == "concurrent")
+            {
+                std::latch entered{1}, proceed{1};
+                gate.Entered = &entered;
+                gate.Proceed = &proceed;
+                std::jthread worker{
+                    [&] { Check(Take(session->Invoke(fixture.Binding, 41, policy)) == 42); }};
+                entered.wait();
+                const auto busy = session->Invoke(fixture.Binding, 41, policy);
+                Check(!busy && busy.error().Error == std::errc::device_or_resource_busy);
+                Check(!session->Close());
+                proceed.count_down();
+                worker.join();
+                gate.Entered = nullptr;
+                gate.Proceed = nullptr;
+            }
+            else
+            {
+                const auto result = session->Invoke(fixture.Binding, 41, policy);
+                if (scenario == "no-grant" || scenario == "invocation-denial" ||
+                    scenario == "expiry")
+                    Check(!result && result.error().Outcome == EOutcome::NotDispatched);
+                else if (scenario == "revoked" || scenario == "disconnect")
+                    Check(!result && result.error().Outcome == EOutcome::Indeterminate);
+                else
+                {
+                    Check(result && *result == 42);
+                    if (scenario == "quota")
+                    {
+                        Check(Take(session->Invoke(fixture.Binding, 41, policy)) == 42);
+                        Check(!session->Invoke(fixture.Binding, 41, policy));
+                    }
+                }
+            }
+            Check(fixture.Calls == 0); // All effects execute in the other instance.
+        }
+        Check(session->Close());
+        Check(!session->IsActive());
+    }
+
+} // namespace
+
+int main(int argc, char** argv)
+{
+    if (argc == 2 && std::string_view(argv[1]) == "controls")
+    {
+        Controls();
+        return EXIT_SUCCESS;
+    }
+    Check(argc == 4);
+    const std::string_view role = argv[1];
+    Check(role == "server" || role == "client");
+    Peer(role == "server", argv[2], argv[3]);
+    return EXIT_SUCCESS;
+}
