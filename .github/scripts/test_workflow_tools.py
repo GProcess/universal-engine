@@ -9,8 +9,9 @@ import unittest
 import zipfile
 
 from audit_distributions import read_archive, safe_path, verify_source
-from build_audit_manifest import package_groups, platform_inventory
+from build_audit_manifest import build, package_groups, platform_inventory
 from qualification_inventory import inventory
+from provider_receipt import EXPECTED, complete_list, seconds
 
 
 class ArchiveTests(unittest.TestCase):
@@ -63,6 +64,39 @@ class ArchiveTests(unittest.TestCase):
         groups['sdk_files'].append('${UE_PACKAGE_INSTALL_DIR}/UniversalEngineConfig.cmake')
         with self.assertRaises(ValueError):
             platform_inventory(groups, tree, 'linux', {})
+
+
+class CurrentTreeTests(unittest.TestCase):
+    def test_exact_package_manifest(self):
+        rev = subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode().strip()
+        names = ('UniversalEngineConfig.cmake', 'UniversalEngineConfigVersion.cmake',
+                 'UniversalEngineTargets.cmake', 'UniversalEngineTargets-release.cmake')
+        reference = {p: {'lib/cmake/UniversalEngine/' + n: 'a' * 64 for n in names}
+                     for p in ('linux', 'windows')}
+        providers = [{'compiler': c, 'library_only': library, 'sha256': 'b' * 64,
+                      'file': f'{c}-{library}.zip'}
+                     for c, library in (('gcc', False), ('clang', False), ('msvc', False),
+                                        ('gcc', True), ('msvc', True))]
+        result = build(rev, providers, reference)
+        self.assertEqual(result['revision'], rev)
+        for platform in ('linux', 'windows'):
+            profiles = result['inventories'][platform]
+            self.assertIn('include/ue/Version.hpp', profiles['sdk'])
+            self.assertIn('share/UniversalEngine/docs/roadmap.md', profiles['complete'])
+            self.assertTrue(set(profiles['runtime']) < set(profiles['complete']))
+            self.assertTrue(set(profiles['sdk']) < set(profiles['complete']))
+        with self.assertRaises(ValueError):
+            build(rev, providers[:-1], reference)
+
+    def test_provider_guards(self):
+        self.assertEqual(sum(map(len, EXPECTED.values())), 27)
+        self.assertEqual(complete_list({'total_count': 1, 'jobs': [1]}, 'jobs'), [1])
+        with self.assertRaises(ValueError):
+            complete_list({'total_count': 2, 'jobs': [1]}, 'jobs')
+        self.assertIsNone(seconds(None, None))
+        self.assertEqual(seconds('2026-01-01T00:00:00Z', '2026-01-01T00:00:05Z'), 5)
+        with self.assertRaises(ValueError):
+            seconds('2026-01-01T00:00:05Z', '2026-01-01T00:00:00Z')
 
 
 class InventoryTests(unittest.TestCase):
