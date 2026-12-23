@@ -54,11 +54,13 @@ No specific application domain is required by the core.
 
 ## Development Status
 
-Development candidate 0.4.0 integrates the M05 native extension foundation:
-versioned C ABI, metadata and trust, dependency resolution, protected native
-loading, activation, contribution publication, checked invocation, lifetime
-management and representative controlled replacement. Official publication is
-separate from candidate qualification.
+Development candidate 0.5.0 integrates the M06 isolation and distributed
+interaction foundation: trusted external processes, portable local IPC,
+platform-specific confinement and resource restrictions, mediated effects,
+authenticated local and optional TCP/TLS 1.3 remote instance interaction.
+See [M06 integrated qualification](docs/isolation-distributed-qualification.md)
+for the scope, evidence map and limitations. Official publication is separate
+from candidate qualification.
 
 Universal Engine is currently in its initial development phase.
 

@@ -14,8 +14,28 @@ function(ue_add_remote_instance_example target source_dir strict test_name mode)
     else()
         set(native_supported OFF)
     endif()
+    set(producer_argument)
+    if(mode STREQUAL "test")
+        add_executable(${target}-m06-producer "${source_dir}/ExternalSessionProducer.cpp")
+        target_compile_features(${target}-m06-producer PRIVATE cxx_std_23)
+        set_target_properties(${target}-m06-producer PROPERTIES
+            COMPILE_WARNING_AS_ERROR "${strict}"
+            INTERPROCEDURAL_OPTIMIZATION OFF INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
+        if(MSVC)
+            target_compile_options(${target}-m06-producer PRIVATE /W4 /permissive-)
+        elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+            target_compile_options(${target}-m06-producer PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+        target_sources(${target} PRIVATE "${source_dir}/M06IntegratedEffect.cpp")
+        target_compile_definitions(${target} PRIVATE UE_M06_INTEGRATED=1)
+        if(WIN32)
+            target_link_libraries(${target} PRIVATE advapi32)
+        endif()
+        add_dependencies(${target} ${target}-m06-producer)
+        set(producer_argument "-DUE_M06_PRODUCER=$<TARGET_FILE:${target}-m06-producer>")
+    endif()
     set(command "${CMAKE_COMMAND}" "-DUE_NATIVE_SUPPORTED=${native_supported}" "-DUE_EXECUTABLE=$<TARGET_FILE:${target}>"
-        "-DUE_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}"
+        "-DUE_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}" ${producer_argument}
         "-DUE_MODE=${mode}" -P "${source_dir}/RemoteInstanceRun.cmake")
     add_custom_target(${target}-run COMMAND ${command}
         DEPENDS ${target} VERBATIM USES_TERMINAL)

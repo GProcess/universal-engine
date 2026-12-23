@@ -115,6 +115,13 @@ namespace
     bool Exited42(ExternalProcess& process)
     {
         const auto result = process.Wait(MonotonicClock::now() + std::chrono::seconds{15});
+        if (!result)
+            std::cerr << "External process wait failed: " << result.error().message() << '\n';
+        else if (!*result)
+            std::cerr << "External process did not exit before deadline\n";
+        else if (**result != SProcessExit{EProcessExitKind::NativeExitCode, 42})
+            std::cerr << "Unexpected child exit: kind=" << static_cast<int>((**result).Kind)
+                      << " value=" << (**result).Value << '\n';
         return result && *result && **result == SProcessExit{EProcessExitKind::NativeExitCode, 42};
     }
 

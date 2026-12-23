@@ -24,7 +24,7 @@ explicitly document justified revisions.
 
 | Property | Value |
 | --- | --- |
-| Current development version | 0.4.0 |
+| Current development version | 0.5.0 |
 | Latest published version | 0.4.0 |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
@@ -77,7 +77,7 @@ official release publication is a separate gate.
 | M03 | Dynamic and Authorized Invocation | 0.2.0 | Completed |
 | M04 | Execution and Interaction | 0.3.0 | Completed |
 | M05 | Native Extension and Integration | 0.4.0 | Completed |
-| M06 | Isolation and Distributed Interaction | 0.5.0 | Planned |
+| M06 | Isolation and Distributed Interaction | 0.5.0 | Qualification candidate |
 | M07 | Composition and Recursive Extension | 0.6.0 | Planned |
 | M08 | Universal Foundation Qualification | 1.0.0 | Planned |
 
@@ -450,8 +450,8 @@ their separate approval gates.
 | 066 | Linux Isolation Backend | Effective supported confinement established before untrusted execution, with applicable access restrictions and resource limits; refusal on insufficient environments | 064 | Qualified |
 | 067 | Resource Control and Failure Containment | Controlled resource access, mediated authorized effects, enforced consumption limits and representative failure containment | 063–066 | Qualified |
 | 068 | Local Multi-Instance Interaction | Authenticated independent instance identity, discovery and compatible local cooperation without mandatory central coordination | 062–063, 067 | Qualified |
-| 069 | Remote Distributed Interaction | Representative authenticated and protected remote transport, local authority, interruption and indeterminate outcomes | 068, M04 | Implementation in progress |
-| 070 | Isolation and Distributed Interaction Qualification | Integrated positive, negative and controlled adversarial qualification, resource/performance evidence, distribution and development candidate 0.5.0 | 061–069 | Planned |
+| 069 | Remote Distributed Interaction | Representative authenticated and protected remote transport, local authority, interruption and indeterminate outcomes | 068, M04 | Qualified |
+| 070 | Isolation and Distributed Interaction Qualification | Integrated positive, negative and controlled adversarial qualification, resource/performance evidence, distribution and development candidate 0.5.0 | 061–069 | Qualification candidate |
 
 Execute in task order. Windows and Linux backends share approved
 contracts but are independently qualified; documentation and test
@@ -478,7 +478,8 @@ preserved. Mechanism choices are deferred to their task decisions.
 | Applicable failure containment demonstrated | 061, 067–070: process exit, failure, disconnect and controlled recovery |
 
 Task 070 consolidates all nine criteria and the applicable full
-qualification matrix. Official publication is a separate gate.
+qualification matrix in the [M06 integrated qualification](isolation-distributed-qualification.md).
+Candidate-specific integration receipts establish final status. Official publication is a separate gate.
 General distributed orchestration, consensus and storage, proprietary
 hypervisors or container systems, automatic process migration,
 programmable composition (M07) and universal all-platform confinement
