@@ -90,6 +90,8 @@ install(
         "${ue_sdk_consumer_dir}/Main.cpp"
         "${ue_sdk_consumer_dir}/CompositionFixture.hpp"
         "${ue_sdk_consumer_dir}/CompositionConsumer.cpp"
+        "${ue_sdk_consumer_dir}/SequenceFixture.hpp"
+        "${ue_sdk_consumer_dir}/SequenceConsumer.cpp"
         "${ue_sdk_consumer_dir}/DynamicFoundation.hpp"
         "${ue_sdk_consumer_dir}/DynamicFoundation.cpp"
         "${ue_sdk_consumer_dir}/ExecutionInteraction.hpp"

@@ -46,7 +46,7 @@ set(native_names
     semantic_value representation_extension compatibility conversion_descriptor
     native_conversion conversion_policy conversion_chain contract_descriptor
     contract_signature argument_validation contract_conditions contract_declarations
-    composition contract_view contribution_descriptor contribution_view contribution_catalog
+    composition sequence contract_view contribution_descriptor contribution_view contribution_catalog
     contribution_discovery contribution_extension contract_compatibility
     contribution_resolution contribution_binding invocation_endpoint invocation_outputs
     invocation resolved_invocation protected_authority effect_bindings protected_invocation
@@ -182,7 +182,7 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
     # Existing executable assertions are the oracle, never runner timing thresholds.
     ue_run("${CMAKE_CTEST_COMMAND}" --test-dir "${UE_BUILD_DIR}" ${configuration_args}
         -R "^ue[.]invocation_allocation_failure$" --output-on-failure --no-tests=error)
-    set(domains information representation conversion contract composition contribution resolution
+    set(domains information representation conversion contract composition sequence contribution resolution
         invocation authority dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control native_abi abi_negotiation extension_discovery extension_dependencies)
     foreach(domain IN LISTS domains)
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target "ue_run_${domain}_allocation_benchmarks")
@@ -198,11 +198,11 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_local_transport_allocation_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_external_session_allocation_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_isolation_allocation_benchmarks)
-    set(allocation_count 37)
+    set(allocation_count 38)
     if(remote)
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_remote_instance_allocation_benchmarks-run)
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_remote_instance_benchmarks-run)
-        set(allocation_count 38)
+        set(allocation_count 39)
     endif()
     if(CMAKE_HOST_WIN32)
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_windows_lpac_allocation_benchmarks-run)
@@ -221,8 +221,9 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
         message(STATUS "Allocation benchmark programs: ${allocation_count}/${allocation_count}")
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_linux_native_benchmarks-run)
     else()
-        message(STATUS "Allocation benchmark programs: 34/34")
+        message(STATUS "Allocation benchmark programs: 35/35")
     endif()
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_sequence_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_composition_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_isolation_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_external_session_benchmarks)

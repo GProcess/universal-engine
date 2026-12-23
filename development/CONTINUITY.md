@@ -125,9 +125,12 @@ is satisfied. The maintainer subsequently approved [exact-tree integration
 qualification](decisions/integration-equivalence.md) before Task 071.
 [Policy qualification closed (PR 67)](https://github.com/GProcess/universal-engine/pull/67#issuecomment-8010027280).
 [Round 67 — Composition Contracts](decisions/071-composition-contracts.md)
-is approved. Task 071 implements [composition contracts](../docs/composition-contracts.md),
-subject to applicable qualification and integration. Round 68 remains a
-separate material decision.
+is approved. [Task 071 qualified and closed (PR 68)](https://github.com/GProcess/universal-engine/pull/68#issuecomment-8012975456),
+including the first successful live integration equivalence (23 full-matrix
+jobs avoided). The maintainer approved INT-01 and [Round 68 — Dynamic Data
+and Sequence Composition](decisions/072-sequence-composition.md).
+Task 072 is a qualification candidate. Round 69 remains a separate
+material decision.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
