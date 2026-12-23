@@ -103,7 +103,8 @@ supervision. [Task 066 qualified and closed (PR 60)](https://github.com/GProcess
 The maintainer approved [Round 63 — Resource Control and Failure Containment](decisions/067-resource-control-failure-containment.md).
 [Task 067 qualified and closed (PR 61)](https://github.com/GProcess/universal-engine/pull/61#issuecomment-7972271346).
 The maintainer approved [OPT-01–OPT-12](workflow-optimization.md) on 2026-12-23.
-Workflow optimization is in progress; do not begin Round 64 before its qualification.
+[Workflow optimization qualified and closed (PR 62)](https://github.com/GProcess/universal-engine/pull/62#issuecomment-7995986010).
+The maintainer conditionally approved [Round 64 — Local Multi-Instance Interaction](decisions/068-local-multi-instance.md); the condition is satisfied. Task 068 is in progress.
 Development and official versions remain 0.4.0.
 Local synchronization can be grouped.
 
