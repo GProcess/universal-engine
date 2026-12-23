@@ -173,7 +173,7 @@ namespace
     }
 
     [[maybe_unused]] TResult<void> ExecuteEffect(Target& target, const std::uint64_t& request,
-                                std::uint64_t& response)
+                                                 std::uint64_t& response)
     {
         ++*target.Calls;
         response = request * 2;

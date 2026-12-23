@@ -360,7 +360,8 @@ namespace
             : Operation(Take(ProtectedOperation::Create<STarget, std::uint64_t, std::uint64_t,
                                                         &CheckTarget, &Execute>(
                   Declarations, Declarations.Properties()[0],
-                  Value::Make<STarget>(STarget{&Calls, disconnect ? &Stop : nullptr, integrated})))),
+                  Value::Make<STarget>(
+                      STarget{&Calls, disconnect ? &Stop : nullptr, integrated})))),
               Requirements{std::cref(Declarations.Properties()[1])},
               Mappings{SEffectBinding{std::ref(Operation), Requirements}},
               Effects(Take(EffectBindings::Create(Contribution, Mappings)))
