@@ -200,6 +200,7 @@ set(sdk_files
     "${UE_INCLUDE_DIR}/ue/instance/LocalSession.hpp"
     "${UE_INCLUDE_DIR}/ue/instance/detail/RemoteTls.hpp"
     "${UE_INCLUDE_DIR}/ue/instance/RemoteEndpoint.hpp"
+    "${UE_INCLUDE_DIR}/ue/instance/RemoteSession.hpp"
     "${UE_INCLUDE_DIR}/ue/resource/LinuxRead.hpp"
     "${UE_INCLUDE_DIR}/ue/resource/WindowsRead.hpp"
     "${UE_INCLUDE_DIR}/ue/abi/Compatibility.hpp"
