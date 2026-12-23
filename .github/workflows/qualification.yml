@@ -122,6 +122,7 @@ jobs:
           if ($env:UE_MODE -eq "benchmarks") {
               Invoke-Qualification "qualification-benchmarks" "benchmarks"
           } elseif ($env:UE_MODE -eq "options") {
+          python .github/scripts/cache_probe.py $env:UE_COMPILER
           Invoke-Qualification "qualification-without-app" "without-app"
           Invoke-Qualification "qualification-library-only" "library-only"
           if ($env:UE_COMPILER -ne "g++-14") {
