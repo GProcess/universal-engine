@@ -9,9 +9,16 @@ function(ue_instance_pair scenario)
         message(FATAL_ERROR "Fixture directory collision")
     endif()
     file(MAKE_DIRECTORY "${directory}")
+    set(producer)
+    if(scenario MATCHES "^integrated-")
+        if(NOT DEFINED UE_M06_PRODUCER OR NOT EXISTS "${UE_M06_PRODUCER}")
+            message(FATAL_ERROR "Missing independent M06 producer")
+        endif()
+        set(producer "${UE_M06_PRODUCER}")
+    endif()
     execute_process(
-        COMMAND "${UE_EXECUTABLE}" server "${directory}" "${scenario}"
-        COMMAND "${UE_EXECUTABLE}" client "${directory}" "${scenario}"
+        COMMAND "${UE_EXECUTABLE}" server "${directory}" "${scenario}" ${producer}
+        COMMAND "${UE_EXECUTABLE}" client "${directory}" "${scenario}" ${producer}
         RESULTS_VARIABLE results
         OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 26)
     file(REMOVE_RECURSE "${directory}")
@@ -40,7 +47,8 @@ if(UE_MODE STREQUAL "test")
     endif()
     foreach(scenario IN ITEMS good ipv6 wrong-pin wrong-trust stale version initial-denial final-denial
                               no-grant invocation-denial revoked disconnect replay malformed
-                              quota concurrent expiry)
+                              quota concurrent expiry integrated-good integrated-no-grant
+                              integrated-revoked integrated-replay integrated-disconnect)
         ue_instance_pair("${scenario}")
     endforeach()
 elseif(UE_MODE STREQUAL "benchmarks")

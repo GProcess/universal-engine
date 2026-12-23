@@ -105,8 +105,11 @@ The maintainer approved [Round 63 — Resource Control and Failure Containment](
 The maintainer approved [OPT-01–OPT-12](workflow-optimization.md) on 2026-12-23.
 [Workflow optimization qualified and closed (PR 62)](https://github.com/GProcess/universal-engine/pull/62#issuecomment-7995986010).
 The maintainer conditionally approved [Round 64 — Local Multi-Instance Interaction](decisions/068-local-multi-instance.md); the condition is satisfied. [Task 068 qualified and closed (PR 63)](https://github.com/GProcess/universal-engine/pull/63#issuecomment-7998849280).
-The maintainer approved [Round 65 — Remote Distributed Interaction](decisions/069-remote-distributed-interaction.md) conditional on Task 068 closure; the condition is satisfied. Task 069 is in progress.
-Development and official versions remain 0.4.0.
+The maintainer approved [Round 65 — Remote Distributed Interaction](decisions/069-remote-distributed-interaction.md) conditional on Task 068 closure; the condition is satisfied.
+[Task 069 qualified and closed (PR 64)](https://github.com/GProcess/universal-engine/pull/64#issuecomment-8004821466).
+The maintainer approved [Round 66 — Isolation and Distributed Interaction Qualification](decisions/070-isolation-distributed-qualification.md) on 2026-12-23.
+Task 070 advances the development candidate to 0.5.0, subject to complete qualification.
+The official version remains 0.4.0. No automatic publication is authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

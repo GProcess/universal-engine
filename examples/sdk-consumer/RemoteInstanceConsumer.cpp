@@ -1,5 +1,7 @@
 #include <ue/instance/RemoteSession.hpp>
 
+#include "M06IntegratedEffect.hpp"
+
 #include <openssl/pem.h>
 
 #include <array>
@@ -8,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <latch>
 #include <source_location>
 #include <thread>
@@ -265,6 +268,7 @@ namespace
     {
         std::size_t* Calls;
         std::stop_source* Stop = nullptr;
+        const SIntegratedEffect* Integrated = nullptr;
     };
 
     TResult<void> CheckTarget(const STarget& target)
@@ -277,7 +281,12 @@ namespace
     TResult<void> Execute(STarget& target, const std::uint64_t& input, std::uint64_t& output)
     {
         ++*target.Calls;
-        output = input + 1;
+#if defined(UE_M06_INTEGRATED)
+        if (target.Integrated)
+            RunM06IntegratedEffect(*target.Integrated, input, output);
+        else
+#endif
+            output = input + 1;
         if (target.Stop)
             target.Stop->request_stop();
         return {};
@@ -347,11 +356,11 @@ namespace
         std::array<SEffectBinding, 1> Mappings;
         EffectBindings Effects;
 
-        explicit SFixture(bool disconnect)
+        explicit SFixture(bool disconnect, const SIntegratedEffect* integrated = nullptr)
             : Operation(Take(ProtectedOperation::Create<STarget, std::uint64_t, std::uint64_t,
                                                         &CheckTarget, &Execute>(
                   Declarations, Declarations.Properties()[0],
-                  Value::Make<STarget>(STarget{&Calls, disconnect ? &Stop : nullptr})))),
+                  Value::Make<STarget>(STarget{&Calls, disconnect ? &Stop : nullptr, integrated})))),
               Requirements{std::cref(Declarations.Properties()[1])},
               Mappings{SEffectBinding{std::ref(Operation), Requirements}},
               Effects(Take(EffectBindings::Create(Contribution, Mappings)))
@@ -429,9 +438,23 @@ namespace
         channel.Close();
     }
 
-    void Peer(bool server, const fs::path& directory, std::string_view scenario)
+    void Peer(bool server, const fs::path& directory, std::string_view scenario,
+              const fs::path& producer)
     {
         const auto deadline = Deadline();
+        const bool integrated = scenario.starts_with("integrated-");
+        Check(integrated == !producer.empty());
+        if (integrated)
+            scenario.remove_prefix(std::string_view{"integrated-"}.size());
+        SIntegratedEffect effect{producer, directory / "producer.marker",
+                                 directory / "host-resource", deadline};
+        if (integrated && server)
+        {
+            std::ofstream file{effect.Resource, std::ios::binary};
+            file << ")x";
+            file.close();
+            Check(file);
+        }
         const bool ipv6 = scenario == "ipv6";
         const auto credential = Generate(server ? 1 : 2, server ? "server" : "client");
         Identity logical{};
@@ -468,7 +491,7 @@ namespace
             scenario == "expiry"
                 ? std::min(deadline, execution::MonotonicClock::now() + std::chrono::seconds{2})
                 : deadline};
-        SFixture fixture{scenario == "disconnect"};
+        SFixture fixture{scenario == "disconnect", integrated && server ? &effect : nullptr};
 
         const auto connect = [&]
         {
@@ -628,6 +651,18 @@ namespace
         }
         Check(session->Close());
         Check(!session->IsActive());
+        if (integrated && server)
+        {
+            if (fixture.Calls == 0)
+                Check(!fs::exists(effect.Marker));
+            else
+            {
+                std::ifstream marker{effect.Marker, std::ios::binary};
+                const std::string events{std::istreambuf_iterator<char>{marker},
+                                         std::istreambuf_iterator<char>{}};
+                Check(events == "SHIIE" && fixture.Calls == 1);
+            }
+        }
     }
 
 } // namespace
@@ -639,9 +674,9 @@ int main(int argc, char** argv)
         Controls();
         return EXIT_SUCCESS;
     }
-    Check(argc == 4);
+    Check(argc == 4 || argc == 5);
     const std::string_view role = argv[1];
     Check(role == "server" || role == "client");
-    Peer(role == "server", argv[2], argv[3]);
+    Peer(role == "server", argv[2], argv[3], argc == 5 ? fs::path{argv[4]} : fs::path{});
     return EXIT_SUCCESS;
 }

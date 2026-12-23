@@ -165,14 +165,14 @@ namespace
         std::stop_source* Cancel = nullptr;
     };
 
-    TResult<void> CheckTarget(const Target& target)
+    [[maybe_unused]] TResult<void> CheckTarget(const Target& target)
     {
         if (!target.Calls)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         return {};
     }
 
-    TResult<void> ExecuteEffect(Target& target, const std::uint64_t& request,
+    [[maybe_unused]] TResult<void> ExecuteEffect(Target& target, const std::uint64_t& request,
                                 std::uint64_t& response)
     {
         ++*target.Calls;

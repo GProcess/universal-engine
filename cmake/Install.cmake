@@ -139,6 +139,8 @@ install(
         "${ue_sdk_consumer_dir}/RemoteInstance.cmake"
         "${ue_sdk_consumer_dir}/RemoteInstanceRun.cmake"
         "${ue_sdk_consumer_dir}/RemoteInstanceConsumer.cpp"
+        "${ue_sdk_consumer_dir}/M06IntegratedEffect.hpp"
+        "${ue_sdk_consumer_dir}/M06IntegratedEffect.cpp"
         "${ue_sdk_consumer_dir}/WindowsJobConsumer.cpp"
         "${ue_sdk_consumer_dir}/WindowsLpac.cmake"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
@@ -199,6 +201,7 @@ install(
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/resource-control.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/local-multi-instance.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/remote-distributed-interaction.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/isolation-distributed-qualification.md"
     DESTINATION "${ue_data_install_dir}"
     COMPONENT SDK
 )
