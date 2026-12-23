@@ -64,16 +64,17 @@ namespace ue::instance::remote::detail
         std::size_t Bytes;
     };
 
-    inline constexpr std::array<unsigned char, 21> Alpn{
-        20, 'u', 'e', '.', 'i', 'n', 's', 't', 'a', 'n', 'c', 'e', '.', 'r', 'e', 'm', 'o', 't', 'e', '/', '1'};
+    inline constexpr std::array<unsigned char, 21> Alpn{20,  'u', 'e', '.', 'i', 'n', 's',
+                                                        't', 'a', 'n', 'c', 'e', '.', 'r',
+                                                        'e', 'm', 'o', 't', 'e', '/', '1'};
 
     inline int SelectAlpn(SSL*, const unsigned char** output, unsigned char* length,
                           const unsigned char* input, unsigned int size, void*) noexcept
     {
         unsigned char* selected = nullptr;
         if (SSL_select_next_proto(&selected, length, Alpn.data(),
-                                  static_cast<unsigned int>(Alpn.size()), input, size) !=
-            OPENSSL_NPN_NEGOTIATED)
+                                  static_cast<unsigned int>(Alpn.size()), input,
+                                  size) != OPENSSL_NPN_NEGOTIATED)
             return SSL_TLSEXT_ERR_ALERT_FATAL;
         *output = selected;
         return SSL_TLSEXT_ERR_OK;
@@ -101,8 +102,7 @@ namespace ue::instance::remote::detail
 
             ERR_clear_error();
             Context context{SSL_CTX_new(TLS_method()), SSL_CTX_free};
-            if (!context ||
-                SSL_CTX_set_min_proto_version(context.get(), TLS1_3_VERSION) != 1 ||
+            if (!context || SSL_CTX_set_min_proto_version(context.get(), TLS1_3_VERSION) != 1 ||
                 SSL_CTX_set_max_proto_version(context.get(), TLS1_3_VERSION) != 1 ||
                 SSL_CTX_use_certificate(context.get(), credentials.LocalCertificate) != 1 ||
                 SSL_CTX_use_PrivateKey(context.get(), credentials.LocalKey) != 1 ||
@@ -125,7 +125,7 @@ namespace ue::instance::remote::detail
             if (server)
                 SSL_CTX_set_alpn_select_cb(context.get(), SelectAlpn, nullptr);
             else if (SSL_CTX_set_alpn_protos(context.get(), Alpn.data(),
-                                            static_cast<unsigned int>(Alpn.size())) != 0)
+                                             static_cast<unsigned int>(Alpn.size())) != 0)
                 return Refuse(std::errc::protocol_error);
 
             Connection connection{SSL_new(context.get()), SSL_free};
