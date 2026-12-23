@@ -163,7 +163,8 @@ def audit(manifest, directory):
                 if spec is not None:
                     verify_source(files[installed], spec, f'{name}:{installed}')
                     content = files[installed]
-                    text[installed] = content.replace(b'\r\n', b'\n') if spec.get('normalize_crlf') else content
+                    if spec.get('portable', True):
+                        text[installed] = content.replace(b'\r\n', b'\n') if spec.get('normalize_crlf') else content
             if not library_only:
                 prior = portable.setdefault(profile, text)
                 require(prior == text, f'Portable content mismatch: {name}')

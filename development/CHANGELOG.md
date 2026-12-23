@@ -8,7 +8,9 @@ Workflow revisions are identified by Git commits and dated entries, not independ
 - Split optional and benchmark qualification work; retain named aggregate gates.
 - Bound build parallelism by available processors and memory; emit phase timings.
 - Share exact reference formatting between local preflight and CI.
-- Preserve all qualification and archive obligations pending actual comparative evidence.
+- Add exact Git inventory and independent manifest generation, with negative controls.
+- First measured candidate reduced the longest qualification path by approximately 58.8%.
+- Preserve all qualification and archive obligations pending final comparative evidence.
 
 ## 2026-12-22 — Bounded Clang runner preparation
 
