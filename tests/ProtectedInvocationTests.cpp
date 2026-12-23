@@ -762,22 +762,22 @@ namespace
         return {};
     }
 
-    ue::TResult<contracts::SPropertyAssessment>
-    AssessOuter(const contracts::ContractDescriptor&, const contracts::ContractProperty&)
+    ue::TResult<contracts::SPropertyAssessment> AssessOuter(const contracts::ContractDescriptor&,
+                                                            const contracts::ContractProperty&)
     {
         return contracts::SPropertyAssessment{.Supported = true, .Verified = true};
     }
 
     ue::TResult<void> AdmitPlain(const contributions::ContributionBinding&,
                                  const invocation::InvocationEndpoint&,
-                                 contracts::ArgumentSequenceView, contracts::SArgumentValidationPolicy)
+                                 contracts::ArgumentSequenceView,
+                                 contracts::SArgumentValidationPolicy)
     {
         return {};
     }
 
-    ue::TResult<void> BeforeProtected(information::ValueView value,
-                                     contracts::ArgumentSequenceView,
-                                     invocation::InvocationOutputWriter&)
+    ue::TResult<void> BeforeProtected(information::ValueView value, contracts::ArgumentSequenceView,
+                                      invocation::InvocationOutputWriter&)
     {
         const auto* state = value.TryGet<SSequenceProbe>();
         if (state == nullptr)
@@ -801,26 +801,38 @@ namespace
         {
             SFixture fixture;
             auto controlled = authority::SControlledAuthority::Issue(
-                fixture.Operation, fixture.Declarations.Properties()[1]).value();
+                                  fixture.Operation, fixture.Declarations.Properties()[1])
+                                  .value();
             const std::array scope{std::cref(controlled.Grant)};
-            const auto signature = contracts::ContractSignature::Create(
-                contracts::ContractDescriptor::Create(
-                    information::ContractId::Parse("test.sequence.before").value(), {1, 0, 0})
-                    .value(), {}, {}).value();
+            const auto signature =
+                contracts::ContractSignature::Create(
+                    contracts::ContractDescriptor::Create(
+                        information::ContractId::Parse("test.sequence.before").value(), {1, 0, 0})
+                        .value(),
+                    {}, {})
+                    .value();
             const auto declarations = contracts::ContractDeclarations::Create(
-                signature.Descriptor(), {},
-                {.Effects = contracts::EDeclarationCoverage::Complete,
-                 .Authority = contracts::EDeclarationCoverage::Complete}).value();
+                                          signature.Descriptor(), {},
+                                          {.Effects = contracts::EDeclarationCoverage::Complete,
+                                           .Authority = contracts::EDeclarationCoverage::Complete})
+                                          .value();
             const auto view = contracts::ContractView::Create(
-                signature, {.Declarations = std::cref(declarations)}).value();
-            const auto descriptor = contributions::ContributionDescriptor::Create(
-                information::ContributionId::Parse("test.sequence.before.native").value(),
-                {1, 0, 0}, information::ContributionKindId::Parse("test.native").value()).value();
-            const auto contribution = contributions::ContributionView::Create(descriptor, view).value();
-            const auto binding = contributions::ContributionBinding::Create(view, contribution).value();
+                                  signature, {.Declarations = std::cref(declarations)})
+                                  .value();
+            const auto descriptor =
+                contributions::ContributionDescriptor::Create(
+                    information::ContributionId::Parse("test.sequence.before.native").value(),
+                    {1, 0, 0}, information::ContributionKindId::Parse("test.native").value())
+                    .value();
+            const auto contribution =
+                contributions::ContributionView::Create(descriptor, view).value();
+            const auto binding =
+                contributions::ContributionBinding::Create(view, contribution).value();
             const SSequenceProbe state{&controlled.Revoker, mode == 2};
-            const auto endpoint = invocation::InvocationEndpoint::Create(
-                contribution, BeforeProtected, information::ValueView::Borrow(state)).value();
+            const auto endpoint =
+                invocation::InvocationEndpoint::Create(contribution, BeforeProtected,
+                                                       information::ValueView::Borrow(state))
+                    .value();
 
             const std::array nodes{comp::SNodeSpec{"before", view},
                                    comp::SNodeSpec{"protected", fixture.Contract}};
@@ -829,13 +841,16 @@ namespace
                                       {comp::EPortRole::NodeInput, "protected", "input"}},
                 comp::SConnectionSpec{{comp::EPortRole::NodeOutput, "protected", "output"},
                                       {comp::EPortRole::CompositionOutput, "", "output"}}};
-            const auto graph = comp::CompositionDefinition::Create(
-                fixture.Contract, nodes, links, {2, 2, 4, 4096, 8}).value();
+            const auto graph = comp::CompositionDefinition::Create(fixture.Contract, nodes, links,
+                                                                   {2, 2, 4, 4096, 8})
+                                   .value();
             const authority::AuthorityScopeView selected =
                 mode == 1 ? authority::AuthorityScopeView{} : authority::AuthorityScopeView{scope};
             const std::array steps{
-                comp::SSequenceStep{0, binding, comp::SNativeSequenceEndpoint{endpoint, {.Admit = AdmitPlain}}},
-                comp::SSequenceStep{1, fixture.Binding,
+                comp::SSequenceStep{0, binding,
+                                    comp::SNativeSequenceEndpoint{endpoint, {.Admit = AdmitPlain}}},
+                comp::SSequenceStep{
+                    1, fixture.Binding,
                     comp::SProtectedSequenceEndpoint{fixture.Endpoint, selected, Policy}}};
             const auto plan = comp::SequencePlan::Create(graph, steps);
             if (!Check(plan.has_value(), "Protected sequence plan"))
@@ -845,25 +860,33 @@ namespace
 
             fixture.Probe.Events.clear();
             {
-                const auto result = plan->Execute(fixture.Inputs,
-                    {.Admit = AdmitOuter, .AssessProperty = AssessOuter,
-                     .Arguments = {.RequireContentValidation = true}});
+                const auto result = plan->Execute(
+                    fixture.Inputs, {.Admit = AdmitOuter,
+                                     .AssessProperty = AssessOuter,
+                                     .Arguments = {.RequireContentValidation = true}});
                 if (mode == 0)
                 {
                     if (!Check(result && fixture.Probe.NativeCalls == 1 &&
-                               result->Find("output") != nullptr &&
-                               result->Find("output")->Value.NativeView().TryGet<SOutput>() != nullptr &&
-                               result->Find("output")->Value.NativeView().TryGet<SOutput>()->Value == 14,
+                                   result->Find("output") != nullptr &&
+                                   result->Find("output")->Value.NativeView().TryGet<SOutput>() !=
+                                       nullptr &&
+                                   result->Find("output")
+                                           ->Value.NativeView()
+                                           .TryGet<SOutput>()
+                                           ->Value == 14,
                                "Protected sequence executes mediated effect"))
                     {
                         return false;
                     }
                 }
-                else if (!Check(!result && result.error().Phase == comp::ESequencePhase::NodeInvocation &&
-                                result.error().CompletedNodes == 1 && result.error().Node == 1 &&
-                                result.error().Invocation && !result.error().Invocation->BehaviorCalled() &&
-                                result.error().Error == std::make_error_code(std::errc::permission_denied) &&
-                                fixture.Probe.NativeCalls == 0,
+                else if (!Check(!result &&
+                                    result.error().Phase == comp::ESequencePhase::NodeInvocation &&
+                                    result.error().CompletedNodes == 1 &&
+                                    result.error().Node == 1 && result.error().Invocation &&
+                                    !result.error().Invocation->BehaviorCalled() &&
+                                    result.error().Error ==
+                                        std::make_error_code(std::errc::permission_denied) &&
+                                    fixture.Probe.NativeCalls == 0,
                                 "Missing or revoked authority refused after earlier node"))
                 {
                     return false;
@@ -884,8 +907,8 @@ namespace
 int main()
 {
     const std::array results{
-        TestSuccess(),        TestEntryGates(),        TestPreExecutionFailures(),
-        TestStickyRefusals(), TestOperationalErrors(), TestLaterFailures(),
+        TestSuccess(),         TestEntryGates(),        TestPreExecutionFailures(),
+        TestStickyRefusals(),  TestOperationalErrors(), TestLaterFailures(),
         TestNativeException(), TestProtectedSequence()};
 
     for (const bool result : results)

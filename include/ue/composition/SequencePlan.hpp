@@ -39,8 +39,8 @@ namespace ue::composition
         std::variant<SNativeSequenceEndpoint, SProtectedSequenceEndpoint> Endpoint;
     };
 
-    using SequenceAdmissionOperation =
-        TResult<void> (*)(const CompositionDefinition&, contract::ArgumentSequenceView);
+    using SequenceAdmissionOperation = TResult<void> (*)(const CompositionDefinition&,
+                                                         contract::ArgumentSequenceView);
 
     struct SSequencePolicy
     {
@@ -142,7 +142,8 @@ namespace ue::composition
         SequencePlan& operator=(SequencePlan&&) = delete;
 
         SequencePlan(SequencePlan&& other) noexcept
-            : Definition_(std::exchange(other.Definition_, nullptr)), Steps_(std::move(other.Steps_))
+            : Definition_(std::exchange(other.Definition_, nullptr)),
+              Steps_(std::move(other.Steps_))
         {
         }
 
@@ -196,8 +197,8 @@ namespace ue::composition
 
         [[nodiscard]] std::span<const SSequenceStep> Steps() const& noexcept
         {
-            return HasValue() ? std::span<const SSequenceStep>{Steps_} :
-                                std::span<const SSequenceStep>{};
+            return HasValue() ? std::span<const SSequenceStep>{Steps_}
+                              : std::span<const SSequenceStep>{};
         }
 
         std::span<const SSequenceStep> Steps() const&& = delete;
@@ -255,7 +256,8 @@ namespace ue::composition
 
             if (policy.Admit == nullptr)
             {
-                return Fail(Phase::Admission, std::make_error_code(std::errc::permission_denied), 0);
+                return Fail(Phase::Admission, std::make_error_code(std::errc::permission_denied),
+                            0);
             }
 
             if (const auto stopped = CheckBoundary(control); !stopped)
@@ -305,7 +307,8 @@ namespace ue::composition
                 }
 
                 arguments.clear();
-                const auto requirements = Definition_->Nodes()[step.Node].Contract.Signature().Inputs();
+                const auto requirements =
+                    Definition_->Nodes()[step.Node].Contract.Signature().Inputs();
 
                 for (const auto& link : Definition_->Connections())
                 {
@@ -320,12 +323,9 @@ namespace ue::composition
                     }
                 }
 
-                auto invoked = std::visit(
-                    [&](const auto& endpoint) -> invocation::InvocationResult
-                    {
-                        return InvokeStep(step, endpoint, arguments);
-                    },
-                    step.Endpoint);
+                auto invoked =
+                    std::visit([&](const auto& endpoint) -> invocation::InvocationResult
+                               { return InvokeStep(step, endpoint, arguments); }, step.Endpoint);
 
                 if (!invoked)
                 {
@@ -356,8 +356,8 @@ namespace ue::composition
                 }
             }
 
-            if (const auto checked = interface.ValidateAfter(inputs, result.Arguments(),
-                                                             policy.Arguments);
+            if (const auto checked =
+                    interface.ValidateAfter(inputs, result.Arguments(), policy.Arguments);
                 !checked)
             {
                 return Fail(Phase::AfterExecution, checked.error(), completed);
@@ -372,9 +372,8 @@ namespace ue::composition
         }
 
     private:
-        [[nodiscard]] static TResult<void>
-        CheckShape(const CompositionDefinition& definition,
-                   std::span<const SSequenceStep> steps) noexcept
+        [[nodiscard]] static TResult<void> CheckShape(const CompositionDefinition& definition,
+                                                      std::span<const SSequenceStep> steps) noexcept
         {
             if (!definition.HasValue() || !definition.Interface())
             {
@@ -397,27 +396,25 @@ namespace ue::composition
                     link.Target.Role == EPortRole::CompositionOutput)
                 {
                     // A borrowed external value cannot become an owned result.
-                    return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
+                    return std::unexpected(
+                        std::make_error_code(std::errc::operation_not_supported));
                 }
             }
 
             return {};
         }
 
-        [[nodiscard]] static TResult<void>
-        CheckStep(const CompositionDefinition& definition, const SSequenceStep& step) noexcept
+        [[nodiscard]] static TResult<void> CheckStep(const CompositionDefinition& definition,
+                                                     const SSequenceStep& step) noexcept
         {
             if (const auto checked = definition.CheckBinding(step.Node, step.Binding); !checked)
             {
                 return checked;
             }
 
-            return std::visit(
-                [&](const auto& endpoint) -> TResult<void>
-                {
-                    return CheckEndpoint(step.Binding.get(), endpoint);
-                },
-                step.Endpoint);
+            return std::visit([&](const auto& endpoint) -> TResult<void>
+                              { return CheckEndpoint(step.Binding.get(), endpoint); },
+                              step.Endpoint);
         }
 
         [[nodiscard]] static TResult<void>
@@ -433,7 +430,8 @@ namespace ue::composition
             {
                 if (property.Kind() != contract::EContractPropertyKind::Guarantee)
                 {
-                    return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
+                    return std::unexpected(
+                        std::make_error_code(std::errc::operation_not_supported));
                 }
             }
 
@@ -511,8 +509,8 @@ namespace ue::composition
                 return std::unexpected(std::make_error_code(std::errc::operation_canceled));
             }
 
-            if (control.Deadline && execution::IsExpired(control.Deadline,
-                                                         execution::MonotonicClock::now()))
+            if (control.Deadline &&
+                execution::IsExpired(control.Deadline, execution::MonotonicClock::now()))
             {
                 return std::unexpected(std::make_error_code(std::errc::timed_out));
             }
@@ -525,12 +523,13 @@ namespace ue::composition
              std::size_t node = NoNode,
              std::optional<invocation::SInvocationFailure> invocation = std::nullopt) noexcept
         {
-            return std::unexpected(SSequenceFailure{
-                phase, error ? error : make_error_code(EErrorCode::InvalidState), completed, node,
-                invocation});
+            return std::unexpected(
+                SSequenceFailure{phase, error ? error : make_error_code(EErrorCode::InvalidState),
+                                 completed, node, invocation});
         }
 
-        SequencePlan(const CompositionDefinition& definition, std::vector<SSequenceStep> steps) noexcept
+        SequencePlan(const CompositionDefinition& definition,
+                     std::vector<SSequenceStep> steps) noexcept
             : Definition_(&definition), Steps_(std::move(steps))
         {
         }

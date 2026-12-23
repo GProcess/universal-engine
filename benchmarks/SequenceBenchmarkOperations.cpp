@@ -14,9 +14,9 @@ namespace ue::benchmarks::sequence
             return false;
         }
 
-        const auto first = invocation::Invoke(fixture.First.Binding, fixture.First.Endpoint,
-                                             fixture.Inputs,
-                                             {.Admit = examples::sequence::AdmitNode});
+        const auto first =
+            invocation::Invoke(fixture.First.Binding, fixture.First.Endpoint, fixture.Inputs,
+                               {.Admit = examples::sequence::AdmitNode});
 
         if (!first || first->Find("output") == nullptr)
         {
@@ -24,8 +24,8 @@ namespace ue::benchmarks::sequence
         }
 
         const std::array next{contract::SNamedArgument{"input", first->Find("output")->Value}};
-        const auto second = invocation::Invoke(fixture.Second.Binding, fixture.Second.Endpoint, next,
-                                              {.Admit = examples::sequence::AdmitNode});
+        const auto second = invocation::Invoke(fixture.Second.Binding, fixture.Second.Endpoint,
+                                               next, {.Admit = examples::sequence::AdmitNode});
 
         return second && outer.ValidateAfter(fixture.Inputs, second->Arguments()) &&
                examples::sequence::HasAnswer(second->Arguments(), 42);

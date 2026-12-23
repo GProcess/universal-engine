@@ -22,17 +22,17 @@ namespace ue::examples::sequence
     }
 
     inline TResult<void> AdmitNode(const contributions::ContributionBinding&,
-                                  const invocation::InvocationEndpoint&,
-                                  contract::ArgumentSequenceView,
-                                  contract::SArgumentValidationPolicy)
+                                   const invocation::InvocationEndpoint&,
+                                   contract::ArgumentSequenceView,
+                                   contract::SArgumentValidationPolicy)
     {
         return {};
     }
 
     inline TResult<void> DenyNode(const contributions::ContributionBinding&,
-                                 const invocation::InvocationEndpoint&,
-                                 contract::ArgumentSequenceView,
-                                 contract::SArgumentValidationPolicy)
+                                  const invocation::InvocationEndpoint&,
+                                  contract::ArgumentSequenceView,
+                                  contract::SArgumentValidationPolicy)
     {
         return std::unexpected(std::make_error_code(std::errc::permission_denied));
     }
@@ -53,8 +53,9 @@ namespace ue::examples::sequence
         std::stop_source* Stop = nullptr;
     };
 
-    inline TResult<void> Arithmetic(information::ValueView value, contract::ArgumentSequenceView inputs,
-                                   invocation::InvocationOutputWriter& writer)
+    inline TResult<void> Arithmetic(information::ValueView value,
+                                    contract::ArgumentSequenceView inputs,
+                                    invocation::InvocationOutputWriter& writer)
     {
         const auto* state = value.TryGet<SState>();
 
@@ -112,11 +113,13 @@ namespace ue::examples::sequence
                              information::ContributionId::Parse(id).value(), {1, 0, 0},
                              information::ContributionKindId::Parse("example.native").value())
                              .value()),
-              Contribution(contributions::ContributionView::Create(Descriptor, contract.View).value()),
-              Binding(contributions::ContributionBinding::Create(contract.View, Contribution).value()),
+              Contribution(
+                  contributions::ContributionView::Create(Descriptor, contract.View).value()),
+              Binding(
+                  contributions::ContributionBinding::Create(contract.View, Contribution).value()),
               State{&representation, twice},
-              Endpoint(invocation::InvocationEndpoint::Create(
-                           Contribution, Arithmetic, information::ValueView::Borrow(State))
+              Endpoint(invocation::InvocationEndpoint::Create(Contribution, Arithmetic,
+                                                              information::ValueView::Borrow(State))
                            .value())
         {
         }
@@ -143,7 +146,8 @@ namespace ue::examples::sequence
     inline constexpr comp::SPortReference FirstIn{comp::EPortRole::NodeInput, "first", "input"};
     inline constexpr comp::SPortReference FirstOut{comp::EPortRole::NodeOutput, "first", "output"};
     inline constexpr comp::SPortReference SecondIn{comp::EPortRole::NodeInput, "second", "input"};
-    inline constexpr comp::SPortReference SecondOut{comp::EPortRole::NodeOutput, "second", "output"};
+    inline constexpr comp::SPortReference SecondOut{comp::EPortRole::NodeOutput, "second",
+                                                    "output"};
 
     inline constexpr std::array Chain{comp::SConnectionSpec{Input, FirstIn},
                                       comp::SConnectionSpec{FirstOut, SecondIn},
@@ -158,13 +162,15 @@ namespace ue::examples::sequence
         SOperation Second{"example.double", Contract, Representation, true};
         std::array<comp::SNodeSpec, 2> Nodes{{{"first", Contract.View}, {"second", Contract.View}}};
         comp::CompositionDefinition Definition =
-            comp::CompositionDefinition::Create(Interface.View, Nodes, Chain, fixture::Limits).value();
-        std::array Steps{First.Step(0), Second.Step(1)};
+            comp::CompositionDefinition::Create(Interface.View, Nodes, Chain, fixture::Limits)
+                .value();
+        std::array<comp::SSequenceStep, 2> Steps{First.Step(0), Second.Step(1)};
         comp::SequencePlan Plan = comp::SequencePlan::Create(Definition, Steps).value();
         int InputValue = 20;
         std::array<contract::SNamedArgument, 1> Inputs{contract::SNamedArgument{
             "input", information::SemanticValueView::Bind(
-                         Representation, information::ValueView::Borrow(InputValue)).value()}};
+                         Representation, information::ValueView::Borrow(InputValue))
+                         .value()}};
     };
 
     inline bool HasAnswer(contract::ArgumentSequenceView outputs, int answer)

@@ -37,8 +37,8 @@ namespace
 
         Require(stats.Allocations == stats.Deallocations && stats.Allocations != 0,
                 "Unexpected allocation balance");
-        std::cout << name << " allocations=" << stats.Allocations << " bytes=" << stats.RequestedBytes
-                  << " frees=" << stats.Deallocations << '\n';
+        std::cout << name << " allocations=" << stats.Allocations
+                  << " bytes=" << stats.RequestedBytes << " frees=" << stats.Deallocations << '\n';
 #else
         using Clock = std::chrono::steady_clock;
         constexpr std::size_t Iterations = 128;
@@ -81,7 +81,8 @@ int main()
 #endif
 
         const ue::examples::sequence::SArithmeticFixture fixture;
-        Measure("Direct checked sequence", [&] { return ue::benchmarks::sequence::Direct(fixture); });
+        Measure("Direct checked sequence",
+                [&] { return ue::benchmarks::sequence::Direct(fixture); });
         Measure("Composed sequence", [&] { return ue::benchmarks::sequence::Composed(fixture); });
         return EXIT_SUCCESS;
     }
