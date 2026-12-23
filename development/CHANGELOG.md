@@ -2,6 +2,19 @@
 
 Workflow revisions are identified by Git commits and dated entries, not independent version numbers. See [unified versioning](VERSIONING.md).
 
+## 2026-12-23 — Remote-first publication and minimal maintainer intervention
+
+- Record AUTO-01–AUTO-06 in [the approved decision](decisions/release-automation.md).
+- Replace routine local qualification with exact-candidate full remote
+  evidence where equivalent; require specific local-only evidence when needed.
+- Preserve full remote matrices, independent archive audits, release-specific
+  manifests, explicit approval and draft/asset/tag verification.
+- Reuse existing preparation scripts and minimize unavoidable local CLI
+  handoffs; provide necessary PowerShell blocks inline.
+- Assess manual GitHub Actions dispatch without enabling an unqualified
+  privileged publication path or changing repository protections.
+- Consolidate M06 publication and approve the M07 plan. No version advance.
+
 ## 2026-12-23 — Workflow optimization candidate
 
 - Record approved OPT-01–OPT-12 and the Task 067 baseline.

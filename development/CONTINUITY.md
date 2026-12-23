@@ -108,8 +108,19 @@ The maintainer conditionally approved [Round 64 — Local Multi-Instance Interac
 The maintainer approved [Round 65 — Remote Distributed Interaction](decisions/069-remote-distributed-interaction.md) conditional on Task 068 closure; the condition is satisfied.
 [Task 069 qualified and closed (PR 64)](https://github.com/GProcess/universal-engine/pull/64#issuecomment-8004821466).
 The maintainer approved [Round 66 — Isolation and Distributed Interaction Qualification](decisions/070-isolation-distributed-qualification.md) on 2026-12-23.
-Task 070 advances the development candidate to 0.5.0, subject to complete qualification.
-The official version remains 0.4.0. No automatic publication is authorized.
+[Task 070 and M06 qualification closed (PR 65)](https://github.com/GProcess/universal-engine/pull/65#issuecomment-8006048655).
+[v0.5.0 is officially published](https://github.com/GProcess/universal-engine/releases/tag/v0.5.0)
+at fda5ce13b3c262d797fac56f99ef3cb2acbcc460; all 18 remote asset digests,
+exact tag and stable/latest status were independently verified in the
+[publication receipt](https://github.com/GProcess/universal-engine/pull/65#issuecomment-8008011861).
+The maintainer approved [AUTO-01–AUTO-06](decisions/release-automation.md),
+the [M07 task plan](decisions/m07-task-plan.md) (071–080) and fundamental
+typed composition (option C) on 2026-12-23. The plan is recorded in the
+[roadmap](../docs/roadmap.md). Release qualification is remote-first with
+conditional local evidence; delegated GitHub Actions publication remains
+an unqualified candidate, with a minimal CLI fallback. No future release
+is authorized. Next material decision: Round 67 — Composition Contracts
+(Task 071). No Task 071 implementation is authorized before its approval.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

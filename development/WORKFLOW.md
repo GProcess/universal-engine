@@ -84,7 +84,7 @@ Impact-based qualification is approved. The shared [impact assessment](../.githu
 
 For a verified documentation-only change, retain the previous native qualification evidence: no native build, sanitizer, allocation benchmark, distribution reconstruction or independent archive audit is required on either phase. The existing Complete documentation content may change; do not claim new archive bytes or publish a release. The next actual distribution build must include and qualify the updated content. Changing package membership or rules requires the full distribution gates. The eight existing required status names remain intact as individually named conditional jobs, so valid documentation-only changes skip native runner allocation. A failed or invalid impact assessment cannot satisfy the required CI checks.
 
-For all other changes preserve the existing full pre/post remote qualification and applicable local-only guarantees. No required protection setting is changed. Future CI consolidation or evidence reuse beyond this policy must demonstrate equivalent coverage and provenance; do not silently reduce guarantees.
+For all other changes preserve the existing full pre/post remote qualification and applicable local-only guarantees. Under AUTO-01 and AUTO-02, the qualified remote matrix is the primary release evidence; do not routinely repeat equivalent qualification on the maintainer's machine. Record the applicability and reason for any indispensable local evidence. No required protection setting is changed. Future CI consolidation or evidence reuse beyond this policy must demonstrate equivalent coverage and provenance; do not silently reduce guarantees.
 
 ### 5.1. Workflow optimization experiment
 
@@ -115,66 +115,76 @@ If an indispensable local check, a new material decision, an unresolved mandator
 
 ### 6.1. Maintainer-local official publication
 
-Approved on 2026-12-21 following successful v0.3.0 publication. Use a
-consolidated PowerShell handoff from the maintainer's local checkout
-and GitHub CLI. Publication is not authorized by successful qualification
-alone. Do not introduce a new development-tool product or change CI
-or protection settings to enable publication.
+Revised on 2026-12-23 under [AUTO-01–AUTO-06](decisions/release-automation.md).
+The qualification and publication gates remain distinct. The assistant
+performs all accessible preparation and verification. The maintainer
+only approves material decisions, authorizes the exact release and
+performs indispensable actions that cannot be delegated.
 
-1. Establish the exact release version, fully qualified integrated
-   commit, applicable workflow receipts and independently audited
-   distribution archive SHA-256 values. Confirm the current release
-   and that the intended tag/release does not already exist. Never
-   move an existing tag or overwrite an existing published asset.
-2. Encapsulate every executable PowerShell handoff in an invocation
-   or dot-sourced script block and call Enable-MSVC before environment
-   checks, builds or publication. Stop on PowerShell and native
-   command failures. Check repository identity, clean working tree,
-   fetch/prune, switch to main, fast-forward only and verify the
-   exact qualified revision. Preserve local changes and branches.
-3. Obtain the applicable local MSVC qualification in one handoff:
-   Debug/Release, optional configurations, native sanitizers, timing
-   and allocation benchmarks, installed SDK and normal/library-only
-   packaging. Reuse valid evidence rather than repeating completed
-   gates. If necessary, supply /EHsc through the temporary CXXFLAGS
-   environment and refresh the affected build caches; retain warnings
-   as errors and restore the original environment. Keep local builds
-   separate from existing build directories. Local qualification
-   supplements, but does not replace, the official distribution audit.
-4. Download the original normal distribution artifacts of the
-   successful push workflow at the exact qualified source revision.
-   For the current matrix, publish MSVC Windows and GCC/Clang Linux
-   Runtime, SDK and Complete archives with SHA-256 sidecars (nine
-   archives and nine sidecars). Derive the inventory from the applicable
-   qualified matrix; do not substitute local rebuilds. Verify every
-   archive against its independently recorded digest and exact sidecar,
-   reject missing, duplicate or unexpected assets, and compute the
-   digest of each asset including sidecars. Do not republish from an
-   expired or unverified artifact without establishing equivalent
-   release qualification and provenance.
-5. Prepare accurate English release notes, including scope, qualified
-   platforms, evidence links, limitations and the full changelog.
-   Display the exact release tag, target revision and verified asset
-   inventory. Obtain explicit maintainer approval by entering
-   PUBLIER vX.Y.Z with the actual version.
-6. Create a GitHub release draft targeting the exact qualified commit.
-   Upload only the verified assets. Check draft identity, target and
-   tag, exact remote inventory and each remote SHA-256 digest. If
+1. Establish the exact release version, fully qualified integrated commit,
+   applicable workflow receipts and independently audited distribution
+   SHA-256 values. Full applicable remote pre/post qualification, including
+   the current Windows/Linux native and optional configurations, is the
+   primary release evidence. Reuse valid exact-candidate evidence.
+   Confirm the current release and the absence of the intended tag/release.
+   Never move an existing tag or overwrite published assets.
+2. Require maintainer-local qualification only when a necessary guarantee
+   cannot be established from the qualified remote environment, an
+   unresolved anomaly needs local reproduction, or the approved scope
+   specifically requires controlled measurements or local hardware.
+   Explain the missing evidence, perform the smallest sufficient local
+   check, and retain every mandatory guarantee. Do not waive a failed
+   gate or treat incomplete remote evidence as equivalent. Do not run
+   seven routine local configurations merely because a release is planned.
+3. Independently collect the exact successful workflow attempts, original
+   provider artifacts and trusted source/inventory references. Use the
+   existing receipt, manifest and audit scripts where applicable, or
+   equivalent independently verified checks. For the current matrix,
+   stage only the nine original normal distribution archives and their
+   nine sidecars. Verify every asset hash, name, size, inventory and
+   sidecar against the independently audited manifest; exclude library-only
+   qualification artifacts. Reject expired, missing, duplicate or
+   unexpected files. Never substitute local rebuilds or source-only proof.
+4. Prepare English release notes, scope and limitations, qualified
+   platforms, evidence links and complete changelog. Record the exact
+   tag, target revision, original artifact identifiers and 18-asset
+   manifest (adjust the inventory to the actual qualified matrix).
+   Obtain explicit maintainer approval for this version and revision,
+   conventionally PUBLIER vX.Y.Z. Approval is not transferable to future
+   versions, different revisions or changed assets.
+5. Prefer a verified delegated publication capability when available.
+   A dedicated manual GitHub Actions dispatch is a feasible candidate,
+   not yet an enabled or qualified publication path; see the decision
+   record. Do not use ordinary push/PR events to publish, change
+   repository protections, introduce long-lived secrets or work around
+   missing connector actions. Until a delegated path is qualified, use
+   one minimal maintainer-local GitHub CLI handoff, supplied inline in
+   the chat, not a downloadable script. If local source access is needed,
+   verify repository identity and clean working tree, fetch/prune, switch
+   main and fast-forward only; preserve local branches and changes. Wrap
+   PowerShell commands in an invocation or dot-sourced script block,
+   call Enable-MSVC before environment checks/builds/publication, stop
+   on PowerShell and native failures, and restore temporary environment
+   changes. Do not require local source compilation to upload already
+   qualified artifacts.
+6. Create a draft targeting the exact qualified commit; upload only the
+   verified assets. Recheck draft identity, tag and target, exact remote
+   inventory, uploaded state and every provider SHA-256 digest. If
    anything disagrees, stop with the draft and files preserved for
    inspection; do not overwrite, delete or silently retry publication.
 7. Recheck that the intended remote tag has not appeared unexpectedly,
    then publish the verified draft as the official stable/latest release.
-   Fetch its tag locally, verify the resolved commit, published release
-   state and every asset digest, and check local HEAD and working tree.
-   Record the publication receipt with version, revision, URL, inventory,
-   digests and qualification evidence. Keep local paths, private logs
-   and credentials out of public Git.
+   Verify the tag resolves to the approved commit, published release
+   state and every remote asset digest. If a local checkout participates,
+   verify its HEAD, fetched tag and clean state. Record the publication
+   receipt with version, revision, URL, inventory, digests and evidence.
+   Keep local paths, private logs and credentials out of public Git.
 
-The [v0.3.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.3.0)
-and [Task 050 qualification](https://github.com/GProcess/universal-engine/pull/39)
-are the first validated instance of this procedure. Local commands and
-release-specific values are generated for the actual qualified revision,
-not hardcoded from historical releases.
+The [v0.5.0 publication](https://github.com/GProcess/universal-engine/releases/tag/v0.5.0)
+and [M06 closure](https://github.com/GProcess/universal-engine/pull/65#issuecomment-8008011861)
+establish the previous full remote and local reference. Local commands
+and release-specific values are generated for the actual qualified
+revision, not hardcoded from historical releases.
 
 ## 7. Traceability, security and public documentation
 
