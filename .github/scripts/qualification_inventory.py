@@ -27,7 +27,7 @@ def revision(value):
 def inventory(base, candidate):
     base, candidate = revision(base), revision(candidate)
     # No renames: each removed or added path retains independent identity.
-    raw = git('diff', '--raw', '--no-renames', '-z', base, candidate, '--').split(b'\0')[:-1]
+    raw = git('diff', '--raw', '--no-abbrev', '--no-renames', '-z', base, candidate, '--').split(b'\0')[:-1]
     require(len(raw) % 2 == 0, 'Invalid Git raw diff')
     stats = {}
     for entry in git('diff', '--numstat', '--no-renames', '-z', base, candidate, '--').split(b'\0'):
@@ -42,7 +42,7 @@ def inventory(base, candidate):
                     base, candidate, '--', ':(literal)' + path)
         hunks = re.findall(rb'(?m)^@@ (.*?) @@', patch)
         files.append({'path': path, 'status': status, 'old_mode': old_mode, 'new_mode': new_mode,
-                      'old_blob_prefix': old_oid, 'new_blob_prefix': new_oid,
+                      'old_blob': old_oid, 'new_blob': new_oid,
                       'added': stats[path][0], 'removed': stats[path][1],
                       'ranges': [x.decode('ascii') for x in hunks]})
     mode, reason = classify(base, candidate) if files else ('full', 'Empty diff')
