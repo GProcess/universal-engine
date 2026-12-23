@@ -50,7 +50,7 @@ set(native_names
     contribution_discovery contribution_extension contract_compatibility
     contribution_resolution contribution_binding invocation_endpoint invocation_outputs
     invocation resolved_invocation protected_authority effect_bindings protected_invocation
-    protected_resource dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control execution_interaction native_abi abi_negotiation extension_discovery extension_dependencies native_loader native_activation native_publication native_lifetime native_replacement external_process boundary_frame local_transport external_session isolation_admission windows_job_preparation linux_native_preparation resource_control resource
+    protected_resource dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control execution_interaction native_abi abi_negotiation extension_discovery extension_dependencies native_loader native_activation native_publication native_lifetime native_replacement external_process boundary_frame local_transport external_session isolation_admission windows_job_preparation linux_native_preparation resource_control local_instance resource
     behavior authority
 )
 list(TRANSFORM native_names PREPEND "ue.")
@@ -189,13 +189,17 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_windows_lpac_allocation_benchmarks-run)
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_resource_control_allocation_benchmarks-run)
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_resource_control_benchmarks-run)
-        message(STATUS "Allocation benchmark programs: 35/35")
+        ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_local_instance_allocation_benchmarks-run)
+        ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_local_instance_benchmarks-run)
+        message(STATUS "Allocation benchmark programs: 36/36")
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_windows_lpac_benchmarks-run)
     elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_linux_native_allocation_benchmarks-run)
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_resource_control_allocation_benchmarks-run)
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_resource_control_benchmarks-run)
-        message(STATUS "Allocation benchmark programs: 35/35")
+        ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_local_instance_allocation_benchmarks-run)
+        ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_local_instance_benchmarks-run)
+        message(STATUS "Allocation benchmark programs: 36/36")
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_linux_native_benchmarks-run)
     else()
         message(STATUS "Allocation benchmark programs: 33/33")

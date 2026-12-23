@@ -225,3 +225,6 @@ ue_add_linux_native_example(ue-linux-native-consumer "${CMAKE_CURRENT_SOURCE_DIR
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/ResourceControl.cmake")
 ue_add_resource_control_example(ue-resource-control-consumer "${CMAKE_CURRENT_SOURCE_DIR}" ON "")
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/LocalInstance.cmake")
+ue_add_local_instance_example(ue-local-instance-consumer "${CMAKE_CURRENT_SOURCE_DIR}" ON "" test)

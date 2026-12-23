@@ -200,9 +200,24 @@ if(BUILD_TESTING)
     ue_add_resource_control_example(ue_resource_control_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
         "${UE_WARNINGS_AS_ERRORS}" ue.resource_control)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/LocalInstance.cmake")
+    ue_add_local_instance_example(ue_local_instance_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
+        "${UE_WARNINGS_AS_ERRORS}" ue.local_instance test)
 endif()
 
 if(UE_BUILD_BENCHMARKS)
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/LocalInstance.cmake")
+        ue_add_local_instance_example(ue_local_instance_benchmarks
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer" "${UE_WARNINGS_AS_ERRORS}" "" benchmarks)
+        ue_add_local_instance_example(ue_local_instance_allocation_benchmarks
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer" "${UE_WARNINGS_AS_ERRORS}" "" benchmarks)
+        target_compile_definitions(ue_local_instance_allocation_benchmarks
+            PRIVATE UE_LOCAL_INSTANCE_ALLOCATION_BENCHMARK=1)
+        target_sources(ue_local_instance_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
+        target_include_directories(ue_local_instance_allocation_benchmarks PRIVATE benchmarks)
+    endif()
     if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$"))
         include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/ResourceControl.cmake")
         ue_add_resource_control_example(ue_resource_control_benchmarks

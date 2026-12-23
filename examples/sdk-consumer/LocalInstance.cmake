@@ -12,7 +12,12 @@ function(ue_add_local_instance_example target source_dir strict test_name mode)
     if(WIN32)
         target_link_libraries(${target} PRIVATE advapi32 bcrypt)
     endif()
-    set(command "${CMAKE_COMMAND}" "-DUE_EXECUTABLE=$<TARGET_FILE:${target}>"
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set(native_supported ON)
+    else()
+        set(native_supported OFF)
+    endif()
+    set(command "${CMAKE_COMMAND}" "-DUE_NATIVE_SUPPORTED=${native_supported}" "-DUE_EXECUTABLE=$<TARGET_FILE:${target}>"
         "-DUE_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}"
         "-DUE_MODE=${mode}" -P "${source_dir}/LocalInstanceRun.cmake")
     add_custom_target(${target}-run COMMAND ${command}

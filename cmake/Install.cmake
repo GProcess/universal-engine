@@ -133,6 +133,9 @@ install(
         "${ue_sdk_consumer_dir}/LinuxNative.cmake"
         "${ue_sdk_consumer_dir}/ResourceControl.cmake"
         "${ue_sdk_consumer_dir}/ResourceControlConsumer.cpp"
+        "${ue_sdk_consumer_dir}/LocalInstance.cmake"
+        "${ue_sdk_consumer_dir}/LocalInstanceRun.cmake"
+        "${ue_sdk_consumer_dir}/LocalInstanceConsumer.cpp"
         "${ue_sdk_consumer_dir}/WindowsJobConsumer.cpp"
         "${ue_sdk_consumer_dir}/WindowsLpac.cmake"
     DESTINATION "${ue_data_install_dir}/examples/sdk-consumer"
@@ -191,6 +194,7 @@ install(
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/windows-lpac.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/linux-native-isolation.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/resource-control.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/local-multi-instance.md"
     DESTINATION "${ue_data_install_dir}"
     COMPONENT SDK
 )

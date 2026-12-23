@@ -111,8 +111,10 @@ namespace ue::instance
         [[nodiscard]] inline bool ValidLimits(SLocalLimits limits) noexcept
         {
             const auto now = execution::MonotonicClock::now();
-            return limits.Requests && limits.Requests <= MaximumRequests &&
-                   limits.Deadline > now && limits.Deadline - now <= MaximumSessionDuration;
+            const auto upper = execution::MakeDeadline(
+                now, std::chrono::duration_cast<execution::MonotonicDuration>(MaximumSessionDuration));
+            return limits.Requests && limits.Requests <= MaximumRequests && upper &&
+                   limits.Deadline > now && limits.Deadline <= *upper;
         }
 
         [[nodiscard]] inline std::error_code TransferError(
@@ -300,16 +302,30 @@ namespace ue::instance
             if (!offered)
                 return false;
             const auto& signature = requested.Signature();
-            const auto& contract = signature.Descriptor();
+            const auto& descriptorContract = signature.Descriptor();
             const auto& offeredContract = offered->Signature().Descriptor();
             const auto& descriptor = contribution.Descriptor();
             Description canonical{};
             const wire::SDescriptionView view{wire::EProfile::ProtectedScalar, descriptor.Version(),
-                                             contract.Version(), descriptor.Id().Text(),
-                                             descriptor.Kind().Text(), contract.Id().Text()};
+                                             descriptorContract.Version(), descriptor.Id().Text(),
+                                             descriptor.Kind().Text(), descriptorContract.Id().Text()};
             if (!wire::EncodeDescription(view, canonical) || canonical != description ||
-                offeredContract.Id() != contract.Id() ||
-                !information::VersionsEqual(offeredContract.Version(), contract.Version()))
+                offeredContract.Id() != descriptorContract.Id() ||
+                !information::VersionsEqual(offeredContract.Version(), descriptorContract.Version()))
+                return false;
+            const auto* declarations = requested.Declarations();
+            if (!declarations ||
+                declarations->Coverage().Effects != contract::EDeclarationCoverage::Complete ||
+                declarations->Coverage().Authority != contract::EDeclarationCoverage::Complete)
+                return false;
+            std::size_t effects = 0;
+            std::size_t authorities = 0;
+            for (const auto& property : declarations->Properties())
+            {
+                effects += property.Kind() == contract::EContractPropertyKind::Effect ? 1U : 0U;
+                authorities += property.Kind() == contract::EContractPropertyKind::AuthorityRequirement ? 1U : 0U;
+            }
+            if (effects != 1 || !authorities)
                 return false;
             const auto* input = signature.FindInput("input");
             const auto* output = signature.FindOutput("output");
