@@ -32,6 +32,12 @@ option(
     OFF
 )
 
+option(
+    UE_BUILD_REMOTE_INTERACTION
+    "Build optional remote interaction qualification with OpenSSL"
+    OFF
+)
+
 function(ue_enable_warnings target)
     if(MSVC)
         target_compile_options(${target} PRIVATE
@@ -81,6 +87,17 @@ target_compile_definitions(ue_core PRIVATE
 )
 
 ue_enable_warnings(ue_core)
+
+if(UE_BUILD_REMOTE_INTERACTION)
+    find_package(OpenSSL 3.0 REQUIRED COMPONENTS SSL Crypto)
+    if(BUILD_TESTING)
+        add_executable(ue_remote_tls_tests tests/RemoteTlsTests.cpp)
+        target_link_libraries(ue_remote_tls_tests PRIVATE ue::core OpenSSL::SSL OpenSSL::Crypto)
+        ue_enable_warnings(ue_remote_tls_tests)
+        add_test(NAME ue.remote_tls COMMAND ue_remote_tls_tests)
+        set_tests_properties(ue.remote_tls PROPERTIES TIMEOUT 30)
+    endif()
+endif()
 
 # The reference producer is a test/benchmark fixture, never part of ue_core.
 if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
