@@ -158,12 +158,10 @@ namespace ue::instance
             if (!Distinct(local, peer))
                 return Refuse();
 #if defined(_WIN32)
-            ULONG clientPid = 0;
-            ULONG serverPid = 0;
-            if (!::GetNamedPipeClientProcessId(endpoint, &clientPid) ||
-                !::GetNamedPipeServerProcessId(endpoint, &serverPid) ||
-                clientPid != (server ? peer.Process : local.Process) ||
-                serverPid != (server ? local.Process : peer.Process))
+            ULONG peerPid = 0;
+            const BOOL identified = server ? ::GetNamedPipeClientProcessId(endpoint, &peerPid)
+                                           : ::GetNamedPipeServerProcessId(endpoint, &peerPid);
+            if (!identified || peerPid != peer.Process)
                 return Refuse();
 #elif defined(__linux__)
             (void)server;
