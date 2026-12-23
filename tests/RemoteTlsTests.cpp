@@ -46,8 +46,8 @@ namespace
         Check(X509_set_pubkey(cert, value.PrivateKey.get()) == 1);
         auto* subject = X509_get_subject_name(cert);
         Check(X509_NAME_add_entry_by_txt(subject, "CN", MBSTRING_ASC,
-                                        reinterpret_cast<const unsigned char*>(commonName),
-                                        -1, -1, 0) == 1);
+                                         reinterpret_cast<const unsigned char*>(commonName), -1, -1,
+                                         0) == 1);
         Check(X509_set_issuer_name(cert, subject) == 1);
         Check(X509_sign(cert, value.PrivateKey.get(), EVP_sha256()) > 0);
         return value;
@@ -83,7 +83,7 @@ namespace
         Check(false);
         return false;
     }
-}
+} // namespace
 
 int main()
 {

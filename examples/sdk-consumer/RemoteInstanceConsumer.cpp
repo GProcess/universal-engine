@@ -83,13 +83,12 @@ namespace
         Check(X509_set_pubkey(cert, value.PrivateKey.get()) == 1);
         auto* subject = X509_get_subject_name(cert);
         Check(X509_NAME_add_entry_by_txt(subject, "CN", MBSTRING_ASC,
-                                        reinterpret_cast<const unsigned char*>(commonName),
-                                        -1, -1, 0) == 1);
+                                         reinterpret_cast<const unsigned char*>(commonName), -1, -1,
+                                         0) == 1);
         Check(X509_set_issuer_name(cert, subject) == 1);
         Check(X509_sign(cert, value.PrivateKey.get(), EVP_sha256()) > 0);
         return value;
     }
-
 
     SAddress Loopback(bool ipv6, std::uint16_t port = 0)
     {
@@ -144,20 +143,34 @@ namespace
     SPublication Discover(const fs::path& directory, bool server, execution::Deadline deadline)
     {
         const auto name = directory / (server ? "client" : "server");
-        while (!fs::exists(name) && execution::MonotonicClock::now() < deadline)
-            std::this_thread::sleep_for(std::chrono::milliseconds{2});
-        std::ifstream input{name, std::ios::binary};
+        std::ifstream input;
         std::array<std::byte, 98> header{};
-        input.read(reinterpret_cast<char*>(header.data()),
-                   static_cast<std::streamsize>(header.size()));
+        // A newly renamed fixture can briefly be inaccessible on Windows.
+        // Retry only acquisition of the publication, not authentication.
+        do
+        {
+            input.clear();
+            input.open(name, std::ios::binary);
+            if (input)
+            {
+                input.read(reinterpret_cast<char*>(header.data()),
+                           static_cast<std::streamsize>(header.size()));
+                if (input)
+                    break;
+                input.close();
+            }
+            if (execution::MonotonicClock::now() >= deadline)
+                break;
+            std::this_thread::sleep_for(std::chrono::milliseconds{2});
+        } while (true);
         Check(input);
         SPublication result{};
         std::copy_n(header.begin(), 32, result.Identity.Logical.begin());
         std::copy_n(header.begin() + 32, 32, result.Identity.Incarnation.begin());
         std::copy_n(header.begin() + 64, 32,
                     std::as_writable_bytes(std::span{result.Identity.Certificate}).begin());
-        result.Port = static_cast<std::uint16_t>(boundary::detail::ReadUnsigned(
-            std::span{header}.last(2)));
+        result.Port =
+            static_cast<std::uint16_t>(boundary::detail::ReadUnsigned(std::span{header}.last(2)));
         std::array<char, 16385> pem{};
         input.read(pem.data(), static_cast<std::streamsize>(pem.size()));
         const auto size = input.gcount();
@@ -190,8 +203,8 @@ namespace
         stop.request_stop();
         const auto cancelled = listener->Accept({}, Deadline(), stop.get_token());
         Check(!cancelled && cancelled.error() == std::errc::operation_canceled);
-        const auto expired = listener->Accept(
-            {}, execution::MonotonicClock::now() + std::chrono::milliseconds{20});
+        const auto expired =
+            listener->Accept({}, execution::MonotonicClock::now() + std::chrono::milliseconds{20});
         Check(!expired && expired.error() == std::errc::timed_out);
         Check(!listener->Accept({}, execution::Deadline::max()));
         auto duplicate = RemoteListener::Open(listener->BoundAddress());
@@ -349,7 +362,6 @@ namespace
         SFixture& operator=(const SFixture&) = delete;
     };
 
-
     void RawInvoke(native::RemoteFramedEndpoint& channel, execution::Deadline deadline,
                    std::uint64_t id)
     {
@@ -387,10 +399,9 @@ namespace
 #endif
     }
 
-
     void DirectClient(std::unique_ptr<RemoteEndpoint> endpoint, const SRemoteIdentity& local,
-                      const SRemoteIdentity& peer, SRemotePolicy policy,
-                      SRemoteLimits limits, const ContributionBinding& binding)
+                      const SRemoteIdentity& peer, SRemotePolicy policy, SRemoteLimits limits,
+                      const ContributionBinding& binding)
     {
         native::Description canonical{};
         Check(wire::EncodeDescription(Description, canonical));
@@ -452,17 +463,16 @@ namespace
             gate.Final = false;
         const SRemotePolicy policy{&Allow, &gate};
         const bool multiple = scenario == "quota" || scenario == "replay";
-        const SRemoteLimits limits{multiple ? 2U : 1U,
-                                   scenario == "expiry"
-                                       ? std::min(deadline, execution::MonotonicClock::now() +
-                                                                std::chrono::seconds{2})
-                                       : deadline};
+        const SRemoteLimits limits{
+            multiple ? 2U : 1U,
+            scenario == "expiry"
+                ? std::min(deadline, execution::MonotonicClock::now() + std::chrono::seconds{2})
+                : deadline};
         SFixture fixture{scenario == "disconnect"};
 
         const auto connect = [&]
         {
-            return RemoteEndpoint::Connect(Loopback(ipv6, publication.Port), credentials,
-                                           deadline);
+            return RemoteEndpoint::Connect(Loopback(ipv6, publication.Port), credentials, deadline);
         };
         if (!server && (scenario == "bench-direct" || scenario == "bench-engine"))
         {
@@ -502,8 +512,7 @@ namespace
             native::Description canonical{};
             Check(wire::EncodeDescription(selected, canonical));
             native::RemoteFramedEndpoint channel{std::move(endpoint), native::BodyLimit};
-            Check(native::Negotiate(channel, local, peer, false, canonical, policy, limits,
-                                       {}));
+            Check(native::Negotiate(channel, local, peer, false, canonical, policy, limits, {}));
             std::vector<std::byte> bytes;
             if (scenario == "replay")
             {
@@ -522,8 +531,8 @@ namespace
             return;
         }
 
-        auto opened = RemoteSession::Open(std::move(endpoint), local, peer, selected,
-                                         policy, limits);
+        auto opened =
+            RemoteSession::Open(std::move(endpoint), local, peer, selected, policy, limits);
         if (AuthenticationFailure(scenario))
         {
             Check(!opened && fixture.Calls == 0);

@@ -7,9 +7,9 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
+#include <windows.h>
 #include <winsock2.h>
 #include <ws2tcpip.h>
-#include <windows.h>
 #elif defined(__linux__)
 #include <arpa/inet.h>
 #include <cerrno>
@@ -71,8 +71,8 @@ namespace ue::instance::remote
         {
             const auto now = execution::MonotonicClock::now();
             const auto upper = execution::MakeDeadline(
-                now, std::chrono::duration_cast<execution::MonotonicDuration>(
-                         std::chrono::seconds{60}));
+                now,
+                std::chrono::duration_cast<execution::MonotonicDuration>(std::chrono::seconds{60}));
             return upper && deadline > now && deadline <= *upper;
         }
 
@@ -80,8 +80,7 @@ namespace ue::instance::remote
         {
             std::shared_ptr<std::atomic_bool> Flag;
             Lease() = default;
-            explicit Lease(std::shared_ptr<std::atomic_bool> flag) noexcept
-                : Flag(std::move(flag))
+            explicit Lease(std::shared_ptr<std::atomic_bool> flag) noexcept : Flag(std::move(flag))
             {
             }
             Lease(const Lease&) = delete;
@@ -106,23 +105,38 @@ namespace ue::instance::remote
         using NativeSocket = SOCKET;
         using SocketLength = int;
         inline constexpr NativeSocket InvalidSocket = INVALID_SOCKET;
-        inline int LastError() noexcept { return ::WSAGetLastError(); }
+        inline int LastError() noexcept
+        {
+            return ::WSAGetLastError();
+        }
         inline std::error_code SocketError(int value) noexcept
         {
             return {value, std::system_category()};
         }
-        inline bool WouldBlock(int value) noexcept { return value == WSAEWOULDBLOCK; }
-        inline bool Retry(int value) noexcept { return value == WSAEINTR; }
+        inline bool WouldBlock(int value) noexcept
+        {
+            return value == WSAEWOULDBLOCK;
+        }
+        inline bool Retry(int value) noexcept
+        {
+            return value == WSAEINTR;
+        }
         inline bool Connecting(int value) noexcept
         {
             return WouldBlock(value) || value == WSAEINPROGRESS || Retry(value);
         }
-        inline void CloseSocket(NativeSocket socket) noexcept { (void)::closesocket(socket); }
+        inline void CloseSocket(NativeSocket socket) noexcept
+        {
+            (void)::closesocket(socket);
+        }
 #else
         using NativeSocket = int;
         using SocketLength = socklen_t;
         inline constexpr NativeSocket InvalidSocket = -1;
-        inline int LastError() noexcept { return errno; }
+        inline int LastError() noexcept
+        {
+            return errno;
+        }
         inline std::error_code SocketError(int value) noexcept
         {
             return {value, std::generic_category()};
@@ -131,12 +145,18 @@ namespace ue::instance::remote
         {
             return value == EAGAIN || value == EWOULDBLOCK;
         }
-        inline bool Retry(int value) noexcept { return value == EINTR; }
+        inline bool Retry(int value) noexcept
+        {
+            return value == EINTR;
+        }
         inline bool Connecting(int value) noexcept
         {
             return value == EINPROGRESS || WouldBlock(value) || Retry(value);
         }
-        inline void CloseSocket(NativeSocket socket) noexcept { (void)::close(socket); }
+        inline void CloseSocket(NativeSocket socket) noexcept
+        {
+            (void)::close(socket);
+        }
 #endif
 
         class Socket final
@@ -148,14 +168,24 @@ namespace ue::instance::remote
             Socket(Socket&& other) noexcept
                 : Value_(std::exchange(other.Value_, InvalidSocket))
 #if defined(_WIN32)
-                , Started_(std::exchange(other.Started_, false))
+                  ,
+                  Started_(std::exchange(other.Started_, false))
 #endif
             {
             }
-            ~Socket() { Close(); }
+            ~Socket()
+            {
+                Close();
+            }
 
-            [[nodiscard]] NativeSocket Native() const noexcept { return Value_; }
-            [[nodiscard]] bool HasValue() const noexcept { return Value_ != InvalidSocket; }
+            [[nodiscard]] NativeSocket Native() const noexcept
+            {
+                return Value_;
+            }
+            [[nodiscard]] bool HasValue() const noexcept
+            {
+                return Value_ != InvalidSocket;
+            }
 
             void Close() noexcept
             {
@@ -174,10 +204,10 @@ namespace ue::instance::remote
                     return std::unexpected(started.error());
 #if defined(_WIN32)
                 result.Value_ = ::WSASocketW(family, SOCK_STREAM, IPPROTO_TCP, nullptr, 0,
-                                            WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT);
+                                             WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT);
 #else
-                result.Value_ = ::socket(family, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC,
-                                         IPPROTO_TCP);
+                result.Value_ =
+                    ::socket(family, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, IPPROTO_TCP);
 #endif
                 if (!result.HasValue())
                     return std::unexpected(SocketError(LastError()));
@@ -206,7 +236,8 @@ namespace ue::instance::remote
                         return std::unexpected(error);
                     const auto timeout = std::min(10, boundary::detail::WaitInterval(deadline));
 #if defined(_WIN32)
-                    WSAPOLLFD descriptor{Value_, static_cast<short>(write ? POLLWRNORM : POLLRDNORM), 0};
+                    WSAPOLLFD descriptor{Value_,
+                                         static_cast<short>(write ? POLLWRNORM : POLLRDNORM), 0};
                     const auto result = ::WSAPoll(&descriptor, 1, timeout);
 #else
                     pollfd descriptor{Value_, static_cast<short>(write ? POLLOUT : POLLIN), 0};
@@ -248,9 +279,10 @@ namespace ue::instance::remote
                 u_long enabled = 1;
                 if (::ioctlsocket(Value_, FIONBIO, &enabled) != 0)
                     return std::unexpected(SocketError(LastError()));
-                if (!::SetHandleInformation(reinterpret_cast<HANDLE>(Value_), HANDLE_FLAG_INHERIT, 0))
-                    return std::unexpected(std::error_code{
-                        static_cast<int>(::GetLastError()), std::system_category()});
+                if (!::SetHandleInformation(reinterpret_cast<HANDLE>(Value_), HANDLE_FLAG_INHERIT,
+                                            0))
+                    return std::unexpected(std::error_code{static_cast<int>(::GetLastError()),
+                                                           std::system_category()});
 #endif
                 return {};
             }
@@ -282,9 +314,8 @@ namespace ue::instance::remote
             {
             case EAddressFamily::IPv4:
             {
-                if (address.Scope ||
-                    std::any_of(address.Bytes.begin() + 4, address.Bytes.end(),
-                                [](unsigned char value) { return value != 0; }))
+                if (address.Scope || std::any_of(address.Bytes.begin() + 4, address.Bytes.end(),
+                                                 [](unsigned char value) { return value != 0; }))
                     return Refuse(std::errc::invalid_argument);
                 sockaddr_in native{};
                 native.sin_family = AF_INET;
@@ -316,16 +347,14 @@ namespace ue::instance::remote
         [[nodiscard]] inline Result<void> SetOption(const Socket& socket, int level, int option,
                                                     int value) noexcept
         {
-            if (::setsockopt(socket.Native(), level, option,
-                             reinterpret_cast<const char*>(&value),
+            if (::setsockopt(socket.Native(), level, option, reinterpret_cast<const char*>(&value),
                              static_cast<SocketLength>(sizeof(value))) != 0)
                 return std::unexpected(SocketError(LastError()));
             return {};
         }
 
-        [[nodiscard]] inline Result<Socket> ConnectSocket(SAddress address,
-                                                          execution::Deadline deadline,
-                                                          std::stop_token stop) noexcept
+        [[nodiscard]] inline Result<Socket>
+        ConnectSocket(SAddress address, execution::Deadline deadline, std::stop_token stop) noexcept
         {
             const auto native = Address(address, false);
             if (!native)
@@ -364,8 +393,8 @@ namespace ue::instance::remote
 #if defined(_WIN32)
                 const auto accepted = ::accept(listener.Native(), nullptr, nullptr);
 #else
-                const auto accepted = ::accept4(listener.Native(), nullptr, nullptr,
-                                                 SOCK_NONBLOCK | SOCK_CLOEXEC);
+                const auto accepted =
+                    ::accept4(listener.Native(), nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
 #endif
                 if (accepted != InvalidSocket)
                     return Socket::Adopt(accepted);
@@ -408,10 +437,22 @@ namespace ue::instance::remote
             return Socket_.HasValue() && Tls_ && Tls_->Authenticated();
         }
 
-        [[nodiscard]] const CertificatePin& LocalPin() const noexcept { return LocalPin_; }
-        [[nodiscard]] const CertificatePin& PeerPin() const noexcept { return PeerPin_; }
-        [[nodiscard]] bool IsServer() const noexcept { return Server_; }
-        [[nodiscard]] execution::Deadline Deadline() const noexcept { return Deadline_; }
+        [[nodiscard]] const CertificatePin& LocalPin() const noexcept
+        {
+            return LocalPin_;
+        }
+        [[nodiscard]] const CertificatePin& PeerPin() const noexcept
+        {
+            return PeerPin_;
+        }
+        [[nodiscard]] bool IsServer() const noexcept
+        {
+            return Server_;
+        }
+        [[nodiscard]] execution::Deadline Deadline() const noexcept
+        {
+            return Deadline_;
+        }
 
         void Close() noexcept
         {
@@ -448,8 +489,8 @@ namespace ue::instance::remote
         }
 
         [[nodiscard]] static detail::Result<std::unique_ptr<RemoteEndpoint>>
-        Open(detail::Socket socket, detail::Lease lease, STlsCredentials credentials,
-             bool server, execution::Deadline deadline, std::stop_token stop)
+        Open(detail::Socket socket, detail::Lease lease, STlsCredentials credentials, bool server,
+             execution::Deadline deadline, std::stop_token stop)
         {
             if (const auto error = detail::Interrupted(deadline, stop); error)
                 return std::unexpected(error);
@@ -458,8 +499,8 @@ namespace ue::instance::remote
                 return std::unexpected(local.error());
             BIO* inner = nullptr;
             BIO* outer = nullptr;
-            const auto created = BIO_new_bio_pair(&inner, detail::TlsBufferSize, &outer,
-                                                  detail::TlsBufferSize);
+            const auto created =
+                BIO_new_bio_pair(&inner, detail::TlsBufferSize, &outer, detail::TlsBufferSize);
             detail::Bio sslBio{inner, BIO_free_all};
             detail::Bio network{outer, BIO_free_all};
             if (created != 1)
@@ -479,7 +520,8 @@ namespace ue::instance::remote
                         if (!step)
                             return std::unexpected(step.error());
                         return detail::STlsIo{*step, 0};
-                    }, deadline, stop);
+                    },
+                    deadline, stop);
                 if (!authenticated)
                     return std::unexpected(authenticated.error());
                 if (!endpoint->HasValue())
@@ -508,12 +550,12 @@ namespace ue::instance::remote
                     if (const auto error = detail::Interrupted(deadline, stop); error)
                         return std::unexpected(error);
 #if defined(_WIN32)
-                    const auto result = ::send(Socket_.Native(),
-                                               reinterpret_cast<const char*>(bytes.data() + sent),
-                                               static_cast<int>(count - sent), 0);
+                    const auto result =
+                        ::send(Socket_.Native(), reinterpret_cast<const char*>(bytes.data() + sent),
+                               static_cast<int>(count - sent), 0);
 #else
-                    const auto result = ::send(Socket_.Native(), bytes.data() + sent,
-                                               count - sent, MSG_NOSIGNAL);
+                    const auto result =
+                        ::send(Socket_.Native(), bytes.data() + sent, count - sent, MSG_NOSIGNAL);
 #endif
                     if (result > 0)
                     {
@@ -575,7 +617,7 @@ namespace ue::instance::remote
 
         template <typename Step>
         [[nodiscard]] detail::Result<std::size_t> Drive(Step step, execution::Deadline deadline,
-                                                       std::stop_token stop) noexcept
+                                                        std::stop_token stop) noexcept
         {
             while (true)
             {
@@ -622,8 +664,8 @@ namespace ue::instance::remote
             Close();
             const auto error = result.error();
             const auto state = error == std::errc::operation_canceled ? ETransferStop::Cancelled
-                               : error == std::errc::timed_out ? ETransferStop::Expired
-                                                              : ETransferStop::Failed;
+                               : error == std::errc::timed_out        ? ETransferStop::Expired
+                                                                      : ETransferStop::Failed;
             // SSL or TCP may already have consumed bytes. Never allow resumption
             // of a partial application message or claim an unissued effect.
             return {0, state, error, false};
@@ -656,13 +698,15 @@ namespace ue::instance::remote
             if (!socket)
                 return std::unexpected(socket.error());
 #if defined(_WIN32)
-            if (const auto exclusive = detail::SetOption(*socket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1);
+            if (const auto exclusive =
+                    detail::SetOption(*socket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1);
                 !exclusive)
                 return std::unexpected(exclusive.error());
 #endif
             if (native->Family == AF_INET6)
             {
-                if (const auto only = detail::SetOption(*socket, IPPROTO_IPV6, IPV6_V6ONLY, 1); !only)
+                if (const auto only = detail::SetOption(*socket, IPPROTO_IPV6, IPV6_V6ONLY, 1);
+                    !only)
                     return std::unexpected(only.error());
             }
             if (::bind(socket->Native(), native->Pointer(), native->Length) != 0 ||
@@ -695,7 +739,10 @@ namespace ue::instance::remote
             }
         }
 
-        [[nodiscard]] SAddress BoundAddress() const noexcept { return Address_; }
+        [[nodiscard]] SAddress BoundAddress() const noexcept
+        {
+            return Address_;
+        }
 
         [[nodiscard]] detail::Result<std::unique_ptr<RemoteEndpoint>>
         Accept(STlsCredentials credentials, execution::Deadline deadline, std::stop_token stop = {})
@@ -708,8 +755,8 @@ namespace ue::instance::remote
             auto socket = detail::AcceptSocket(Socket_, deadline, stop);
             if (!socket)
                 return std::unexpected(socket.error());
-            return RemoteEndpoint::Open(std::move(*socket), std::move(lease), credentials,
-                                        true, deadline, stop);
+            return RemoteEndpoint::Open(std::move(*socket), std::move(lease), credentials, true,
+                                        deadline, stop);
         }
 
     private:

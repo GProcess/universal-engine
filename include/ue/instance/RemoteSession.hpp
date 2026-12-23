@@ -1,7 +1,7 @@
 #pragma once
 
-#include <ue/instance/RemoteEndpoint.hpp>
 #include <ue/instance/LocalSession.hpp>
+#include <ue/instance/RemoteEndpoint.hpp>
 
 #include <openssl/rand.h>
 
@@ -29,7 +29,7 @@ namespace ue::instance::remote
     // The logical identity and its certificate association are host-provisioned.
     // A restart creates a fresh incarnation; it does not enroll a new peer.
     [[nodiscard]] inline TResult<SRemoteIdentity> NewIdentity(Identity logical,
-                                                            X509* certificate) noexcept
+                                                              X509* certificate) noexcept
     {
         const auto pin = detail::Pin(certificate);
         if (!ue::instance::detail::Nonzero(logical) || !pin)
@@ -72,13 +72,13 @@ namespace ue::instance::remote
 #if defined(_WIN32) || defined(__linux__)
     namespace detail
     {
-        using boundary::SLocalTransferProgress;
-        using boundary::FrameHeaderSize;
-        using boundary::DefaultBodyLimit;
         using boundary::DecodeFrame;
+        using boundary::DefaultBodyLimit;
+        using boundary::FrameHeaderSize;
         using boundary::InspectHeader;
-        using ue::instance::detail::Matches;
+        using boundary::SLocalTransferProgress;
         using ue::instance::detail::Argument;
+        using ue::instance::detail::Matches;
         using Description = std::array<std::byte, wire::DescriptionSize>;
 
         inline constexpr std::size_t BodyLimit = 1024;
@@ -141,7 +141,7 @@ namespace ue::instance::remote
         {
         public:
             explicit RemoteFramedEndpoint(std::unique_ptr<RemoteEndpoint> endpoint,
-                                    std::size_t limit = DefaultBodyLimit) noexcept
+                                          std::size_t limit = DefaultBodyLimit) noexcept
                 : Endpoint_(std::move(endpoint)), Limit_(limit)
             {
             }
@@ -244,9 +244,9 @@ namespace ue::instance::remote
                 Failed_.store(true, std::memory_order_release);
             }
 
-            [[nodiscard]] SLocalTransferProgress ReadAll(std::span<std::byte> output,
-                                                         std::stop_token token,
-                                                         execution::OptionalDeadline deadline) noexcept
+            [[nodiscard]] SLocalTransferProgress
+            ReadAll(std::span<std::byte> output, std::stop_token token,
+                    execution::OptionalDeadline deadline) noexcept
             {
                 std::size_t count = 0;
                 while (count < output.size())
@@ -262,9 +262,9 @@ namespace ue::instance::remote
                 return {count, execution::ETransferStop::Completed, {}};
             }
 
-            [[nodiscard]] SLocalTransferProgress WriteAll(std::span<const std::byte> input,
-                                                          std::stop_token token,
-                                                          execution::OptionalDeadline deadline) noexcept
+            [[nodiscard]] SLocalTransferProgress
+            WriteAll(std::span<const std::byte> input, std::stop_token token,
+                     execution::OptionalDeadline deadline) noexcept
             {
                 std::size_t count = 0;
                 while (count < input.size())
@@ -347,7 +347,6 @@ namespace ue::instance::remote
             return SMessage{kind, frame->Payload.subspan(1)};
         }
 
-
         using Negotiation = std::array<std::byte, NegotiationSize>;
 
         inline void WriteIdentity(std::span<std::byte> bytes,
@@ -360,9 +359,9 @@ namespace ue::instance::remote
         }
 
         [[nodiscard]] inline Negotiation MakeNegotiation(const SRemoteIdentity& client,
-                                                          const SRemoteIdentity& server,
-                                                          const Description& description,
-                                                          std::uint32_t requests) noexcept
+                                                         const SRemoteIdentity& server,
+                                                         const Description& description,
+                                                         std::uint32_t requests) noexcept
         {
             Negotiation bytes{};
             WriteIdentity(std::span{bytes}.first(IdentitySize), client);
@@ -390,7 +389,7 @@ namespace ue::instance::remote
                   SRemotePolicy policy, SRemoteLimits limits, std::stop_token stop)
         {
             const auto expected = MakeNegotiation(server ? peer : local, server ? local : peer,
-                                                   description, limits.Requests);
+                                                  description, limits.Requests);
             std::vector<std::byte> storage;
             const auto send = [&](EMessage kind) -> TResult<void>
             {
@@ -442,9 +441,9 @@ namespace ue::instance::remote
         RemoteSession& operator=(RemoteSession&&) = delete;
 
         [[nodiscard]] static TResult<std::unique_ptr<RemoteSession>>
-        Open(std::unique_ptr<RemoteEndpoint> endpoint, SRemoteIdentity local,
-             SRemoteIdentity peer, const wire::SDescriptionView& selected, SRemotePolicy policy,
-             SRemoteLimits limits, std::stop_token stop = {})
+        Open(std::unique_ptr<RemoteEndpoint> endpoint, SRemoteIdentity local, SRemoteIdentity peer,
+             const wire::SDescriptionView& selected, SRemotePolicy policy, SRemoteLimits limits,
+             std::stop_token stop = {})
         {
             if (!endpoint || !endpoint->HasValue() || !detail::ValidLimits(limits) ||
                 limits.Deadline > endpoint->Deadline() || !detail::Distinct(local, peer) ||
@@ -464,9 +463,8 @@ namespace ue::instance::remote
             {
                 auto session = std::unique_ptr<RemoteSession>{new RemoteSession{
                     std::move(endpoint), local, peer, server, description, limits}};
-                if (const auto authenticated =
-                        detail::Negotiate(session->Channel_, local, peer, server, description,
-                                          policy, limits, stop);
+                if (const auto authenticated = detail::Negotiate(
+                        session->Channel_, local, peer, server, description, policy, limits, stop);
                     !authenticated)
                     return std::unexpected(authenticated.error());
                 session->Active_.store(true, std::memory_order_release);
@@ -666,8 +664,9 @@ namespace ue::instance::remote
             }
         };
 
-        RemoteSession(std::unique_ptr<RemoteEndpoint> endpoint, SRemoteIdentity local, SRemoteIdentity peer, bool server,
-                     detail::Description description, SRemoteLimits limits) noexcept
+        RemoteSession(std::unique_ptr<RemoteEndpoint> endpoint, SRemoteIdentity local,
+                      SRemoteIdentity peer, bool server, detail::Description description,
+                      SRemoteLimits limits) noexcept
             : Channel_(std::move(endpoint), detail::BodyLimit), Local_(local), Peer_(peer),
               Server_(server), Description_(description), Limits_(limits)
         {
@@ -680,13 +679,13 @@ namespace ue::instance::remote
         }
 
         [[nodiscard]] static std::unexpected<SRemoteFailure> Failure(EOutcome outcome,
-                                                                    std::error_code error) noexcept
+                                                                     std::error_code error) noexcept
         {
             return std::unexpected(SRemoteFailure{outcome, error});
         }
 
         [[nodiscard]] std::unexpected<SRemoteFailure> Fail(EOutcome outcome,
-                                                          std::error_code error) noexcept
+                                                           std::error_code error) noexcept
         {
             Invalidate();
             return Failure(outcome, error);
