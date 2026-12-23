@@ -117,6 +117,7 @@ namespace ue::instance::remote::detail
             SSL_CTX_set_session_cache_mode(context.get(), SSL_SESS_CACHE_OFF);
             SSL_CTX_set_security_level(context.get(), 2);
             SSL_CTX_set_verify_depth(context.get(), 4);
+            SSL_CTX_set_max_cert_list(context.get(), 32768);
             SSL_CTX_set_verify(context.get(),
                                SSL_VERIFY_PEER | (server ? SSL_VERIFY_FAIL_IF_NO_PEER_CERT : 0),
                                nullptr);
