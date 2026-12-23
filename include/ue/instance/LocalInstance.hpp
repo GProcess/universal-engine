@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ue/boundary/Frame.hpp>
 #include <ue/boundary/LocalEndpoint.hpp>
 
 #include <array>
@@ -63,6 +64,14 @@ namespace ue::instance
                    local.Process != peer.Process && local.Incarnation != peer.Incarnation;
         }
 
+        [[nodiscard]] inline bool BoundedDeadline(execution::Deadline deadline) noexcept
+        {
+            const auto now = execution::MonotonicClock::now();
+            const auto upper = execution::MakeDeadline(
+                now, std::chrono::duration_cast<execution::MonotonicDuration>(std::chrono::seconds{60}));
+            return upper && deadline > now && deadline <= *upper;
+        }
+
         [[nodiscard]] inline TResult<Identity> RandomIdentity() noexcept
         {
             Identity value{};
@@ -102,13 +111,23 @@ namespace ue::instance
             if (::BCryptOpenAlgorithmProvider(&algorithm.Value, BCRYPT_SHA256_ALGORITHM, nullptr,
                                               BCRYPT_ALG_HANDLE_HMAC_FLAG) < 0)
                 return Refuse(std::errc::not_supported);
-            if (::BCryptHash(algorithm.Value,
-                             reinterpret_cast<PUCHAR>(const_cast<std::byte*>(key.data())),
-                             static_cast<ULONG>(key.size()),
-                             reinterpret_cast<PUCHAR>(const_cast<std::byte*>(bytes.data())),
-                             static_cast<ULONG>(bytes.size()),
-                             reinterpret_cast<PUCHAR>(result.data()),
-                             static_cast<ULONG>(result.size())) < 0)
+            struct SHash
+            {
+                BCRYPT_HASH_HANDLE Value = nullptr;
+                ~SHash()
+                {
+                    if (Value)
+                        (void)::BCryptDestroyHash(Value);
+                }
+            } hash;
+            if (::BCryptCreateHash(algorithm.Value, &hash.Value, nullptr, 0,
+                                   reinterpret_cast<PUCHAR>(const_cast<std::byte*>(key.data())),
+                                   static_cast<ULONG>(key.size()), 0) < 0 ||
+                ::BCryptHashData(hash.Value,
+                                 reinterpret_cast<PUCHAR>(const_cast<std::byte*>(bytes.data())),
+                                 static_cast<ULONG>(bytes.size()), 0) < 0 ||
+                ::BCryptFinishHash(hash.Value, reinterpret_cast<PUCHAR>(result.data()),
+                                   static_cast<ULONG>(result.size()), 0) < 0)
                 return Refuse(std::errc::io_error);
 #elif defined(__linux__)
             const boundary::detail::EndpointOwner algorithm{
@@ -266,6 +285,38 @@ namespace ue::instance
         return SInstance{logical, *incarnation, detail::CurrentProcess()};
     }
 
+    // Public discovery bytes carry no credential or authority. Require this
+    // exact format and version before using a trusted descriptor.
+    inline constexpr std::size_t PublicationSize = 80;
+    using Publication = std::array<std::byte, PublicationSize>;
+
+    [[nodiscard]] inline TResult<Publication> EncodePublication(const SInstance& instance) noexcept
+    {
+        if (!detail::Valid(instance))
+            return detail::Refuse(std::errc::invalid_argument);
+        Publication out{std::byte{0x55}, std::byte{0x45}, std::byte{0x49}, std::byte{0x50},
+                        std::byte{0}, std::byte{1}, std::byte{0}, std::byte{0}};
+        std::copy(instance.Logical.begin(), instance.Logical.end(), out.begin() + 8);
+        std::copy(instance.Incarnation.begin(), instance.Incarnation.end(), out.begin() + 40);
+        boundary::detail::WriteUnsigned(std::span{out}.last(8), instance.Process);
+        return out;
+    }
+
+    [[nodiscard]] inline TResult<SInstance> DecodePublication(std::span<const std::byte> bytes) noexcept
+    {
+        constexpr std::array header{std::byte{0x55}, std::byte{0x45}, std::byte{0x49}, std::byte{0x50},
+                                    std::byte{0}, std::byte{1}, std::byte{0}, std::byte{0}};
+        if (bytes.size() != PublicationSize || !std::equal(header.begin(), header.end(), bytes.begin()))
+            return detail::Refuse(std::errc::protocol_error);
+        SInstance instance{};
+        std::copy_n(bytes.begin() + 8, 32, instance.Logical.begin());
+        std::copy_n(bytes.begin() + 40, 32, instance.Incarnation.begin());
+        instance.Process = boundary::detail::ReadUnsigned(bytes.last(8));
+        if (!detail::Valid(instance))
+            return detail::Refuse(std::errc::invalid_argument);
+        return instance;
+    }
+
     // One-shot explicitly published rendezvous. No registry or background worker.
     // Caller serializes access and preserves the exact trusted local descriptor.
     class LocalListener final
@@ -338,6 +389,8 @@ namespace ue::instance
                 return detail::Refuse();
             if (execution::IsExpired(deadline, execution::MonotonicClock::now()))
                 return detail::Refuse(std::errc::timed_out);
+            if (!detail::BoundedDeadline(deadline))
+                return detail::Refuse(std::errc::invalid_argument);
 #if defined(_WIN32)
             const boundary::detail::EndpointOwner event{::CreateEventW(nullptr, TRUE, FALSE, nullptr)};
             if (!boundary::detail::ValidEndpoint(event.Value))
@@ -402,6 +455,8 @@ namespace ue::instance
             return detail::Refuse();
         if (execution::IsExpired(deadline, execution::MonotonicClock::now()))
             return detail::Refuse(std::errc::timed_out);
+        if (!detail::BoundedDeadline(deadline))
+            return detail::Refuse(std::errc::invalid_argument);
 #if defined(_WIN32)
         const auto name = detail::Address(published.Incarnation);
         boundary::detail::EndpointOwner native{::CreateFileW(
