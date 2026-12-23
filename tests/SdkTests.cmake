@@ -157,6 +157,13 @@ file(
     DESTINATION "${consumer_source}"
 )
 
+set(remote_example OFF)
+file(STRINGS "${UE_BUILD_DIR}/CMakeCache.txt" remote_cache
+    REGEX "^UE_BUILD_REMOTE_INTERACTION:BOOL=")
+if("$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON" OR remote_cache MATCHES "=ON$")
+    set(remote_example ON)
+endif()
+
 RunChecked(
     "${CMAKE_COMMAND}"
     -S "${consumer_source}"
@@ -169,7 +176,7 @@ RunChecked(
     "-DUE_BUILD_ABI_EXAMPLE=ON"
     "-DUE_BUILD_NATIVE_LOADER_EXAMPLE=ON"
     "-DUE_BUILD_EXTERNAL_PROCESS_EXAMPLE=ON"
-    "-DUE_BUILD_REMOTE_EXAMPLE=$ENV{UE_QUALIFY_REMOTE}"
+    "-DUE_BUILD_REMOTE_EXAMPLE=${remote_example}"
 )
 
 RunChecked(
@@ -259,7 +266,7 @@ message(STATUS "Installed SDK resource control foundation: OK")
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-local-instance-consumer-run)
 message(STATUS "Installed SDK local instance interaction: OK")
 
-if("$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON")
+if(remote_example)
     RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-remote-instance-consumer-run)
     message(STATUS "Installed SDK remote instance interaction: OK")
 endif()

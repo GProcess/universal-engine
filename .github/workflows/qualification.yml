@@ -15,6 +15,9 @@ concurrency:
   group: qualification-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  UE_QUALIFY_REMOTE: "ON"
+
 jobs:
   impact:
     uses: ./.github/workflows/impact.yml
@@ -94,6 +97,10 @@ jobs:
             fi
           fi
 
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+
       - name: Configure, build and qualify
         shell: pwsh
         env:
@@ -127,7 +134,8 @@ jobs:
           function Invoke-Qualification($preset, $mode, [string[]]$launcher = @()) {
               $timer = [Diagnostics.Stopwatch]::StartNew()
               $build = "build/ci-$mode"
-              cmake --preset $preset -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" @launcher
+              $remote = if ($mode -eq "library-only") { "OFF" } else { "ON" }
+              cmake --preset $preset -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" "-DUE_BUILD_REMOTE_INTERACTION=$remote" @launcher
               cmake --build $build --parallel $jobs --verbose
               cmake "-DUE_BUILD_DIR=$build" "-DUE_QUALIFICATION=$mode" -P cmake/Qualification.cmake
               $timer.Stop()

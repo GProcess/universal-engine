@@ -17,6 +17,9 @@ concurrency:
   group: distribution-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  UE_QUALIFY_REMOTE: "ON"
+
 jobs:
   impact:
     uses: ./.github/workflows/impact.yml
@@ -60,6 +63,10 @@ jobs:
         timeout-minutes: 8
         run: bash .github/scripts/setup_clang.sh compiler
 
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+
       - name: Build, test and package Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -89,6 +96,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release `
             -DCMAKE_CXX_COMPILER=cl `
             -DUE_BUILD_APP=ON `
+            -DUE_BUILD_REMOTE_INTERACTION=ON `
             -DBUILD_TESTING=ON `
             -DUE_WARNINGS_AS_ERRORS=ON
 
@@ -131,6 +139,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_CXX_COMPILER="$UE_COMPILER" \
             -DUE_BUILD_APP=ON \
+            -DUE_BUILD_REMOTE_INTERACTION=ON \
             -DBUILD_TESTING=ON \
             -DUE_WARNINGS_AS_ERRORS=ON
 
