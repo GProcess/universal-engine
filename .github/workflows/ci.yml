@@ -17,6 +17,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  UE_QUALIFY_REMOTE: "ON"
+
 jobs:
   impact:
     uses: ./.github/workflows/impact.yml
@@ -77,6 +80,10 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+
       - name: Configure, build and test
         shell: pwsh
         run: |
@@ -106,6 +113,7 @@ jobs:
 
           cmake --preset "${{ env.UE_PRESET }}" `
             -DCMAKE_CXX_COMPILER=cl `
+            -DUE_BUILD_REMOTE_INTERACTION=ON `
             -DUE_WARNINGS_AS_ERRORS=ON
 
           cmake --build --preset "${{ env.UE_PRESET }}"
@@ -146,6 +154,10 @@ jobs:
         timeout-minutes: 8
         run: bash .github/scripts/setup_clang.sh compiler
 
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+
       - name: Configure
         shell: bash
         run: |
@@ -160,6 +172,7 @@ jobs:
 
           cmake --preset "${{ env.UE_PRESET }}" \
             -DCMAKE_CXX_COMPILER="$cxx" \
+            -DUE_BUILD_REMOTE_INTERACTION=ON \
             -DUE_WARNINGS_AS_ERRORS=ON
 
       - name: Build
