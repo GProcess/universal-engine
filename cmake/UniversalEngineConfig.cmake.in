@@ -2,4 +2,21 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/UniversalEngineTargets.cmake")
 
+if("remote" IN_LIST UniversalEngine_FIND_COMPONENTS)
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        include(CMakeFindDependencyMacro)
+        find_dependency(OpenSSL 3.0 COMPONENTS SSL Crypto)
+        if(NOT TARGET ue::remote)
+            add_library(ue::remote INTERFACE IMPORTED)
+            target_link_libraries(ue::remote INTERFACE ue::core OpenSSL::SSL OpenSSL::Crypto)
+            if(WIN32)
+                target_link_libraries(ue::remote INTERFACE ws2_32)
+            endif()
+        endif()
+        set(UniversalEngine_remote_FOUND TRUE)
+    else()
+        set(UniversalEngine_remote_FOUND FALSE)
+    endif()
+endif()
+
 check_required_components(UniversalEngine)

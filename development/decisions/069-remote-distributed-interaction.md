@@ -26,8 +26,7 @@ Transport must bind the authenticated peer to the configured instance identity.
 The caller owns key provisioning; no cloud, automatic discovery, DHT, relay,
 NAT traversal or distributed consensus is required by this profile.
 
-Implementation in progress. The internal TLS primitive and in-memory
-cryptographic controls are the first increment. TCP endpoints, bounded
-transport, M03 protected invocation, installed SDK example and full
-qualification remain necessary before integration. No final qualification
-claim or publication is authorized by this decision record.
+The profile implements bounded TCP/TLS transport, exact remote identity and
+contract negotiation, protected scalar invocation, independent process fixtures,
+and optional installed SDK consumption. Full qualification remains mandatory.
+No release is authorized by this decision record.
