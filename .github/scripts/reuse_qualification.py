@@ -72,9 +72,9 @@ def eligible_changes(base, candidate):
                 (".cpp", ".hpp", ".c", ".h", ".cmake", "CMakeLists.txt")):
             return False
         patch = git("diff", "--no-ext-diff", "--no-textconv", "--unified=0",
-                    base, candidate, "--", name).decode("utf-8")
+                    base, candidate, "--", ":(literal)" + name).decode("utf-8")
         if any(SENSITIVE.search(line[1:]) for line in patch.splitlines()
-               if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))):
+               if line.startswith(("+", "-")) and not line.startswith(("+++ ", "--- "))):
             return False
     return True
 
