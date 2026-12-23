@@ -1,0 +1,124 @@
+# Local multi-instance interaction
+
+Task 068. Optional C++23 component `ue/instance/LocalInstance.hpp` and
+`ue/instance/LocalSession.hpp`. The initial versioned profile is for
+trusted independent same-user instances on supported Linux and Windows.
+No central coordination, mandatory discovery service, background worker,
+implicit authority, remote transport or change to the minimal core.
+
+## Identity and explicit discovery
+
+A trusted host assigns the 32-byte nonzero logical identity and calls
+`NewInstance` for a fresh independent 32-byte cryptographic incarnation
+and current native process ID. The host must not reuse an incarnation.
+The public descriptor is not a credential. A one-shot `LocalListener`
+binds the incarnation-derived rendezvous, then `Publish` returns the
+descriptor. The peer obtains that exact descriptor by an explicitly
+selected host discovery mechanism and supplies it to `Connect`. The
+listener separately receives the expected client descriptor. The module
+does not scan the system or mandate a registry. In the controlled test,
+two independently launched processes publish only their public descriptors
+through a fixture directory; production descriptor distribution is a
+trusted host responsibility.
+
+Linux uses an abstract AF_UNIX stream socket with close-on-exec and
+nonblocking descriptors, one waiting connection, and SO_PEERCRED checks
+of the expected process ID and effective user. No filesystem socket entry
+or unlink race. Windows uses a first-instance duplex overlapped byte pipe,
+protected current-user DACL, remote-client rejection, no inherited handles
+and the native peer PID check. Unexpected peers, name collisions, absent
+endpoints, stale publication and unsupported environments are refused.
+Acceptance consumes the listener; no implicit retry or reconnect.
+The native trust model does not defend an already compromised same-user
+process, transferred endpoint by a trusted owner, or stolen secret.
+
+## Explicit mutual authentication and negotiation
+
+A trusted host separately provisions a nonzero, high-entropy 256-bit
+pairwise secret for exactly the authorized association. No passwords,
+public keys masquerading as secrets, automatic enrollment, persistence,
+or secret transmission. The initial peer authentication uses native
+HMAC-SHA-256 (Linux AF_ALG and Windows CNG) and the system CSPRNG.
+Unavailable crypto is a refusal, never a weaker fallback. The host
+maintains the secret's lifetime and secure provisioning; the session does
+not store it or retain authorization callback context.
+
+```mermaid
+sequenceDiagram
+    participant C as Independent client
+    participant S as Independent server
+    Note over C,S: Exact expected descriptors, native peer checks, initial local admission
+    C->>S: Hello: fresh client nonce
+    S->>C: Challenge: fresh server nonce and server MAC
+    C->>S: Client proof MAC after local authorization
+    S->>C: Finish MAC after local authorization
+    Note over C,S: Exact capability and version bound to both authenticated incarnations
+    C->>S: Correlated scalar invocation
+    S->>S: Current local policy, M03 binding and protected effect authorization
+    S->>C: Validated result or explicit failure
+```
+
+All messages use the existing bounded UEBF frame, semantic identity
+`ue.instance.local` version 1.0.0, bytes representation 1.0.0, body limit
+1024 bytes. Payload begins with a one-byte kind. Hello/Proof/Finish carry
+32 bytes; Challenge carries 64 bytes (nonce and MAC). The canonical
+HMAC transcript is a zero-padded 32-byte protocol domain
+`ue.instance.local/1.0.0`, client descriptor (72 bytes), server descriptor
+(72 bytes), client/server nonces (32 bytes each), exact 409-byte M06
+contribution description, 4-byte big-endian quota and a one-byte distinct
+MAC role (Challenge=2, Proof=3, Finish=4). Descriptors are logical ID,
+incarnation, and 8-byte big-endian PID. Proofs cover both expected
+incarnations, nonces, exact contribution/contract versions and quota.
+Fresh challenges and role separation reject stale and reflected proofs.
+The initial negotiation selects one explicitly configured protected
+scalar contribution; no unbounded catalog or implicit version conversion.
+Authentication does not grant authorization or encrypt the local stream.
+
+## Local invocation and authority
+
+The client validates the exact selected M03 binding, scalar input and
+returned output against its own canonical definitions. Server validates
+the exact binding, complete effect/authority declarations, one effect and
+one or more authority requirements, and invokes the host-owned M03
+`ProtectedInvocationEndpoint` with its local authority scope. Only required
+uint64 input/output arguments are admitted. The wire carries no native
+pointer, grant, handle, arbitrary executable or representation layout.
+The local peer policy is mandatory before initial admission, after proof
+and before each invocation. M03 effect-time revocation remains effective.
+
+Invoke (5) and Result (6) carry 8-byte big-endian request ID and scalar;
+Refused (7) and Uncertain (8) carry the request ID only. Request IDs start
+at one and strictly increase. Both endpoints negotiate the same 1–64
+request limit and independently enforce a finite monotonic session
+deadline (at most 60 seconds); fixed-size frames bound wire consumption.
+Synchronous calls serialize through an atomic operation gate; concurrent
+invocation or close is refused. No background queue, no implicit retry.
+Quiesce before destruction. Host behavior must cooperate with cancellation:
+a synchronous native effect itself is not guaranteed interruptible.
+
+An authenticated refusal before behavior entry reports NotDispatched.
+A completed, validated result reports ConfirmedSuccess. A lost or invalid
+reply after possible dispatch, or a failure after local behavior entry,
+is Indeterminate, not proof of rollback. On ambiguous/protocol/transport
+failure the session is invalidated. No automatic replay. A new incarnation
+requires new explicit discovery and trust checks.
+
+## Qualification
+
+The controlled independent-process test covers native HMAC known-answer,
+random incarnation renewal, exclusive publication, positive cooperation,
+wrong key, wrong PID, stale incarnation, incompatible contract version,
+initial/final policy refusal, missing/revoked local authority, invocation
+refusal, deterministic reply loss after an effect, replay, invalid message,
+quota, concurrent call and expiry. Native tests and installed SDK example
+use the same fixtures. Paired Release timing/allocation programs compare
+explicit direct authenticated framing/M03 validation to the owning session
+for the same independently started server, handshake, protected scalar
+effect, result validation and cleanup; native rendezvous acquisition and
+test fixture setup are outside the measured region. Seven interleaved pairs
+follow two warmups. Qualification and independent distributions are
+required before integration.
+
+References: [Windows CNG HMAC](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/nf-bcrypt-bcrypthash),
+[overlapped pipe connection](https://learn.microsoft.com/en-us/windows/win32/api/namedpipeapi/nf-namedpipeapi-connectnamedpipe),
+[Linux kernel crypto userspace interface](https://docs.kernel.org/crypto/userspace-if.html).

@@ -254,3 +254,6 @@ message(STATUS "Installed SDK Linux native preparation: OK")
 
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-resource-control-consumer-run)
 message(STATUS "Installed SDK resource control foundation: OK")
+
+RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-local-instance-consumer-run)
+message(STATUS "Installed SDK local instance interaction: OK")

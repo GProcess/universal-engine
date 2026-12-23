@@ -365,7 +365,7 @@ namespace
         auto connected = server ? listener->Accept(peer, Deadline()) : Connect(local, peer, Deadline());
         if (server)
             Check(!listener->Publish());
-        if (!server && scenario == "wrong-pid")
+        if (scenario == "wrong-pid" && (!server || !connected))
         {
             Check(!connected);
             return;
