@@ -150,12 +150,26 @@ namespace
     {
         const auto name = directory / (server ? "client" : "server");
         const auto deadline = Deadline();
-        while (!fs::exists(name) && execution::MonotonicClock::now() < deadline)
-            std::this_thread::sleep_for(std::chrono::milliseconds{2});
         Publication bytes{};
-        std::ifstream input{name, std::ios::binary};
-        input.read(reinterpret_cast<char*>(bytes.data()),
-                   static_cast<std::streamsize>(bytes.size()));
+        std::ifstream input;
+        // A newly renamed fixture can briefly be inaccessible on Windows.
+        // Retry only acquisition; malformed complete publications still fail.
+        do
+        {
+            input.clear();
+            input.open(name, std::ios::binary);
+            if (input)
+            {
+                input.read(reinterpret_cast<char*>(bytes.data()),
+                           static_cast<std::streamsize>(bytes.size()));
+                if (input)
+                    break;
+                input.close();
+            }
+            if (execution::MonotonicClock::now() >= deadline)
+                break;
+            std::this_thread::sleep_for(std::chrono::milliseconds{2});
+        } while (true);
         Check(input && input.peek() == std::char_traits<char>::eof());
         return Take(DecodePublication(bytes));
     }
