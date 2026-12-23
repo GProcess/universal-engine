@@ -119,8 +119,12 @@ typed composition (option C) on 2026-12-23. The plan is recorded in the
 [roadmap](../docs/roadmap.md). Release qualification is remote-first with
 conditional local evidence; delegated GitHub Actions publication remains
 an unqualified candidate, with a minimal CLI fallback. No future release
-is authorized. Next material decision: Round 67 — Composition Contracts
-(Task 071). No Task 071 implementation is authorized before its approval.
+is authorized. [PR 66 is fully qualified and closed](https://github.com/GProcess/universal-engine/pull/66#issuecomment-8009073234).
+The condition on [Round 67 approval CMP-67-01–12](https://github.com/GProcess/universal-engine/pull/66#issuecomment-8008597283)
+is satisfied. The maintainer subsequently approved [exact-tree integration
+qualification](decisions/integration-equivalence.md) before Task 071.
+Qualify and integrate the policy first, then implement the approved
+Composition Contracts; Round 68 remains a separate material decision.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

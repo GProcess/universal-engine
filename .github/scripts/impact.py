@@ -9,6 +9,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from reuse_qualification import try_reuse
+
 WORKFLOWS = {"ci.yml", "distribution.yml", "sanitizers.yml", "qualification.yml"}
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 FENCE = re.compile(r"^ {0,3}(\x60{3,}|~{3,})(.*)$")
@@ -49,8 +51,8 @@ def markdown(source):
 
 
 def allowed(path, status):
-    if path == "docs/universal-vision.md":
-        # Complete already contains this document. Membership changes and
+    if path in {"docs/universal-vision.md", "docs/roadmap.md"}:
+        # Complete already contains these strategic documents. Membership changes and
         # canonical technical contract documents retain full qualification.
         return status == "M"
     return (path in {"README.md", "AGENTS.md"} and status == "M"
@@ -157,6 +159,14 @@ def main():
         mode, reason = classify(base, candidate)
         if mode == "documentation" and not qualified_base(base):
             mode, reason = "full", "Prior main qualification unavailable"
+    # Reuse only on protected main integration, not PR or manual runs.
+    if mode == "full" and base and os.environ["GITHUB_EVENT_NAME"] == "push":
+        proof, reuse_reason = try_reuse(base, candidate)
+        if proof is not None:
+            mode, reason = "equivalent", reuse_reason
+            print("Integration equivalence: " + json.dumps(proof, sort_keys=True))
+        else:
+            print("Integration equivalence refused: " + reuse_reason)
     print(f"Impact: {mode}; {reason}; base={base}; candidate={candidate}")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         output.write(f"full={'true' if mode == 'full' else 'false'}\n")
