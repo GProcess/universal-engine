@@ -1,5 +1,4 @@
 """Negative controls for exact-tree integration proof transfer."""
-import copy
 import os
 import subprocess
 import tempfile
@@ -66,8 +65,8 @@ class ProviderFixture:
         if p.startswith("/actions/runs?"):
             return self.listing(self.runs, "workflow_runs")
         parts = p.split("/")
-        if parts[3] == "runs":
-            run_id = int(parts[4])
+        if parts[2] == "runs":
+            run_id = int(parts[3])
             if "/jobs?" in p:
                 return self.listing(self.jobs[run_id], "jobs")
             if "/artifacts?" in p:

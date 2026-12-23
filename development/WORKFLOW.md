@@ -86,7 +86,24 @@ For a verified documentation-only change, retain the previous native qualificati
 
 For other changes preserve the existing full pre-integration qualification and applicable local-only guarantees. Apply the approved [exact-tree integration equivalence](decisions/integration-equivalence.md) on main only when all checks below succeed; otherwise retain full post-integration qualification. Under AUTO-01 and AUTO-02, the qualified remote matrix is the primary release evidence; do not routinely repeat equivalent qualification on the maintainer's machine. Record the applicability and reason for any indispensable local evidence. No required protection setting is changed. Future CI consolidation or evidence reuse beyond this policy must demonstrate equivalent coverage and provenance; do not silently reduce guarantees.
 
-### 5.1. Exact-tree integration equivalence
+### 5.1. Workflow optimization experiment
+
+The approved transversal [optimization plan](workflow-optimization.md) preserves
+all existing coverage. The first candidate splits optional configurations from
+benchmark configurations into independent jobs. The three original qualification
+names are aggregate fail-closed gates; neither a skipped nor a failed worker
+can satisfy a full qualification. Timing benchmarks remain sequential within
+their worker. Only the optional, freshly created same-job compiler cache may deduplicate
+identical preprocessing/flags/compiler inputs after its controls pass. Do
+not restore cross-run build objects, omit independent distributions, or skip
+post-integration evidence except under the explicitly approved and
+qualified exact-tree policy in section 5.2.
+Run the shared reference formatter preflight before publication whenever a
+local worktree and the exact formatter are available. For connector-only work,
+record this limitation rather than claim a local check. Stop redundant status
+polling at a genuine external dependency; record the exact continuation gate.
+
+### 5.2. Exact-tree integration equivalence
 
 On a non-forced main push, the impact policy may retain the full PR
 source qualification rather than rebuild an identical source tree.
@@ -126,23 +143,6 @@ Version-transition qualification and official publication retain full
 exact-main distribution provenance and independent archive verification.
 No reuse of PR archive bytes as official release assets. No claim that
 ordinary skipped main jobs generated new distributions.
-
-### 5.2. Workflow optimization experiment
-
-The approved transversal [optimization plan](workflow-optimization.md) preserves
-all existing coverage. The first candidate splits optional configurations from
-benchmark configurations into independent jobs. The three original qualification
-names are aggregate fail-closed gates; neither a skipped nor a failed worker
-can satisfy a full qualification. Timing benchmarks remain sequential within
-their worker. Only the optional, freshly created same-job compiler cache may deduplicate
-identical preprocessing/flags/compiler inputs after its controls pass. Do
-not restore cross-run build objects, omit independent distributions, or skip
-post-integration evidence except under the explicitly approved and
-qualified exact-tree policy in section 5.1.
-Run the shared reference formatter preflight before publication whenever a
-local worktree and the exact formatter are available. For connector-only work,
-record this limitation rather than claim a local check. Stop redundant status
-polling at a genuine external dependency; record the exact continuation gate.
 
 ## 6. Integration state machine
 
