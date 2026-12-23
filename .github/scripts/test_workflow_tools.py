@@ -48,9 +48,9 @@ class ArchiveTests(unittest.TestCase):
             verify_source(b'bad', spec, 'test')
 
     def test_manifest(self):
-        groups = package_groups('set(common_files\n "\${UE_DATA_INSTALL_DIR}/LICENSE"\n)\n'
-                                'set(runtime_files\n "\${UE_BIN_DIR}/\${UE_APP_NAME}"\n)\n'
-                                'set(sdk_files\n "\${UE_INCLUDE_DIR}/ue/Test.hpp"\n)\n')
+        groups = package_groups('set(common_files\n "${UE_DATA_INSTALL_DIR}/LICENSE"\n)\n'
+                                'set(runtime_files\n "${UE_BIN_DIR}/${UE_APP_NAME}"\n)\n'
+                                'set(sdk_files\n "${UE_INCLUDE_DIR}/ue/Test.hpp"\n)\n')
         tree = {path: ('100644', 'blob', 'a' * 40)
                 for path in ('LICENSE', 'include/ue/Test.hpp', 'docs/guide.md')}
         out = platform_inventory(groups, tree, 'linux', {})
@@ -60,7 +60,7 @@ class ArchiveTests(unittest.TestCase):
             platform_inventory(groups, tree | {'include/ue/Extra.hpp': tree['LICENSE']}, 'linux', {})
         with self.assertRaises(ValueError):
             package_groups('set(common_files\n execute_process()\n)\n')
-        groups['sdk_files'].append('\${UE_PACKAGE_INSTALL_DIR}/UniversalEngineConfig.cmake')
+        groups['sdk_files'].append('${UE_PACKAGE_INSTALL_DIR}/UniversalEngineConfig.cmake')
         with self.assertRaises(ValueError):
             platform_inventory(groups, tree, 'linux', {})
 
