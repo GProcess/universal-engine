@@ -449,8 +449,8 @@ their separate approval gates.
 | 065 | Windows Isolation Backend | Effective supported confinement established before untrusted execution, with applicable access restrictions and resource limits | 064 | Qualified |
 | 066 | Linux Isolation Backend | Effective supported confinement established before untrusted execution, with applicable access restrictions and resource limits; refusal on insufficient environments | 064 | Qualified |
 | 067 | Resource Control and Failure Containment | Controlled resource access, mediated authorized effects, enforced consumption limits and representative failure containment | 063–066 | Qualified |
-| 068 | Local Multi-Instance Interaction | Authenticated independent instance identity, discovery and compatible local cooperation without mandatory central coordination | 062–063, 067 | Implementation in progress |
-| 069 | Remote Distributed Interaction | Representative authenticated and protected remote transport, local authority, interruption and indeterminate outcomes | 068, M04 | Planned |
+| 068 | Local Multi-Instance Interaction | Authenticated independent instance identity, discovery and compatible local cooperation without mandatory central coordination | 062–063, 067 | Qualified |
+| 069 | Remote Distributed Interaction | Representative authenticated and protected remote transport, local authority, interruption and indeterminate outcomes | 068, M04 | Implementation in progress |
 | 070 | Isolation and Distributed Interaction Qualification | Integrated positive, negative and controlled adversarial qualification, resource/performance evidence, distribution and development candidate 0.5.0 | 061–069 | Planned |
 
 Execute in task order. Windows and Linux backends share approved
