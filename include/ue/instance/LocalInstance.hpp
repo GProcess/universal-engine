@@ -35,8 +35,8 @@ namespace ue::instance
             return std::any_of(id.begin(), id.end(), [](std::byte b) { return b != std::byte{}; });
         }
 
-        [[nodiscard]] inline std::unexpected<std::error_code> Refuse(
-            std::errc error = std::errc::permission_denied) noexcept
+        [[nodiscard]] inline std::unexpected<std::error_code>
+        Refuse(std::errc error = std::errc::permission_denied) noexcept
         {
             return std::unexpected(std::make_error_code(error));
         }
@@ -68,7 +68,8 @@ namespace ue::instance
         {
             const auto now = execution::MonotonicClock::now();
             const auto upper = execution::MakeDeadline(
-                now, std::chrono::duration_cast<execution::MonotonicDuration>(std::chrono::seconds{60}));
+                now,
+                std::chrono::duration_cast<execution::MonotonicDuration>(std::chrono::seconds{60}));
             return upper && deadline > now && deadline <= *upper;
         }
 
@@ -77,7 +78,8 @@ namespace ue::instance
             Identity value{};
 #if defined(_WIN32)
             if (::BCryptGenRandom(nullptr, reinterpret_cast<PUCHAR>(value.data()),
-                                  static_cast<ULONG>(value.size()), BCRYPT_USE_SYSTEM_PREFERRED_RNG) < 0)
+                                  static_cast<ULONG>(value.size()),
+                                  BCRYPT_USE_SYSTEM_PREFERRED_RNG) < 0)
                 return Refuse(std::errc::io_error);
 #elif defined(__linux__)
             const auto count = ::getrandom(value.data(), value.size(), GRND_NONBLOCK);
@@ -93,7 +95,7 @@ namespace ue::instance
 
         // Native HMAC-SHA-256 only; no home-grown primitive or weak fallback.
         [[nodiscard]] inline TResult<Identity> Mac(const PairwiseSecret& key,
-                                                    std::span<const std::byte> bytes) noexcept
+                                                   std::span<const std::byte> bytes) noexcept
         {
             if (!Nonzero(key) || bytes.empty() || bytes.size() > 4096)
                 return Refuse(std::errc::invalid_argument);
@@ -159,7 +161,7 @@ namespace ue::instance
         }
 
         [[nodiscard]] inline bool EqualMac(const Identity& expected,
-                                            std::span<const std::byte> actual) noexcept
+                                           std::span<const std::byte> actual) noexcept
         {
             if (actual.size() != expected.size())
                 return false;
@@ -170,9 +172,9 @@ namespace ue::instance
             return difference == 0;
         }
 
-        [[nodiscard]] inline TResult<void>
-        CheckNative(boundary::detail::NativeEndpoint endpoint, const SInstance& local,
-                    const SInstance& peer, bool server) noexcept
+        [[nodiscard]] inline TResult<void> CheckNative(boundary::detail::NativeEndpoint endpoint,
+                                                       const SInstance& local,
+                                                       const SInstance& peer, bool server) noexcept
         {
             if (!Distinct(local, peer))
                 return Refuse();
@@ -238,13 +240,13 @@ namespace ue::instance
             // Abstract namespace: no filesystem entry, no unlink race.
             std::copy_n(prefix, sizeof(prefix) - 1, address.Value.sun_path + 1);
             std::copy(hex.begin(), hex.end(), address.Value.sun_path + sizeof(prefix));
-            address.Size = static_cast<socklen_t>(offsetof(sockaddr_un, sun_path) +
-                                                 sizeof(prefix) + hex.size());
+            address.Size = static_cast<socklen_t>(offsetof(sockaddr_un, sun_path) + sizeof(prefix) +
+                                                  hex.size());
             return address;
         }
 
         [[nodiscard]] inline TResult<void> WaitNative(int fd, short events,
-                                                       execution::Deadline deadline) noexcept
+                                                      execution::Deadline deadline) noexcept
         {
             while (!execution::IsExpired(deadline, execution::MonotonicClock::now()))
             {
@@ -261,8 +263,7 @@ namespace ue::instance
 
         [[nodiscard]] inline TResult<boundary::LocalEndpoint>
         FinishConnection(boundary::detail::EndpointOwner& native, const SInstance& local,
-                         const SInstance& peer, bool server,
-                         execution::Deadline deadline) noexcept
+                         const SInstance& peer, bool server, execution::Deadline deadline) noexcept
         {
             if (execution::IsExpired(deadline, execution::MonotonicClock::now()))
                 return Refuse(std::errc::timed_out);
@@ -295,18 +296,21 @@ namespace ue::instance
         if (!detail::Valid(instance))
             return detail::Refuse(std::errc::invalid_argument);
         Publication out{std::byte{0x55}, std::byte{0x45}, std::byte{0x49}, std::byte{0x50},
-                        std::byte{0}, std::byte{1}, std::byte{0}, std::byte{0}};
+                        std::byte{0},    std::byte{1},    std::byte{0},    std::byte{0}};
         std::copy(instance.Logical.begin(), instance.Logical.end(), out.begin() + 8);
         std::copy(instance.Incarnation.begin(), instance.Incarnation.end(), out.begin() + 40);
         boundary::detail::WriteUnsigned(std::span{out}.last(8), instance.Process);
         return out;
     }
 
-    [[nodiscard]] inline TResult<SInstance> DecodePublication(std::span<const std::byte> bytes) noexcept
+    [[nodiscard]] inline TResult<SInstance>
+    DecodePublication(std::span<const std::byte> bytes) noexcept
     {
-        constexpr std::array header{std::byte{0x55}, std::byte{0x45}, std::byte{0x49}, std::byte{0x50},
-                                    std::byte{0}, std::byte{1}, std::byte{0}, std::byte{0}};
-        if (bytes.size() != PublicationSize || !std::equal(header.begin(), header.end(), bytes.begin()))
+        constexpr std::array header{std::byte{0x55}, std::byte{0x45}, std::byte{0x49},
+                                    std::byte{0x50}, std::byte{0},    std::byte{1},
+                                    std::byte{0},    std::byte{0}};
+        if (bytes.size() != PublicationSize ||
+            !std::equal(header.begin(), header.end(), bytes.begin()))
             return detail::Refuse(std::errc::protocol_error);
         SInstance instance{};
         std::copy_n(bytes.begin() + 8, 32, instance.Logical.begin());
@@ -343,17 +347,20 @@ namespace ue::instance
             const auto name = detail::Address(local.Incarnation);
             SECURITY_DESCRIPTOR descriptor{};
             alignas(ACL) std::array<std::byte, sizeof(ACL) + sizeof(ACCESS_ALLOWED_ACE) +
-                                                   SECURITY_MAX_SID_SIZE> storage{};
+                                                   SECURITY_MAX_SID_SIZE>
+                storage{};
             auto& acl = *reinterpret_cast<ACL*>(storage.data());
-            if (const auto security = boundary::detail::PipeSecurity(descriptor, acl, storage.size());
+            if (const auto security =
+                    boundary::detail::PipeSecurity(descriptor, acl, storage.size());
                 !security)
                 return std::unexpected(security.error());
             SECURITY_ATTRIBUTES attributes{static_cast<DWORD>(sizeof(SECURITY_ATTRIBUTES)),
                                            &descriptor, FALSE};
             boundary::detail::EndpointOwner native{::CreateNamedPipeW(
-                name.data(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
-                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-                1, 4096, 4096, 0, &attributes)};
+                name.data(),
+                PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1,
+                4096, 4096, 0, &attributes)};
             if (!boundary::detail::ValidEndpoint(native.Value))
                 return std::unexpected(boundary::detail::EndpointError());
 #elif defined(__linux__)
@@ -361,7 +368,8 @@ namespace ue::instance
                 ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0)};
             const auto address = detail::Address(local.Incarnation);
             if (native.Value < 0 ||
-                ::bind(native.Value, reinterpret_cast<const sockaddr*>(&address.Value), address.Size) != 0 ||
+                ::bind(native.Value, reinterpret_cast<const sockaddr*>(&address.Value),
+                       address.Size) != 0 ||
                 ::listen(native.Value, 1) != 0)
                 return std::unexpected(boundary::detail::EndpointError());
 #else
@@ -380,8 +388,8 @@ namespace ue::instance
         }
 
         // Consumes the rendezvous on all outcomes, including refused peers.
-        [[nodiscard]] TResult<boundary::LocalEndpoint>
-        Accept(const SInstance& peer, execution::Deadline deadline) noexcept
+        [[nodiscard]] TResult<boundary::LocalEndpoint> Accept(const SInstance& peer,
+                                                              execution::Deadline deadline) noexcept
         {
             boundary::detail::EndpointOwner listener{
                 std::exchange(Native_, boundary::detail::InvalidEndpoint)};
@@ -392,7 +400,8 @@ namespace ue::instance
             if (!detail::BoundedDeadline(deadline))
                 return detail::Refuse(std::errc::invalid_argument);
 #if defined(_WIN32)
-            const boundary::detail::EndpointOwner event{::CreateEventW(nullptr, TRUE, FALSE, nullptr)};
+            const boundary::detail::EndpointOwner event{
+                ::CreateEventW(nullptr, TRUE, FALSE, nullptr)};
             if (!boundary::detail::ValidEndpoint(event.Value))
                 return std::unexpected(boundary::detail::EndpointError());
             OVERLAPPED operation{};
@@ -408,8 +417,8 @@ namespace ue::instance
                     if (waited != WAIT_OBJECT_0)
                     {
                         const auto failure = waited == WAIT_TIMEOUT
-                            ? std::make_error_code(std::errc::timed_out)
-                            : boundary::detail::EndpointError();
+                                                 ? std::make_error_code(std::errc::timed_out)
+                                                 : boundary::detail::EndpointError();
                         (void)::CancelIoEx(listener.Value, &operation);
                         (void)::GetOverlappedResult(listener.Value, &operation, &transferred, TRUE);
                         return std::unexpected(failure);
@@ -424,7 +433,8 @@ namespace ue::instance
 #elif defined(__linux__)
             for (;;)
             {
-                if (const auto waited = detail::WaitNative(listener.Value, POLLIN, deadline); !waited)
+                if (const auto waited = detail::WaitNative(listener.Value, POLLIN, deadline);
+                    !waited)
                     return std::unexpected(waited.error());
                 boundary::detail::EndpointOwner connection{
                     ::accept4(listener.Value, nullptr, nullptr, SOCK_CLOEXEC | SOCK_NONBLOCK)};
@@ -449,7 +459,8 @@ namespace ue::instance
     };
 
     [[nodiscard]] inline TResult<boundary::LocalEndpoint>
-    Connect(const SInstance& local, const SInstance& published, execution::Deadline deadline) noexcept
+    Connect(const SInstance& local, const SInstance& published,
+            execution::Deadline deadline) noexcept
     {
         if (!detail::Distinct(local, published))
             return detail::Refuse();
@@ -470,7 +481,8 @@ namespace ue::instance
         if (native.Value < 0)
             return std::unexpected(boundary::detail::EndpointError());
         const auto address = detail::Address(published.Incarnation);
-        if (::connect(native.Value, reinterpret_cast<const sockaddr*>(&address.Value), address.Size) != 0)
+        if (::connect(native.Value, reinterpret_cast<const sockaddr*>(&address.Value),
+                      address.Size) != 0)
         {
             if (errno != EINPROGRESS)
                 return std::unexpected(boundary::detail::EndpointError());
