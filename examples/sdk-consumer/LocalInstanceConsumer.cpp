@@ -89,10 +89,24 @@ namespace
         const auto second = Take(NewInstance(logical));
         Check(first.Logical == second.Logical && first.Process == second.Process &&
               first.Incarnation != second.Incarnation);
+        const auto publication = Take(EncodePublication(first));
+        Check(Take(DecodePublication(publication)) == first);
+        for (std::size_t length = 0; length < publication.size(); ++length)
+            Check(!DecodePublication(std::span{publication}.first(length)));
+        auto invalid = publication;
+        invalid[5] = std::byte{2};
+        Check(!DecodePublication(invalid));
+        invalid = publication;
+        std::fill(invalid.begin() + 8, invalid.begin() + 40, std::byte{0});
+        Check(!DecodePublication(invalid));
+        Check(!EncodePublication({}));
         auto listener = Take(LocalListener::Open(first));
         Check(Take(listener.Publish()) == first);
         Check(!LocalListener::Open(first));
         Check(!Connect(first, second, Deadline())); // same process is not an independent peer.
+        auto distant = second;
+        distant.Process = first.Process ^ 0x80000000U;
+        Check(!Connect(first, distant, execution::Deadline::max()));
         auto remote = second;
         remote.Process = first.Process ^ 0x80000000U;
         Check(!listener.Accept(remote, execution::MonotonicClock::now()));
@@ -105,8 +119,7 @@ namespace
     {
         const auto name = directory / (server ? "server" : "client");
         const auto temporary = directory / (server ? "server.tmp" : "client.tmp");
-        std::array<std::byte, 72> bytes{};
-        native::WriteInstance(bytes, instance);
+        const auto bytes = Take(EncodePublication(instance));
         {
             std::ofstream output{temporary, std::ios::binary};
             output.write(reinterpret_cast<const char*>(bytes.data()),
@@ -123,16 +136,11 @@ namespace
         const auto deadline = Deadline();
         while (!fs::exists(name) && execution::MonotonicClock::now() < deadline)
             std::this_thread::sleep_for(std::chrono::milliseconds{2});
-        std::array<std::byte, 72> bytes{};
+        Publication bytes{};
         std::ifstream input{name, std::ios::binary};
         input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         Check(input && input.peek() == std::char_traits<char>::eof());
-        SInstance peer{};
-        std::copy_n(bytes.begin(), 32, peer.Logical.begin());
-        std::copy_n(bytes.begin() + 32, 32, peer.Incarnation.begin());
-        peer.Process = boundary::detail::ReadUnsigned(std::span{bytes}.last(8));
-        Check(native::Valid(peer));
-        return peer;
+        return Take(DecodePublication(bytes));
     }
 
     struct SGate

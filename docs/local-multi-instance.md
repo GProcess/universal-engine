@@ -11,7 +11,11 @@ implicit authority, remote transport or change to the minimal core.
 A trusted host assigns the 32-byte nonzero logical identity and calls
 `NewInstance` for a fresh independent 32-byte cryptographic incarnation
 and current native process ID. The host must not reuse an incarnation.
-The public descriptor is not a credential. A one-shot `LocalListener`
+The public descriptor is not a credential. The public publication codec
+uses exactly 80 bytes: UEIP magic (4), major 1 and minor 0 (two big-endian
+16-bit fields), logical and incarnation IDs (32 bytes each), native PID
+(8 bytes, big-endian). Malformed, zero or unsupported descriptors are
+refused. The codec is structural, not a discovery trust proof. A one-shot `LocalListener`
 binds the incarnation-derived rendezvous, then `Publish` returns the
 descriptor. The peer obtains that exact descriptor by an explicitly
 selected host discovery mechanism and supplies it to `Connect`. The
@@ -29,6 +33,8 @@ protected current-user DACL, remote-client rejection, no inherited handles
 and the native peer PID check. Unexpected peers, name collisions, absent
 endpoints, stale publication and unsupported environments are refused.
 Acceptance consumes the listener; no implicit retry or reconnect.
+Connect and accept require explicit monotonic deadlines no more than
+60 seconds in the future.
 The native trust model does not defend an already compromised same-user
 process, transferred endpoint by a trusted owner, or stolen secret.
 
@@ -119,6 +125,6 @@ test fixture setup are outside the measured region. Seven interleaved pairs
 follow two warmups. Qualification and independent distributions are
 required before integration.
 
-References: [Windows CNG HMAC](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/nf-bcrypt-bcrypthash),
+References: [Windows CNG HMAC](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/nf-bcrypt-bcryptcreatehash),
 [overlapped pipe connection](https://learn.microsoft.com/en-us/windows/win32/api/namedpipeapi/nf-namedpipeapi-connectnamedpipe),
 [Linux kernel crypto userspace interface](https://docs.kernel.org/crypto/userspace-if.html).
