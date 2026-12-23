@@ -89,6 +89,24 @@ namespace
         const auto second = Take(NewInstance(logical));
         Check(first.Logical == second.Logical && first.Process == second.Process &&
               first.Incarnation != second.Incarnation);
+        native::Description canonical{};
+        Check(wire::EncodeDescription(Description, canonical));
+        auto transcript =
+            native::MakeTranscript(first, second, first.Incarnation, second.Incarnation,
+                                   canonical, 2);
+        const auto challenge = Take(native::Proof(key, transcript, native::EMessage::Challenge));
+        const auto proof = Take(native::Proof(key, transcript, native::EMessage::Proof));
+        const auto finish = Take(native::Proof(key, transcript, native::EMessage::Finish));
+        Check(challenge != proof && proof != finish && challenge != finish);
+        auto changedNonce = second.Incarnation;
+        changedNonce.back() ^= std::byte{1};
+        auto changedTranscript =
+            native::MakeTranscript(first, second, first.Incarnation, changedNonce, canonical, 2);
+        Check(Take(native::Proof(key, changedTranscript, native::EMessage::Proof)) != proof);
+        auto quotaTranscript =
+            native::MakeTranscript(first, second, first.Incarnation, second.Incarnation,
+                                   canonical, 3);
+        Check(Take(native::Proof(key, quotaTranscript, native::EMessage::Proof)) != proof);
         const auto publication = Take(EncodePublication(first));
         Check(Take(DecodePublication(publication)) == first);
         for (std::size_t length = 0; length < publication.size(); ++length)

@@ -247,8 +247,10 @@ namespace ue::instance
             if (server)
             {
                 const auto hello = receive();
-                if (!hello || hello->Kind != EMessage::Hello)
-                    return Refuse();
+                if (!hello)
+                    return std::unexpected(hello.error());
+                if (hello->Kind != EMessage::Hello)
+                    return Refuse(std::errc::protocol_error);
                 std::copy(hello->Bytes.begin(), hello->Bytes.end(), other.begin());
                 if (!Nonzero(other) || other == *nonce)
                     return Refuse();
@@ -263,9 +265,12 @@ namespace ue::instance
                 if (const auto sent = send(EMessage::Challenge, challenge); !sent)
                     return sent;
                 const auto reply = receive();
+                if (!reply)
+                    return std::unexpected(reply.error());
                 const auto expected = Proof(key, transcript, EMessage::Proof);
-                if (!reply || !expected || reply->Kind != EMessage::Proof ||
-                    !EqualMac(*expected, reply->Bytes) ||
+                if (!expected)
+                    return std::unexpected(expected.error());
+                if (reply->Kind != EMessage::Proof || !EqualMac(*expected, reply->Bytes) ||
                     !Allowed(policy, local, peer, description, EPhase::Authenticated))
                     return Refuse();
                 const auto finish = Proof(key, transcript, EMessage::Finish);
@@ -276,15 +281,19 @@ namespace ue::instance
             if (const auto sent = send(EMessage::Hello, *nonce); !sent)
                 return sent;
             const auto challenge = receive();
-            if (!challenge || challenge->Kind != EMessage::Challenge)
-                return Refuse();
+            if (!challenge)
+                return std::unexpected(challenge.error());
+            if (challenge->Kind != EMessage::Challenge)
+                return Refuse(std::errc::protocol_error);
             std::copy_n(challenge->Bytes.begin(), other.size(), other.begin());
             if (!Nonzero(other) || other == *nonce)
                 return Refuse();
             auto transcript =
                 MakeTranscript(local, peer, *nonce, other, description, limits.Requests);
             const auto expected = Proof(key, transcript, EMessage::Challenge);
-            if (!expected || !EqualMac(*expected, challenge->Bytes.last(32)) ||
+            if (!expected)
+                return std::unexpected(expected.error());
+            if (!EqualMac(*expected, challenge->Bytes.last(32)) ||
                 !Allowed(policy, local, peer, description, EPhase::Authenticated))
                 return Refuse();
             const auto proof = Proof(key, transcript, EMessage::Proof);
@@ -293,9 +302,12 @@ namespace ue::instance
             if (const auto sent = send(EMessage::Proof, *proof); !sent)
                 return sent;
             const auto finish = receive();
+            if (!finish)
+                return std::unexpected(finish.error());
             const auto finalProof = Proof(key, transcript, EMessage::Finish);
-            if (!finish || !finalProof || finish->Kind != EMessage::Finish ||
-                !EqualMac(*finalProof, finish->Bytes))
+            if (!finalProof)
+                return std::unexpected(finalProof.error());
+            if (finish->Kind != EMessage::Finish || !EqualMac(*finalProof, finish->Bytes))
                 return Refuse();
             return {};
         }
@@ -466,6 +478,9 @@ namespace ue::instance
                     return Fail(Indeterminate, std::make_error_code(std::errc::protocol_error));
                 if (reply->Kind == detail::EMessage::Refused)
                     return Fail(NotDispatched, std::make_error_code(std::errc::permission_denied));
+                if (reply->Kind == detail::EMessage::Uncertain)
+                    return Fail(Indeterminate,
+                                std::make_error_code(std::errc::state_not_recoverable));
                 if (reply->Kind != detail::EMessage::Result)
                     return Fail(Indeterminate, std::make_error_code(std::errc::protocol_error));
                 const auto output = boundary::detail::ReadUnsigned(reply->Bytes.last(8));
