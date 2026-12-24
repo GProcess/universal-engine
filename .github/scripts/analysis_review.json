@@ -6,17 +6,25 @@
     "sha256": "a299348e9ad28b46bc481e325ac5f4b165b7813c4f21a13e6bab5dd50953a3b2",
     "initial_head": "887f896b5cc324b1dc0b72e240bf95c5f8b81633",
     "reviewed_source_head": "5827e22e9f91c5c057f6ce0638eecdf2029d8222",
-    "formatter_job": 159596235511
+    "formatter_job": 159596235511,
+    "follow_up": {
+      "artifact": 17787539387,
+      "sha256": "af34aae2869da6012359c248c1f72a6bc7b82636dd5aad7127612de4152e0774",
+      "head": "c013155c3368f10aa02a82d48be098402d1db3f1",
+      "log": "analyzer-0244.log"
+    }
   },
   "blobs": {
     "benchmarks/CancellationTemporalBenchmarkOperations.cpp": "04c5b908469d4559f4fa00ea30a89e9b9a11f707",
     "benchmarks/CompletionBenchmarkOperations.cpp": "14659bf8e27e40dfa45cfee77a6710f34edff568",
     "benchmarks/DeferredBenchmarkOperations.cpp": "74353bdd05a13868f5212d73e96becf6ec980aa6",
+    "examples/sdk-consumer/BoundaryFrameConsumer.cpp": "0c96aac304a156393a394824c524ec9c5e18070b",
     "examples/sdk-consumer/ExecutionInteraction.cpp": "c9512d0fa85f6e8850ec7da7ae74d0653e646551",
     "examples/sdk-consumer/ExtensionDiscoveryConsumer.cpp": "5c1a7022a865c91ac726af3c80b3733a00774c1a",
     "examples/sdk-consumer/ExternalProcessConsumer.cpp": "3f3a333832712b72311e8909fe567d36eb894368",
     "examples/sdk-consumer/ExternalSessionConsumer.cpp": "40ec3838cd94760108de12645915c43e80d5a905",
     "examples/sdk-consumer/NativePublicationConsumer.cpp": "ee63d585f9cf06d4d379b96e91e46521eac309c9",
+    "include/ue/boundary/Frame.hpp": "cc3443bd7a93658f0fee747f5a8fd0e27c445d02",
     "include/ue/contract/ContractView.hpp": "7853515967bbebf46a194b0db5a032e35627123b",
     "include/ue/execution/Cancellation.hpp": "975a2588d247c9680d8cf81493c794d1394f4c5e",
     "include/ue/execution/Completion.hpp": "53019aef1e853b8d9124af3a7bfe12ed2527b8d5",
@@ -473,6 +481,17 @@
         "tests/ResultTests.cpp": 1
       },
       "rationale": "std::expected retains its active alternative when moved; the unique_ptr value is moved out. Source has_value and null owner are explicit assertions."
+    },
+    {
+      "path": "include/ue/boundary/Frame.hpp",
+      "line": 158,
+      "column": 14,
+      "message": "Method called on moved-from object 'copied'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "examples/sdk-consumer/BoundaryFrameConsumer.cpp": 1
+      },
+      "rationale": "SizeAndDescriptorControls deliberately transfers RepresentationDescriptor, then checks that MakeFrameView rejects the moved-from descriptor. HasValue observes moved-from identity fields whose move semantics define invalidation; the function rejects before borrowing metadata. Trace in analyzer-0244.log of artifact 17787539387. Preserve this negative test and exact source/translation-unit matching."
     }
   ]
 }

@@ -128,6 +128,37 @@ a future diagnostic source edit or compiler change requires re-review,
 not automatic baseline regeneration. No successful review gate asserted
 until exact current candidate runs and results are inspected.
 
+## Full assurance candidate observations
+
+Head `c013155c3368f10aa02a82d48be098402d1db3f1`: CI, Sanitizers and
+Qualification passed. Coverage and bounded fuzz jobs passed. The original
+coverage archive 17787743271 (SHA-256
+`4dd77191cbc91342876f9d7b0c8ec1a7a180e1d22c4b6b09d91d71e2613da8bc`)
+and analysis archive 17787539387 (SHA-256
+`af34aae2869da6012359c248c1f72a6bc7b82636dd5aad7127612de4152e0774`)
+were downloaded and independently verified, including ZIP CRC.
+Clang: 451 commands, 178 source files, 60 prior reviewed occurrences,
+one new diagnostic, no absent reviewed occurrences, two Windows-only
+unconfigured files. New diagnostic at Frame.hpp:158:14 originates
+from the deliberate moved-from descriptor refusal oracle (trace
+analyzer-0244.log); review only that exact source and TU with a cap of
+one. No checker suppressed and no test removed. The updated manifest
+contains 40 distinct diagnostic entries, 61 prior occurrences.
+
+Windows /analyze initially failed before complete analysis: C4530 in
+the standard chrono header, promoted to C2220, because overriding
+CMAKE_CXX_FLAGS removed default unwind semantics. Preserve actual
+CMake compiler flag defaults by configuring first, then appending
+/analyze in a second configure for the native build and probe.
+Do not treat this configuration correction as successful analysis.
+
+Coverage remained 39/39 selected tests, 106 project files. Final
+observations for this superseded head: AuthorityGrant 156/156 lines,
+56/58 branches; ProtectedInvocation 123/129, 32/36; ExecutionWorker
+45/51, 6/6; CompositionDefinition 329/342, 191/204; Frame 259/277,
+129/142. Remaining reachable cases and exceptional paths require
+disposition; no arbitrary threshold or proof of general safety.
+
 ## Remaining work
 
 Obtain actual compile and execution results, extend applicable

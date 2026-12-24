@@ -84,7 +84,19 @@ jobs:
               & cmake @args 2>&1 | Tee-Object -FilePath $log -Append
               if ($LASTEXITCODE -ne 0) { throw "Native static analysis command failed: $args" }
           }
-          Invoke-Cmake --preset qualification-without-app -B build/assurance-windows -DCMAKE_CXX_COMPILER=cl -DUE_BUILD_APP=ON -DUE_BUILD_REMOTE_INTERACTION=ON "-DCMAKE_CXX_FLAGS=/analyze" "-DCMAKE_C_FLAGS=/analyze"
+          # Preserve CMake's native default flags (including /EHsc).
+          # Configure once without instrumentation, then append /analyze
+          # to the actual compiler flags recorded for this environment.
+          function Get-AnalysisFlags($build, $language) {
+              $prefix = "CMAKE_${language}_FLAGS:STRING="
+              $matches = @(Get-Content (Join-Path $build "CMakeCache.txt") | Where-Object { $_.StartsWith($prefix) })
+              if ($matches.Count -ne 1) { throw "Missing or ambiguous $prefix" }
+              return ($matches[0].Substring($prefix.Length) + " /analyze").Trim()
+          }
+          Invoke-Cmake --preset qualification-without-app -B build/assurance-windows -DCMAKE_CXX_COMPILER=cl -DUE_BUILD_APP=ON -DUE_BUILD_REMOTE_INTERACTION=ON
+          $cxx = Get-AnalysisFlags "build/assurance-windows" "CXX"
+          $c = Get-AnalysisFlags "build/assurance-windows" "C"
+          Invoke-Cmake -S . -B build/assurance-windows "-DCMAKE_CXX_FLAGS=$cxx" "-DCMAKE_C_FLAGS=$c"
           $targets = @("ue_app", "ue_windows_job_tests", "ue_resource_control_tests",
                        "ue_native_loader_tests", "ue_native_activation_tests",
                        "ue_native_publication_tests", "ue_native_lifetime_tests",
@@ -93,7 +105,9 @@ jobs:
                        "ue_external_session_tests", "ue_local_instance_tests",
                        "ue_remote_tls_tests", "ue_remote_instance_tests")
           Invoke-Cmake --build build/assurance-windows --parallel 2 --verbose --target @targets
-          Invoke-Cmake -S probes/isolation -B build/assurance-windows-probe -G Ninja -DCMAKE_CXX_COMPILER=cl "-DCMAKE_CXX_FLAGS=/analyze" -DCMAKE_BUILD_TYPE=Release
+          Invoke-Cmake -S probes/isolation -B build/assurance-windows-probe -G Ninja -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Release
+          $probeFlags = Get-AnalysisFlags "build/assurance-windows-probe" "CXX"
+          Invoke-Cmake -S probes/isolation -B build/assurance-windows-probe "-DCMAKE_CXX_FLAGS=$probeFlags"
           Invoke-Cmake --build build/assurance-windows-probe --parallel 2 --verbose
           if (Select-String -Path $log -Pattern 'warning C[0-9]+:' -Quiet) {
               throw "MSVC static analysis emitted warnings requiring disposition."
