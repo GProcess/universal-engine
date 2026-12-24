@@ -10,6 +10,8 @@ import subprocess
 import sys
 import os
 
+from review_analysis import load_review, reference_controls, review_warnings
+
 ROOT = Path(__file__).resolve().parents[2]
 
 # Direct, in-process suites. Native confinement fixtures are intentionally
@@ -84,8 +86,30 @@ def analyze(build, results):
         configured.add(relative)
         args = analyzer_args(entry)
         unique[(str(directory), args)] = relative
+    # Analyze applicable standalone roles outside the root CMake graph, too.
+    supplemental = {
+        "examples/sdk-consumer/Main.cpp": [()],
+        "probes/isolation/Main.cpp": [()],
+        "tests/BoundaryFuzz.cpp": [(), ("-DUE_FUZZ_SEED_GENERATOR=1",)],
+    }
+    for source, roles in supplemental.items():
+        if source not in tracked or source in configured:
+            raise ValueError(f"Unexpected supplemental source inventory: {source}")
+        configured.add(source)
+        for flags in roles:
+            args = ("clang++-19", "-std=c++23", "-Wall", "-Wextra", "-Wpedantic",
+                    "-I" + str(ROOT / "include"), *flags, str(ROOT / source),
+                    "--analyze", "-Xanalyzer", "-analyzer-output=text", "-o", os.devnull)
+            unique[(str(ROOT), args)] = source
     if not unique:
         raise ValueError("No project-owned compile commands selected")
+    excluded = {
+        "examples/sdk-consumer/resource-windows-fixture/Main.cpp",
+        "examples/sdk-consumer/windows-lpac-fixture/Main.cpp",
+    }
+    if tracked - configured != excluded:
+        raise ValueError(f"Unexpected unconfigured source inventory: {sorted(tracked - configured)}")
+    reference_controls(results)
     tasks = sorted((directory, args, source) for (directory, args), source in unique.items())
 
     def inspect(index_task):
@@ -109,9 +133,21 @@ def analyze(build, results):
               "not_configured": sorted(tracked - configured),
               "commands": records}
     write_json(results / "analysis.json", report)
-    failed = sum(record["returncode"] != 0 or record["warnings"] != 0 for record in records)
+    compiler = run(["clang++-19", "--version"], text=True, stdout=subprocess.PIPE).stdout.splitlines()[0]
+    blobs = {}
+
+    def blob(path):
+        if path not in blobs:
+            blobs[path] = run(["git", "hash-object", "--", path], text=True,
+                              stdout=subprocess.PIPE).stdout.strip()
+        return blobs[path]
+
+    review = review_warnings(records, results, ROOT, load_review(), compiler, blob)
+    write_json(results / "diagnostic-review.json", review)
+    failed = len(review["unexpected"])
     print(f"Static analysis: {len(records)} distinct commands; {len(configured)} files; "
-          f"{failed} commands with diagnostics/failure; {len(tracked - configured)} unconfigured files")
+          f"{len(review['reviewed'])} reviewed occurrences, {failed} unexpected diagnostics/failures; "
+          f"{len(tracked - configured)} unconfigured files")
     if failed:
         raise RuntimeError("Static analysis findings require review")
 

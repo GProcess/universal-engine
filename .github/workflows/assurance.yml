@@ -41,6 +41,8 @@ jobs:
           cmake --preset qualification-benchmarks -B build/assurance-analysis \
             -DCMAKE_CXX_COMPILER=clang++-19 -DCMAKE_C_COMPILER=clang-19 \
             -DUE_BUILD_REMOTE_INTERACTION=ON
+      - name: Test exact diagnostic disposition policy
+        run: python3 .github/scripts/review_analysis_tests.py
       - name: Analyze distinct compilation commands
         run: python3 .github/scripts/quality_assurance.py analyze build/assurance-analysis build/assurance-results/analysis
       - name: Preserve static analysis evidence

@@ -101,6 +101,29 @@ No allocator exhaustion, thread-start fault injection, or proof of
 absence of leaks/races is claimed. Analyzer review remains fail-closed;
 no checker disabled or warning accepted merely by count.
 
+## Exact analyzer diagnostic dispositions (candidate)
+
+Review manifest .github/scripts/analysis_review.json records all 39
+previously inspected distinct diagnostics, with exact location, message,
+checker, named translation units, occurrence caps, diagnostic source and
+translation-unit Git blob IDs, reference Clang version, and individual
+rationales. The original 60 warnings remain visible in raw logs and a
+machine-readable disposition report. Unknown/changed/excess diagnostics,
+nonzero exits and unparsed warnings fail closed. No checkers disabled.
+The two modeled leak paths retain exact candidate ASan/LSan and added
+lifetime-test requirements; they are not a general leak exclusion. A
+paired real leak/release control exercises the analyzer on each run.
+Policy tests include wrong path/context, count, source digest, compiler,
+checker and nonzero exit. The three applicable Linux standalone source
+roles missing from the original CMake compilation database are added
+explicitly (SDK Main, isolation probe, both fuzz roles); only two foreign
+Windows fixture source files may remain unconfigured in this Linux
+profile. Windows-specific static analysis applicability remains open.
+The compiler/version and matching rules are intentionally conservative;
+a future diagnostic source edit or compiler change requires re-review,
+not automatic baseline regeneration. No successful review gate asserted
+until exact current candidate runs and results are inspected.
+
 ## Remaining work
 
 Obtain actual compile and execution results, extend applicable
