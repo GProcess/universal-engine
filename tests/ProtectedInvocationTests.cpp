@@ -1,6 +1,7 @@
 #include <ue/authority/AuthorityGrant.hpp>
 #include <ue/authority/EffectBindings.hpp>
 #include <ue/authority/ProtectedOperation.hpp>
+#include <ue/composition/ControlPlan.hpp>
 #include <ue/composition/SequencePlan.hpp>
 #include <ue/contract/ArgumentValidation.hpp>
 #include <ue/contract/ContractConditions.hpp>
@@ -902,6 +903,157 @@ namespace
 
         return true;
     }
+    struct SPredicateState
+    {
+        const information::NativeRepresentation* Boolean;
+        bool Select;
+    };
+
+    ue::TResult<void> SelectProtected(information::ValueView value,
+                                     contracts::ArgumentSequenceView,
+                                     invocation::InvocationOutputWriter& writer)
+    {
+        const auto* state = value.TryGet<SPredicateState>();
+        if (state == nullptr)
+        {
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        }
+
+        auto owned = information::SemanticValue::Bind(
+            *state->Boolean, information::Value::Make<bool>(state->Select));
+        return writer.Add("condition", std::move(owned.value()));
+    }
+
+    ue::TResult<void> AdmitControl(contracts::ContractView, contracts::ArgumentSequenceView)
+    {
+        return {};
+    }
+
+    bool TestProtectedControl()
+    {
+        namespace comp = ue::composition;
+        for (const int mode : {0, 1, 2, 3})
+        {
+            SFixture fixture;
+            auto controlled = authority::SControlledAuthority::Issue(
+                fixture.Operation, fixture.Declarations.Properties()[1]).value();
+            const std::array scope{std::cref(controlled.Grant)};
+            const auto boolean = information::NativeRepresentation::Create<bool>(
+                MakeRepresentation("test.control.boolean")).value();
+            const auto signature = contracts::ContractSignature::Create(
+                contracts::ContractDescriptor::Create(
+                    information::ContractId::Parse("test.control.predicate").value(), {1, 0, 0}).value(),
+                {contracts::InformationRequirement::Create(
+                    "input", fixture.InputRepresentation, contracts::EInformationPresence::Required).value()},
+                {contracts::InformationRequirement::Create(
+                    "condition", boolean, contracts::EInformationPresence::Required).value()}).value();
+            const auto declarations = contracts::ContractDeclarations::Create(
+                signature.Descriptor(), {}, {.Effects = contracts::EDeclarationCoverage::Complete,
+                 .Authority = contracts::EDeclarationCoverage::Complete}).value();
+            const auto view = contracts::ContractView::Create(
+                signature, {.Declarations = std::cref(declarations)}).value();
+            const auto descriptor = contributions::ContributionDescriptor::Create(
+                information::ContributionId::Parse("test.control.predicate.native").value(),
+                {1, 0, 0}, information::ContributionKindId::Parse("test.native").value()).value();
+            const auto contribution = contributions::ContributionView::Create(descriptor, view).value();
+            const auto binding = contributions::ContributionBinding::Create(view, contribution).value();
+            const SPredicateState state{&boolean, mode != 3};
+            const auto endpoint = invocation::InvocationEndpoint::Create(
+                contribution, SelectProtected, information::ValueView::Borrow(state)).value();
+            const std::array predicateNodes{comp::SNodeSpec{"predicate", view}};
+            const std::array predicateLinks{
+                comp::SConnectionSpec{{comp::EPortRole::CompositionInput, "", "input"},
+                                      {comp::EPortRole::NodeInput, "predicate", "input"}},
+                comp::SConnectionSpec{{comp::EPortRole::NodeOutput, "predicate", "condition"},
+                                      {comp::EPortRole::CompositionOutput, "", "condition"}}};
+            const auto predicateGraph = comp::CompositionDefinition::Create(
+                view, predicateNodes, predicateLinks, {1, 2, 4, 4096, 8}).value();
+            const std::array predicateSteps{comp::SSequenceStep{
+                0, binding, comp::SNativeSequenceEndpoint{endpoint, {.Admit = AdmitPlain}}}};
+            const auto predicate = comp::SequencePlan::Create(predicateGraph, predicateSteps).value();
+
+            const std::array nodes{comp::SNodeSpec{"protected", fixture.Contract}};
+            const std::array links{
+                comp::SConnectionSpec{{comp::EPortRole::CompositionInput, "", "input"},
+                                      {comp::EPortRole::NodeInput, "protected", "input"}},
+                comp::SConnectionSpec{{comp::EPortRole::NodeOutput, "protected", "output"},
+                                      {comp::EPortRole::CompositionOutput, "", "output"}}};
+            const auto graph = comp::CompositionDefinition::Create(
+                fixture.Contract, nodes, links, {1, 2, 4, 4096, 8}).value();
+            const authority::AuthorityScopeView selected =
+                mode == 1 || mode == 3 ? authority::AuthorityScopeView{} :
+                                        authority::AuthorityScopeView{scope};
+            const std::array steps{comp::SSequenceStep{0, fixture.Binding,
+                comp::SProtectedSequenceEndpoint{fixture.Endpoint, selected, Policy}}};
+            const std::array alternateSteps{comp::SSequenceStep{0, fixture.Binding,
+                comp::SProtectedSequenceEndpoint{fixture.Endpoint, scope, Policy}}};
+            const auto whenTrue = comp::SequencePlan::Create(graph, steps).value();
+            const auto whenFalse = comp::SequencePlan::Create(graph, alternateSteps).value();
+            const comp::SSequencePolicy protectedPolicy{.Admit = AdmitOuter, .AssessProperty = AssessOuter,
+                .Arguments = {.RequireContentValidation = true}};
+            const auto plan = comp::ControlPlan::CreateConditional(
+                fixture.Contract, {predicate, {.Admit = AdmitOuter}},
+                {whenTrue, protectedPolicy}, {whenFalse, protectedPolicy}, boolean, 2);
+            if (!Check(plan.has_value(), "Protected conditional plan"))
+            {
+                return false;
+            }
+
+            const auto emptyDeclarations = contracts::ContractDeclarations::Create(
+                fixture.Signature.Descriptor(), {}, {.Effects = contracts::EDeclarationCoverage::Complete,
+                .Authority = contracts::EDeclarationCoverage::Complete}).value();
+            const auto emptyView = contracts::ContractView::Create(
+                fixture.Signature, {.Declarations = std::cref(emptyDeclarations)}).value();
+            if (!Check(!comp::ControlPlan::CreateConditional(
+                    emptyView, {predicate, {.Admit = AdmitOuter}},
+                    {whenTrue, protectedPolicy}, {whenFalse, protectedPolicy}, boolean, 2),
+                    "Outer declaration must cover all potential effects"))
+            {
+                return false;
+            }
+
+            if (mode == 2 && !controlled.Revoker.Revoke())
+            {
+                return false;
+            }
+
+            fixture.Probe.Events.clear();
+            {
+                const auto result = plan->Execute(fixture.Inputs,
+                    {.Admit = AdmitControl, .AssessProperty = AssessOuter,
+                     .Arguments = {.RequireContentValidation = true}});
+                if (mode == 0 || mode == 3)
+                {
+                    if (!Check(result && result->SelectedBranch() == (mode == 0) &&
+                        result->CompletedInvocations() == 2 && fixture.Probe.NativeCalls == 1 &&
+                        result->Arguments().size() == 1 &&
+                        result->Arguments().front().Value.NativeView().TryGet<SOutput>() != nullptr &&
+                        result->Arguments().front().Value.NativeView().TryGet<SOutput>()->Value == 14,
+                        "Only selected protected branch executes"))
+                    {
+                        return false;
+                    }
+                }
+                else if (!Check(!result && result.error().Phase == comp::EControlPhase::Branch &&
+                    result.error().Branch == true && result.error().CompletedInvocations == 1 &&
+                    result.error().Child && result.error().Child->Invocation &&
+                    !result.error().Child->Invocation->BehaviorCalled() &&
+                    result.error().Error == std::errc::permission_denied &&
+                    fixture.Probe.NativeCalls == 0, "Missing or revoked selected authority refused"))
+                {
+                    return false;
+                }
+            }
+
+            if (!Check(fixture.Probe.Destroyed == (mode == 0 || mode == 3 ? 1U : 0U),
+                       "Protected conditional ownership"))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 } // namespace
 
 int main()
@@ -909,7 +1061,7 @@ int main()
     const std::array results{
         TestSuccess(),         TestEntryGates(),        TestPreExecutionFailures(),
         TestStickyRefusals(),  TestOperationalErrors(), TestLaterFailures(),
-        TestNativeException(), TestProtectedSequence()};
+        TestNativeException(), TestProtectedSequence(), TestProtectedControl()};
 
     for (const bool result : results)
     {

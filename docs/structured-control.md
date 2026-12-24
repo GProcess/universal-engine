@@ -72,7 +72,8 @@ The independent native and installed SDK consumer exercises both branches,
 predicate refusal, exact boolean associations, zero/one/multiple iterations,
 budget overflow, bounded nontermination, state-name compatibility, immovable
 payload retention, failure cleanup, deadlines and cancellation. Protected
-child invocation checks remain mandatory. Paired specialized checked
+child controls exercise selected-branch authority, missing/revoked grants,
+unselected-branch isolation and conservative outer effect coverage. Paired specialized checked
 repetition and prepared control execution use the same child sequences,
 three body iterations, result oracle and outer validation. Separate timing
 and allocation programs exclude plan preparation, verify balanced native

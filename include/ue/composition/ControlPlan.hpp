@@ -80,6 +80,7 @@ namespace ue::composition
               Invocations_(std::exchange(other.Invocations_, 0)),
               Branch_(std::exchange(other.Branch_, std::nullopt))
         {
+            other.Owners_.clear();
         }
 
         ~ControlOutputs()
@@ -135,6 +136,11 @@ namespace ue::composition
     class ControlPlan final
     {
     public:
+        ControlPlan(const ControlPlan&) noexcept = default;
+        ControlPlan(ControlPlan&&) noexcept = default;
+        ControlPlan& operator=(const ControlPlan&) = delete;
+        ControlPlan& operator=(ControlPlan&&) = delete;
+
         [[nodiscard]] static TResult<ControlPlan>
         CreateConditional(contract::ContractView interface, SControlChild predicate,
                           SControlChild whenTrue, SControlChild whenFalse,
