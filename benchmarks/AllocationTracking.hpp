@@ -12,6 +12,8 @@ namespace ue::benchmarks
 #if defined(UE_ALLOCATION_FAILURE_INJECTION)
         std::uint64_t Attempts = 0;
         std::uint64_t FailOnAttempt = 0;
+        std::uint64_t FailOnBytes = 0;
+        std::uint64_t InjectedFailures = 0;
 #endif
     };
 

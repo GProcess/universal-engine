@@ -41,7 +41,7 @@ if(UE_BUILD_BENCHMARKS)
             "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer" "${UE_WARNINGS_AS_ERRORS}" "")
         target_compile_definitions(ue_windows_lpac_benchmarks PRIVATE UE_WINDOWS_LPAC_BENCHMARK=1)
         target_compile_definitions(ue_windows_lpac_allocation_benchmarks PRIVATE
-            UE_WINDOWS_LPAC_ALLOCATION_BENCHMARK=1)
+            UE_WINDOWS_LPAC_ALLOCATION_BENCHMARK=1 UE_ALLOCATION_FAILURE_INJECTION=1)
         target_sources(ue_windows_lpac_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
         target_include_directories(ue_windows_lpac_allocation_benchmarks PRIVATE benchmarks)
     endif()
@@ -185,6 +185,10 @@ if(UE_BUILD_BENCHMARKS)
     target_compile_definitions(ue_native_loader_benchmarks PRIVATE UE_NATIVE_LOADER_BENCHMARK=1)
     target_compile_definitions(ue_native_loader_allocation_benchmarks PRIVATE
         UE_NATIVE_LOADER_ALLOCATION_BENCHMARK=1)
+    if(WIN32)
+        target_compile_definitions(ue_native_loader_allocation_benchmarks PRIVATE
+            UE_ALLOCATION_FAILURE_INJECTION=1)
+    endif()
     add_custom_target(ue_run_native_loader_benchmarks DEPENDS ue_native_loader_benchmarks-run)
     add_custom_target(ue_run_native_loader_allocation_benchmarks
         DEPENDS ue_native_loader_allocation_benchmarks-run)

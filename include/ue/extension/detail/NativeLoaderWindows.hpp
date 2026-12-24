@@ -14,6 +14,8 @@
 #include <bcrypt.h>
 
 #include <bit>
+#include <memory>
+#include <new>
 #include <string>
 
 namespace ue::extension::detail
@@ -148,19 +150,19 @@ namespace ue::extension::detail
                 code = ::BCryptCreateHash(hash.Algorithm, &hash.Hash, nullptr, 0, nullptr, 0, 0);
                 if (code < 0)
                     return std::unexpected(CryptoFailure(code));
-                std::array<unsigned char, 16384> buffer{};
+                auto buffer = std::make_unique<std::array<unsigned char, 16384>>();
                 std::size_t remaining = file.Size_;
                 while (remaining > 0)
                 {
                     DWORD read = 0;
-                    if (!::ReadFile(file.File_.Get(), buffer.data(),
-                                    static_cast<DWORD>(std::min(buffer.size(), remaining)), &read,
+                    if (!::ReadFile(file.File_.Get(), buffer->data(),
+                                    static_cast<DWORD>(std::min(buffer->size(), remaining)), &read,
                                     nullptr))
                         return std::unexpected(WinFailure(Integrity, NativeFailure));
                     if (read == 0)
                         return std::unexpected(
                             detail::NativeFailure(Integrity, ProtectionUnavailable));
-                    code = ::BCryptHashData(hash.Hash, buffer.data(), read, 0);
+                    code = ::BCryptHashData(hash.Hash, buffer->data(), read, 0);
                     if (code < 0)
                         return std::unexpected(CryptoFailure(code));
                     remaining -= read;
@@ -232,14 +234,22 @@ namespace ue::extension::detail
             using enum ENativeLoadPhase;
             using enum ENativeLoadReason;
             // Diagnostic after native execution: this cannot undo constructor effects.
-            std::array<wchar_t, 32768> loaded{};
+            std::unique_ptr<std::array<wchar_t, 32768>> loaded;
+            try
+            {
+                loaded = std::make_unique<std::array<wchar_t, 32768>>();
+            }
+            catch (const std::bad_alloc&)
+            {
+                return std::unexpected(detail::NativeFailure(Symbol, ResourceExhausted));
+            }
             const auto count =
-                ::GetModuleFileNameW(module, loaded.data(), static_cast<DWORD>(loaded.size()));
+                ::GetModuleFileNameW(module, loaded->data(), static_cast<DWORD>(loaded->size()));
             if (count == 0)
                 return std::unexpected(WinFailure(Symbol, ForeignModule));
-            if (count >= loaded.size())
+            if (count >= loaded->size())
                 return std::unexpected(detail::NativeFailure(Symbol, ForeignModule));
-            auto actualFile = Open(loaded.data());
+            auto actualFile = Open(loaded->data());
             BY_HANDLE_FILE_INFORMATION actual{};
             if (actualFile.Get() == INVALID_HANDLE_VALUE ||
                 !::GetFileInformationByHandle(actualFile.Get(), &actual))

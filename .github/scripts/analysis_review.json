@@ -1,0 +1,506 @@
+{
+  "schema": 1,
+  "compiler": "Ubuntu clang version 19.1.1 (1ubuntu1~24.04.2)",
+  "evidence": {
+    "artifact": 17785044770,
+    "sha256": "a299348e9ad28b46bc481e325ac5f4b165b7813c4f21a13e6bab5dd50953a3b2",
+    "initial_head": "887f896b5cc324b1dc0b72e240bf95c5f8b81633",
+    "reviewed_source_head": "5827e22e9f91c5c057f6ce0638eecdf2029d8222",
+    "formatter_job": 159596235511,
+    "follow_up": {
+      "artifact": 17787539387,
+      "sha256": "af34aae2869da6012359c248c1f72a6bc7b82636dd5aad7127612de4152e0774",
+      "head": "c013155c3368f10aa02a82d48be098402d1db3f1",
+      "log": "analyzer-0244.log"
+    },
+    "windows_follow_up": {
+      "head": "c0015615b535da947bd999d133569c8d6addcb0b",
+      "job": 159624236483,
+      "reviewed_changed_sources": [
+        "examples/sdk-consumer/ExternalProcessConsumer.cpp",
+        "examples/sdk-consumer/NativePublicationConsumer.cpp"
+      ],
+      "rationale": "Only stable diagnostic contexts remapped after scoped fixture ownership and explicit refusal changes; no new Clang diagnostics accepted. Exact revised candidate qualification required."
+    }
+  },
+  "blobs": {
+    "benchmarks/CancellationTemporalBenchmarkOperations.cpp": "04c5b908469d4559f4fa00ea30a89e9b9a11f707",
+    "benchmarks/CompletionBenchmarkOperations.cpp": "14659bf8e27e40dfa45cfee77a6710f34edff568",
+    "benchmarks/DeferredBenchmarkOperations.cpp": "74353bdd05a13868f5212d73e96becf6ec980aa6",
+    "examples/sdk-consumer/BoundaryFrameConsumer.cpp": "0c96aac304a156393a394824c524ec9c5e18070b",
+    "examples/sdk-consumer/ExecutionInteraction.cpp": "c9512d0fa85f6e8850ec7da7ae74d0653e646551",
+    "examples/sdk-consumer/ExtensionDiscoveryConsumer.cpp": "5c1a7022a865c91ac726af3c80b3733a00774c1a",
+    "examples/sdk-consumer/ExternalProcessConsumer.cpp": "7e5f05da3160b96923c96f3d9ae231b99b9afd83",
+    "examples/sdk-consumer/ExternalSessionConsumer.cpp": "40ec3838cd94760108de12645915c43e80d5a905",
+    "examples/sdk-consumer/NativePublicationConsumer.cpp": "dac907bf5696a8625b6c1a89ed84af90e6af704e",
+    "include/ue/boundary/Frame.hpp": "cc3443bd7a93658f0fee747f5a8fd0e27c445d02",
+    "include/ue/contract/ContractView.hpp": "7853515967bbebf46a194b0db5a032e35627123b",
+    "include/ue/execution/Cancellation.hpp": "975a2588d247c9680d8cf81493c794d1394f4c5e",
+    "include/ue/execution/Completion.hpp": "53019aef1e853b8d9124af3a7bfe12ed2527b8d5",
+    "include/ue/execution/ExecutionWorker.hpp": "b9150eac509a0c54d4885932825ba3daad566bb3",
+    "include/ue/extension/Metadata.hpp": "6fbdc0d690547cd8309ba509e218447b4e8b1a5f",
+    "tests/AuthorityTests.cpp": "99f4c786f67f9601a3f6a4919a903d8ccf62cc09",
+    "tests/CancellationTemporalTests.cpp": "0376cd5f0d3d73c0fd8b367652b4264e9d22cb36",
+    "tests/CompletionTests.cpp": "86f6ce0a41923ad0abd91effe28c9d6333fc07b8",
+    "tests/ConcurrentExecutionTests.cpp": "bc7bc85fbf9e002e06f585dc2a50a57329306273",
+    "tests/ContractCompatibilityTests.cpp": "e2dead7e81c513f3a38997b6a91e0e5342d856e3",
+    "tests/ContractConditionsTests.cpp": "e35d0cee133a030f71b458389a4293bdef76098a",
+    "tests/ContractDeclarationsTests.cpp": "779bed4da65d0fe5b30ace549ddf6643b8e1a4e9",
+    "tests/ContractDescriptorTests.cpp": "e0262fbe3acf5f54da10760cdf03e70f8e7ce701",
+    "tests/ContributionBindingTests.cpp": "7f3749b53b7e598d31c8267845fc186b77fdc0d0",
+    "tests/ContributionDescriptorTests.cpp": "a51a8a6927d385aada9af5264372dba1484fb82e",
+    "tests/DescriptorTests.cpp": "63b0844ab8ac6861beee0664f8f2536a3832a9d2",
+    "tests/IdentityTests.cpp": "e66ee270ffcdcad4ff43bfbb27a8024486bce2a6",
+    "tests/InformationTests.cpp": "7c564e2b1dde309c964ec0060a6ab5393d93c01c",
+    "tests/NativeRepresentationTests.cpp": "54f934b1701a9ef6473c597aec6e9809dd0de521",
+    "tests/ResourceTests.cpp": "ff22255d35e3791d1592db8e9194dad07e332952",
+    "tests/ResultTests.cpp": "a784765b54e7570530b4c1ed2462cd6ffeafc603"
+  },
+  "entries": [
+    {
+      "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
+      "line": 127,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/NativePublicationConsumer.cpp": 3
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
+      "line": 130,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/NativePublicationConsumer.cpp": 3
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
+      "line": 170,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/NativePublicationConsumer.cpp": 3
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
+      "line": 181,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/NativePublicationConsumer.cpp": 3
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
+      "line": 186,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/NativePublicationConsumer.cpp": 3
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
+      "line": 193,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/NativePublicationConsumer.cpp": 3
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/ExternalSessionConsumer.cpp",
+      "line": 137,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/ExternalSessionConsumer.cpp": 1
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/ExternalSessionConsumer.cpp",
+      "line": 139,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/ExternalSessionConsumer.cpp": 1
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/ExternalSessionConsumer.cpp",
+      "line": 147,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/ExternalSessionConsumer.cpp": 1
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/ExternalSessionConsumer.cpp",
+      "line": 151,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/ExternalSessionConsumer.cpp": 1
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/ExternalSessionConsumer.cpp",
+      "line": 154,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/ExternalSessionConsumer.cpp": 1
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/ExternalSessionConsumer.cpp",
+      "line": 198,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "examples/sdk-consumer/ExternalSessionConsumer.cpp": 1
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "tests/ContractConditionsTests.cpp",
+      "line": 347,
+      "column": 9,
+      "message": "Value stored to 'start' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "tests/ContractConditionsTests.cpp": 1
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "tests/ContractConditionsTests.cpp",
+      "line": 414,
+      "column": 9,
+      "message": "Value stored to 'start' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "tests/ContractConditionsTests.cpp": 1
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "tests/ContractConditionsTests.cpp",
+      "line": 383,
+      "column": 9,
+      "message": "Value stored to 'length' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "tests/ContractConditionsTests.cpp": 1
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "tests/InformationTests.cpp",
+      "line": 198,
+      "column": 9,
+      "message": "Value stored to 'value' is never read",
+      "checker": "deadcode.DeadStores",
+      "sources": {
+        "tests/InformationTests.cpp": 1
+      },
+      "rationale": "Intentional update of live borrowed test input; the invocation/validation/view consumes that same storage indirectly and its result is asserted."
+    },
+    {
+      "path": "examples/sdk-consumer/ExternalProcessConsumer.cpp",
+      "line": 175,
+      "column": 16,
+      "message": "Method called on moved-from object 'prepared'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "examples/sdk-consumer/ExternalProcessConsumer.cpp": 2
+      },
+      "rationale": "PreparedProcess transfers its native ownership; HasValue must refuse the moved-from owner, and Launch is explicitly tested to refuse it."
+    },
+    {
+      "path": "include/ue/execution/Completion.hpp",
+      "line": 267,
+      "column": 9,
+      "message": "Potential leak of memory pointed to by 'promise._M_storage._M_t._M_t._M_head_impl'",
+      "checker": "cplusplus.NewDeleteLeaks",
+      "sources": {
+        "benchmarks/CancellationTemporalBenchmarkOperations.cpp": 2,
+        "benchmarks/CompletionBenchmarkOperations.cpp": 2,
+        "benchmarks/DeferredBenchmarkOperations.cpp": 2,
+        "examples/sdk-consumer/ExecutionInteraction.cpp": 1,
+        "tests/CompletionTests.cpp": 1,
+        "tests/ConcurrentExecutionTests.cpp": 1
+      },
+      "rationale": "Trace ends in libstdc++ promise's RAII unique_ptr allocation, transferred to the completion producer; standard promise/future shared state and destructors own cleanup. Prior ASan/LSan passed; repeated consumed/abandoned payload lifetime and exact-candidate sanitizer tests remain mandatory."
+    },
+    {
+      "path": "include/ue/extension/Metadata.hpp",
+      "line": 233,
+      "column": 67,
+      "message": "Method called on moved-from object 'Versions_' of type 'std::array'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "examples/sdk-consumer/ExtensionDiscoveryConsumer.cpp": 1
+      },
+      "rationale": "The array has trivially movable version values. HasValue gates access using the moved-out ExtensionId; the consumer verifies empty view after move."
+    },
+    {
+      "path": "include/ue/extension/Metadata.hpp",
+      "line": 240,
+      "column": 50,
+      "message": "Method called on moved-from object 'Digest_' of type 'std::array'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "examples/sdk-consumer/ExtensionDiscoveryConsumer.cpp": 1
+      },
+      "rationale": "The array owns char values, not resources. HasValue gates access using the moved-out ExtensionId; the consumer verifies empty digest after move."
+    },
+    {
+      "path": "tests/AuthorityTests.cpp",
+      "line": 175,
+      "column": 47,
+      "message": "Method called on moved-from object 'owner'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/AuthorityTests.cpp": 1
+      },
+      "rationale": "FileReadAccess move assignment transfers authority. Source Read must refuse without modifying the buffer."
+    },
+    {
+      "path": "tests/AuthorityTests.cpp",
+      "line": 222,
+      "column": 21,
+      "message": "Method called on moved-from object 'empty'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/AuthorityTests.cpp": 1
+      },
+      "rationale": "The empty moved-from access remains invalid by contract."
+    },
+    {
+      "path": "include/ue/execution/Cancellation.hpp",
+      "line": 50,
+      "column": 20,
+      "message": "Method called on moved-from object 'Source_' of type 'std::stop_source'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/CancellationTemporalTests.cpp": 1
+      },
+      "rationale": "Moved-from std::stop_source has no stop-state; stop_possible is a defined observer. Invalid-state behavior is explicitly tested."
+    },
+    {
+      "path": "tests/CancellationTemporalTests.cpp",
+      "line": 111,
+      "column": 25,
+      "message": "Method called on moved-from object 'moved'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/CancellationTemporalTests.cpp": 1
+      },
+      "rationale": "Source move invalidation and refusal of RequestStop are explicitly asserted."
+    },
+    {
+      "path": "include/ue/execution/ExecutionWorker.hpp",
+      "line": 65,
+      "column": 20,
+      "message": "Method called on moved-from object 'Thread_' of type 'std::jthread'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/ConcurrentExecutionTests.cpp": 1
+      },
+      "rationale": "Moved-from std::jthread is not joinable. The defined joinable observer is used to reject invalid operations; tested before and after transfer."
+    },
+    {
+      "path": "tests/ConcurrentExecutionTests.cpp",
+      "line": 97,
+      "column": 9,
+      "message": "Potential leak of memory pointed to by field '_M_head_impl'",
+      "checker": "cplusplus.NewDeleteLeaks",
+      "sources": {
+        "tests/ConcurrentExecutionTests.cpp": 1
+      },
+      "rationale": "Trace allocates through make_unique in the callable capture; the unique owner moves into jthread's callable and is destroyed on native termination. Prior ASan/LSan passed; captured-owner lifetime and exact-candidate sanitizer checks remain mandatory."
+    },
+    {
+      "path": "include/ue/contract/ContractView.hpp",
+      "line": 62,
+      "column": 18,
+      "message": "Method called on moved-from object 'signature'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/ContractCompatibilityTests.cpp": 1
+      },
+      "rationale": "ContractView intentionally checks the borrowed signature's defined HasValue state after the owner has been moved; refuses rather than dereferences invalid metadata."
+    },
+    {
+      "path": "tests/ContractConditionsTests.cpp",
+      "line": 269,
+      "column": 27,
+      "message": "Method called on moved-from object 'copied'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/ContractConditionsTests.cpp": 1
+      },
+      "rationale": "Owned condition move invalidates the source, tested through its defined observers."
+    },
+    {
+      "path": "tests/ContractConditionsTests.cpp",
+      "line": 298,
+      "column": 74,
+      "message": "Moved-from object 'condition' is copied",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/ContractConditionsTests.cpp": 1
+      },
+      "rationale": "An invalid moved-from condition is deliberately passed to the factory; the negative control verifies rejection, not use of condition contents."
+    },
+    {
+      "path": "tests/ContractConditionsTests.cpp",
+      "line": 576,
+      "column": 23,
+      "message": "Method called on moved-from object 'conditions'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/ContractConditionsTests.cpp": 1
+      },
+      "rationale": "Moved condition collection and invalid borrowed signature must reject validation."
+    },
+    {
+      "path": "tests/ContractDeclarationsTests.cpp",
+      "line": 131,
+      "column": 27,
+      "message": "Method called on moved-from object 'copied'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/ContractDeclarationsTests.cpp": 1
+      },
+      "rationale": "ContractProperty explicitly invalidates its source identity on move; tested by HasValue."
+    },
+    {
+      "path": "tests/ContractDescriptorTests.cpp",
+      "line": 170,
+      "column": 23,
+      "message": "Method called on moved-from object 'copied'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/ContractDescriptorTests.cpp": 1
+      },
+      "rationale": "ContractDescriptor source identity is emptied by move; defined HasValue observer."
+    },
+    {
+      "path": "tests/ContributionBindingTests.cpp",
+      "line": 98,
+      "column": 54,
+      "message": "Method called on moved-from object 'copy'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/ContributionBindingTests.cpp": 1
+      },
+      "rationale": "Lightweight borrowed binding uses default copy/move and preserves associations; CheckAssociations is a defined observer on both."
+    },
+    {
+      "path": "tests/ContributionDescriptorTests.cpp",
+      "line": 207,
+      "column": 71,
+      "message": "Method called on moved-from object 'first'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/ContributionDescriptorTests.cpp": 1
+      },
+      "rationale": "Repeated transfer invalidates contribution descriptor's source identity and optional origin; negative controls assert these states."
+    },
+    {
+      "path": "tests/DescriptorTests.cpp",
+      "line": 91,
+      "column": 23,
+      "message": "Method called on moved-from object 'copied'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/DescriptorTests.cpp": 1
+      },
+      "rationale": "Owned semantic descriptor source identity is emptied by move, verified by HasValue."
+    },
+    {
+      "path": "tests/IdentityTests.cpp",
+      "line": 247,
+      "column": 21,
+      "message": "Method called on moved-from object 'copied'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/IdentityTests.cpp": 1
+      },
+      "rationale": "Identity move empties the source; Text and HasValue are defined observers of the empty value."
+    },
+    {
+      "path": "tests/NativeRepresentationTests.cpp",
+      "line": 259,
+      "column": 47,
+      "message": "Method called on moved-from object 'descriptor'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/NativeRepresentationTests.cpp": 1
+      },
+      "rationale": "The moved-from descriptor must be invalid and a subsequent association factory must reject it."
+    },
+    {
+      "path": "tests/ResourceTests.cpp",
+      "line": 189,
+      "column": 43,
+      "message": "Method called on moved-from object '_M_val' of type 'std::basic_ifstream'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/ResourceTests.cpp": 1
+      },
+      "rationale": "Moved ifstream no longer owns the file buffer; is_open is a defined observer. Destination read and moved-from closed state are tested."
+    },
+    {
+      "path": "tests/ResultTests.cpp",
+      "line": 104,
+      "column": 22,
+      "message": "Method called on moved-from object 'result' of type 'std::expected'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "tests/ResultTests.cpp": 1
+      },
+      "rationale": "std::expected retains its active alternative when moved; the unique_ptr value is moved out. Source has_value and null owner are explicit assertions."
+    },
+    {
+      "path": "include/ue/boundary/Frame.hpp",
+      "line": 158,
+      "column": 14,
+      "message": "Method called on moved-from object 'copied'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "examples/sdk-consumer/BoundaryFrameConsumer.cpp": 1
+      },
+      "rationale": "SizeAndDescriptorControls deliberately transfers RepresentationDescriptor, then checks that MakeFrameView rejects the moved-from descriptor. HasValue observes moved-from identity fields whose move semantics define invalidation; the function rejects before borrowing metadata. Trace in analyzer-0244.log of artifact 17787539387. Preserve this negative test and exact source/translation-unit matching."
+    }
+  ]
+}

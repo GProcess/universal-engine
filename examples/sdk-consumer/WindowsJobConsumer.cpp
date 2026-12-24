@@ -95,13 +95,22 @@ namespace
     [[maybe_unused]] void TokenTests()
     {
         Check(!VerifyWindowsLpacToken(nullptr, nullptr));
-        HANDLE token = nullptr;
-        Check(::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token));
+        // This negative control only queries the ordinary current-process token.
+        // Its query-only pseudo-handle is borrowed and must not be closed.
+        const HANDLE token = ::GetCurrentProcessToken();
+        DWORD appContainer = 0;
+        DWORD returned = 0;
+        if (!::GetTokenInformation(token, TokenIsAppContainer, &appContainer,
+                                   static_cast<DWORD>(sizeof(appContainer)), &returned) ||
+            returned != sizeof(appContainer) || appContainer != 0)
+        {
+            Check(false);
+            std::abort();
+        }
         alignas(DWORD) std::array<std::byte, SECURITY_MAX_SID_SIZE> sid{};
         DWORD size = static_cast<DWORD>(sid.size());
         Check(::CreateWellKnownSid(WinWorldSid, nullptr, sid.data(), &size));
         const auto refused = VerifyWindowsLpacToken(token, sid.data());
-        Check(::CloseHandle(token));
         Check(!refused);
     }
 
@@ -236,6 +245,18 @@ namespace
             const WindowsLpacHandle file{::CreateFileW(
                 vector.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr)};
             Check(file.Value != INVALID_HANDLE_VALUE);
+#if defined(UE_WINDOWS_LPAC_ALLOCATION_BENCHMARK) && defined(UE_ALLOCATION_FAILURE_INJECTION)
+            ue::benchmarks::SAllocationStats failure{};
+            failure.FailOnBytes = 16384;
+            const auto refused = [&]
+            {
+                const ue::benchmarks::AllocationScope tracking{failure};
+                return HashWindowsImage(file.Value);
+            }();
+            Check(failure.InjectedFailures == 1 && !refused &&
+                  refused.error() == std::errc::not_enough_memory);
+            std::cout << "Windows LPAC hash allocation refusal: OK\n";
+#endif
             const auto digest = HashWindowsImage(file.Value);
             Check(digest);
             constexpr char expected[] =
@@ -259,7 +280,11 @@ namespace
             std::vector<std::max_align_t> storage((size + sizeof(std::max_align_t) - 1) /
                                                   sizeof(std::max_align_t));
             auto* list = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
-            Check(::InitializeProcThreadAttributeList(list, 1, 0, &size));
+            if (list == nullptr || !::InitializeProcThreadAttributeList(list, 1, 0, &size))
+            {
+                Check(false);
+                std::abort();
+            }
             struct Attributes
             {
                 LPPROC_THREAD_ATTRIBUTE_LIST Value;

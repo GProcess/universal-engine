@@ -125,7 +125,9 @@ namespace ue::examples::m07
                                     result->SelectedBranch() == (scalar < 43),
                                 "Fixed conditional result");
                         const auto* number = ctrl::Answer(result->Arguments());
-                        Require(number && number->Value == expectedBranch, "Branch value");
+                        if (number == nullptr)
+                            throw std::runtime_error("Missing scalar output");
+                        Require(number->Value == expectedBranch, "Branch value");
                         return number->Value;
                     }
                     const auto result = comp::RecursiveExecution::Execute(
@@ -133,7 +135,9 @@ namespace ue::examples::m07
                         rec::Policy, composition.Scopes, {1, 7, 3});
                     Require(result && result->CompletedInvocations() == 2, "Recursive conditional");
                     const auto* number = ctrl::Answer(result->Arguments());
-                    Require(number && number->Value == expectedBranch, "Branch value");
+                    if (number == nullptr)
+                        throw std::runtime_error("Missing scalar output");
+                    Require(number->Value == expectedBranch, "Branch value");
                     return number->Value;
                 });
 
@@ -152,35 +156,38 @@ namespace ue::examples::m07
             unsigned int destroyed = 0;
             composition.Control.Body.State.Destroyed = &destroyed;
             composition.Control.Finalizer.State.Destroyed = &destroyed;
-            const int composed = Phase(
-                label, "repetition",
-                [&]
-                {
-                    if (fixed)
-                    {
-                        Require(rec::Admit(composition.Leaf.Binding, composition.LeafEndpoint,
-                                           composition.Control.Inputs, {})
-                                    .has_value(),
-                                "Fixed repetition admission");
-                        const auto result = composition.Control.Repetition.ExecuteScoped(
-                            composition.Control.Inputs, ctrl::Policy, scopes);
-                        Require(result && result->CompletedIterations() == 2 &&
-                                    result->CompletedInvocations() == 6,
-                                "Fixed repetition");
-                        const auto* number = ctrl::Answer(result->Arguments());
-                        Require(number && number->Value == branch + 2 &&
-                                    number->Previous != nullptr,
-                                "Retained repetition output");
-                        return number->Value;
-                    }
-                    const auto result = composition.Execute();
-                    Require(result && result->CompletedInvocations() == 6,
-                            "Nested reusable repetition");
-                    const auto* number = ctrl::Answer(result->Arguments());
-                    Require(number && number->Value == branch + 2 && number->Previous != nullptr,
-                            "Retained nested output");
-                    return number->Value;
-                });
+            const int composed =
+                Phase(label, "repetition",
+                      [&]
+                      {
+                          if (fixed)
+                          {
+                              Require(rec::Admit(composition.Leaf.Binding, composition.LeafEndpoint,
+                                                 composition.Control.Inputs, {})
+                                          .has_value(),
+                                      "Fixed repetition admission");
+                              const auto result = composition.Control.Repetition.ExecuteScoped(
+                                  composition.Control.Inputs, ctrl::Policy, scopes);
+                              Require(result && result->CompletedIterations() == 2 &&
+                                          result->CompletedInvocations() == 6,
+                                      "Fixed repetition");
+                              const auto* number = ctrl::Answer(result->Arguments());
+                              if (number == nullptr)
+                                  throw std::runtime_error("Missing scalar output");
+                              Require(number->Value == branch + 2 && number->Previous != nullptr,
+                                      "Retained repetition output");
+                              return number->Value;
+                          }
+                          const auto result = composition.Execute();
+                          Require(result && result->CompletedInvocations() == 6,
+                                  "Nested reusable repetition");
+                          const auto* number = ctrl::Answer(result->Arguments());
+                          if (number == nullptr)
+                              throw std::runtime_error("Missing scalar output");
+                          Require(number->Value == branch + 2 && number->Previous != nullptr,
+                                  "Retained nested output");
+                          return number->Value;
+                      });
             Require(destroyed == 3 && composition.Control.Body.State.Calls == 2,
                     "Owned nested results released");
 

@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <memory>
 #include <new>
 #include <stdexcept>
 
@@ -224,7 +225,8 @@ namespace
         auto target = Metadata("demo.loaded_target", digest);
         auto wrong = Metadata("demo.other_target", digest);
         auto self = Metadata("demo.static_loader", digest);
-        ActivationCoordinator coordinator{MakePlan(target)};
+        const auto coordinatorOwner = std::make_unique<ActivationCoordinator>(MakePlan(target));
+        auto& coordinator = *coordinatorOwner;
         Stage stage{Staged(directory, 0)};
         auto policies = Policies(loader, stage);
         auto load = [&](const LoaderBytes& bytes, const ExtensionMetadata& metadata,
@@ -260,7 +262,9 @@ namespace
             constexpr std::array unsupported{ue::abi::SAbiVersion{99, 0}};
             auto incompatible = Take(ExtensionMetadata::Create(2, "demo.unknown_abi", {1, 0, 0},
                                                                unsupported, digest, {}));
-            ActivationCoordinator unsupportedCoordinator{MakePlan(incompatible)};
+            const auto unsupportedCoordinatorOwner =
+                std::make_unique<ActivationCoordinator>(MakePlan(incompatible));
+            auto& unsupportedCoordinator = *unsupportedCoordinatorOwner;
             Check(!ExtensionLoading::Load(unsupportedCoordinator, loader.Catalog, loader.Point,
                                           loader.Selected, loader.Endpoint, package, incompatible,
                                           Evidence(incompatible), policies));
@@ -273,7 +277,9 @@ namespace
                                        {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
             auto dependent = Metadata("demo.dependent", digest, dependencies);
             const std::array assessments{Assess(dependent), Assess(prerequisite)};
-            ActivationCoordinator ordered{Take(DependencyPlan::Resolve(assessments))};
+            const auto orderedOwner =
+                std::make_unique<ActivationCoordinator>(Take(DependencyPlan::Resolve(assessments)));
+            auto& ordered = *orderedOwner;
             Check(!ExtensionLoading::Load(ordered, loader.Catalog, loader.Point, loader.Selected,
                                           loader.Endpoint, package, dependent, Evidence(dependent),
                                           policies));
@@ -285,7 +291,8 @@ namespace
                                       loader.Endpoint, package, target, Evidence(target),
                                       policies));
         {
-            ActivationCoordinator recursive{MakePlan(self)};
+            const auto recursiveOwner = std::make_unique<ActivationCoordinator>(MakePlan(self));
+            auto& recursive = *recursiveOwner;
             Check(!ExtensionLoading::Load(recursive, loader.Catalog, loader.Point, loader.Selected,
                                           loader.Endpoint, package, self, Evidence(self),
                                           policies));
@@ -378,7 +385,8 @@ namespace
         Check(Marker(marker) == prior + "XBAQDDIILDR");
 
         auto bad = Metadata("demo.bad_target", badDigest);
-        ActivationCoordinator failureCoordinator{MakePlan(bad)};
+        const auto failureCoordinatorOwner = std::make_unique<ActivationCoordinator>(MakePlan(bad));
+        auto& failureCoordinator = *failureCoordinatorOwner;
         stage.Coordinator = nullptr;
         stage.Provider = nullptr;
         stage.Path = Staged(directory, 3);
@@ -397,7 +405,8 @@ namespace
         Check(loader.Catalog.WithdrawAssociation(loader.Point, loader.Provider.Id(),
                                                  loader.Provider.Version(), PointAdmit));
         const auto fresh = loader.Register();
-        ActivationCoordinator other{MakePlan(target)};
+        const auto otherOwner = std::make_unique<ActivationCoordinator>(MakePlan(target));
+        auto& other = *otherOwner;
         Check(!ExtensionLoading::Load(other, loader.Catalog, loader.Point, loader.Selected,
                                       loader.Endpoint, package, target, Evidence(target),
                                       policies));

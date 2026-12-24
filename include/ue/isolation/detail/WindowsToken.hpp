@@ -13,8 +13,10 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
-#include <sddl.h>
+// Win32 base types must precede the SID declarations.
 #include <windows.h>
+
+#include <sddl.h>
 #endif
 
 namespace ue::isolation::detail

@@ -1,0 +1,212 @@
+name: Quality assurance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: assurance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  impact:
+    uses: ./.github/workflows/impact.yml
+
+  analyze:
+    needs: impact
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: Clang static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare compiler
+        run: bash .github/scripts/setup_clang.sh compiler
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+      - name: Configure all applicable Linux source roles
+        run: |
+          cmake --preset qualification-benchmarks -B build/assurance-analysis \
+            -DCMAKE_CXX_COMPILER=clang++-19 -DCMAKE_C_COMPILER=clang-19 \
+            -DUE_BUILD_REMOTE_INTERACTION=ON
+      - name: Test exact diagnostic disposition policy
+        run: python3 -B .github/scripts/review_analysis_tests.py
+      - name: Analyze distinct compilation commands
+        run: python3 -B .github/scripts/quality_assurance.py analyze build/assurance-analysis build/assurance-results/analysis
+      - name: Preserve static analysis evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assurance-analysis-${{ github.run_attempt }}
+          path: build/assurance-results/analysis/
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-analyze:
+    needs: impact
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: MSVC native static analysis
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+      - name: Analyze Windows native roles
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $false
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio/Installer/vswhere.exe"
+          $installation = & $vswhere -latest -products "*" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $installation) { throw "Visual Studio not found." }
+          & (Join-Path $installation "Common7/Tools/Launch-VsDevShell.ps1") -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          $results = "build/assurance-results/windows-analysis"
+          New-Item -ItemType Directory -Force $results | Out-Null
+          $log = Join-Path $results "analysis.log"
+          function Invoke-Cmake {
+              & cmake @args 2>&1 | Tee-Object -FilePath $log -Append
+              if ($LASTEXITCODE -ne 0) { throw "Native static analysis command failed: $args" }
+          }
+          # Preserve CMake's native default flags (including /EHsc).
+          # Configure once without instrumentation, then append /analyze
+          # to the actual compiler flags recorded for this environment.
+          function Get-AnalysisFlags($build, $language) {
+              $prefix = "CMAKE_${language}_FLAGS:STRING="
+              $matches = @(Get-Content (Join-Path $build "CMakeCache.txt") | Where-Object { $_.StartsWith($prefix) })
+              if ($matches.Count -ne 1) { throw "Missing or ambiguous $prefix" }
+              return ($matches[0].Substring($prefix.Length) + " /analyze /analyze:WX-").Trim()
+          }
+          Invoke-Cmake --preset qualification-without-app -B build/assurance-windows -DCMAKE_CXX_COMPILER=cl -DUE_BUILD_APP=ON -DUE_BUILD_REMOTE_INTERACTION=ON
+          $cxx = Get-AnalysisFlags "build/assurance-windows" "CXX"
+          $c = Get-AnalysisFlags "build/assurance-windows" "C"
+          Invoke-Cmake -S . -B build/assurance-windows "-DCMAKE_CXX_FLAGS=$cxx" "-DCMAKE_C_FLAGS=$c"
+          $targets = @("ue_app", "ue_windows_job_tests", "ue_resource_control_tests",
+                       "ue_native_loader_tests", "ue_native_activation_tests",
+                       "ue_native_publication_tests", "ue_native_lifetime_tests",
+                       "ue_extension_loading_tests", "ue_native_replacement_tests",
+                       "ue_external_process_tests", "ue_local_transport_tests",
+                       "ue_external_session_tests", "ue_local_instance_tests",
+                       "ue_remote_tls_tests", "ue_remote_instance_tests")
+          Invoke-Cmake --build build/assurance-windows --parallel 2 --verbose --target @targets
+          Invoke-Cmake -S probes/isolation -B build/assurance-windows-probe -G Ninja -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Release
+          $probeFlags = Get-AnalysisFlags "build/assurance-windows-probe" "CXX"
+          Invoke-Cmake -S probes/isolation -B build/assurance-windows-probe "-DCMAKE_CXX_FLAGS=$probeFlags"
+          Invoke-Cmake --build build/assurance-windows-probe --parallel 2 --verbose
+          # /analyze:WX- preserves compiler /WX, but permits collection of
+          # all analyzer warnings. The review below independently fails on
+          # every warning except the exact bounded vendor SDK disposition.
+          python -B .github/scripts/review_msvc_analysis_tests.py
+          if ($LASTEXITCODE -ne 0) { throw "MSVC diagnostic policy tests failed." }
+          python -B .github/scripts/review_msvc_analysis.py $log (Join-Path $results "diagnostic-review.json")
+          if ($LASTEXITCODE -ne 0) { throw "MSVC static analysis emitted warnings requiring disposition." }
+          $dirty = @(git status --porcelain --untracked-files=all)
+          if ($LASTEXITCODE -ne 0) { throw "Git status failed." }
+          if ($dirty.Count) {
+              $dirty | Tee-Object -FilePath (Join-Path $results "dirty-tree.log")
+              throw "Static analysis changed the source tree."
+          }
+      - name: Preserve Windows analysis evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assurance-windows-analysis-${{ github.run_attempt }}
+          path: |
+            build/assurance-results/windows-analysis/
+            build/assurance-windows/compile_commands.json
+          if-no-files-found: error
+          retention-days: 14
+
+  coverage:
+    needs: impact
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: Critical-path coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare coverage tools
+        run: bash .github/scripts/setup_clang.sh assurance
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+      - name: Configure isolated coverage build
+        run: |
+          cmake --preset qualification-without-app -B build/assurance-coverage \
+            -DCMAKE_CXX_COMPILER=clang++-19 -DCMAKE_C_COMPILER=clang-19 \
+            -DUE_BUILD_REMOTE_INTERACTION=ON \
+            "-DCMAKE_CXX_FLAGS=-fprofile-instr-generate -fcoverage-mapping" \
+            "-DCMAKE_C_FLAGS=-fprofile-instr-generate -fcoverage-mapping" \
+            -DCMAKE_EXE_LINKER_FLAGS=-fprofile-instr-generate
+      - name: Execute and measure direct critical-path tests
+        run: python3 .github/scripts/quality_assurance.py coverage build/assurance-coverage build/assurance-results/coverage
+      - name: Preserve coverage data
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assurance-coverage-${{ github.run_attempt }}
+          path: build/assurance-results/coverage/
+          if-no-files-found: error
+          retention-days: 14
+
+  fuzz:
+    needs: impact
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: Bounded boundary fuzzing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare libFuzzer and sanitizers
+        run: bash .github/scripts/setup_clang.sh assurance
+      - name: Build seed generator and fuzz target
+        run: |
+          set -euo pipefail
+          mkdir -p build/assurance-fuzz build/assurance-results/fuzz/corpus build/assurance-results/fuzz/failures
+          common=(-std=c++23 -O1 -g -Iinclude -Wall -Wextra -Wpedantic -Werror -fno-omit-frame-pointer)
+          clang++-19 "${common[@]}" -DUE_FUZZ_SEED_GENERATOR=1 tests/BoundaryFuzz.cpp \
+            -o build/assurance-fuzz/seeds
+          build/assurance-fuzz/seeds build/assurance-results/fuzz/corpus
+          clang++-19 "${common[@]}" -fsanitize=fuzzer,address,undefined \
+            -fno-sanitize-recover=all tests/BoundaryFuzz.cpp -o build/assurance-fuzz/fuzzer
+      - name: Run bounded deterministic-seed fuzzing
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          set -euo pipefail
+          build/assurance-fuzz/fuzzer build/assurance-results/fuzz/corpus \
+            -seed=1831565813 -runs=50000 -max_len=1024 -timeout=5 \
+            -rss_limit_mb=1024 -max_total_time=120 -print_final_stats=1 \
+            -artifact_prefix=build/assurance-results/fuzz/failures/ \
+            2>&1 | tee build/assurance-results/fuzz/fuzzer.log
+      - name: Preserve fuzz evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assurance-fuzz-${{ github.run_attempt }}
+          path: build/assurance-results/fuzz/
+          if-no-files-found: error
+          retention-days: 14

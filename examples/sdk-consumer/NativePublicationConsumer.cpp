@@ -1,5 +1,7 @@
 #include "NativePublicationFixture.hpp"
 
+#include <memory>
+
 #if defined(UE_NATIVE_PUBLICATION_ALLOCATION_BENCHMARK)
 #include "AllocationTracking.hpp"
 #elif defined(UE_NATIVE_PUBLICATION_BENCHMARK)
@@ -37,7 +39,9 @@ namespace
             "demo.first", EDependencyKind::Required, {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
         auto second = Metadata("demo.second", digest, dependencies);
         const std::array assessments{Assess(first), Assess(second)};
-        ActivationCoordinator coordinator{Take(DependencyPlan::Resolve(assessments))};
+        const auto coordinatorOwner =
+            std::make_unique<ActivationCoordinator>(Take(DependencyPlan::Resolve(assessments)));
+        auto& coordinator = *coordinatorOwner;
         const auto a = Load(coordinator, path, first);
         const auto b = Load(coordinator, path, second);
         NativePublication publication{coordinator};
@@ -216,7 +220,9 @@ namespace
         Definitions definitions;
         auto metadata = Metadata("demo.invalid", digest);
         const std::array assessments{Assess(metadata)};
-        ActivationCoordinator coordinator{Take(DependencyPlan::Resolve(assessments))};
+        const auto coordinatorOwner =
+            std::make_unique<ActivationCoordinator>(Take(DependencyPlan::Resolve(assessments)));
+        auto& coordinator = *coordinatorOwner;
         const auto index = Load(coordinator, path, metadata);
         Check(coordinator.Activate(index, Evidence(metadata), Trust, Policy));
         NativePublication publication{coordinator};

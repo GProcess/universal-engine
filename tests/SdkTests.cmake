@@ -161,6 +161,13 @@ file(
     DESTINATION "${consumer_source}"
 )
 
+# Add the private qualification module only to the disposable consumer copy.
+# The installed SDK and shipped example remain unmodified.
+file(COPY "${CMAKE_CURRENT_LIST_DIR}/HeaderChecks.cmake"
+    DESTINATION "${consumer_source}")
+file(APPEND "${consumer_source}/CMakeLists.txt"
+    "\ninclude(\"\${CMAKE_CURRENT_LIST_DIR}/HeaderChecks.cmake\")\n")
+
 set(remote_example OFF)
 file(STRINGS "${UE_BUILD_DIR}/CMakeCache.txt" remote_cache
     REGEX "^UE_BUILD_REMOTE_INTERACTION:BOOL=")
@@ -191,6 +198,7 @@ RunCheckedWithTimeout(300
     --build "${consumer_build}"
     --config "${UE_CONFIG}"
 )
+message(STATUS "Standalone SDK header compilation: OK")
 
 execute_process(
     COMMAND

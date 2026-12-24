@@ -406,13 +406,44 @@ namespace
                      "A later bounded wait observes deferred success");
     }
 
+    bool TestRepeatedPayloadLifetime()
+    {
+        constexpr unsigned int Repetitions = 1024;
+        for (unsigned int iteration = 0; iteration < Repetitions; ++iteration)
+        {
+            std::weak_ptr<int> retained;
+            {
+                auto channel = TCompletionChannel<std::shared_ptr<int>>::Create();
+                if (!Check(channel.has_value(), "Create repeated owning completion"))
+                    return false;
+                auto payload = std::make_shared<int>(73);
+                retained = payload;
+                if (!Check(channel->Producer.Publish(std::move(payload)) && !retained.expired(),
+                           "Published ownership remains alive"))
+                    return false;
+                if (iteration % 2 == 0)
+                {
+                    const auto result = channel->Observer.Consume();
+                    if (!Check(result && **result == 73, "Repeated completion consumes payload"))
+                        return false;
+                }
+                // Otherwise destroy the observer without consuming the payload.
+            }
+            if (!Check(retained.expired(), "Completion releases final payload owner"))
+                return false;
+        }
+        std::cout << "Repeated completion lifetime: " << Repetitions << " cycles OK\n";
+        return true;
+    }
+
 } // namespace
 
 int main()
 {
     if (!TestImmediate() || !TestMoveOnly() || !TestAbandonment() ||
         !TestVoidAndBusinessOutcome() || !TestDeferred() || !TestDeferredFailureAndAbandonment() ||
-        !TestTimedObservation() || !TestCooperativeTimedCompletion() || !TestTimedDeferredSuccess())
+        !TestTimedObservation() || !TestCooperativeTimedCompletion() ||
+        !TestTimedDeferredSuccess() || !TestRepeatedPayloadLifetime())
     {
         return EXIT_FAILURE;
     }

@@ -5,6 +5,7 @@
 #include <iostream>
 #include <iterator>
 #include <latch>
+#include <memory>
 #include <string>
 #include <thread>
 #include <type_traits>
@@ -143,7 +144,8 @@ namespace
         auto optional = Metadata("demo.optional", digest);
         auto dependent = Metadata("demo.dependent", digest, dependencies);
         const std::array assessments{Assess(dependent), Assess(base), Assess(optional)};
-        ActivationCoordinator coordinator{Resolve(assessments)};
+        const auto coordinatorOwner = std::make_unique<ActivationCoordinator>(Resolve(assessments));
+        auto& coordinator = *coordinatorOwner;
         if (coordinator.State(0) ||
             !ErrorIs(coordinator.Activate(0, Evidence(base), Trust, Policy), NotLoaded))
             return false;
@@ -187,7 +189,8 @@ namespace
         const auto before = Marker(marker);
         auto metadata = Metadata("demo.failure", digest);
         const std::array assessments{Assess(metadata)};
-        ActivationCoordinator coordinator{Resolve(assessments)};
+        const auto coordinatorOwner = std::make_unique<ActivationCoordinator>(Resolve(assessments));
+        auto& coordinator = *coordinatorOwner;
         const auto index = Load(coordinator, path, metadata);
         const auto result = coordinator.Activate(index, Evidence(metadata), Trust, Policy);
         return ErrorIs(result, reason, true, cleanup) && result.error().Status == status &&
@@ -218,7 +221,8 @@ namespace
         const auto before = Marker(marker);
         auto metadata = Metadata("demo.concurrent", digest);
         const std::array assessments{Assess(metadata)};
-        ActivationCoordinator coordinator{Resolve(assessments)};
+        const auto coordinatorOwner = std::make_unique<ActivationCoordinator>(Resolve(assessments));
+        auto& coordinator = *coordinatorOwner;
         const auto index = Load(coordinator, path, metadata);
         SBlockingPolicy gate;
         bool activated = false;

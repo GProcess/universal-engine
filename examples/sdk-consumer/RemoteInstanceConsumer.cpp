@@ -12,6 +12,7 @@
 #include <iostream>
 #include <iterator>
 #include <latch>
+#include <memory>
 #include <source_location>
 #include <thread>
 #include <type_traits>
@@ -174,11 +175,11 @@ namespace
                     std::as_writable_bytes(std::span{result.Identity.Certificate}).begin());
         result.Port =
             static_cast<std::uint16_t>(boundary::detail::ReadUnsigned(std::span{header}.last(2)));
-        std::array<char, 16385> pem{};
-        input.read(pem.data(), static_cast<std::streamsize>(pem.size()));
+        const auto pem = std::make_unique<std::array<char, 16385>>();
+        input.read(pem->data(), static_cast<std::streamsize>(pem->size()));
         const auto size = input.gcount();
         Check(input.eof() && size > 0 && size <= 16384);
-        native::Bio source{BIO_new_mem_buf(pem.data(), static_cast<int>(size)), BIO_free_all};
+        native::Bio source{BIO_new_mem_buf(pem->data(), static_cast<int>(size)), BIO_free_all};
         Check(source);
         result.Cert.reset(PEM_read_bio_X509(source.get(), nullptr, nullptr, nullptr));
         Check(result.Cert && native::Valid(result.Identity));

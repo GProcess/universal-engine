@@ -320,15 +320,62 @@ namespace
                          terminated && lifecycle.IsTerminal(),
                      "Waiting, acknowledgement, business outcome and lifecycle remain distinct");
     }
+    bool TestCapturedOwnerLifetime()
+    {
+        constexpr unsigned int Repetitions = 256;
+        for (unsigned int iteration = 0; iteration < Repetitions; ++iteration)
+        {
+            std::weak_ptr<int> retained;
+            {
+                auto payload = std::make_shared<int>(73);
+                retained = payload;
+                std::latch entered{1};
+                std::latch release{1};
+                bool correct = false;
+                auto worker = ExecutionWorker::Start(
+                    [owned = std::move(payload), &entered, &release,
+                     &correct](std::stop_token) noexcept
+                    {
+                        entered.count_down();
+                        release.wait();
+                        correct = *owned == 73;
+                    });
+                if (!Check(worker.has_value(), "Create repeated owning worker"))
+                    return false;
+                entered.wait();
+                const bool alive = !retained.expired();
+                release.count_down();
+                const auto joined = worker->Join();
+                if (!Check(alive && joined && correct, "Worker owns callable through join"))
+                    return false;
+            }
+            if (!Check(retained.expired(), "Joined worker releases final callable owner"))
+                return false;
+        }
+        std::cout << "Repeated captured owner lifetime: " << Repetitions << " cycles OK\n";
+        return true;
+    }
 } // namespace
 
 int main()
 {
     if (!TestEmptyAndJoin() || !TestStopAndDestruction() || !TestImmediateWait() ||
-        !TestNotification() || !TestComposition())
+        !TestNotification() || !TestComposition() || !TestCapturedOwnerLifetime())
     {
         return EXIT_FAILURE;
     }
+    // Repeat actual cooperative termination, destruction and composition paths.
+    // The existing latches and condition predicates, not sleeps, establish order.
+    constexpr unsigned int Repetitions = 128;
+    for (unsigned int iteration = 0; iteration < Repetitions; ++iteration)
+    {
+        if (!TestStopAndDestruction() || !TestComposition())
+        {
+            std::cerr << "Repeated lifecycle iteration: " << iteration << '\n';
+            return EXIT_FAILURE;
+        }
+    }
+    std::cout << "Repeated cooperative lifecycle: " << Repetitions << " cycles OK\n";
     std::cout << "Concurrent execution: OK\n";
     return EXIT_SUCCESS;
 }

@@ -188,8 +188,11 @@ records F002/F003 extraction, actual targeted regression and paired
 session measurements. [086.2 qualified and closed](https://github.com/GProcess/universal-engine/pull/86#issuecomment-8037899386).
 [Task 086.3 build and tooling refactoring](decisions/086-3-build-tooling-refactoring.md)
 records the F004–F006, F011 and F014 refactoring and actual focused
-controls. Resume full configured inventory comparison and applicable
-qualification; parent Task 086/G06 remain open. No new material
+controls. [086.3 qualified and closed](https://github.com/GProcess/universal-engine/pull/87#issuecomment-8040099484).
+[Task 086.4 quality and regression assurance](decisions/086-4-quality-regression-assurance.md)
+starts permanent installed-header, composition, lifecycle and malformed
+input controls. Continue static analysis, coverage and bounded fuzzing;
+full qualification and F001 disposition remain pending. Parent Task 086/G06 remain open. No new material
 resource budget, public contract, security choice or release authorized.
 Local synchronization can be grouped.
 
