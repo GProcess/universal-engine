@@ -213,8 +213,11 @@ private GitHub reporting policy, scoped SBOM and dependency controls.
 [088.3 qualified and closed](https://github.com/GProcess/universal-engine/pull/94#issuecomment-8048600902).
 [088.4 provenance and reproducibility](decisions/088-4-provenance.md)
 records the exact archive receipts, byte comparisons and F03 limits.
-Verify PR and main qualification before closing Task 088 and G08.
-Carry 088.1-F01/F02 into 089.1. No publication authorized.
+[088.4, Task 088 and G08 qualified and closed](https://github.com/GProcess/universal-engine/pull/95#issuecomment-8048892083).
+[089.1 documentation audit](decisions/089-1-documentation-audit.md) records
+the inventory and first reader-oriented navigation increment. Continue the
+remaining 089.1 semantic, installed navigation and packaging review before
+closing it. Carry 088.1-F01/F02 through 089.4. No publication authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
