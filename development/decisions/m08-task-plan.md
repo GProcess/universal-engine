@@ -185,4 +185,3 @@ and disposition. These criteria do not guarantee absolute security,
 zero bugs, universal platform support or arbitrary numerical SLAs.
 The amendment requires no feature-domain expansion, new engine
 runtime dependency, public contract change or release by itself.
-
