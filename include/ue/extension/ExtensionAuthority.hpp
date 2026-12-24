@@ -213,6 +213,34 @@ namespace ue::extension
             return std::nullopt;
         }
 
+        [[nodiscard]] inline bool
+        PolicySnapshotMatches(authority::AuthorityScopeView original,
+                              authority::AuthorityScopeView current,
+                              std::span<const SPolicyAssociation> associations,
+                              const authority::EffectBindings& effects) noexcept
+        {
+            if (original.size() != current.size())
+                return false;
+            for (std::size_t i = 0; i < original.size(); ++i)
+            {
+                if (&original[i].get() != &current[i].get())
+                    return false;
+            }
+            std::size_t index = 0;
+            for (const auto& mapping : effects.Bindings())
+            {
+                for (const auto& requirement : mapping.Requirements)
+                {
+                    if (index >= associations.size() ||
+                        associations[index].Operation != &mapping.Operation.get() ||
+                        associations[index].Requirement != &requirement.get())
+                        return false;
+                    ++index;
+                }
+            }
+            return index == associations.size();
+        }
+
         // A selection is not an authorization ticket. Match only exact
         // live held grants against the current protected mappings.
         [[nodiscard]] inline TResult<
@@ -291,6 +319,21 @@ namespace ue::extension
 
             try
             {
+                // Capture original identity before any admission callback.
+                const std::vector original(scope.begin(), scope.end());
+                std::vector<detail::SPolicyAssociation> associations;
+                std::vector<SPolicyRequirement> requirements;
+                for (const auto& mapping : endpoint.Effects().Bindings())
+                {
+                    for (const auto& requirement : mapping.Requirements)
+                    {
+                        associations.push_back(
+                            {&mapping.Operation.get(), &requirement.get()});
+                        requirements.push_back(
+                            {mapping.Operation.get().Effect()->Id().Text(),
+                             requirement.get().Id().Text()});
+                    }
+                }
                 auto resolved = catalog.ConsumeAt<AuthorityPolicyResult>(
                     point, selected, policies.Point,
                     [&](const contributions::ContributionBinding& binding,
@@ -309,23 +352,10 @@ namespace ue::extension
                                                 target, endpoint, policies.Context))
                             return fail(std::make_error_code(std::errc::permission_denied));
 
-                        // Snapshot scope membership and host-only associations.
-                        // Externally synchronized owners must not mutate these
-                        // borrowed definitions or arrays during the call.
-                        const std::vector original(scope.begin(), scope.end());
-                        std::vector<detail::SPolicyAssociation> associations;
-                        std::vector<SPolicyRequirement> requirements;
-                        for (const auto& mapping : endpoint.Effects().Bindings())
-                        {
-                            for (const auto& requirement : mapping.Requirements)
-                            {
-                                associations.push_back(
-                                    {&mapping.Operation.get(), &requirement.get()});
-                                requirements.push_back(
-                                    {mapping.Operation.get().Effect()->Id().Text(),
-                                     requirement.get().Id().Text()});
-                            }
-                        }
+                        if (!endpoint.Effects().CheckBinding(target) ||
+                            !detail::PolicySnapshotMatches(original, scope, associations,
+                                                           endpoint.Effects()))
+                            return fail(make_error_code(EErrorCode::InvalidState));
                         std::vector<SPolicyGrant> grants;
                         grants.reserve(original.size());
                         for (std::size_t i = 0; i < original.size(); ++i)
@@ -383,26 +413,8 @@ namespace ue::extension
                             return fail(std::make_error_code(std::errc::permission_denied));
 
                         phase = Subset;
-                        if (scope.size() != original.size())
-                            return fail(make_error_code(EErrorCode::InvalidState));
-                        for (std::size_t i = 0; i < original.size(); ++i)
-                        {
-                            if (&scope[i].get() != &original[i].get())
-                                return fail(make_error_code(EErrorCode::InvalidState));
-                        }
-                        std::size_t index = 0;
-                        for (const auto& mapping : endpoint.Effects().Bindings())
-                        {
-                            for (const auto& requirement : mapping.Requirements)
-                            {
-                                if (index >= associations.size() ||
-                                    associations[index].Operation != &mapping.Operation.get() ||
-                                    associations[index].Requirement != &requirement.get())
-                                    return fail(make_error_code(EErrorCode::InvalidState));
-                                ++index;
-                            }
-                        }
-                        if (index != associations.size())
+                        if (!detail::PolicySnapshotMatches(original, scope, associations,
+                                                           endpoint.Effects()))
                             return fail(make_error_code(EErrorCode::InvalidState));
 
                         auto subset = detail::RestrictAuthority(original, associations, indices,

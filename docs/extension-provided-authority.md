@@ -46,8 +46,9 @@ selected grants refuse. The host retains original scope order regardless
 of policy ordering. An empty selection stays empty. No fallback to the
 original scope, delegation, issuance or persistent authorization ticket.
 
-The host snapshots exact scope and mapping identities, renews live
-point/provider/target admission, then independently validates selected
+The host snapshots exact scope and mapping identities before admission
+callbacks, checks that the original references were not substituted,
+renews live point/provider/target admission, then independently validates selected
 grant eligibility and passes only the subset to InvokeProtected.
 The existing protected path verifies full current coverage, target
 observations, mandatory properties and each effect-time authorization.

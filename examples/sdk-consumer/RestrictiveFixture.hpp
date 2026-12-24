@@ -150,6 +150,7 @@ namespace ue::examples::restrictive
         bool Active = true;
         bool Renew = true;
         bool RevokeAtRenewal = false;
+        bool SubstituteAtAdmission = false;
 
         explicit SFixture(bool mandatory = false)
             : TargetDeclarations(
@@ -220,6 +221,8 @@ namespace ue::examples::restrictive
             auto& f = *static_cast<SFixture*>(context);
             if (stage == ext::EAuthorityPolicyStage::Invoke && f.RevokeAtRenewal)
                 (void)f.Root.Revoker.Revoke();
+            if (stage == ext::EAuthorityPolicyStage::Select && f.SubstituteAtAdmission)
+                f.Scope[0] = std::cref(f.Child.Grant);
             return &policy.Contribution().Descriptor() == &f.Provider &&
                    &provider == &f.PolicyEndpoint &&
                    &target.Contribution().Descriptor() == &f.Target &&

@@ -118,6 +118,34 @@ namespace
                 "Unavailable association refused");
     }
 
+    void ExactScope()
+    {
+        demo::SFixture f;
+        f.Scope[0] = std::cref(f.Root.Grant);
+        f.SubstituteAtAdmission = true;
+        Require(!f.Invoke() && f.PolicyState.Calls == 0 && f.Writes == 0,
+                "Admission cannot substitute original grant identity");
+        f.SubstituteAtAdmission = false;
+        f.Scope[1] = std::cref(f.Root.Grant);
+        const std::array associations{
+            ext::detail::SPolicyAssociation{&f.Operation, &f.Requirements[0].get()}};
+        const auto ordered = ext::detail::RestrictAuthority(f.Scope, associations, {1, 0}, 2);
+        Require(ordered && ordered->size() == 2 &&
+                    &(*ordered)[0].get() == &f.Child.Grant &&
+                    &(*ordered)[1].get() == &f.Root.Grant,
+                "Subset preserves original scope order");
+
+        const auto wrongRequirement = ue::contract::ContractProperty::Create(
+            ue::information::ContractPropertyId::Parse("example.resource.write").value(),
+            ue::contract::EContractPropertyKind::AuthorityRequirement).value();
+        const std::array wrong{
+            ext::detail::SPolicyAssociation{&f.Operation, &wrongRequirement}};
+        Require(!ext::detail::RestrictAuthority(f.Scope, wrong, {0}, 2),
+                "Lookalike requirement identity is not exact");
+        const auto empty = ext::detail::RestrictAuthority(f.Scope, associations, {}, 2);
+        Require(empty && empty->empty(), "Empty subset retained");
+    }
+
     void RevocationAndEffects()
     {
         demo::SFixture renewed;
@@ -156,6 +184,7 @@ int main()
         SuccessAndRefusal();
         SelectionFailures();
         AdmissionControls();
+        ExactScope();
         RevocationAndEffects();
         std::cout << "Extension-provided authority: OK\n";
         return EXIT_SUCCESS;
