@@ -95,8 +95,14 @@ namespace
     [[maybe_unused]] void TokenTests()
     {
         Check(!VerifyWindowsLpacToken(nullptr, nullptr));
-        HANDLE token = nullptr;
-        if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token) || token == nullptr)
+        // This negative control only queries the ordinary current-process token.
+        // Its query-only pseudo-handle is borrowed and must not be closed.
+        const HANDLE token = ::GetCurrentProcessToken();
+        DWORD appContainer = 0;
+        DWORD returned = 0;
+        if (!::GetTokenInformation(token, TokenIsAppContainer, &appContainer,
+                                   static_cast<DWORD>(sizeof(appContainer)), &returned) ||
+            returned != sizeof(appContainer) || appContainer != 0)
         {
             Check(false);
             std::abort();
@@ -105,7 +111,6 @@ namespace
         DWORD size = static_cast<DWORD>(sid.size());
         Check(::CreateWellKnownSid(WinWorldSid, nullptr, sid.data(), &size));
         const auto refused = VerifyWindowsLpacToken(token, sid.data());
-        Check(::CloseHandle(token));
         Check(!refused);
     }
 

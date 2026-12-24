@@ -213,6 +213,39 @@ Only the second exact vendor SDK warning (*Enabled, same SDK version)
 is eligible for bounded review, one occurrence per exact diagnostic;
 all project warnings remain blocking. No checker disabled.
 
+## Native Windows analyzer follow-up
+
+Head `62593c30c07a50598edb82d50de695b4a55124ec`, Windows job 159641183652:
+the complete analysis build reports no C6262, C6011 or C6387 warnings
+from the previously identified sites. Its review finds two external
+SDK diagnostics and eleven unexpected occurrences. The latter are
+C28182 on the value-initialized nothrow buffer allocations, and two
+C6001 diagnostics on the token fixture's handle passed to verification.
+Keep all project diagnostics blocking. Use ordinary throwing
+make_unique in a narrow try/catch for both new buffers, preserving
+the exact same capacities, initialization, lifetime and existing
+ResourceExhausted/not_enough_memory results without relying on the
+analyzer's nothrow value-initialization model. The ordinary-token
+negative control uses the query-only current-process token
+pseudo-handle (borrowed, never closed), explicitly confirms the token
+is not an AppContainer, and retains the actual refusal oracle.
+Real token/handle creation and cleanup remain covered by native
+LPAC execution tests. No production authorization change.
+
+Local strict GCC C++23 syntax checks on nine modified consumer
+translation units reconstructed from the previously audited SDK
+and checked against exact head Git blobs passed 9/9. They are not
+Windows-native execution or exact candidate matrix qualification.
+The two exact external SDK diagnostics alone were matched by the
+revised classifier replay of the original Windows archive
+17790562295 (SHA-256
+`755741800c6becd8df187851e27527bd12424956046af76a1335d0dc2f311290`);
+all 36 original project-warning occurrences remained unexpected.
+Ten local policy tests passed. Apply exact reference formatting from
+job 159641192729 before requalification; all five formatter blobs
+verified, then update the two allocation sites as described above.
+Current native and allocation failure results remain pending.
+
 ## Remaining work
 
 Obtain actual compile and execution results, extend applicable

@@ -2,8 +2,8 @@
 
 #include <ue/extension/NativeReplacement.hpp>
 
-#include <optional>
 #include <memory>
+#include <optional>
 
 #if defined(UE_NATIVE_REPLACEMENT_ALLOCATION_BENCHMARK)
 #include "AllocationTracking.hpp"

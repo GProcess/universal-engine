@@ -234,12 +234,17 @@ namespace ue::extension::detail
             using enum ENativeLoadPhase;
             using enum ENativeLoadReason;
             // Diagnostic after native execution: this cannot undo constructor effects.
-            const std::unique_ptr<std::array<wchar_t, 32768>> loaded{
-                new (std::nothrow) std::array<wchar_t, 32768>{}};
-            if (!loaded)
+            std::unique_ptr<std::array<wchar_t, 32768>> loaded;
+            try
+            {
+                loaded = std::make_unique<std::array<wchar_t, 32768>>();
+            }
+            catch (const std::bad_alloc&)
+            {
                 return std::unexpected(detail::NativeFailure(Symbol, ResourceExhausted));
-            const auto count = ::GetModuleFileNameW(module, loaded->data(),
-                                                   static_cast<DWORD>(loaded->size()));
+            }
+            const auto count =
+                ::GetModuleFileNameW(module, loaded->data(), static_cast<DWORD>(loaded->size()));
             if (count == 0)
                 return std::unexpected(WinFailure(Symbol, ForeignModule));
             if (count >= loaded->size())

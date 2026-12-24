@@ -206,10 +206,15 @@ namespace ue::isolation
                 ::BCryptCreateHash(algorithm.Value, &hash.Value, nullptr, 0, nullptr, 0, 0) < 0)
                 return std::unexpected(std::make_error_code(failure));
 
-            const std::unique_ptr<std::array<UCHAR, 16384>> buffer{
-                new (std::nothrow) std::array<UCHAR, 16384>{}};
-            if (!buffer)
+            std::unique_ptr<std::array<UCHAR, 16384>> buffer;
+            try
+            {
+                buffer = std::make_unique<std::array<UCHAR, 16384>>();
+            }
+            catch (const std::bad_alloc&)
+            {
                 return std::unexpected(std::make_error_code(std::errc::not_enough_memory));
+            }
             std::uint64_t total = 0;
             for (;;)
             {

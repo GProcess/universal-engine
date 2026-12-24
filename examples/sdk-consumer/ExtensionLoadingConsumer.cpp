@@ -262,7 +262,8 @@ namespace
             constexpr std::array unsupported{ue::abi::SAbiVersion{99, 0}};
             auto incompatible = Take(ExtensionMetadata::Create(2, "demo.unknown_abi", {1, 0, 0},
                                                                unsupported, digest, {}));
-            const auto unsupportedCoordinatorOwner = std::make_unique<ActivationCoordinator>(MakePlan(incompatible));
+            const auto unsupportedCoordinatorOwner =
+                std::make_unique<ActivationCoordinator>(MakePlan(incompatible));
             auto& unsupportedCoordinator = *unsupportedCoordinatorOwner;
             Check(!ExtensionLoading::Load(unsupportedCoordinator, loader.Catalog, loader.Point,
                                           loader.Selected, loader.Endpoint, package, incompatible,
@@ -276,7 +277,8 @@ namespace
                                        {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
             auto dependent = Metadata("demo.dependent", digest, dependencies);
             const std::array assessments{Assess(dependent), Assess(prerequisite)};
-            const auto orderedOwner = std::make_unique<ActivationCoordinator>(Take(DependencyPlan::Resolve(assessments)));
+            const auto orderedOwner =
+                std::make_unique<ActivationCoordinator>(Take(DependencyPlan::Resolve(assessments)));
             auto& ordered = *orderedOwner;
             Check(!ExtensionLoading::Load(ordered, loader.Catalog, loader.Point, loader.Selected,
                                           loader.Endpoint, package, dependent, Evidence(dependent),
