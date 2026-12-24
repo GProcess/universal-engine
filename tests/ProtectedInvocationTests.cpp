@@ -798,7 +798,7 @@ namespace
     bool TestProtectedSequence()
     {
         namespace comp = ue::composition;
-        for (const int mode : {0, 1, 2})
+        for (const int mode : {0, 1, 2, 3, 4, 5})
         {
             SFixture fixture;
             auto controlled = authority::SControlledAuthority::Issue(
@@ -829,7 +829,7 @@ namespace
                 contributions::ContributionView::Create(descriptor, view).value();
             const auto binding =
                 contributions::ContributionBinding::Create(view, contribution).value();
-            const SSequenceProbe state{&controlled.Revoker, mode == 2};
+            const SSequenceProbe state{&controlled.Revoker, mode == 2 || mode == 5};
             const auto endpoint =
                 invocation::InvocationEndpoint::Create(contribution, BeforeProtected,
                                                        information::ValueView::Borrow(state))
@@ -846,7 +846,8 @@ namespace
                                                                    {2, 2, 4, 4096, 8})
                                    .value();
             const authority::AuthorityScopeView selected =
-                mode == 1 ? authority::AuthorityScopeView{} : authority::AuthorityScopeView{scope};
+                mode == 1 || mode == 4 ? authority::AuthorityScopeView{}
+                                       : authority::AuthorityScopeView{scope};
             const std::array steps{
                 comp::SSequenceStep{0, binding,
                                     comp::SNativeSequenceEndpoint{endpoint, {.Admit = AdmitPlain}}},
@@ -861,11 +862,18 @@ namespace
 
             fixture.Probe.Events.clear();
             {
-                const auto result = plan->Execute(
-                    fixture.Inputs, {.Admit = AdmitOuter,
-                                     .AssessProperty = AssessOuter,
-                                     .Arguments = {.RequireContentValidation = true}});
-                if (mode == 0)
+                const comp::SSequencePolicy sequencePolicy{
+                    .Admit = AdmitOuter,
+                    .AssessProperty = AssessOuter,
+                    .Arguments = {.RequireContentValidation = true}};
+                const std::array<authority::AuthorityScopeView, 2> scopes{
+                    authority::AuthorityScopeView{},
+                    mode == 3 ? authority::AuthorityScopeView{}
+                              : authority::AuthorityScopeView{scope}};
+                const auto result = mode < 3
+                                        ? plan->Execute(fixture.Inputs, sequencePolicy)
+                                        : plan->ExecuteScoped(fixture.Inputs, sequencePolicy, scopes);
+                if (mode == 0 || mode == 4)
                 {
                     if (!Check(result && fixture.Probe.NativeCalls == 1 &&
                                    result->Find("output") != nullptr &&
@@ -894,7 +902,7 @@ namespace
                 }
             }
 
-            if (!Check(fixture.Probe.Destroyed == (mode == 0 ? 1U : 0U),
+            if (!Check(fixture.Probe.Destroyed == (mode == 0 || mode == 4 ? 1U : 0U),
                        "Protected sequence result ownership"))
             {
                 return false;
@@ -931,7 +939,7 @@ namespace
     bool TestProtectedControl()
     {
         namespace comp = ue::composition;
-        for (const int mode : {0, 1, 2, 3})
+        for (const int mode : {0, 1, 2, 3, 4, 5, 6})
         {
             SFixture fixture;
             auto controlled = authority::SControlledAuthority::Issue(
@@ -971,7 +979,7 @@ namespace
                 contributions::ContributionView::Create(descriptor, view).value();
             const auto binding =
                 contributions::ContributionBinding::Create(view, contribution).value();
-            const SPredicateState state{&boolean, mode != 3};
+            const SPredicateState state{&boolean, mode != 3 && mode != 6};
             const auto endpoint =
                 invocation::InvocationEndpoint::Create(contribution, SelectProtected,
                                                        information::ValueView::Borrow(state))
@@ -1001,8 +1009,8 @@ namespace
                                                                    {1, 2, 4, 4096, 8})
                                    .value();
             const authority::AuthorityScopeView selected =
-                mode == 1 || mode == 3 ? authority::AuthorityScopeView{}
-                                       : authority::AuthorityScopeView{scope};
+                mode == 1 || mode == 3 || mode == 5 ? authority::AuthorityScopeView{}
+                                                    : authority::AuthorityScopeView{scope};
             const std::array steps{comp::SSequenceStep{
                 0, fixture.Binding,
                 comp::SProtectedSequenceEndpoint{fixture.Endpoint, selected, Policy}}};
@@ -1048,14 +1056,25 @@ namespace
 
             fixture.Probe.Events.clear();
             {
-                const auto result = plan->Execute(
-                    fixture.Inputs, {.Admit = AdmitControl,
-                                     .AssessProperty = AssessOuter,
-                                     .Arguments = {.RequireContentValidation = true}});
-                if (mode == 0 || mode == 3)
+                const comp::SControlPolicy controlPolicy{
+                    .Admit = AdmitControl,
+                    .AssessProperty = AssessOuter,
+                    .Arguments = {.RequireContentValidation = true}};
+                const std::array<authority::AuthorityScopeView, 1> emptyScopes{};
+                const std::array<authority::AuthorityScopeView, 1> selectedScopes{
+                    authority::AuthorityScopeView{scope}};
+                const comp::SControlScopes scopes{
+                    emptyScopes, mode == 5 ? comp::SequenceAuthorityScopes{selectedScopes}
+                                          : comp::SequenceAuthorityScopes{emptyScopes},
+                    mode == 6 ? comp::SequenceAuthorityScopes{selectedScopes}
+                              : comp::SequenceAuthorityScopes{emptyScopes}};
+                const auto result = mode < 4
+                                        ? plan->Execute(fixture.Inputs, controlPolicy)
+                                        : plan->ExecuteScoped(fixture.Inputs, controlPolicy, scopes);
+                if (mode == 0 || mode == 3 || mode == 5 || mode == 6)
                 {
                     if (!Check(
-                            result && result->SelectedBranch() == (mode == 0) &&
+                            result && result->SelectedBranch() == (mode == 0 || mode == 5) &&
                                 result->CompletedInvocations() == 2 &&
                                 fixture.Probe.NativeCalls == 1 && result->Arguments().size() == 1 &&
                                 result->Arguments().front().Value.NativeView().TryGet<SOutput>() !=
@@ -1083,7 +1102,8 @@ namespace
                 }
             }
 
-            if (!Check(fixture.Probe.Destroyed == (mode == 0 || mode == 3 ? 1U : 0U),
+            if (!Check(fixture.Probe.Destroyed ==
+                           (mode == 0 || mode == 3 || mode == 5 || mode == 6 ? 1U : 0U),
                        "Protected conditional ownership"))
             {
                 return false;

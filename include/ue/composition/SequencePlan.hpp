@@ -39,6 +39,10 @@ namespace ue::composition
         std::variant<SNativeSequenceEndpoint, SProtectedSequenceEndpoint> Endpoint;
     };
 
+    // A scope for every node index, including empty scopes for native nodes.
+    // These views are borrowed only during a scoped call.
+    using SequenceAuthorityScopes = std::span<const authority::AuthorityScopeView>;
+
     using SequenceAdmissionOperation = TResult<void> (*)(const CompositionDefinition&,
                                                          contract::ArgumentSequenceView);
 
@@ -231,6 +235,26 @@ namespace ue::composition
             return {};
         }
 
+        [[nodiscard]] TResult<void> CheckScopes(SequenceAuthorityScopes scopes) const noexcept
+        {
+            if (!HasValue() || scopes.size() != Steps_.size())
+            {
+                return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+            }
+
+            for (const auto& step : Steps_)
+            {
+                if (step.Node >= scopes.size() ||
+                    (std::holds_alternative<SNativeSequenceEndpoint>(step.Endpoint) &&
+                     !scopes[step.Node].empty()))
+                {
+                    return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+                }
+            }
+
+            return {};
+        }
+
         // Returned failures preserve completed progress and the original node
         // failure. Exceptions propagate per existing invocation boundaries;
         // destruction releases owned storage, not external effects.
@@ -238,11 +262,37 @@ namespace ue::composition
                                              SSequencePolicy policy,
                                              SSequenceControl control = {}) const
         {
+            return ExecuteImpl(inputs, policy, control, std::nullopt);
+        }
+
+        // Never consult stored grants when explicit call scopes are supplied.
+        [[nodiscard]] SequenceResult ExecuteScoped(contract::ArgumentSequenceView inputs,
+                                                   SSequencePolicy policy,
+                                                   SequenceAuthorityScopes scopes,
+                                                   SSequenceControl control = {}) const
+        {
+            return ExecuteImpl(inputs, policy, control, scopes);
+        }
+
+    private:
+        [[nodiscard]] SequenceResult
+        ExecuteImpl(contract::ArgumentSequenceView inputs, SSequencePolicy policy,
+                    SSequenceControl control,
+                    std::optional<SequenceAuthorityScopes> scopes) const
+        {
             using Phase = ESequencePhase;
 
             if (const auto checked = CheckAssociations(); !checked)
             {
                 return Fail(Phase::Preflight, checked.error(), 0);
+            }
+
+            if (scopes)
+            {
+                if (const auto checked = CheckScopes(*scopes); !checked)
+                {
+                    return Fail(Phase::Preflight, checked.error(), 0);
+                }
             }
 
             const auto interface = *Definition_->Interface();
@@ -330,7 +380,8 @@ namespace ue::composition
 
                 auto invoked =
                     std::visit([&](const auto& endpoint) -> invocation::InvocationResult
-                               { return InvokeStep(step, endpoint, arguments); }, step.Endpoint);
+                               { return InvokeStep(step, endpoint, arguments, scopes); },
+                               step.Endpoint);
 
                 if (!invoked)
                 {
@@ -376,7 +427,6 @@ namespace ue::composition
             return result;
         }
 
-    private:
         [[nodiscard]] static TResult<void> CheckShape(const CompositionDefinition& definition,
                                                       std::span<const SSequenceStep> steps) noexcept
         {
@@ -468,17 +518,20 @@ namespace ue::composition
 
         [[nodiscard]] static invocation::InvocationResult
         InvokeStep(const SSequenceStep& step, const SNativeSequenceEndpoint& endpoint,
-                   contract::ArgumentSequenceView inputs)
+                   contract::ArgumentSequenceView inputs,
+                   std::optional<SequenceAuthorityScopes>)
         {
             return invocation::Invoke(step.Binding, endpoint.Endpoint, inputs, endpoint.Policy);
         }
 
         [[nodiscard]] static invocation::InvocationResult
         InvokeStep(const SSequenceStep& step, const SProtectedSequenceEndpoint& endpoint,
-                   contract::ArgumentSequenceView inputs)
+                   contract::ArgumentSequenceView inputs,
+                   std::optional<SequenceAuthorityScopes> scopes)
         {
-            return invocation::InvokeProtected(step.Binding, endpoint.Endpoint, inputs,
-                                               endpoint.Authority, endpoint.Policy);
+            const auto authority = scopes ? (*scopes)[step.Node] : endpoint.Authority;
+            return invocation::InvokeProtected(step.Binding, endpoint.Endpoint, inputs, authority,
+                                               endpoint.Policy);
         }
 
         [[nodiscard]] static const contract::SNamedArgument*

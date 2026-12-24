@@ -32,6 +32,15 @@ namespace ue::composition
         contract::SArgumentValidationPolicy Arguments = {};
     };
 
+    // Explicit, distinct call-site scopes for all three children, even when a
+    // branch is not selected. Repeated body calls reuse only the supplied view.
+    struct SControlScopes
+    {
+        SequenceAuthorityScopes Predicate;
+        SequenceAuthorityScopes First;
+        SequenceAuthorityScopes Second;
+    };
+
     struct SControlLimits
     {
         std::size_t MaxIterations;
@@ -264,14 +273,56 @@ namespace ue::composition
             return CheckBudget();
         }
 
+        [[nodiscard]] contract::ContractView Interface() const noexcept
+        {
+            return Interface_;
+        }
+
+        [[nodiscard]] TResult<void> CheckScopes(SControlScopes scopes) const noexcept
+        {
+            if (const auto checked = Predicate_.Plan.get().CheckScopes(scopes.Predicate);
+                !checked)
+            {
+                return checked;
+            }
+            if (const auto checked = First_.Plan.get().CheckScopes(scopes.First); !checked)
+            {
+                return checked;
+            }
+            return Second_.Plan.get().CheckScopes(scopes.Second);
+        }
+
         [[nodiscard]] ControlResult Execute(contract::ArgumentSequenceView inputs,
                                             SControlPolicy policy,
                                             SSequenceControl control = {}) const
+        {
+            return ExecuteImpl(inputs, policy, control, std::nullopt);
+        }
+
+        [[nodiscard]] ControlResult ExecuteScoped(contract::ArgumentSequenceView inputs,
+                                                  SControlPolicy policy, SControlScopes scopes,
+                                                  SSequenceControl control = {}) const
+        {
+            return ExecuteImpl(inputs, policy, control, scopes);
+        }
+
+    private:
+        [[nodiscard]] ControlResult ExecuteImpl(contract::ArgumentSequenceView inputs,
+                                                SControlPolicy policy, SSequenceControl control,
+                                                std::optional<SControlScopes> scopes) const
         {
             using Phase = EControlPhase;
             if (const auto checked = CheckAssociations(); !checked)
             {
                 return Fail(Phase::Preflight, checked.error(), 0, 0);
+            }
+
+            if (scopes)
+            {
+                if (const auto checked = CheckScopes(*scopes); !checked)
+                {
+                    return Fail(Phase::Preflight, checked.error(), 0, 0);
+                }
             }
 
             if (inputs.size() > Interface_.Signature().Inputs().size())
@@ -319,6 +370,16 @@ namespace ue::composition
             }
 
             auto state = inputs;
+            const auto executeChild = [&](const SControlChild& child,
+                                          SequenceAuthorityScopes selectedScopes)
+            {
+                if (scopes)
+                {
+                    return child.Plan.get().ExecuteScoped(state, child.Policy, selectedScopes,
+                                                          control);
+                }
+                return child.Plan.get().Execute(state, child.Policy, control);
+            };
 
             for (;;)
             {
@@ -330,7 +391,8 @@ namespace ue::composition
                 bool decision = false;
                 {
                     const auto evaluated =
-                        Predicate_.Plan.get().Execute(state, Predicate_.Policy, control);
+                        executeChild(Predicate_, scopes ? scopes->Predicate
+                                                       : SequenceAuthorityScopes{});
                     if (!evaluated)
                     {
                         return ChildFailure(Phase::Predicate, evaluated.error(), result);
@@ -360,7 +422,9 @@ namespace ue::composition
                 {
                     result.Branch_ = decision;
                     const auto& selected = decision ? First_ : Second_;
-                    auto executed = selected.Plan.get().Execute(state, selected.Policy, control);
+                    auto executed = executeChild(
+                        selected, scopes ? (decision ? scopes->First : scopes->Second)
+                                         : SequenceAuthorityScopes{});
                     if (!executed)
                     {
                         return ChildFailure(Phase::Branch, executed.error(), result);
@@ -372,7 +436,8 @@ namespace ue::composition
 
                 if (!decision)
                 {
-                    auto finalized = Second_.Plan.get().Execute(state, Second_.Policy, control);
+                    auto finalized =
+                        executeChild(Second_, scopes ? scopes->Second : SequenceAuthorityScopes{});
                     if (!finalized)
                     {
                         return ChildFailure(Phase::Finalizer, finalized.error(), result);
@@ -388,7 +453,8 @@ namespace ue::composition
                                    result);
                 }
 
-                auto executed = First_.Plan.get().Execute(state, First_.Policy, control);
+                auto executed =
+                    executeChild(First_, scopes ? scopes->First : SequenceAuthorityScopes{});
                 if (!executed)
                 {
                     return ChildFailure(Phase::Body, executed.error(), result);
@@ -419,7 +485,6 @@ namespace ue::composition
             return result;
         }
 
-    private:
         ControlPlan(contract::ContractView interface, SControlChild predicate, SControlChild first,
                     SControlChild second,
                     std::reference_wrapper<const information::NativeRepresentation> boolean,
