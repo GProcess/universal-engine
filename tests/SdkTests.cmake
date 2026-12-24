@@ -253,6 +253,8 @@ RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-native-pub
 message(STATUS "Installed SDK native contribution publication: OK")
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-native-lifetime-consumer-run)
 message(STATUS "Installed SDK native extension lifetime: OK")
+RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-extension-loading-consumer-run)
+message(STATUS "Installed SDK extension-provided loading: OK")
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-native-replacement-consumer-run)
 message(STATUS "Installed SDK controlled native replacement: OK")
 RunChecked("${CMAKE_COMMAND}" --build "${consumer_build}" --target ue-external-process-consumer-run)

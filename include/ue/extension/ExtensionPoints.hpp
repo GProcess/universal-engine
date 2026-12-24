@@ -482,6 +482,32 @@ namespace ue::extension
             return std::forward<Operation>(operation)(selected.Binding_);
         }
 
+        // A specialized adapter can require the exact expected point, not just
+        // a structurally compatible contract at another point.
+        template <typename T, typename Operation>
+        [[nodiscard]] TResult<T> ConsumeAt(const PointHandle& point, const PointBinding& selected,
+                                           PointAdmissionOperation admit, Operation&& operation)
+        {
+            if (point.Scope_ != Scope_ || point.Scope_ != selected.Point_.Scope_ ||
+                point.Serial_ != selected.Point_.Serial_)
+            {
+                return std::unexpected(make_error_code(EErrorCode::InvalidState));
+            }
+            if (Busy_)
+            {
+                return std::unexpected(BusyError());
+            }
+            const SGuard guard{Busy_};
+            if (const auto checked = AdmitUse(selected, admit); !checked)
+            {
+                return std::unexpected(checked.error());
+            }
+            // The renewal callable is borrowed only for this operation. It
+            // repeats point admission while the exact association is gated.
+            const auto renew = [&]() { return AdmitUse(selected, admit); };
+            return std::forward<Operation>(operation)(selected.Binding_, renew);
+        }
+
         [[nodiscard]] invocation::InvocationResult
         Invoke(const PointBinding& selected, PointAdmissionOperation admit,
                const invocation::InvocationEndpoint& endpoint,

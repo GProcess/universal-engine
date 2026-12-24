@@ -135,7 +135,9 @@ The maintainer approved [Round 69 — Conditional Control and Repetition](decisi
 The maintainer approved [Round 70 — Reusable Recursive Composition](decisions/074-recursive-composition.md).
 [Task 074 qualified and closed (PR 71)](https://github.com/GProcess/universal-engine/pull/71#issuecomment-8022744700).
 The maintainer approved [Round 71 — Custom Extension Points](decisions/075-custom-extension-points.md).
-Task 075 is a qualification candidate. Round 72 remains a separate material decision.
+[Task 075 qualified and closed (PR 72)](https://github.com/GProcess/universal-engine/pull/72#issuecomment-8023495739).
+The maintainer approved [Round 72 — Extension-provided Loading](decisions/076-extension-loading.md).
+Task 076 is a qualification candidate. Round 73 remains a separate material decision.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
