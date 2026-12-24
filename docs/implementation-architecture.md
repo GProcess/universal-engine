@@ -1049,4 +1049,4 @@ architectural adequacy.
 - [Fundamental Model](fundamental-model.md)
 - [Operational Architecture](operational-architecture.md)
 - [Implementation Roadmap](roadmap.md)
-- [Project Overview](../README.md)
+- [Project Overview (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/README.md)

@@ -445,7 +445,7 @@ and representative distributed cooperation.
 
 Approved by the maintainer on 2026-12-22, before Task 061 implementation.
 The complete milestone plan is recorded in
-[development/decisions/m06-task-plan.md](../development/decisions/m06-task-plan.md).
+[development/decisions/m06-task-plan.md (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/m06-task-plan.md).
 Task-specific public contracts, mechanisms and security decisions retain
 their separate approval gates.
 
@@ -538,7 +538,7 @@ recursive extension of fundamental mechanisms.
 
 ### 10.3. Implementation Tasks
 
-Approved on 2026-12-23. See the [complete M07 decision](../development/decisions/m07-task-plan.md).
+Approved on 2026-12-23. See the [complete M07 decision (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/m07-task-plan.md).
 The approved orientation is fundamental typed composition independent of
 any particular textual language, visual editor or workflow UI. Preserve
 existing contracts, explicit effects and authority, lifetime and isolation.
@@ -634,12 +634,12 @@ fundamental responsibilities.
 ### 11.3. Implementation Tasks
 
 Approved by the maintainer on 2026-12-24. See the
-[complete M08 decision](../development/decisions/m08-task-plan.md).
+[complete M08 decision (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/m08-task-plan.md).
 The approved approach is evidence-first qualification and targeted gap
 closure, not routine repetition of all previous checks or speculative
 redesign. The maintainer [approved the V1 quality amendment](https://github.com/GProcess/universal-engine/pull/83#issuecomment-8035435346) on
 2026-12-24, after the initial plan and before Task 086. See the
-[amended plan and mandatory sub-gates](../development/decisions/m08-task-plan.md#approved-v1-quality-amendment).
+[amended plan and mandatory sub-gates (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/m08-task-plan.md#approved-v1-quality-amendment).
 Stable task identifiers and the initial architectural obligations remain.
 
 | Task | Responsibility | Objective and scope | Expected deliverable and qualification evidence | Prerequisites | Status |
@@ -680,57 +680,57 @@ plan amendment. Final exact-release qualification is mandatory.
 | Compatibility and lifecycle | 086, 087, 089: stable/experimental classification, evolution/deprecation and migration |
 | Clean installation and security reporting | 088, 089, 090: independent install, release inventory and vulnerability policy |
 
-The [Task 081 coverage and gap ledger](../development/decisions/081-operational-coverage-audit.md)
+The [Task 081 coverage and gap ledger (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/081-operational-coverage-audit.md)
 records all 10 fundamental responsibilities, 40 operational obligations,
 30 scenarios and 10 architecture risks. Its open closure items G01–G10
 are assigned to Tasks 082–090; none is a waiver of V1 acceptance.
-[Task 082 architecture audit](../development/decisions/082-architecture-minimality-audit.md)
+[Task 082 architecture audit (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/082-architecture-minimality-audit.md)
 records G01 structural closure, dependency evidence and the security
 boundary inventory; G02–G10 remain open.
-[Task 083 security qualification](../development/decisions/083-security-privacy-qualification.md)
+[Task 083 security qualification (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/083-security-privacy-qualification.md)
 records the threat model, targeted adversarial controls and Q-28
 privacy evidence; [Task 083 closure](https://github.com/GProcess/universal-engine/pull/81#issuecomment-8034295380)
 closes G02/G03 in the representative scope.
-[Task 084 platform qualification](../development/decisions/084-platform-qualification.md)
+[Task 084 platform qualification (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/084-platform-qualification.md)
 records all 40 obligations across the tested Windows/Linux toolchains,
 actual native profile/refusal evidence and environmental limits. G04
 closed by the [Task 084 receipt](https://github.com/GProcess/universal-engine/pull/82#issuecomment-8034536304).
-[Task 085 performance qualification](../development/decisions/085-resource-performance-qualification.md)
+[Task 085 performance qualification (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/085-resource-performance-qualification.md)
 records the actual reference observations and new benchmark coverage;
 G05 and representative Q-30 closed by the [Task 085 receipt](https://github.com/GProcess/universal-engine/pull/83#issuecomment-8035539190).
 The [quality amendment integration](https://github.com/GProcess/universal-engine/pull/84#issuecomment-8035705122) is qualified.
-[Task 086.1 codebase and repository audit](../development/decisions/086-1-codebase-repository-audit.md)
+[Task 086.1 codebase and repository audit (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/086-1-codebase-repository-audit.md)
 records all tracked groups and the F001–F014 findings before refactoring.
 [086.1 qualified and closed](https://github.com/GProcess/universal-engine/pull/85#issuecomment-8036416023).
-[Task 086.2 code and file refactoring](../development/decisions/086-2-code-file-refactoring.md)
+[Task 086.2 code and file refactoring (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/086-2-code-file-refactoring.md)
 records narrow F002/F003 extractions, targeted checks and paired
 observations. [086.2 qualified and closed](https://github.com/GProcess/universal-engine/pull/86#issuecomment-8037899386).
-[Task 086.3 build and tooling refactoring](../development/decisions/086-3-build-tooling-refactoring.md)
+[Task 086.3 build and tooling refactoring (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/086-3-build-tooling-refactoring.md)
 is [qualified and closed](https://github.com/GProcess/universal-engine/pull/87#issuecomment-8040099484).
-[Task 086.4 quality and regression assurance](../development/decisions/086-4-quality-regression-assurance.md)
+[Task 086.4 quality and regression assurance (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/086-4-quality-regression-assurance.md)
 is [qualified and closed](https://github.com/GProcess/universal-engine/pull/88#issuecomment-8044670011).
-[Task 086.5 API and public contract stabilization](../development/decisions/086-5-api-contract-stabilization.md)
+[Task 086.5 API and public contract stabilization (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/086-5-api-contract-stabilization.md)
 implements the approved stability boundary and naming decision;
 [086.5, Task 086 and G06 qualified and closed](https://github.com/GProcess/universal-engine/pull/89#issuecomment-8045929060).
-[Task 087.1 binary and wire inventory](../development/decisions/087-1-binary-wire-inventory.md)
+[Task 087.1 binary and wire inventory (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/087-1-binary-wire-inventory.md)
 records the existing C ABI, wire/schema identities and applicable
 compatibility evidence. [087.1 qualified and closed](https://github.com/GProcess/universal-engine/pull/90#issuecomment-8046143536).
-[Task 087.2–087.3 compatibility policy and executable qualification](../development/decisions/087-2-3-compatibility-qualification.md)
+[Task 087.2–087.3 compatibility policy and executable qualification (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/087-2-3-compatibility-qualification.md)
 records approved ABI-087-01–03 and the required installed SDK evidence.
 [087.2, 087.3, Task 087 and G07 qualified and closed](https://github.com/GProcess/universal-engine/pull/91#issuecomment-8047205781).
-[Task 088.1 distribution inventory](../development/decisions/088-1-distribution-inventory.md)
+[Task 088.1 distribution inventory (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/088-1-distribution-inventory.md)
 records package membership and tracks documentation and reproducibility
 findings. [088.1 qualified and closed](https://github.com/GProcess/universal-engine/pull/92#issuecomment-8047293547).
-[Task 088.2 installation and compatibility](../development/decisions/088-2-installation-compatibility.md)
+[Task 088.2 installation and compatibility (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/088-2-installation-compatibility.md)
 records clean installation, relocation and refusal controls.
 [088.2 qualified and closed](https://github.com/GProcess/universal-engine/pull/93#issuecomment-8047371484).
-[088.3 supply chain and security maintenance](../development/decisions/088-3-supply-chain.md)
+[088.3 supply chain and security maintenance (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/088-3-supply-chain.md)
 records the SBOM baseline and the approved handling policy.
 [088.3 qualified and closed](https://github.com/GProcess/universal-engine/pull/94#issuecomment-8048600902).
-[088.4 provenance and reproducibility](../development/decisions/088-4-provenance.md)
+[088.4 provenance and reproducibility (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/088-4-provenance.md)
 compares the two hosted builds and a controlled local build pair.
 [Task 088 and G08 qualified and closed](https://github.com/GProcess/universal-engine/pull/95#issuecomment-8048892083).
-[Task 089.1 documentation audit](../development/decisions/089-1-documentation-audit.md)
+[Task 089.1 documentation audit (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/089-1-documentation-audit.md)
 records the pinned inventory and initial repository navigation increment.
 Installed navigation, packaging and the full documentation qualification remain open.
 Q-28 is assigned to 083, Q-29 to 084 and Q-30 to 085. All Q-01–30
@@ -1082,7 +1082,7 @@ convention.
 - [Fundamental Model](fundamental-model.md)
 - [Operational Architecture](operational-architecture.md)
 - [Implementation Architecture](implementation-architecture.md)
-- [Project Overview](../README.md)
+- [Project Overview (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/README.md)
 - [Dynamic Contracts](dynamic-contracts.md)
 - [Contribution Registration and Discovery](contribution-discovery.md)
 - [Resolution and Binding](resolution-binding.md)

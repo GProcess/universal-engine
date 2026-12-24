@@ -80,8 +80,12 @@ file(GENERATE
 install(
     FILES
         "${CMAKE_CURRENT_BINARY_DIR}/ue-build-info/$<CONFIG>/build-info.txt"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/distribution-compatibility.md"
     DESTINATION "${ue_data_install_dir}"
+    COMPONENT Common
+)
+install(
+    FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/distribution-compatibility.md"
+    DESTINATION "${ue_data_install_dir}/docs"
     COMPONENT Common
 )
 

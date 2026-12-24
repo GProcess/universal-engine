@@ -143,7 +143,7 @@ set(package_dir
 
 foreach(required_file IN ITEMS
     "${data_dir}/LICENSE"
-    "${data_dir}/sdk-integration.md"
+    "${data_dir}/docs/sdk-integration.md"
     "${package_dir}/UniversalEngineConfig.cmake"
     "${package_dir}/UniversalEngineConfigVersion.cmake"
     "${package_dir}/UniversalEngineTargets.cmake"

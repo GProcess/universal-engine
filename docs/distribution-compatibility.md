@@ -14,6 +14,31 @@ All profiles originate from the same implementation.
 
 The SDK does not require the standalone application.
 
+### Documentation layout
+
+All profiles use the canonical `docs/` hierarchy under the installation
+data directory (normally `share/UniversalEngine`). Start with:
+
+| Profile | Entry point under `docs/` |
+| --- | --- |
+| Runtime | `user-guide.md` |
+| SDK | `sdk-integration.md` |
+| Complete | Both entry points and the long-term vision |
+
+This compatibility document is shared by every profile. SDK includes the
+linked technical references and historical context so that its relative
+navigation does not require Internet access. References explicitly marked
+as repository material are online; historical qualification observations
+apply to the recorded revisions, not to all distributions.
+
+The earlier 0.6.0 archives used flat data-directory documentation names.
+For this candidate, `usage.md` is replaced by `docs/user-guide.md`, and
+`distribution-compatibility.md` and the former SDK Markdown files move
+under `docs/`. Update documentation bookmarks or scripts that locate
+those files. No old-path duplicate copies are installed. This changes
+neither the executable location nor the native header, library, ABI or
+CMake package paths.
+
 ## 2. Initial Distribution Targets
 
 | System | Architecture | Toolchain | Archive |

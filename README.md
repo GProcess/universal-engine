@@ -196,8 +196,9 @@ cmake --build build-directory --target ue_package
 
 The available profiles are Runtime, SDK and Complete.
 
-See the SDK integration and distribution compatibility
-documentation for requirements and usage instructions.
+See [distribution compatibility](docs/distribution-compatibility.md) for
+requirements and the installed documentation paths, or start with the
+[user guide](docs/user-guide.md) or [SDK guide](docs/sdk-integration.md).
 
 ## Testing
 
@@ -294,7 +295,8 @@ recorded revisions and environments, rather than a promise about every build.
 ### Start here
 
 - [Distribution and compatibility](docs/distribution-compatibility.md)
-- [Command-line interface](docs/initial-cli.md)
+- [User guide and CLI quickstart](docs/user-guide.md)
+- [Command-line interface reference](docs/initial-cli.md)
 - [SDK integration](docs/sdk-integration.md)
 - [Standalone application](docs/standalone-application.md)
 - [SDK and distribution architecture](docs/sdk-distribution.md)

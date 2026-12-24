@@ -97,6 +97,8 @@ def platform_inventory(groups, tree, platform, generated):
                 spec = source(tree, installed)
             elif installed == DATA + 'LICENSE':
                 spec = source(tree, 'LICENSE')
+            elif installed.startswith(DATA + 'docs/') and installed.endswith('.md'):
+                spec = source(tree, installed.removeprefix(DATA))
             elif installed == DATA + 'usage.md':
                 spec = source(tree, 'docs/initial-cli.md')
             elif installed.startswith(DATA + 'examples/'):
@@ -112,7 +114,11 @@ def platform_inventory(groups, tree, platform, generated):
             'Overlapping distribution components')
     docs = {DATA + path: source(tree, path) for path in tree
             if path.startswith('docs/') and path.endswith('.md')}
-    require(not (set(docs) & (set(common) | set(runtime) | set(sdk))), 'Overlapping documentation')
+    # The canonical documentation paths belong to exactly one install component.
+    # The complete inventory is the union, with only unassigned docs added.
+    assigned = common | runtime | sdk
+    require(all(assigned[path] == docs[path] for path in set(docs) & set(assigned)),
+            'Conflicting documentation source mapping')
     require({path for path in tree if path.startswith('include/')} ==
             {path for path in sdk if path.startswith('include/')}, 'Header inventory mismatch')
     return {'runtime': common | runtime, 'sdk': common | sdk,

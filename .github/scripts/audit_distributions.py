@@ -11,12 +11,16 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import posixpath
 import re
 import stat
 import sys
 import tarfile
 import time
+from urllib.parse import unquote, urlsplit
 import zipfile
+
+from markdown_links import LINK, markdown
 
 MAX_MEMBER = 128 * 1024 * 1024
 MAX_TOTAL = 512 * 1024 * 1024
@@ -105,6 +109,38 @@ def verify_source(data, spec, label):
             f'Source bytes mismatch: {label}')
 
 
+def verify_documentation_links(files):
+    """Check ordinary relative inline links in the canonical installed docs.
+
+    External URLs and fragments are not fetched or anchor-validated.
+    Legacy archive layouts retain their historical audit semantics.
+    """
+    prefix = 'share/UniversalEngine/docs/'
+    if ('share/UniversalEngine/distribution-compatibility.md' in files or
+            prefix + 'distribution-compatibility.md' not in files):
+        return None
+    count = 0
+    for path, data in files.items():
+        if not path.startswith(prefix) or not path.endswith('.md'):
+            continue
+        _, prose = markdown(data.decode('utf-8'))
+        for target in LINK.findall(prose):
+            parsed = urlsplit(target)
+            if parsed.scheme in ('http', 'https', 'mailto'):
+                continue
+            require(not parsed.scheme and not parsed.netloc,
+                    f'Unsupported documentation URL: {path}: {target}')
+            if not parsed.path:
+                continue
+            relative = unquote(parsed.path)
+            require(not relative.startswith('/') and '\\' not in relative,
+                    f'Nonportable documentation path: {path}: {target}')
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(path), relative))
+            require(resolved in files, f'Missing installed documentation link: {path}: {target}')
+            count += 1
+    return count
+
+
 def library_only_parity(normal, library, compiler):
     """Independent runners may differ only in recorded host kernel revision."""
     require(set(normal) == set(library), f'Library-only inventory mismatch: {compiler}')
@@ -185,9 +221,12 @@ def audit(manifest, directory):
             if not library_only:
                 prior = portable.setdefault(profile, text)
                 require(prior == text, f'Portable content mismatch: {name}')
+            links = verify_documentation_links(files)
             group[profile] = files
             receipt['archives'][profile] = {'sha256': digest, 'files': len(files),
                                             'source_files': len(text), 'metadata': meta}
+            if links is not None:
+                receipt['archives'][profile]['documentation_links'] = links
         if not library_only:
             for profile in ('runtime', 'sdk'):
                 require(all(group['complete'].get(n) == v for n, v in group[profile].items()),

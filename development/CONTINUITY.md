@@ -216,8 +216,11 @@ records the exact archive receipts, byte comparisons and F03 limits.
 [088.4, Task 088 and G08 qualified and closed](https://github.com/GProcess/universal-engine/pull/95#issuecomment-8048892083).
 [089.1 documentation audit](decisions/089-1-documentation-audit.md) records
 the inventory and first reader-oriented navigation increment. Continue the
-remaining 089.1 semantic, installed navigation and packaging review before
-closing it. Carry 088.1-F01/F02 through 089.4. No publication authorized.
+remaining 089.1 semantic review. The [documentation layout candidate](decisions/089-1-documentation-layout.md)
+implements shared installed paths, profile-specific entry points and
+relative link controls. Require full qualification and independent archive
+audit before claiming closure of its packaging findings. Carry remaining
+088.1-F01/F02 obligations through 089.4. No publication authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

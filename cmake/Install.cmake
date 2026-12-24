@@ -73,9 +73,8 @@ if(UE_BUILD_APP)
     )
 
     install(
-        FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/initial-cli.md"
-        DESTINATION "${ue_data_install_dir}"
-        RENAME usage.md
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/user-guide.md"
+        DESTINATION "${ue_data_install_dir}/docs"
         COMPONENT Runtime
     )
 endif()
@@ -211,32 +210,86 @@ install(
     COMPONENT SDK
 )
 
-install(
-    FILES
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/sdk-integration.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/native-c-abi.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/abi-compatibility.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-discovery.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-dependencies.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/native-extension-loading.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-activation.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-publication.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-lifetime.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/extension-replacement.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/native-extension-integration-qualification.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/external-process.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/boundary-representation.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/external-session.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/isolation-admission.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/windows-lpac.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/linux-native-isolation.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/resource-control.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/local-multi-instance.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/remote-distributed-interaction.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs/isolation-distributed-qualification.md"
-    DESTINATION "${ue_data_install_dir}"
-    COMPONENT SDK
+# Keep the SDK's technical references available offline. The profile uses
+# the same canonical paths as Complete, with no second flat copy.
+set(ue_sdk_documents
+    "abi-compatibility.md"
+    "asynchronous-completion.md"
+    "authority-enforcement.md"
+    "bootstrap-qualification.md"
+    "boundary-representation.md"
+    "cancellation-temporal-semantics.md"
+    "coding-standards.md"
+    "composition-contracts.md"
+    "composition-recursive-qualification.md"
+    "concurrent-execution.md"
+    "contribution-discovery.md"
+    "conversion-compatibility.md"
+    "custom-extension-points.md"
+    "delegation-restriction-revocation.md"
+    "dynamic-contracts.md"
+    "dynamic-foundation-qualification.md"
+    "dynamic-information.md"
+    "dynamic-invocation.md"
+    "error-semantics.md"
+    "events.md"
+    "execution-context.md"
+    "execution-interaction-qualification.md"
+    "execution-lifecycle.md"
+    "extension-activation.md"
+    "extension-dependencies.md"
+    "extension-discovery.md"
+    "extension-lifetime.md"
+    "extension-provided-authority.md"
+    "extension-provided-execution.md"
+    "extension-provided-interaction.md"
+    "extension-provided-loading.md"
+    "extension-publication.md"
+    "extension-replacement.md"
+    "external-process.md"
+    "external-session.md"
+    "flow-control.md"
+    "foundation-decisions.md"
+    "fundamental-model.md"
+    "implementation-architecture.md"
+    "initial-authority.md"
+    "initial-cli.md"
+    "isolation-admission.md"
+    "isolation-distributed-qualification.md"
+    "linux-native-isolation.md"
+    "local-multi-instance.md"
+    "messages.md"
+    "native-behavior.md"
+    "native-c-abi.md"
+    "native-extension-integration-qualification.md"
+    "native-extension-loading.md"
+    "native-foundation-qualification.md"
+    "native-resources.md"
+    "native-results.md"
+    "operational-architecture.md"
+    "recursive-composition.md"
+    "remote-distributed-interaction.md"
+    "representation-extension.md"
+    "resolution-binding.md"
+    "resource-control.md"
+    "roadmap.md"
+    "sdk-distribution.md"
+    "sdk-integration.md"
+    "sequence-composition.md"
+    "standalone-application.md"
+    "streams.md"
+    "structured-control.md"
+    "windows-lpac.md"
 )
+
+foreach(relative IN LISTS ue_sdk_documents)
+    get_filename_component(directory "${relative}" DIRECTORY)
+    install(
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/${relative}"
+        DESTINATION "${ue_data_install_dir}/docs/${directory}"
+        COMPONENT SDK
+    )
+endforeach()
 
 install(
     FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
@@ -244,9 +297,23 @@ install(
     COMPONENT Common
 )
 
-install(
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/"
-    DESTINATION "${ue_data_install_dir}/docs"
-    COMPONENT Documentation
-    FILES_MATCHING PATTERN "*.md"
+# Documentation contains only paths not owned by another component.
+file(GLOB_RECURSE ue_complete_documents
+    CONFIGURE_DEPENDS
+    LIST_DIRECTORIES false
+    RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/docs"
+    "${CMAKE_CURRENT_SOURCE_DIR}/docs/*.md"
 )
+list(REMOVE_ITEM ue_complete_documents
+    distribution-compatibility.md
+    user-guide.md
+    ${ue_sdk_documents}
+)
+foreach(relative IN LISTS ue_complete_documents)
+    get_filename_component(directory "${relative}" DIRECTORY)
+    install(
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/${relative}"
+        DESTINATION "${ue_data_install_dir}/docs/${directory}"
+        COMPONENT Documentation
+    )
+endforeach()

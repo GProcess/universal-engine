@@ -997,7 +997,7 @@ Changes to these standards must remain documented and versioned.
 ## 22. References
 
 - [Foundation Decisions](foundation-decisions.md)
-- [Project Overview](../README.md)
-- [Formatting Configuration](../.clang-format)
-- [Editor Configuration](../.editorconfig)
-- [Git Attributes](../.gitattributes)
+- [Project Overview (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/README.md)
+- [Formatting Configuration (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/.clang-format)
+- [Editor Configuration (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/.editorconfig)
+- [Git Attributes (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/.gitattributes)
