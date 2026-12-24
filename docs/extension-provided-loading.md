@@ -57,6 +57,10 @@ temporary executable location is supplied. The existing native
 preparation verifies protected bytes again. Existing environment,
 retention, dependency, trust and ABI gates remain in force; provider
 and target admission are renewed within the final native trust check.
+The point admission policy is also re-evaluated immediately before
+native admission, with the original association still gated. Host
+staging owners must release pre-attempt staging resources on refusal;
+after an attempted load retain resources as required by native lifetime.
 A successful load leaves the target Loaded, not Active or published.
 Activation, publication, use and retirement remain separate operations.
 

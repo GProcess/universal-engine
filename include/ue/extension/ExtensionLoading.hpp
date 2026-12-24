@@ -36,9 +36,9 @@ namespace ue::extension
     // Host-owned policy attests the exact admitted provider, its current
     // active state, trust and applicable live lease. It must keep those
     // conditions valid through callbacks, result destruction and native load.
-    using LoaderProviderAuthorization = bool (*)(
-        ELoaderProviderStage, contributions::ContributionView, const ExtensionMetadata&,
-        void*) noexcept;
+    using LoaderProviderAuthorization = bool (*)(ELoaderProviderStage,
+                                                 contributions::ContributionView,
+                                                 const ExtensionMetadata&, void*) noexcept;
 
     struct SLoaderProviderPolicy
     {
@@ -109,20 +109,21 @@ namespace ue::extension
 #if defined(_WIN32)
             SNativeHash hash;
             DigestBytes digest{};
-            if (::BCryptOpenAlgorithmProvider(&hash.Algorithm, BCRYPT_SHA256_ALGORITHM,
-                                              nullptr, 0) < 0 ||
+            if (::BCryptOpenAlgorithmProvider(&hash.Algorithm, BCRYPT_SHA256_ALGORITHM, nullptr,
+                                              0) < 0 ||
                 ::BCryptCreateHash(hash.Algorithm, &hash.Hash, nullptr, 0, nullptr, 0, 0) < 0 ||
                 ::BCryptHashData(hash.Hash, const_cast<unsigned char*>(bytes.data()),
                                  static_cast<ULONG>(bytes.size()), 0) < 0 ||
-                ::BCryptFinishHash(hash.Hash, digest.data(),
-                                   static_cast<ULONG>(digest.size()), 0) < 0)
+                ::BCryptFinishHash(hash.Hash, digest.data(), static_cast<ULONG>(digest.size()), 0) <
+                    0)
                 return std::unexpected(std::make_error_code(std::errc::io_error));
             return ToHex(digest);
 #elif defined(__linux__)
             DigestBytes digest{};
             unsigned int length = 0;
-            if (::EVP_Digest(bytes.data(), bytes.size(), digest.data(), &length,
-                             ::EVP_sha256(), nullptr) != 1 || length != digest.size())
+            if (::EVP_Digest(bytes.data(), bytes.size(), digest.data(), &length, ::EVP_sha256(),
+                             nullptr) != 1 ||
+                length != digest.size())
                 return std::unexpected(std::make_error_code(std::errc::io_error));
             return ToHex(digest);
 #else
@@ -130,8 +131,7 @@ namespace ue::extension
 #endif
         }
 
-        [[nodiscard]] inline bool
-        LoaderProfile(contract::ContractView view) noexcept
+        [[nodiscard]] inline bool LoaderProfile(contract::ContractView view) noexcept
         {
             if (!view.CheckAssociations())
                 return false;
@@ -154,8 +154,11 @@ namespace ue::extension
         LoadingFailure(EExtensionLoadPhase phase, std::error_code error,
                        bool providerCalled = false) noexcept
         {
-            return {phase, error ? error : make_error_code(EErrorCode::InvalidState),
-                    providerCalled, {}, {}};
+            return {phase,
+                    error ? error : make_error_code(EErrorCode::InvalidState),
+                    providerCalled,
+                    {},
+                    {}};
         }
     } // namespace detail
 
@@ -166,38 +169,38 @@ namespace ue::extension
     {
     public:
         [[nodiscard]] static ExtensionLoadResult
-        Load(ActivationCoordinator& coordinator, PointCatalog& catalog,
-             const PointHandle& point, const PointBinding& selected,
-             const invocation::InvocationEndpoint& endpoint, const LoaderBytes& package,
-             const ExtensionMetadata& target, const SHostEvidence& observation,
-             SLoaderPolicies policies)
+        Load(ActivationCoordinator& coordinator, PointCatalog& catalog, const PointHandle& point,
+             const PointBinding& selected, const invocation::InvocationEndpoint& endpoint,
+             const LoaderBytes& package, const ExtensionMetadata& target,
+             const SHostEvidence& observation, SLoaderPolicies policies)
         {
             using enum EExtensionLoadPhase;
             using detail::LoadingFailure;
             const ActivationCoordinator::BusyScope guard{coordinator.Busy_};
             if (!guard.Acquired)
-                return std::unexpected(LoadingFailure(Selection,
-                    std::make_error_code(std::errc::device_or_resource_busy)));
+                return std::unexpected(LoadingFailure(
+                    Selection, std::make_error_code(std::errc::device_or_resource_busy)));
             const auto* candidate = coordinator.Loader_.NextCandidate();
             if (coordinator.RemovalStarted_ || candidate == nullptr ||
                 !candidate->Matches(target) ||
                 !std::ranges::any_of(candidate->AbiVersions(), abi::IsKnownAbiVersion))
-                return std::unexpected(LoadingFailure(Selection,
-                    make_error_code(EErrorCode::InvalidState)));
+                return std::unexpected(
+                    LoadingFailure(Selection, make_error_code(EErrorCode::InvalidState)));
             if (package.empty() || package.size() > MaxLoaderPackageBytes)
-                return std::unexpected(LoadingFailure(Selection,
-                    std::make_error_code(std::errc::value_too_large)));
-            if (policies.Target != ELoaderTarget::TrustedNative ||
-                policies.Point == nullptr || policies.Provider.Authorize == nullptr ||
+                return std::unexpected(
+                    LoadingFailure(Selection, std::make_error_code(std::errc::value_too_large)));
+            if (policies.Target != ELoaderTarget::TrustedNative || policies.Point == nullptr ||
+                policies.Provider.Authorize == nullptr ||
                 policies.TargetAdmission.Authorize == nullptr ||
-                policies.TargetTrust.Evaluate == nullptr || policies.Environment.Evaluate == nullptr ||
-                policies.Staging.Write == nullptr)
-                return std::unexpected(LoadingFailure(TargetAdmission,
-                    std::make_error_code(std::errc::permission_denied)));
+                policies.TargetTrust.Evaluate == nullptr ||
+                policies.Environment.Evaluate == nullptr || policies.Staging.Write == nullptr)
+                return std::unexpected(LoadingFailure(
+                    TargetAdmission, std::make_error_code(std::errc::permission_denied)));
 
             auto result = catalog.ConsumeAt<ExtensionLoadResult>(
                 point, selected, policies.Point,
-                [&](const contributions::ContributionBinding& binding) -> TResult<ExtensionLoadResult>
+                [&](const contributions::ContributionBinding& binding, const auto& renewPoint)
+                    -> TResult<ExtensionLoadResult>
                 {
                     const auto provider = binding.Contribution();
                     const auto& origin = provider.Descriptor().Origin();
@@ -207,25 +210,30 @@ namespace ue::extension
                             ProviderAdmission, std::make_error_code(std::errc::invalid_argument)))};
                     if (!policies.Provider.Authorize(ELoaderProviderStage::Prepare, provider,
                                                      target, policies.Provider.Context))
-                        return ExtensionLoadResult{std::unexpected(LoadingFailure(
-                            ProviderAdmission, std::make_error_code(std::errc::permission_denied)))};
+                        return ExtensionLoadResult{std::unexpected(
+                            LoadingFailure(ProviderAdmission,
+                                           std::make_error_code(std::errc::permission_denied)))};
 
                     auto copy = target.Clone();
-                    if (!copy || !TrustAssessment::Evaluate(std::move(*copy), observation,
-                                                            policies.TargetTrust).IsApproved() ||
-                        !policies.TargetAdmission.Authorize(target, policies.TargetAdmission.Context))
+                    if (!copy ||
+                        !TrustAssessment::Evaluate(std::move(*copy), observation,
+                                                   policies.TargetTrust)
+                             .IsApproved() ||
+                        !policies.TargetAdmission.Authorize(target,
+                                                            policies.TargetAdmission.Context))
                         return ExtensionLoadResult{std::unexpected(LoadingFailure(
                             TargetAdmission, std::make_error_code(std::errc::permission_denied)))};
 
-                    const auto& requirement = binding.RequestedContract().Signature().Inputs().front();
+                    const auto& requirement =
+                        binding.RequestedContract().Signature().Inputs().front();
                     const auto input = information::SemanticValueView::Bind(
                         *requirement.Representation(), information::ValueView::Borrow(package));
                     if (!input)
-                        return ExtensionLoadResult{std::unexpected(LoadingFailure(
-                            Preparation, input.error()))};
+                        return ExtensionLoadResult{
+                            std::unexpected(LoadingFailure(Preparation, input.error()))};
                     const std::array arguments{contract::SNamedArgument{"package", *input}};
-                    const auto output = invocation::Invoke(binding, endpoint, arguments,
-                                                           policies.Invocation);
+                    const auto output =
+                        invocation::Invoke(binding, endpoint, arguments, policies.Invocation);
                     if (!output)
                     {
                         auto failure = LoadingFailure(Preparation, output.error().Error,
@@ -234,43 +242,51 @@ namespace ue::extension
                         return ExtensionLoadResult{std::unexpected(failure)};
                     }
                     const auto* artifact = output->Find("artifact");
-                    const auto* bytes = artifact == nullptr ? nullptr :
-                        artifact->Value.NativeView().TryGet<LoaderBytes>();
+                    const auto* bytes = artifact == nullptr
+                                            ? nullptr
+                                            : artifact->Value.NativeView().TryGet<LoaderBytes>();
                     if (bytes == nullptr)
                         return ExtensionLoadResult{std::unexpected(LoadingFailure(
                             Preparation, make_error_code(EErrorCode::InvalidState), true))};
                     const auto digest = detail::HashLoaderArtifact(*bytes);
                     if (!digest)
-                        return ExtensionLoadResult{std::unexpected(LoadingFailure(
-                            Integrity, digest.error(), true))};
+                        return ExtensionLoadResult{
+                            std::unexpected(LoadingFailure(Integrity, digest.error(), true))};
                     if (std::string_view{digest->data(), digest->size()} != target.DeclaredSha256())
                         return ExtensionLoadResult{std::unexpected(LoadingFailure(
                             Integrity, std::make_error_code(std::errc::invalid_argument), true))};
-                    const auto path = policies.Staging.Write(target, *bytes,
-                                                             policies.Staging.Context);
+                    const auto path =
+                        policies.Staging.Write(target, *bytes, policies.Staging.Context);
                     if (!path)
-                        return ExtensionLoadResult{std::unexpected(LoadingFailure(
-                            Staging, path.error(), true))};
+                        return ExtensionLoadResult{
+                            std::unexpected(LoadingFailure(Staging, path.error(), true))};
 
                     auto prepared = coordinator.Loader_.PrepareNext(*path, policies.Environment);
                     if (!prepared)
                     {
-                        auto failure = LoadingFailure(NativeLoad,
-                            std::make_error_code(std::errc::operation_not_supported), true);
+                        auto failure = LoadingFailure(
+                            NativeLoad, std::make_error_code(std::errc::operation_not_supported),
+                            true);
                         failure.Native = prepared.error();
                         return ExtensionLoadResult{std::unexpected(failure)};
                     }
 
                     // NativeLoader invokes this after its load-environment gate
                     // and before its final protection check and OS load.
-                    const SRenewal renewal{provider, target, policies};
-                    const auto trust = STrustPolicy{&Renew, const_cast<SRenewal*>(&renewal)};
+                    if (const auto renewed = renewPoint(); !renewed)
+                        return ExtensionLoadResult{std::unexpected(
+                            LoadingFailure(ProviderAdmission, renewed.error(), true))};
+
+                    SRenewal renewal{binding, endpoint, target, policies};
+                    const auto trust = STrustPolicy{&Renew, &renewal};
                     auto loaded = coordinator.LoadNextLocked(std::move(*prepared),
-                        *observation.ObservedMetadata, trust, policies.Environment);
+                                                             *observation.ObservedMetadata, trust,
+                                                             policies.Environment);
                     if (!loaded)
                     {
-                        auto failure = LoadingFailure(NativeLoad,
-                            std::make_error_code(std::errc::operation_not_supported), true);
+                        auto failure = LoadingFailure(
+                            NativeLoad, std::make_error_code(std::errc::operation_not_supported),
+                            true);
                         failure.Native = loaded.error();
                         return ExtensionLoadResult{std::unexpected(failure)};
                     }
@@ -284,7 +300,8 @@ namespace ue::extension
     private:
         struct SRenewal
         {
-            contributions::ContributionView Provider;
+            const contributions::ContributionBinding& Binding;
+            const invocation::InvocationEndpoint& Endpoint;
             const ExtensionMetadata& Target;
             const SLoaderPolicies& Policies;
         };
@@ -297,8 +314,10 @@ namespace ue::extension
             if (!candidate.Matches(renewal.Target) ||
                 policy.TargetTrust.Evaluate(candidate, evidence, policy.TargetTrust.Context) !=
                     ETrustDecision::Approved ||
-                !policy.Provider.Authorize(ELoaderProviderStage::AdmitTarget, renewal.Provider,
-                                           candidate, policy.Provider.Context) ||
+                !renewal.Endpoint.CheckBinding(renewal.Binding) ||
+                !policy.Provider.Authorize(ELoaderProviderStage::AdmitTarget,
+                                           renewal.Binding.Contribution(), candidate,
+                                           policy.Provider.Context) ||
                 !policy.TargetAdmission.Authorize(candidate, policy.TargetAdmission.Context))
                 return ETrustDecision::Denied;
             return ETrustDecision::Approved;

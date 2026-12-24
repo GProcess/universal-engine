@@ -493,7 +493,19 @@ namespace ue::extension
             {
                 return std::unexpected(make_error_code(EErrorCode::InvalidState));
             }
-            return Consume<T>(selected, admit, std::forward<Operation>(operation));
+            if (Busy_)
+            {
+                return std::unexpected(BusyError());
+            }
+            const SGuard guard{Busy_};
+            if (const auto checked = AdmitUse(selected, admit); !checked)
+            {
+                return std::unexpected(checked.error());
+            }
+            // The renewal callable is borrowed only for this operation. It
+            // repeats point admission while the exact association is gated.
+            const auto renew = [&]() { return AdmitUse(selected, admit); };
+            return std::forward<Operation>(operation)(selected.Binding_, renew);
         }
 
         [[nodiscard]] invocation::InvocationResult

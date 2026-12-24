@@ -17,9 +17,29 @@ namespace
     namespace loading = ue::examples::loading;
 
     [[maybe_unused]] TResult<void> PointAdmit(EPointAction, const SPointDefinition&,
-                                               const SContributionRegistration*)
+                                              const SContributionRegistration*)
     {
         return {};
+    }
+
+    TResult<void> RefuseRenewal(EPointAction action, const SPointDefinition&,
+                                const SContributionRegistration*)
+    {
+        static unsigned int calls = 0;
+        if (action == EPointAction::Consume && ++calls == 2)
+            return std::unexpected(std::make_error_code(std::errc::permission_denied));
+        return {};
+    }
+
+    ETrustDecision DenyTrust(const ExtensionMetadata&, const SHostEvidence&, void*) noexcept
+    {
+        return ETrustDecision::Denied;
+    }
+
+    bool RefuseLoad(ENativeEnvironmentStage stage, const ExtensionMetadata&,
+                    const std::filesystem::path&, void*) noexcept
+    {
+        return stage != ENativeEnvironmentStage::Load;
     }
 
     TResult<void> ValidatePackage(const LoaderBytes& bytes)
@@ -39,11 +59,11 @@ namespace
     template <TResult<void> (&Validate)(const LoaderBytes&)>
     NativeRepresentation BytesRepresentation(std::string_view id)
     {
-        const auto semantic = Take(SemanticTypeDescriptor::Create(
-            Take(SemanticTypeId::Parse(id)), {1, 0, 0}));
+        const auto semantic =
+            Take(SemanticTypeDescriptor::Create(Take(SemanticTypeId::Parse(id)), {1, 0, 0}));
         return Take(NativeRepresentation::CreateValidated<LoaderBytes, Validate>(
-            Take(RepresentationDescriptor::Create(Take(RepresentationId::Parse(id)),
-                                                  {1, 0, 0}, semantic))));
+            Take(RepresentationDescriptor::Create(Take(RepresentationId::Parse(id)), {1, 0, 0},
+                                                  semantic))));
     }
 
     ContractSignature LoaderSignature(const NativeRepresentation& package,
@@ -53,9 +73,9 @@ namespace
             Take(ContractDescriptor::Create(Take(ContractId::Parse(LoaderContractIdentity)),
                                             LoaderContractVersion)),
             {Take(InformationRequirement::Create("package", std::cref(package),
-                                                  EInformationPresence::Required))},
+                                                 EInformationPresence::Required))},
             {Take(InformationRequirement::Create("artifact", std::cref(artifact),
-                                                  EInformationPresence::Required))}));
+                                                 EInformationPresence::Required))}));
     }
 
     struct Loader
@@ -66,8 +86,8 @@ namespace
         ContractDeclarations Declarations = Take(ContractDeclarations::Create(
             std::cref(Signature.Descriptor()), {},
             {EDeclarationCoverage::Complete, EDeclarationCoverage::Complete}));
-        ContractView View = Take(ContractView::Create(
-            std::cref(Signature), {std::nullopt, std::cref(Declarations)}));
+        ContractView View = Take(
+            ContractView::Create(std::cref(Signature), {std::nullopt, std::cref(Declarations)}));
         ContributionDescriptor Owner = Take(ContributionDescriptor::Create(
             Take(ContributionId::Parse("demo.loader.owner")), {1, 0, 0},
             Take(ContributionKindId::Parse("demo.loading"))));
@@ -77,10 +97,10 @@ namespace
             Take(ContributionKindId::Parse("demo.loading")),
             Take(ExtensionId::Parse("demo.static_loader"))));
         ContributionView ProviderView = Take(ContributionView::Create(std::cref(Provider), View));
-        SPointDefinition Definition{Take(ExtensionPointId::Parse("demo.loading.envelope")),
-                                   {1, 0, 0}, OwnerView, View};
-        SPointDefinition OtherDefinition{Take(ExtensionPointId::Parse("demo.loading.other")),
-                                        {1, 0, 0}, OwnerView, View};
+        SPointDefinition Definition{
+            Take(ExtensionPointId::Parse("demo.loading.envelope")), {1, 0, 0}, OwnerView, View};
+        SPointDefinition OtherDefinition{
+            Take(ExtensionPointId::Parse("demo.loading.other")), {1, 0, 0}, OwnerView, View};
         unsigned int Calls = 0;
         loading::SEnvelopeState State{&Artifact, &Calls};
         InvocationEndpoint Endpoint = Take(InvocationEndpoint::Create(
@@ -118,6 +138,8 @@ namespace
         bool Corrupt = false;
         ActivationCoordinator* Coordinator = nullptr;
         bool ReentryRefused = false;
+        Loader* Provider = nullptr;
+        bool PointReentryRefused = false;
 
         static TResult<std::filesystem::path>
         Write(const ExtensionMetadata&, std::span<const unsigned char> bytes, void* context)
@@ -128,6 +150,12 @@ namespace
             {
                 const auto nested = stage.Coordinator->PrepareNext(stage.Path, NativeEnvironment);
                 stage.ReentryRefused = !nested && nested.error().Reason == ENativeLoadReason::Busy;
+            }
+            if (stage.Provider != nullptr)
+            {
+                const auto nested = stage.Provider->Catalog.ResolveAutomatic(stage.Provider->Point);
+                stage.PointReentryRefused = !nested &&
+                    nested.error() == std::errc::device_or_resource_busy;
             }
             // Never replace a previously staged artifact.
             if (std::filesystem::exists(stage.Path))
@@ -146,8 +174,14 @@ namespace
 
     SLoaderPolicies Policies(Loader& loader, Stage& stage)
     {
-        return {PointAdmit, InvokePolicy, {&Loader::AuthorizeProvider, &loader}, Trust, Policy,
-                NativeEnvironment, {&Stage::Write, &stage}, ELoaderTarget::TrustedNative};
+        return {PointAdmit,
+                InvokePolicy,
+                {&Loader::AuthorizeProvider, &loader},
+                Trust,
+                Policy,
+                NativeEnvironment,
+                {&Stage::Write, &stage},
+                ELoaderTarget::TrustedNative};
     }
 
     DependencyPlan MakePlan(const ExtensionMetadata& metadata)
@@ -215,23 +249,52 @@ namespace
         denied = policies;
         denied.TargetTrust = {};
         Check(!load(package, target, Evidence(target), denied));
+        denied = policies;
+        denied.TargetTrust = {&DenyTrust, nullptr};
+        Check(!load(package, target, Evidence(target), denied));
+        denied = policies;
+        denied.Invocation = {};
+        Check(!load(package, target, Evidence(target), denied));
+        {
+            constexpr std::array unsupported{ue::abi::SAbiVersion{99, 0}};
+            auto incompatible = Take(ExtensionMetadata::Create(
+                2, "demo.unknown_abi", {1, 0, 0}, unsupported, digest, {}));
+            ActivationCoordinator unsupportedCoordinator{MakePlan(incompatible)};
+            Check(!ExtensionLoading::Load(unsupportedCoordinator, loader.Catalog, loader.Point,
+                                          loader.Selected, loader.Endpoint, package, incompatible,
+                                          Evidence(incompatible), policies));
+        }
+        {
+            auto prerequisite = Metadata("demo.prerequisite", digest);
+            const std::array dependencies{SDependencyDeclaration{
+                "demo.prerequisite", EDependencyKind::Required,
+                {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
+            auto dependent = Metadata("demo.dependent", digest, dependencies);
+            const std::array assessments{Assess(dependent), Assess(prerequisite)};
+            ActivationCoordinator ordered{Take(DependencyPlan::Resolve(assessments))};
+            Check(!ExtensionLoading::Load(ordered, loader.Catalog, loader.Point, loader.Selected,
+                                          loader.Endpoint, package, dependent,
+                                          Evidence(dependent), policies));
+        }
         loader.Active = false;
         Check(!load(package, target, Evidence(target), policies));
         loader.Active = true;
         Check(!ExtensionLoading::Load(coordinator, loader.Catalog, loader.Other, loader.Selected,
-                                      loader.Endpoint, package, target, Evidence(target), policies));
+                                      loader.Endpoint, package, target, Evidence(target),
+                                      policies));
         {
             ActivationCoordinator recursive{MakePlan(self)};
             Check(!ExtensionLoading::Load(recursive, loader.Catalog, loader.Point, loader.Selected,
-                                          loader.Endpoint, package, self, Evidence(self), policies));
+                                          loader.Endpoint, package, self, Evidence(self),
+                                          policies));
         }
         Check(loader.Calls == 0 && stage.Calls == 0 && Marker(marker) == prior);
 
         auto truncated = package;
         truncated.pop_back();
         const auto invalid = load(truncated, target, Evidence(target), policies);
-        Check(!invalid && invalid.error().ProviderCalled &&
-              invalid.error().Invocation && !invalid.error().TargetCodeMayHaveRun());
+        Check(!invalid && invalid.error().ProviderCalled && invalid.error().Invocation &&
+              !invalid.error().TargetCodeMayHaveRun());
         auto malformed = package;
         malformed.front() = 0;
         Check(!load(malformed, target, Evidence(target), policies));
@@ -259,9 +322,26 @@ namespace
         Check(Marker(marker) == prior);
         loader.Renew = true;
         stage.Path = Staged(directory, 2);
+        denied = policies;
+        denied.Point = &RefuseRenewal;
+        const auto pointExpired = load(package, target, Evidence(target), denied);
+        Check(!pointExpired && pointExpired.error().ProviderCalled &&
+              pointExpired.error().Phase == EExtensionLoadPhase::ProviderAdmission &&
+              !pointExpired.error().TargetCodeMayHaveRun());
+        stage.Path = Staged(directory, 4);
+        denied = policies;
+        denied.Environment = {&RefuseLoad, nullptr};
+        const auto environmentDenied = load(package, target, Evidence(target), denied);
+        Check(!environmentDenied && environmentDenied.error().Native &&
+              environmentDenied.error().Native->Reason == ENativeLoadReason::EnvironmentRefused &&
+              !environmentDenied.error().TargetCodeMayHaveRun());
+        Check(Marker(marker) == prior);
+        stage.Path = Staged(directory, 5);
         stage.Coordinator = &coordinator;
+        stage.Provider = &loader;
         const auto index = Take(load(package, target, Evidence(target), policies));
-        Check(stage.ReentryRefused && coordinator.State(index) == EActivationState::Loaded);
+        Check(stage.ReentryRefused && stage.PointReentryRefused &&
+              coordinator.State(index) == EActivationState::Loaded);
         Check(Marker(marker) == prior + "XB");
         Definitions definitions;
         NativePublication publication{coordinator};
@@ -270,27 +350,30 @@ namespace
         Check(coordinator.Activate(index, Evidence(target), Trust, Policy));
         Check(publication.Publish(index, definitions.Views, Evidence(target), Trust, Policy));
         {
-            auto lease = Take(publication.Acquire(Take(ContributionId::Parse("demo.scalar")),
-                                                  {1, 0, 0}));
+            auto lease =
+                Take(publication.Acquire(Take(ContributionId::Parse("demo.scalar")), {1, 0, 0}));
             const auto binding = Take(ContributionBinding::Create(definitions.Pure, *lease.View()));
             const std::uint64_t value = 41;
             Check(OutputIs(publication.Invoke(binding, Inputs(definitions, value), Evidence(target),
-                                              Trust, Policy, InvokePolicy), 42));
+                                              Trust, Policy, InvokePolicy),
+                           42));
             Check(lifetime.Quiesce(index, Evidence(target), Trust, Policy));
             Check(!lifetime.Finish(index, Evidence(target), Trust, {Policy, Policy}));
         }
-        const auto retired = Take(lifetime.Finish(index, Evidence(target), Trust, {Policy, Policy}));
+        const auto retired =
+            Take(lifetime.Finish(index, Evidence(target), Trust, {Policy, Policy}));
         Check(retired.InstanceReleased && coordinator.State(index) == EActivationState::Retired);
         Check(Marker(marker) == prior + "XBAQDDILDR");
 
         auto bad = Metadata("demo.bad_target", badDigest);
         ActivationCoordinator failureCoordinator{MakePlan(bad)};
         stage.Coordinator = nullptr;
+        stage.Provider = nullptr;
         stage.Path = Staged(directory, 3);
         const auto before = Marker(marker);
-        const auto failed = ExtensionLoading::Load(
-            failureCoordinator, loader.Catalog, loader.Point, loader.Selected, loader.Endpoint,
-            badPackage, bad, Evidence(bad), policies);
+        const auto failed = ExtensionLoading::Load(failureCoordinator, loader.Catalog, loader.Point,
+                                                   loader.Selected, loader.Endpoint, badPackage,
+                                                   bad, Evidence(bad), policies);
         Check(!failed && failed.error().Native && failed.error().TargetCodeMayHaveRun() &&
               failed.error().Native->Reason == ENativeLoadReason::AbiFailure);
         Check(Marker(marker) == before + "XB");
@@ -304,7 +387,8 @@ namespace
         const auto fresh = loader.Register();
         ActivationCoordinator other{MakePlan(target)};
         Check(!ExtensionLoading::Load(other, loader.Catalog, loader.Point, loader.Selected,
-                                      loader.Endpoint, package, target, Evidence(target), policies));
+                                      loader.Endpoint, package, target, Evidence(target),
+                                      policies));
         Check(loader.Calls == attempted);
         Check(loader.Catalog.SetAvailability(loader.Point, loader.Provider.Id(),
                                              loader.Provider.Version(),
@@ -323,17 +407,18 @@ namespace
     {
         auto policies = Policies(loader, stage);
         const SContributionRegistration registration{loader.ProviderView,
-                                                      EContributionAvailability::Available};
+                                                     EContributionAvailability::Available};
         if (!PointAdmit(EPointAction::Consume, loader.Definition, &registration) ||
-            !Loader::AuthorizeProvider(ELoaderProviderStage::Prepare, loader.ProviderView,
-                                       target, &loader))
+            !Loader::AuthorizeProvider(ELoaderProviderStage::Prepare, loader.ProviderView, target,
+                                       &loader))
             return false;
         auto copy = target.Clone();
-        if (!copy || !TrustAssessment::Evaluate(std::move(*copy), Evidence(target), Trust).IsApproved()
-            || !Authorize(target, nullptr))
+        if (!copy ||
+            !TrustAssessment::Evaluate(std::move(*copy), Evidence(target), Trust).IsApproved() ||
+            !Authorize(target, nullptr))
             return false;
-        const std::array inputs{SNamedArgument{"package", Take(SemanticValueView::Bind(
-            loader.Package, ValueView::Borrow(package)))}};
+        const std::array inputs{SNamedArgument{
+            "package", Take(SemanticValueView::Bind(loader.Package, ValueView::Borrow(package)))}};
         const auto result = Invoke(loader.Binding, loader.Endpoint, inputs, InvokePolicy);
         if (!result)
             return false;
@@ -347,9 +432,11 @@ namespace
         if (!path)
             return false;
         auto prepared = coordinator.PrepareNext(*path, policies.Environment);
-        if (!prepared ||
+        if (!prepared || !PointAdmit(EPointAction::Consume, loader.Definition, &registration) ||
+            !loader.Endpoint.CheckBinding(loader.Binding) ||
             !Loader::AuthorizeProvider(ELoaderProviderStage::AdmitTarget, loader.ProviderView,
-                                       target, &loader) || !Authorize(target, nullptr))
+                                       target, &loader) ||
+            !Authorize(target, nullptr))
             return false;
         return coordinator.LoadNext(std::move(*prepared), target, Trust, NativeEnvironment)
             .has_value();
@@ -379,8 +466,9 @@ namespace
 #else
         const auto start = std::chrono::steady_clock::now();
         Check(operation());
-        result.Time[sample] = std::chrono::duration<double, std::micro>(
-            std::chrono::steady_clock::now() - start).count();
+        result.Time[sample] =
+            std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start)
+                .count();
 #endif
     }
 
@@ -421,7 +509,8 @@ namespace
             {
                 return ExtensionLoading::Load(b, loader.Catalog, loader.Point, loader.Selected,
                                               loader.Endpoint, package, target, Evidence(target),
-                                              Policies(loader, second)).has_value();
+                                              Policies(loader, second))
+                    .has_value();
             };
             if (i % 2 == 0)
             {

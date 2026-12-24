@@ -13,8 +13,9 @@ namespace ue::examples::loading
         if (context == nullptr || context->Artifact == nullptr || context->Calls == nullptr)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         ++*context->Calls;
-        const auto* package = inputs.size() == 1 ?
-            inputs.front().Value.NativeView().TryGet<extension::LoaderBytes>() : nullptr;
+        const auto* package =
+            inputs.size() == 1 ? inputs.front().Value.NativeView().TryGet<extension::LoaderBytes>()
+                               : nullptr;
         constexpr std::array<unsigned char, 5> magic{'U', 'E', 'P', 'K', 1};
         constexpr std::size_t header = magic.size() + 4;
         if (package == nullptr || package->size() < header ||
@@ -29,9 +30,8 @@ namespace ue::examples::loading
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
 
         auto owned = information::SemanticValue::Bind(
-            *context->Artifact,
-            information::Value::Make<extension::LoaderBytes>(package->begin() + header,
-                                                              package->end()));
+            *context->Artifact, information::Value::Make<extension::LoaderBytes>(
+                                    package->begin() + header, package->end()));
         if (!owned)
             return std::unexpected(owned.error());
         return writer.Add("artifact", std::move(*owned));
