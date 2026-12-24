@@ -24,7 +24,7 @@ explicitly document justified revisions.
 
 | Property | Value |
 | --- | --- |
-| Current development version | 0.5.0 |
+| Current development version | 0.6.0 |
 | Latest published version | 0.5.0 |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
@@ -68,8 +68,11 @@ M06 isolation and distributed interaction is completed. The official
 [v0.5.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.5.0)
 is published at the qualified revision `fda5ce13b3c262d797fac56f99ef3cb2acbcc460`.
 The [M06 qualification and publication receipt](https://github.com/GProcess/universal-engine/pull/65#issuecomment-8008011861)
-records all applicable evidence. The completion status describes the qualified
-foundation; official release publication is a separate gate.
+records all applicable evidence. M07 Tasks 071–079 are individually
+qualified; Task 080 integrates their representative operational profiles
+in development candidate 0.6.0. See the [M07 qualification map](composition-recursive-qualification.md).
+The completion status describes the qualified foundation; official
+release publication is a separate gate.
 
 ## 3. Milestone Overview
 
@@ -82,7 +85,7 @@ foundation; official release publication is a separate gate.
 | M04 | Execution and Interaction | 0.3.0 | Completed |
 | M05 | Native Extension and Integration | 0.4.0 | Completed |
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Completed |
-| M07 | Composition and Recursive Extension | 0.6.0 | Plan approved |
+| M07 | Composition and Recursive Extension | 0.6.0 | Qualification candidate |
 | M08 | Universal Foundation Qualification | 1.0.0 | Planned |
 
 ```mermaid
@@ -669,11 +672,11 @@ of each architecture qualification scenario.
 | Q-15 | M04 | Planned |
 | Q-16 | M06 | Planned |
 | Q-17 | M06 | Planned |
-| Q-18 | M07 | Planned |
-| Q-19 | M07 | Planned |
-| Q-20 | M07 | Planned |
-| Q-21 | M07 | Planned |
-| Q-22 | M07 | Planned |
+| Q-18 | M07 | Qualification candidate |
+| Q-19 | M07 | Qualification candidate |
+| Q-20 | M07 | Qualification candidate |
+| Q-21 | M07 | Qualification candidate |
+| Q-22 | M07 | Qualification candidate |
 | Q-23 | M05 | Planned |
 | Q-24 | M05 | Planned |
 | Q-25 | M06 | Planned |
