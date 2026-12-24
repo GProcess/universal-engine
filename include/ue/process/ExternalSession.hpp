@@ -481,7 +481,8 @@ namespace ue::process
                 return false;
             using contract::detail::EScalarProfile;
             const auto classified = contract::detail::ClassifyScalarProfile(view);
-            return (profile == interaction::EProfile::Scalar && classified == EScalarProfile::Scalar) ||
+            return (profile == interaction::EProfile::Scalar &&
+                    classified == EScalarProfile::Scalar) ||
                    (profile == interaction::EProfile::ProtectedScalar &&
                     classified == EScalarProfile::ProtectedScalar);
         }

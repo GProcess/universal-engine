@@ -51,8 +51,8 @@ namespace ue::boundary
 
         template <typename TEndpoint>
         [[nodiscard]] SLocalTransferProgress
-        WriteFrameBytes(TEndpoint& endpoint, std::span<const std::byte> input, std::stop_token token,
-                        execution::OptionalDeadline deadline) noexcept
+        WriteFrameBytes(TEndpoint& endpoint, std::span<const std::byte> input,
+                        std::stop_token token, execution::OptionalDeadline deadline) noexcept
         {
             std::size_t count = 0;
             while (count < input.size())

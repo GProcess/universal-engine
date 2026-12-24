@@ -42,7 +42,8 @@ namespace ue::contract::detail
         for (const auto& property : declarations->Properties())
         {
             effects += property.Kind() == EContractPropertyKind::Effect ? 1U : 0U;
-            requirements += property.Kind() == EContractPropertyKind::AuthorityRequirement ? 1U : 0U;
+            requirements +=
+                property.Kind() == EContractPropertyKind::AuthorityRequirement ? 1U : 0U;
         }
         if (effects == 0 && requirements == 0)
             return EScalarProfile::Scalar;

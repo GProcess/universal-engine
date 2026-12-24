@@ -26,7 +26,10 @@ namespace ue::instance::detail
         std::array<std::byte, Capacity> payload{};
         payload[0] = static_cast<std::byte>(kind);
         std::copy(bytes.begin(), bytes.end(), payload.begin() + 1);
-        return boundary::EncodeFrame({protocol, boundary::BytesRepresentation, version, {1, 0, 0},
+        return boundary::EncodeFrame({protocol,
+                                      boundary::BytesRepresentation,
+                                      version,
+                                      {1, 0, 0},
                                       std::span{payload}.first(bytes.size() + 1)},
                                      frame, bodyLimit);
     }

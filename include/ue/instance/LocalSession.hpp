@@ -134,8 +134,8 @@ namespace ue::instance
             if (const auto interrupted = Interrupted(deadline, stop); interrupted)
                 return boundary::detail::Failed(interrupted);
             std::array<std::byte, boundary::FrameHeaderSize + BodyLimit> frame{};
-            const auto encoded = EncodeSessionMessage<65>(
-                kind, bytes, PayloadSize(kind), Protocol, LocalProfileV1, frame, BodyLimit);
+            const auto encoded = EncodeSessionMessage<65>(kind, bytes, PayloadSize(kind), Protocol,
+                                                          LocalProfileV1, frame, BodyLimit);
             if (!encoded)
                 return boundary::detail::Failed(encoded.error());
             return channel.Send(std::span{frame}.first(*encoded), stop, deadline);
@@ -159,8 +159,7 @@ namespace ue::instance
                 return std::unexpected(TransferError(received));
             if (const auto interrupted = Interrupted(deadline, stop); interrupted)
                 return std::unexpected(interrupted);
-            return DecodeSessionMessage<SMessage>(storage, Protocol, BodyLimit,
-                                                            PayloadSize);
+            return DecodeSessionMessage<SMessage>(storage, Protocol, BodyLimit, PayloadSize);
         }
 
         inline void WriteInstance(std::span<std::byte> output, const SInstance& instance) noexcept

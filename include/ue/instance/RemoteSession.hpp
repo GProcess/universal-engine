@@ -168,7 +168,8 @@ namespace ue::instance::remote
             {
                 if (!HasValue())
                     return boundary::detail::Failed(std::make_error_code(std::errc::not_connected));
-                return boundary::detail::SendFrame(*Endpoint_, encoded, Limit_, Failed_, token, deadline);
+                return boundary::detail::SendFrame(*Endpoint_, encoded, Limit_, Failed_, token,
+                                                   deadline);
             }
 
             // The vector is empty on refusal/interruption. A complete structural
@@ -180,7 +181,8 @@ namespace ue::instance::remote
                 output.clear();
                 if (!HasValue())
                     return boundary::detail::Failed(std::make_error_code(std::errc::not_connected));
-                return boundary::detail::ReceiveFrame(*Endpoint_, output, Limit_, Failed_, token, deadline);
+                return boundary::detail::ReceiveFrame(*Endpoint_, output, Limit_, Failed_, token,
+                                                      deadline);
             }
 
         private:
@@ -228,8 +230,8 @@ namespace ue::instance::remote
                 return std::unexpected(TransferError(received));
             if (const auto interrupted = Interrupted(deadline, stop); interrupted)
                 return std::unexpected(interrupted);
-            return ue::instance::detail::DecodeSessionMessage<SMessage>(storage, Protocol, BodyLimit,
-                                                            PayloadSize);
+            return ue::instance::detail::DecodeSessionMessage<SMessage>(storage, Protocol,
+                                                                        BodyLimit, PayloadSize);
         }
 
         using Negotiation = std::array<std::byte, NegotiationSize>;
