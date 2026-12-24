@@ -12,6 +12,7 @@ namespace ue::examples::restrictive
     struct SResource
     {
         unsigned int* Writes;
+        int* LastValue;
     };
 
     struct STargetState
@@ -23,11 +24,13 @@ namespace ue::examples::restrictive
         ext::PointCatalog* Catalog = nullptr;
         const ext::PointHandle* Point = nullptr;
         mutable bool ReentryRefused = false;
+        int Request = 41;
     };
 
     TResult<auth::ProtectedOperation>
     MakeResourceOperation(const contract::ContractDeclarations& declarations,
-                          const contract::ContractProperty& effect, unsigned int& writes);
+                          const contract::ContractProperty& effect, unsigned int& writes,
+                          int& lastValue);
     TResult<void> ProtectedTarget(information::ValueView state, contract::ArgumentSequenceView,
                                   invocation::ProtectedEffectAccess& access,
                                   invocation::InvocationOutputWriter&);
@@ -106,6 +109,7 @@ namespace ue::examples::restrictive
         contributions::ContributionBinding TargetBinding =
             contributions::ContributionBinding::Create(TargetView, TargetContribution).value();
         unsigned int Writes = 0;
+        int LastValue = 0;
         unsigned int Calls = 0;
         auth::ProtectedOperation Operation = MakeOperation();
         auth::ProtectedOperation ForeignOperation = MakeOperation();
@@ -189,7 +193,7 @@ namespace ue::examples::restrictive
         auth::ProtectedOperation MakeOperation()
         {
             return MakeResourceOperation(TargetDeclarations,
-                                         TargetDeclarations.Properties().front(), Writes)
+                                         TargetDeclarations.Properties().front(), Writes, LastValue)
                 .value();
         }
 

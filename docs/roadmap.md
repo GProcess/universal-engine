@@ -24,7 +24,7 @@ explicitly document justified revisions.
 
 | Property | Value |
 | --- | --- |
-| Current development version | 0.5.0 |
+| Current development version | 0.6.0 |
 | Latest published version | 0.5.0 |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
@@ -68,8 +68,11 @@ M06 isolation and distributed interaction is completed. The official
 [v0.5.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.5.0)
 is published at the qualified revision `fda5ce13b3c262d797fac56f99ef3cb2acbcc460`.
 The [M06 qualification and publication receipt](https://github.com/GProcess/universal-engine/pull/65#issuecomment-8008011861)
-records all applicable evidence. The completion status describes the qualified
-foundation; official release publication is a separate gate.
+records all applicable evidence. M07 Tasks 071–079 are individually
+qualified; Task 080 integrates their representative operational profiles
+in development candidate 0.6.0. See the [M07 qualification map](composition-recursive-qualification.md).
+The completion status describes the qualified foundation; official
+release publication is a separate gate.
 
 ## 3. Milestone Overview
 
@@ -82,7 +85,7 @@ foundation; official release publication is a separate gate.
 | M04 | Execution and Interaction | 0.3.0 | Completed |
 | M05 | Native Extension and Integration | 0.4.0 | Completed |
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Completed |
-| M07 | Composition and Recursive Extension | 0.6.0 | Plan approved |
+| M07 | Composition and Recursive Extension | 0.6.0 | Qualification candidate |
 | M08 | Universal Foundation Qualification | 1.0.0 | Planned |
 
 ```mermaid
@@ -548,8 +551,8 @@ existing contracts, explicit effects and authority, lifetime and isolation.
 | 076 | Extension-provided Loading Mechanism | Trusted loader extension admits a further compatible independent extension through the same trust/isolation/lifecycle gates | 075, M05–M06 | Qualified |
 | 077 | Extension-provided Execution Mechanism | Representative alternate executor behind compatible admission, task/outcome/cancellation/resource contracts | 075, M04, M06 | Qualified |
 | 078 | Extension-provided Interaction Mechanism | Representative alternate interaction adapter with explicit boundary and failure semantics | 075, M04, M06 | Qualified |
-| 079 | Extension-provided Authority Mechanism | Representative restrictive authority adapter preserving resource-owner authority, effect-time checks and deny-by-default | 075, M03, M06 | Qualification candidate |
-| 080 | Integrated M07 Qualification | Continuous recursive composition and extension-of-extension scenarios, adversarial invariants, phase-specific benchmarks, distributions and development candidate 0.6.0 | 071–079 | Planned |
+| 079 | Extension-provided Authority Mechanism | Representative restrictive authority adapter preserving resource-owner authority, effect-time checks and deny-by-default | 075, M03, M06 | Qualified |
+| 080 | Integrated M07 Qualification | Continuous recursive composition and extension-of-extension scenarios, adversarial invariants, phase-specific benchmarks, distributions and development candidate 0.6.0 | 071–079 | Qualification candidate |
 
 Execute 071–080 in order. Independent adapter design/test preparation may
 proceed after the Task 075 decisions are approved; actual implementation
@@ -572,7 +575,8 @@ or retry of indeterminate effects is required.
 | Recursive mandatory protection invariants | 074–080: nested limits, refusal and integrated adversarial controls |
 
 Task 080 consolidates all ten criteria and the applicable full
-qualification matrix. Official publication remains a separate gate.
+qualification matrix in the [M07 qualification map](composition-recursive-qualification.md).
+Official publication remains a separate gate.
 
 ### 10.4. Exit Criteria
 
@@ -668,11 +672,11 @@ of each architecture qualification scenario.
 | Q-15 | M04 | Planned |
 | Q-16 | M06 | Planned |
 | Q-17 | M06 | Planned |
-| Q-18 | M07 | Planned |
-| Q-19 | M07 | Planned |
-| Q-20 | M07 | Planned |
-| Q-21 | M07 | Planned |
-| Q-22 | M07 | Planned |
+| Q-18 | M07 | Qualification candidate |
+| Q-19 | M07 | Qualification candidate |
+| Q-20 | M07 | Qualification candidate |
+| Q-21 | M07 | Qualification candidate |
+| Q-22 | M07 | Qualification candidate |
 | Q-23 | M05 | Planned |
 | Q-24 | M05 | Planned |
 | Q-25 | M06 | Planned |

@@ -54,13 +54,19 @@ No specific application domain is required by the core.
 
 ## Development Status
 
-Development candidate 0.5.0 integrates the M06 isolation and distributed
-interaction foundation: trusted external processes, portable local IPC,
-platform-specific confinement and resource restrictions, mediated effects,
-authenticated local and optional TCP/TLS 1.3 remote instance interaction.
-See [M06 integrated qualification](docs/isolation-distributed-qualification.md)
+Development candidate 0.6.0 integrates M07 typed composition and
+recursive extension: compatible dynamic operations, conditional control,
+bounded repetition, reusable compositions and custom extension points
+with specialized loading, execution, interaction and authority mechanisms.
+See [M07 integrated qualification](docs/composition-recursive-qualification.md)
 for the scope, evidence map and limitations. Official publication is separate
-from candidate qualification.
+from candidate qualification; the latest published version remains v0.5.0.
+
+The M06 isolation and distributed interaction foundation provides trusted
+external processes, portable local IPC, platform-specific confinement and
+resource restrictions, mediated effects, authenticated local and optional
+TCP/TLS 1.3 remote instance interaction. See
+[M06 integrated qualification](docs/isolation-distributed-qualification.md).
 
 Universal Engine is currently in its initial development phase.
 

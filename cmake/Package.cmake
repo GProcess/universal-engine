@@ -348,6 +348,8 @@ set(sdk_files
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/EnvelopeLoader.hpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/EnvelopeLoader.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExtensionLoadingConsumer.cpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/M07Integrated.hpp"
+    "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/M07Integrated.cpp"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExtensionLoading.cmake"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/ExtensionLoadingRun.cmake"
     "${UE_DATA_INSTALL_DIR}/examples/sdk-consumer/NativeReplacement.cmake"

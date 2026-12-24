@@ -1,7 +1,11 @@
 # Independent static C++ loader extension and separately built C target.
 function(ue_add_extension_loading_example target source_dir include_dirs strict test_name)
     add_executable(${target} "${source_dir}/ExtensionLoadingConsumer.cpp"
-        "${source_dir}/EnvelopeLoader.cpp")
+        "${source_dir}/EnvelopeLoader.cpp"
+        "${source_dir}/M07Integrated.cpp"
+        "${source_dir}/DeferredProvider.cpp" "${source_dir}/DeferredTarget.cpp"
+        "${source_dir}/FramedCodec.cpp" "${source_dir}/FramedParticipant.cpp"
+        "${source_dir}/RestrictivePolicy.cpp" "${source_dir}/RestrictiveTarget.cpp")
     target_include_directories(${target} PRIVATE "${include_dirs}")
     target_compile_features(${target} PRIVATE cxx_std_23)
     find_package(Threads REQUIRED)
