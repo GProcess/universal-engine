@@ -1712,6 +1712,43 @@ if(UE_BUILD_BENCHMARKS)
         USES_TERMINAL
     )
 
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(ue_idle_benchmarks
+            benchmarks/IdleBenchmarks.cpp
+        )
+
+        target_link_libraries(ue_idle_benchmarks PRIVATE
+            ue::core Threads::Threads
+        )
+
+        ue_enable_warnings(ue_idle_benchmarks)
+
+        set_target_properties(ue_idle_benchmarks PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+
+        if(WIN32)
+            target_compile_definitions(ue_idle_benchmarks PRIVATE
+                WIN32_LEAN_AND_MEAN
+                NOMINMAX
+            )
+
+            target_link_libraries(ue_idle_benchmarks PRIVATE Psapi)
+        endif()
+
+        add_custom_target(
+            ue_run_idle_benchmarks
+            COMMAND "$<TARGET_FILE:ue_idle_benchmarks>" reference_idle
+            COMMAND "$<TARGET_FILE:ue_idle_benchmarks>" engine_inactive
+            COMMAND "$<TARGET_FILE:ue_idle_benchmarks>" standard_worker
+            COMMAND "$<TARGET_FILE:ue_idle_benchmarks>" engine_worker
+            DEPENDS ue_idle_benchmarks
+            VERBATIM
+            USES_TERMINAL
+        )
+    endif()
+
     if(UE_BUILD_APP AND (WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
         add_executable(ue_process_benchmarks
             benchmarks/ProcessBenchmarks.cpp

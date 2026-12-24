@@ -256,6 +256,15 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_completion_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_execution_context_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_execution_lifecycle_benchmarks)
+    # Retain the native foundation, typed/dynamic references and process costs
+    # in the current representative platform qualification. Do not compare
+    # noisy runner timing to a fixed threshold.
+    foreach(domain IN ITEMS information representation conversion contract contribution resolution invocation authority dynamic_foundation)
+        ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target "ue_run_${domain}_benchmarks")
+    endforeach()
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_native_benchmarks)
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_process_benchmarks)
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_idle_benchmarks)
 elseif(testing)
     ue_run("${CMAKE_CTEST_COMMAND}" --test-dir "${UE_BUILD_DIR}" --output-on-failure --no-tests=error)
 elseif(app)
