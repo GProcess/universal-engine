@@ -195,6 +195,11 @@ namespace ue::composition
             return Definition_ != nullptr && Definition_->HasValue();
         }
 
+        [[nodiscard]] std::optional<contract::ContractView> Interface() const noexcept
+        {
+            return HasValue() ? Definition_->Interface() : std::nullopt;
+        }
+
         [[nodiscard]] std::span<const SSequenceStep> Steps() const& noexcept
         {
             return HasValue() ? std::span<const SSequenceStep>{Steps_}

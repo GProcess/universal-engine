@@ -674,6 +674,34 @@ if(UE_BUILD_BENCHMARKS)
         )
     endif()
 
+    add_executable(ue_control_benchmarks
+        benchmarks/ControlBenchmarks.cpp
+        benchmarks/ControlBenchmarkOperations.cpp
+    )
+    add_executable(ue_control_allocation_benchmarks
+        benchmarks/ControlBenchmarks.cpp
+        benchmarks/ControlBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+    target_compile_definitions(ue_control_allocation_benchmarks PRIVATE
+        UE_CONTROL_ALLOCATION_BENCHMARK=1
+    )
+    foreach(target IN ITEMS ue_control_benchmarks ue_control_allocation_benchmarks)
+        target_link_libraries(${target} PRIVATE ue::core)
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_sequence_benchmarks
         benchmarks/SequenceBenchmarks.cpp
         benchmarks/SequenceBenchmarkOperations.cpp
@@ -1782,6 +1810,11 @@ if(BUILD_TESTING)
         NAME ue.contract_descriptor
         COMMAND ue_contract_descriptor_tests
     )
+
+    add_executable(ue_control_tests examples/sdk-consumer/ControlConsumer.cpp)
+    target_link_libraries(ue_control_tests PRIVATE ue::core)
+    ue_enable_warnings(ue_control_tests)
+    add_test(NAME ue.control COMMAND ue_control_tests)
 
     add_executable(ue_sequence_tests examples/sdk-consumer/SequenceConsumer.cpp)
     target_link_libraries(ue_sequence_tests PRIVATE ue::core)

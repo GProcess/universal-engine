@@ -129,8 +129,9 @@ is approved. [Task 071 qualified and closed (PR 68)](https://github.com/GProcess
 including the first successful live integration equivalence (23 full-matrix
 jobs avoided). The maintainer approved INT-01 and [Round 68 — Dynamic Data
 and Sequence Composition](decisions/072-sequence-composition.md).
-Task 072 is a qualification candidate. Round 69 remains a separate
-material decision.
+[Task 072 qualified and closed (PR 69)](https://github.com/GProcess/universal-engine/pull/69#issuecomment-8014000894).
+The maintainer approved [Round 69 — Conditional Control and Repetition](decisions/073-structured-control.md).
+Task 073 is a qualification candidate. Round 70 remains a separate material decision.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

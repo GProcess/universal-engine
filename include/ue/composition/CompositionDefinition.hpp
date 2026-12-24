@@ -342,6 +342,8 @@ namespace ue::composition
         }
 
     private:
+        friend class ControlPlan;
+
         [[nodiscard]] static bool Charge(std::size_t& remaining, std::size_t count) noexcept
         {
             if (count > remaining)
