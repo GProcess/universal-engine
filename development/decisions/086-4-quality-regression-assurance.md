@@ -246,6 +246,47 @@ job 159641192729 before requalification; all five formatter blobs
 verified, then update the two allocation sites as described above.
 Current native and allocation failure results remain pending.
 
+## Native analyzer completion and allocation fault controls
+
+Head `8b8deb9cf536dcc2171962958707f4be20a7221b`, Windows job 159645184091 completed the
+native analysis and probe. The 10 policy tests passed and the diagnostic
+review reported two exact external SDK warnings and zero unexpected
+warnings. The job still failed the clean-source-tree guard. The original
+log does not print the dirty paths. Reproduced the Python import cache
+locally using the exact two policy scripts; normal invocation creates an
+untracked __pycache__ file, while -B does not. Use -B for the analysis
+Python entry points and print any remaining dirty paths; preserve the
+clean-tree gate. Do not equate analyzer success with the failed job.
+
+The preceding production Windows buffer changes introduced three new
+allocation sites. Extend the existing qualification-only allocation
+tracker with exact requested-byte failure injection and a failure count,
+enabled for the two affected Windows allocation benchmarks. Default
+measurement behavior is unchanged. Outside the seven measured paired
+samples, check the 16 KiB native loader hashing allocation refusal
+(Preparation/ResourceExhausted, no constructor marker), successful
+preparation retry, and 32,768 wchar module path allocation refusal
+(Symbol/ResourceExhausted, constructor marker, failed session retained).
+The LPAC hash fixture injects the 16 KiB allocation failure and then
+repeats the existing independent SHA-256 abc vector. No production hook,
+budget or authorization change. Native execution is mandatory; the
+new controls are not claimed passed until exact candidate qualification.
+
+Additional local GCC 14.2 C++23 installed-SDK probes exercised nine
+controlled allocation failures: DescribeFrame 3, CopyFrame 1,
+ExecutionWorker::Start 2, TCompletionChannel<int>::Create 2,
+CancellationSource::Create 1, all mapped to not_enough_memory and
+followed by positive controls. Also exercised protected invocation's
+empty native error normalization with successful authorized retry,
+and invalidated association refusal at endpoint creation and invocation
+without callbacks. Both probes passed ordinary and locally instrumented
+ASan/UBSan runs; their 10 and 29 project header dependencies respectively
+matched the exact candidate Git blobs. Previously distributed core
+library linked, not a fully instrumented new core build. These are
+supplemental local branch observations, not a new LLVM coverage report
+or native Windows failure result. Actual OS thread launch/Join error
+injection remains outside this evidence.
+
 ## Remaining work
 
 Obtain actual compile and execution results, extend applicable

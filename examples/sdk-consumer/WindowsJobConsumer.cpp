@@ -245,6 +245,18 @@ namespace
             const WindowsLpacHandle file{::CreateFileW(
                 vector.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr)};
             Check(file.Value != INVALID_HANDLE_VALUE);
+#if defined(UE_WINDOWS_LPAC_ALLOCATION_BENCHMARK) && defined(UE_ALLOCATION_FAILURE_INJECTION)
+            ue::benchmarks::SAllocationStats failure{};
+            failure.FailOnBytes = 16384;
+            const auto refused = [&]
+            {
+                const ue::benchmarks::AllocationScope tracking{failure};
+                return HashWindowsImage(file.Value);
+            }();
+            Check(failure.InjectedFailures == 1 && !refused &&
+                  refused.error() == std::errc::not_enough_memory);
+            std::cout << "Windows LPAC hash allocation refusal: OK\n";
+#endif
             const auto digest = HashWindowsImage(file.Value);
             Check(digest);
             constexpr char expected[] =

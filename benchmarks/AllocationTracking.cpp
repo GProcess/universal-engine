@@ -15,8 +15,10 @@ namespace
         {
             ++ActiveStats->Attempts;
 
-            if (ActiveStats->FailOnAttempt == ActiveStats->Attempts)
+            if (ActiveStats->FailOnAttempt == ActiveStats->Attempts ||
+                (ActiveStats->FailOnBytes != 0 && ActiveStats->FailOnBytes == size))
             {
+                ++ActiveStats->InjectedFailures;
                 throw std::bad_alloc{};
             }
         }

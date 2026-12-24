@@ -331,6 +331,57 @@ namespace
 #endif
     }
 
+#if defined(_WIN32) && defined(UE_NATIVE_LOADER_ALLOCATION_BENCHMARK) &&                            \
+    defined(UE_ALLOCATION_FAILURE_INJECTION)
+    bool WindowsAllocationRefusals(const std::filesystem::path& path,
+                                    const ExtensionMetadata& observed,
+                                    const std::filesystem::path& marker)
+    {
+        const auto copy = path.parent_path() /
+                          ("ue-loader-allocation-refusal" + path.extension().string());
+        std::filesystem::copy_file(path, copy, std::filesystem::copy_options::overwrite_existing);
+        const auto before = MarkerSize(marker);
+        NativeLoader loader{Plan(observed)};
+
+        // Target only the newly heap-owned hashing chunk, not incidental path
+        // or metadata allocations. A refusal must not load the fixture.
+        benchmarks::SAllocationStats hash{};
+        hash.FailOnBytes = 16384;
+        const auto refusedPreparation = [&]
+        {
+            const benchmarks::AllocationScope tracking{hash};
+            return loader.PrepareNext(copy, Environment);
+        }();
+        if (hash.InjectedFailures != 1 || !ErrorIs(refusedPreparation, ResourceExhausted) ||
+            refusedPreparation.error().Phase != ENativeLoadPhase::Preparation ||
+            MarkerSize(marker) != before)
+            return false;
+
+        // A successful retry also proves the preparation refusal is nonterminal.
+        auto prepared = loader.PrepareNext(copy, Environment);
+        if (!prepared)
+            return false;
+
+        // The module path buffer is allocated after native code may have run.
+        // Preserve the retention/session-failure contract, not rollback.
+        benchmarks::SAllocationStats query{};
+        query.FailOnBytes = 32768 * sizeof(wchar_t);
+        const auto refusedQuery = [&]
+        {
+            const benchmarks::AllocationScope tracking{query};
+            return loader.LoadNext(std::move(*prepared), observed, Trust, Environment);
+        }();
+        if (query.InjectedFailures != 1 || !ErrorIs(refusedQuery, ResourceExhausted, true) ||
+            refusedQuery.error().Phase != ENativeLoadPhase::Symbol ||
+            MarkerSize(marker) != before + 1 ||
+            !ErrorIs(loader.PrepareNext(copy, Environment), SessionFailed))
+            return false;
+
+        std::cout << "Windows native loader allocation refusals: 2/2 OK\n";
+        return true;
+    }
+#endif
+
     bool Benchmark(const std::filesystem::path& path, std::string_view digest,
                    const std::filesystem::path& marker)
     {
@@ -382,7 +433,14 @@ namespace
         if (engine.Allocations > reference.Allocations + 7 * 4)
             return false;
 #endif
-        return MarkerSize(marker) == 14;
+        if (MarkerSize(marker) != 14)
+            return false;
+#if defined(_WIN32) && defined(UE_NATIVE_LOADER_ALLOCATION_BENCHMARK) &&                            \
+    defined(UE_ALLOCATION_FAILURE_INJECTION)
+        return WindowsAllocationRefusals(path, observed, marker);
+#else
+        return true;
+#endif
     }
 #endif
 } // namespace
