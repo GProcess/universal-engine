@@ -46,8 +46,7 @@ namespace ue::extension
         friend class ExtensionExecution;
         using LaunchOperation = TResult<void> (*)(void*) noexcept;
 
-        DeferredSubmission(void* context, LaunchOperation launch,
-                           SDeferredControl control) noexcept
+        DeferredSubmission(void* context, LaunchOperation launch, SDeferredControl control) noexcept
             : Context_(context), Launch_(launch), Control_(control)
         {
         }
@@ -71,12 +70,13 @@ namespace ue::extension
 
     // Host evidence, not origin metadata, establishes current trust and live
     // provider/target leases. Maintain both through result destruction.
-    using DeferredProviderAuthorization = bool (*)(
-        EDeferredAdmissionStage, contributions::ContributionView,
-        const contributions::ContributionBinding&, void*) noexcept;
-    using DeferredTargetAuthorization = bool (*)(
-        const contributions::ContributionBinding&, const invocation::InvocationEndpoint&,
-        void*) noexcept;
+    using DeferredProviderAuthorization = bool (*)(EDeferredAdmissionStage,
+                                                   contributions::ContributionView,
+                                                   const contributions::ContributionBinding&,
+                                                   void*) noexcept;
+    using DeferredTargetAuthorization = bool (*)(const contributions::ContributionBinding&,
+                                                 const invocation::InvocationEndpoint&,
+                                                 void*) noexcept;
 
     struct SDeferredPolicies
     {
@@ -140,7 +140,8 @@ namespace ue::extension
 
     namespace detail
     {
-        [[nodiscard]] inline TResult<void> DeferredBoundary(const SDeferredControl& control) noexcept
+        [[nodiscard]] inline TResult<void>
+        DeferredBoundary(const SDeferredControl& control) noexcept
         {
             if (control.Stop.stop_requested())
                 return std::unexpected(std::make_error_code(std::errc::operation_canceled));
@@ -187,9 +188,9 @@ namespace ue::extension
                         std::optional<invocation::SInvocationFailure> invocation = {},
                         std::exception_ptr exception = {}) noexcept
         {
-            return std::unexpected(SDeferredFailure{
-                phase, error ? error : make_error_code(EErrorCode::InvalidState),
-                facts, invocation, std::move(exception)});
+            return std::unexpected(
+                SDeferredFailure{phase, error ? error : make_error_code(EErrorCode::InvalidState),
+                                 facts, invocation, std::move(exception)});
         }
     } // namespace detail
 
@@ -218,17 +219,15 @@ namespace ue::extension
             if (limits.RequireIsolation || !scope.empty() ||
                 policies.Profile != EDeferredTarget::TrustedPureNative ||
                 !detail::PureDeferredContract(target.RequestedContract()))
-                return DeferredFailure(Selection,
-                                       std::make_error_code(std::errc::operation_not_supported),
-                                       rejected);
+                return DeferredFailure(
+                    Selection, std::make_error_code(std::errc::operation_not_supported), rejected);
             if (const auto checked = endpoint.CheckBinding(target); !checked)
                 return DeferredFailure(Selection, checked.error(), rejected);
             if (policies.Point == nullptr || policies.Provider == nullptr ||
                 policies.Target == nullptr || policies.ProviderInvocation.Admit == nullptr ||
                 policies.TargetInvocation.Admit == nullptr)
-                return DeferredFailure(Admission,
-                                       std::make_error_code(std::errc::permission_denied),
-                                       rejected);
+                return DeferredFailure(
+                    Admission, std::make_error_code(std::errc::permission_denied), rejected);
             if (const auto boundary = detail::DeferredBoundary(control); !boundary)
             {
                 rejected.StopRequested = control.Stop.stop_requested();
@@ -241,15 +240,16 @@ namespace ue::extension
             {
                 auto selectedResult = catalog.ConsumeAt<DeferredResult>(
                     point, selected, policies.Point,
-                    [&](const contributions::ContributionBinding& binding, const auto& renewPoint)
-                        -> TResult<DeferredResult>
+                    [&](const contributions::ContributionBinding& binding,
+                        const auto& renewPoint) -> TResult<DeferredResult>
                     {
                         if (!detail::DeferredProfile(binding.RequestedContract()) ||
                             !provider.CheckBinding(binding) ||
                             (binding.Contribution().Descriptor().Id() ==
                                  target.Contribution().Descriptor().Id() &&
-                             information::VersionsEqual(binding.Contribution().Descriptor().Version(),
-                                                        target.Contribution().Descriptor().Version())))
+                             information::VersionsEqual(
+                                 binding.Contribution().Descriptor().Version(),
+                                 target.Contribution().Descriptor().Version())))
                             return DeferredResult{DeferredFailure(
                                 Selection, std::make_error_code(std::errc::invalid_argument),
                                 rejected)};
@@ -259,21 +259,23 @@ namespace ue::extension
                             return DeferredResult{DeferredFailure(
                                 Admission, std::make_error_code(std::errc::permission_denied),
                                 rejected)};
-                        if (const auto checked = contract::CheckInputs(
-                                target.RequestedContract().Signature(), inputs,
-                                policies.TargetInvocation.Arguments);
+                        if (const auto checked =
+                                contract::CheckInputs(target.RequestedContract().Signature(),
+                                                      inputs, policies.TargetInvocation.Arguments);
                             !checked)
-                            return DeferredResult{DeferredFailure(Selection, checked.error(),
-                                                                  rejected)};
+                            return DeferredResult{
+                                DeferredFailure(Selection, checked.error(), rejected)};
 
                         auto channel = execution::TCompletionChannel<void>::Create();
                         if (!channel)
-                            return DeferredResult{DeferredFailure(Launch, channel.error(), rejected)};
+                            return DeferredResult{
+                                DeferredFailure(Launch, channel.error(), rejected)};
                         SRun run{target, endpoint, inputs, policies, control, std::move(*channel)};
                         const DeferredSubmission submission{&run, &Submit, control};
                         try
                         {
-                            const auto& req = binding.RequestedContract().Signature().Inputs().front();
+                            const auto& req =
+                                binding.RequestedContract().Signature().Inputs().front();
                             const auto value = information::SemanticValueView::Bind(
                                 *req.Representation(), information::ValueView::Borrow(submission));
                             if (!value)
@@ -286,7 +288,8 @@ namespace ue::extension
                                 binding, provider, args, policies.ProviderInvocation.Admit,
                                 policies.ProviderInvocation.Arguments);
                             if (!admitted)
-                                return run.Refuse(Submission, admitted.error(),
+                                return run.Refuse(
+                                    Submission, admitted.error(),
                                     invocation::SInvocationFailure{
                                         invocation::EInvocationPhase::Admission, admitted.error()});
                             if (run.LaunchError)
@@ -302,27 +305,28 @@ namespace ue::extension
                                 });
                             if (run.LaunchError)
                                 return run.Refuse(Launch, run.LaunchError,
-                                                  submitted ? std::nullopt :
-                                                      std::optional{submitted.error()});
+                                                  submitted ? std::nullopt
+                                                            : std::optional{submitted.error()});
                             if (!submitted)
                                 return run.Refuse(Submission, submitted.error().Error,
                                                   submitted.error());
                             if (!run.Worker)
                                 return run.Refuse(Launch,
-                                    make_error_code(EErrorCode::InvalidState));
+                                                  make_error_code(EErrorCode::InvalidState));
                             if (!run.Lifecycle.Accept() || !run.Lifecycle.MarkPending())
                                 return run.Refuse(Launch,
-                                    make_error_code(EErrorCode::InvalidState));
+                                                  make_error_code(EErrorCode::InvalidState));
                             if (const auto boundary = detail::DeferredBoundary(control); !boundary)
                                 return run.Refuse(Release, boundary.error());
                             if (const auto renewed = renewPoint(); !renewed)
                                 return run.Refuse(Release, renewed.error());
                             if (!provider.CheckBinding(binding) ||
                                 !policies.Provider(EDeferredAdmissionStage::Release,
-                                                   binding.Contribution(), target, policies.Context) ||
+                                                   binding.Contribution(), target,
+                                                   policies.Context) ||
                                 !policies.Target(target, endpoint, policies.Context))
-                                return run.Refuse(Release,
-                                    std::make_error_code(std::errc::permission_denied));
+                                return run.Refuse(
+                                    Release, std::make_error_code(std::errc::permission_denied));
                             return run.Observe();
                         }
                         catch (...)
@@ -389,7 +393,7 @@ namespace ue::extension
                         {
                             Invoking = true;
                             Result.emplace(invocation::Invoke(Target, Endpoint, Inputs,
-                                                               Policies.TargetInvocation));
+                                                              Policies.TargetInvocation));
                         }
                         catch (...)
                         {
@@ -411,16 +415,22 @@ namespace ue::extension
             }
 
             [[nodiscard]] SDeferredFacts Facts(bool ready = false, bool delivered = false,
-                                                bool expired = false) const noexcept
+                                               bool expired = false) const noexcept
             {
-                return {Lifecycle.State(), Worker.has_value(), Entered,
+                return {Lifecycle.State(),
+                        Worker.has_value(),
+                        Entered,
                         Invoking && (!Result || *Result || Result->error().BehaviorCalled()),
-                        ready, delivered, expired, Control.Stop.stop_requested()};
+                        ready,
+                        delivered,
+                        expired,
+                        Control.Stop.stop_requested()};
             }
 
-            [[nodiscard]] DeferredResult Refuse(EDeferredPhase phase, std::error_code error,
-                std::optional<invocation::SInvocationFailure> nested = {},
-                std::exception_ptr exception = {})
+            [[nodiscard]] DeferredResult
+            Refuse(EDeferredPhase phase, std::error_code error,
+                   std::optional<invocation::SInvocationFailure> nested = {},
+                   std::exception_ptr exception = {})
             {
                 Open(false);
                 if (Worker && Worker->IsJoinable())
@@ -428,8 +438,10 @@ namespace ue::extension
                     if (const auto joined = Worker->Join(); !joined)
                     {
                         // Do not observe concurrent lifecycle/result fields.
-                        return detail::DeferredFailure(EDeferredPhase::Join, joined.error(),
-                            {.State = execution::EExecutionState::Pending, .WorkerLaunched = true,
+                        return detail::DeferredFailure(
+                            EDeferredPhase::Join, joined.error(),
+                            {.State = execution::EExecutionState::Pending,
+                             .WorkerLaunched = true,
                              .TargetMayHaveRun = Opened && Proceed});
                     }
                 }
@@ -454,26 +466,29 @@ namespace ue::extension
             {
                 using enum EDeferredPhase;
                 Open(true);
-                const auto observed = Control.Deadline ? Channel.Observer.WaitUntil(*Control.Deadline)
-                                                       : Channel.Observer.Wait();
+                const auto observed = Control.Deadline
+                                          ? Channel.Observer.WaitUntil(*Control.Deadline)
+                                          : Channel.Observer.Wait();
                 if (const auto joined = Worker->Join(); !joined)
                     return detail::DeferredFailure(Join, joined.error(),
-                        {.State = execution::EExecutionState::Pending, .WorkerLaunched = true,
-                         .TargetMayHaveRun = true});
+                                                   {.State = execution::EExecutionState::Pending,
+                                                    .WorkerLaunched = true,
+                                                    .TargetMayHaveRun = true});
                 if (const auto terminated = Lifecycle.Terminate(); !terminated)
                     return detail::DeferredFailure(Join, terminated.error(), Facts());
                 const auto readiness = Channel.Observer.IsReady();
                 Ready = readiness && *readiness;
                 const auto completion = Channel.Observer.Consume();
                 Delivered = completion.has_value();
-                const bool expired = (!observed && observed.error() == std::errc::timed_out) ||
+                const bool expired =
+                    (!observed && observed.error() == std::errc::timed_out) ||
                     execution::IsExpired(Control.Deadline, execution::MonotonicClock::now());
                 const auto facts = Facts(Ready, Delivered, expired);
                 if (Failure)
-                    return detail::DeferredFailure(Exception, make_error_code(EErrorCode::InvalidState),
-                                                   facts, {}, Failure);
-                const auto nested = Result && !*Result ?
-                    std::optional{Result->error()} : std::nullopt;
+                    return detail::DeferredFailure(
+                        Exception, make_error_code(EErrorCode::InvalidState), facts, {}, Failure);
+                const auto nested =
+                    Result && !*Result ? std::optional{Result->error()} : std::nullopt;
                 if (!observed)
                     return detail::DeferredFailure(Observation, observed.error(), facts, nested);
                 if (!completion)
@@ -483,8 +498,8 @@ namespace ue::extension
                 if (const auto boundary = detail::DeferredBoundary(Control); !boundary)
                     return detail::DeferredFailure(Observation, boundary.error(), facts, nested);
                 if (!Result)
-                    return detail::DeferredFailure(Target, make_error_code(EErrorCode::InvalidState),
-                                                   facts);
+                    return detail::DeferredFailure(
+                        Target, make_error_code(EErrorCode::InvalidState), facts);
                 if (!*Result)
                     return detail::DeferredFailure(Target, Result->error().Error, facts,
                                                    Result->error());
@@ -546,8 +561,8 @@ namespace ue::extension
                 run.LaunchError = boundary.error();
                 return boundary;
             }
-            auto worker = execution::ExecutionWorker::Start(
-                [&run](std::stop_token) noexcept { run.Work(); });
+            auto worker =
+                execution::ExecutionWorker::Start([&run](std::stop_token) noexcept { run.Work(); });
             if (!worker)
             {
                 run.LaunchError = worker.error();

@@ -9,8 +9,10 @@ namespace ue::examples::deferred
                                  invocation::InvocationOutputWriter&)
     {
         const auto* provider = state.TryGet<SProviderState>();
-        const auto* submission = inputs.size() == 1 ?
-            inputs.front().Value.NativeView().TryGet<extension::DeferredSubmission>() : nullptr;
+        const auto* submission =
+            inputs.size() == 1
+                ? inputs.front().Value.NativeView().TryGet<extension::DeferredSubmission>()
+                : nullptr;
         if (provider == nullptr || submission == nullptr)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         // Fixture state is stable and owned by the synchronous caller.

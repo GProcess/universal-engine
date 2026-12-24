@@ -32,23 +32,26 @@ namespace
         const auto facts = result->Facts;
         Require(facts.State == ex::EExecutionState::Terminated && facts.WorkerLaunched &&
                     facts.WorkerEntered && facts.TargetMayHaveRun && facts.CompletionReady &&
-                    facts.CompletionDelivered &&
-                    !facts.ObservationExpired && !facts.StopRequested, "Observed termination");
+                    facts.CompletionDelivered && !facts.ObservationExpired && !facts.StopRequested,
+                "Observed termination");
         Require(f.ProviderState.Calls == 1 && f.TargetState.Calls == 1 &&
                     f.TargetState.Thread != std::this_thread::get_id() &&
-                    f.TargetState.ReentryRefused, "Independent worker and gated catalog");
+                    f.TargetState.ReentryRefused,
+                "Independent worker and gated catalog");
         f.Input = 42;
         auto moved = std::move(*result);
         Require(demo::seq::HasAnswer(moved.Outputs.Arguments(), 21) &&
-                    result->Outputs.Arguments().empty(), "Move-only result retained");
+                    result->Outputs.Arguments().empty(),
+                "Move-only result retained");
     }
 
-    ue::TResult<void> AttemptLaunchDuringAdmission(
-        const ue::contributions::ContributionBinding&,
-        const ue::invocation::InvocationEndpoint&,
-        ue::contract::ArgumentSequenceView inputs, ue::contract::SArgumentValidationPolicy)
+    ue::TResult<void> AttemptLaunchDuringAdmission(const ue::contributions::ContributionBinding&,
+                                                   const ue::invocation::InvocationEndpoint&,
+                                                   ue::contract::ArgumentSequenceView inputs,
+                                                   ue::contract::SArgumentValidationPolicy)
     {
-        const auto* submission = inputs.front().Value.NativeView().TryGet<ext::DeferredSubmission>();
+        const auto* submission =
+            inputs.front().Value.NativeView().TryGet<ext::DeferredSubmission>();
         Require(submission != nullptr && !submission->Launch(), "Admission cannot launch");
         return {};
     }
@@ -61,10 +64,11 @@ namespace
                            const ext::PointHandle& point, ext::SDeferredLimits limits = {1, 1})
         {
             return ext::ExtensionExecution::Execute(f.Catalog, point, f.Selected,
-                f.ProviderEndpoint, f.TargetBinding, endpoint, f.Inputs, p, limits);
+                                                    f.ProviderEndpoint, f.TargetBinding, endpoint,
+                                                    f.Inputs, p, limits);
         };
-        Require(!f.Execute({}, {0, 1}) && !f.Execute({}, {1, 0}) &&
-                    !f.Execute({}, {1, 1, true}), "Capacity and isolation refusal");
+        Require(!f.Execute({}, {0, 1}) && !f.Execute({}, {1, 0}) && !f.Execute({}, {1, 1, true}),
+                "Capacity and isolation refusal");
         auto policies = f.Policies();
         policies.Profile = ext::EDeferredTarget::Unsupported;
         Require(!execute(policies, f.TargetEndpoint, f.Point), "Untrusted target");
@@ -75,7 +79,8 @@ namespace
         policies.Point = ue::examples::points::Deny;
         Require(!execute(policies, f.TargetEndpoint, f.Point), "Point admission");
         Require(!execute(f.Policies(), f.Wrong.Endpoint, f.Point) &&
-                    !execute(f.Policies(), f.TargetEndpoint, f.Other), "Exact associations");
+                    !execute(f.Policies(), f.TargetEndpoint, f.Other),
+                "Exact associations");
         f.ProviderActive = false;
         Require(!f.Execute(), "Inactive provider");
         f.ProviderActive = true;
@@ -90,8 +95,8 @@ namespace
 
         policies = f.Policies();
         policies.ProviderInvocation.Admit = demo::seq::DenyNode;
-        Require(!execute(policies, f.TargetEndpoint, f.Point) &&
-                    f.ProviderState.Calls == 0, "Independent provider invocation admission");
+        Require(!execute(policies, f.TargetEndpoint, f.Point) && f.ProviderState.Calls == 0,
+                "Independent provider invocation admission");
         policies = f.Policies();
         policies.ProviderInvocation.Admit = AttemptLaunchDuringAdmission;
         const auto premature = execute(policies, f.TargetEndpoint, f.Point);
@@ -104,41 +109,48 @@ namespace
         Require(!denied && denied.error().Phase == Target && denied.error().Invocation &&
                     !denied.error().Facts.TargetMayHaveRun &&
                     denied.error().Facts.State == ex::EExecutionState::Terminated &&
-                    f.TargetState.Calls == 0, "Independent target invocation admission");
+                    f.TargetState.Calls == 0,
+                "Independent target invocation admission");
 
         // A declared effect is refused before provider behavior, even when
         // the host recognizes the exact target and its endpoint.
-        demo::SFixture effect{{demo::seq::fixture::MakeProperty(
-            ue::contract::EContractPropertyKind::Effect,
-            ue::contract::EPropertyRequirement::RequireSupport)}};
+        demo::SFixture effect{
+            {demo::seq::fixture::MakeProperty(ue::contract::EContractPropertyKind::Effect,
+                                              ue::contract::EPropertyRequirement::RequireSupport)}};
         Require(!effect.Execute() && effect.ProviderState.Calls == 0 &&
-                    effect.TargetState.Calls == 0, "Protected/effect target refused");
+                    effect.TargetState.Calls == 0,
+                "Protected/effect target refused");
         const ue::authority::AuthorityGrant emptyGrant;
         const std::array scope{std::cref(emptyGrant)};
         const auto beforeScope = f.ProviderState.Calls;
         Require(!ext::ExtensionExecution::Execute(
-            f.Catalog, f.Point, f.Selected, f.ProviderEndpoint, f.TargetBinding,
-            f.TargetEndpoint, f.Inputs, f.Policies(), {1, 1}, {}, scope) &&
-            f.ProviderState.Calls == beforeScope, "Nonempty authority scope refused");
+                    f.Catalog, f.Point, f.Selected, f.ProviderEndpoint, f.TargetBinding,
+                    f.TargetEndpoint, f.Inputs, f.Policies(), {1, 1}, {}, scope) &&
+                    f.ProviderState.Calls == beforeScope,
+                "Nonempty authority scope refused");
 
-        f.Catalog.WithdrawAssociation(f.Point, f.Provider.Id(), f.Provider.Version(),
-                                      ue::examples::points::Allow).value();
+        f.Catalog
+            .WithdrawAssociation(f.Point, f.Provider.Id(), f.Provider.Version(),
+                                 ue::examples::points::Allow)
+            .value();
         const auto fresh = f.Register();
         const auto calls = f.ProviderState.Calls;
         Require(!f.Execute() && f.ProviderState.Calls == calls, "Stale executor refused");
-        f.Catalog.SetAvailability(f.Point, f.Provider.Id(), f.Provider.Version(),
-            ue::contributions::EContributionAvailability::Unavailable,
-            ue::examples::points::Allow).value();
+        f.Catalog
+            .SetAvailability(f.Point, f.Provider.Id(), f.Provider.Version(),
+                             ue::contributions::EContributionAvailability::Unavailable,
+                             ue::examples::points::Allow)
+            .value();
         Require(!ext::ExtensionExecution::Execute(f.Catalog, f.Point, fresh, f.ProviderEndpoint,
-            f.TargetBinding, f.TargetEndpoint, f.Inputs, f.Policies(), {1, 1}) &&
-            f.ProviderState.Calls == calls, "Unavailable executor refused");
+                                                  f.TargetBinding, f.TargetEndpoint, f.Inputs,
+                                                  f.Policies(), {1, 1}) &&
+                    f.ProviderState.Calls == calls,
+                "Unavailable executor refused");
     }
 
     ue::TResult<ue::contract::SPropertyAssessment>
-    VerifyTarget(const ue::invocation::InvocationEndpoint&,
-                 const ue::contract::ContractDescriptor&,
-                 const ue::contract::ContractProperty&,
-                 ue::contract::ArgumentSequenceView)
+    VerifyTarget(const ue::invocation::InvocationEndpoint&, const ue::contract::ContractDescriptor&,
+                 const ue::contract::ContractProperty&, ue::contract::ArgumentSequenceView)
     {
         return ue::contract::SPropertyAssessment{.Supported = true, .Verified = true};
     }
@@ -157,26 +169,27 @@ namespace
         auto policies = f.Policies();
         policies.TargetInvocation.AssessProperty = VerifyTarget;
         const auto accepted = ext::ExtensionExecution::Execute(
-            f.Catalog, f.Point, f.Selected, f.ProviderEndpoint, f.TargetBinding,
-            f.TargetEndpoint, f.Inputs, policies, {1, 1});
+            f.Catalog, f.Point, f.Selected, f.ProviderEndpoint, f.TargetBinding, f.TargetEndpoint,
+            f.Inputs, policies, {1, 1});
         Require(accepted && demo::seq::HasAnswer(accepted->Outputs.Arguments(), 21) &&
-                    f.TargetState.Calls == 1, "Explicit mandatory property evidence");
+                    f.TargetState.Calls == 1,
+                "Explicit mandatory property evidence");
     }
 
     void Outcomes()
     {
         demo::SFixture f;
-        for (const auto mode : {demo::EProviderMode::NoLaunch, demo::EProviderMode::Duplicate,
-                                demo::EProviderMode::RefuseAfterLaunch,
-                                demo::EProviderMode::ThrowAfterLaunch})
+        for (const auto mode :
+             {demo::EProviderMode::NoLaunch, demo::EProviderMode::Duplicate,
+              demo::EProviderMode::RefuseAfterLaunch, demo::EProviderMode::ThrowAfterLaunch})
         {
             f.ProviderState.Mode = mode;
             const auto result = f.Execute();
             Require(!result && result.error().Facts.State == ex::EExecutionState::Rejected &&
                         !result.error().Facts.TargetMayHaveRun && f.TargetState.Calls == 0,
                     "Provider failure never releases target");
-            Require(result.error().Facts.WorkerLaunched ==
-                        (mode != demo::EProviderMode::NoLaunch), "Actual launch fact");
+            Require(result.error().Facts.WorkerLaunched == (mode != demo::EProviderMode::NoLaunch),
+                    "Actual launch fact");
             if (mode == demo::EProviderMode::ThrowAfterLaunch)
                 Require(result.error().Exception != nullptr, "Provider exception retained");
         }
@@ -193,15 +206,16 @@ namespace
         f.ProviderState.Mode = demo::EProviderMode::StopAfterLaunch;
         const auto stopped = f.Execute({before.get_token(), {}});
         Require(!stopped && stopped.error().Error == std::errc::operation_canceled &&
-                    stopped.error().Facts.WorkerLaunched &&
-                    !stopped.error().Facts.TargetMayHaveRun, "Stop before work release");
+                    stopped.error().Facts.WorkerLaunched && !stopped.error().Facts.TargetMayHaveRun,
+                "Stop before work release");
         f.ProviderState.Mode = demo::EProviderMode::Normal;
 
         f.TargetState.Mode = demo::ETargetMode::Fail;
         const auto failed = f.Execute();
         Require(!failed && failed.error().Phase == Target && failed.error().Invocation &&
                     failed.error().Invocation->BehaviorCalled() &&
-                    failed.error().Error == std::errc::io_error, "Original target failure");
+                    failed.error().Error == std::errc::io_error,
+                "Original target failure");
         f.TargetState.Mode = demo::ETargetMode::Throw;
         const auto thrown = f.Execute();
         Require(!thrown && thrown.error().Phase == Exception && thrown.error().Exception &&

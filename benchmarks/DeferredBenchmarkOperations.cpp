@@ -24,26 +24,28 @@ namespace ue::benchmarks::deferred
             !policy.Provider(extension::EDeferredAdmissionStage::Release, f.ProviderView,
                              f.TargetBinding, policy.Context))
             return false;
-        auto worker = execution::ExecutionWorker::Start([&](std::stop_token) noexcept
-        {
-            try
+        auto worker = execution::ExecutionWorker::Start(
+            [&](std::stop_token) noexcept
             {
-                if (lifecycle.Start() && policy.Target(f.TargetBinding, f.TargetEndpoint, policy.Context))
-                    output.emplace(invocation::Invoke(f.TargetBinding, f.TargetEndpoint, f.Inputs,
-                                                       policy.TargetInvocation));
-                (void)channel->Producer.Publish();
-            }
-            catch (...)
-            {
-                channel->Producer = {};
-            }
-        });
+                try
+                {
+                    if (lifecycle.Start() &&
+                        policy.Target(f.TargetBinding, f.TargetEndpoint, policy.Context))
+                        output.emplace(invocation::Invoke(f.TargetBinding, f.TargetEndpoint,
+                                                          f.Inputs, policy.TargetInvocation));
+                    (void)channel->Producer.Publish();
+                }
+                catch (...)
+                {
+                    channel->Producer = {};
+                }
+            });
         if (!worker)
             return false;
         const auto ready = channel->Observer.Wait();
         const auto joined = worker->Join();
-        return ready && joined && lifecycle.Terminate() && channel->Observer.Consume() &&
-               output && *output && examples::sequence::HasAnswer((*output)->Arguments(), 21);
+        return ready && joined && lifecycle.Terminate() && channel->Observer.Consume() && output &&
+               *output && examples::sequence::HasAnswer((*output)->Arguments(), 21);
     }
 
     bool Mediated(examples::deferred::SFixture& f)

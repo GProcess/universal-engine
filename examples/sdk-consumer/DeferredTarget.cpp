@@ -30,7 +30,8 @@ namespace ue::examples::deferred
         if (current.Mode == ETargetMode::Reenter && current.Catalog && current.Point)
         {
             const auto nested = current.Catalog->ResolveAutomatic(*current.Point);
-            current.ReentryRefused = !nested && nested.error() == std::errc::device_or_resource_busy;
+            current.ReentryRefused =
+                !nested && nested.error() == std::errc::device_or_resource_busy;
         }
         const seq::SState arithmetic{current.Representation, false};
         return seq::Arithmetic(information::ValueView::Borrow(arithmetic), inputs, writer);
