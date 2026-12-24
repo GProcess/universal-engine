@@ -1,0 +1,98 @@
+# Task 089.1 — Documentation audit and navigation
+
+Status: initial inventory and repository navigation increment; not closed.
+
+[Approved M08 plan](m08-task-plan.md) · [088.1 inventory](088-1-distribution-inventory.md) · [088.4 provenance](088-4-provenance.md) · [Task 088 closure](https://github.com/GProcess/universal-engine/pull/95#issuecomment-8048892083)
+
+## Pinned baseline and actual inventory
+
+Main `b350f521c6c4706777f39ab0f604bb733536d05d`, tree
+`10859dde48a6dba5f5de84d25dce570a861a7387`.
+The GitHub recursive tree was not truncated: 586 entries, 543 regular
+blob entries, 69 Markdown documents under docs/ (965351 bytes), 63
+Markdown records under development/, 98 installed headers and 97
+consumer source/build files under examples/sdk-consumer/.
+
+Fetched all 69 product documents at the pinned revision and compared
+their returned blob IDs against that tree. All 69 matched. A preliminary
+structural scan of prose outside triple-backtick fences checked ordinary
+inline relative Markdown link paths against the tracked tree; no missing
+destination was found in that scan. This was not the complete Markdown
+grammar, fragment/anchor verification, external URL verification,
+Mermaid rendering, semantic contract review or executable example test.
+The repository's impact checks and subsequent qualification remain
+required.
+
+The repository README listed only a subset of the documents and mixed
+historical development narratives with current usage. It called the C ABI
+planned, M08 planned, and the project in its initial development phase.
+These statements are stale against the qualified native ABI, release
+v0.6.0 and actual M08 closure receipts. The CLI source implements the
+no-argument/version/help/read commands; do not describe the distributed
+application as an already implemented universal daemon. The installed
+CMake configuration exports ue::core and conditionally ue::remote with
+OpenSSL and platform dependencies. Preserve the existing C++23, ABI,
+security and compatibility decisions.
+
+## Reader-oriented repository navigation
+
+The [repository README](../../README.md) is the initial navigation entry.
+Every one of the 69 existing product document paths is indexed exactly once
+in the following reader-oriented groups, with historical qualifications
+separated from the primary guidance. Existing technical document paths
+and contents remain intact in this increment.
+
+| Group | Documents |
+| --- | ---: |
+| Start here | 5 |
+| Architecture and design | 5 |
+| Native C++ foundation | 5 |
+| Dynamic information, contributions and authority | 9 |
+| Execution and interaction | 9 |
+| Native extension and ABI | 9 |
+| Isolation and distributed interaction | 9 |
+| Composition and recursive extension | 9 |
+| Development and qualification history | 9 |
+| Total | 69 |
+
+The README status and roadmap reconcile the closure of 088 and the active
+089.1 gate. The original README non-Mermaid fenced examples are retained
+unchanged. No release identity, source contract or packaging rule change.
+
+## Installed navigation and packaging findings
+
+| Finding | Evidence | Required disposition |
+| --- | --- | --- |
+| 089.1-F01 | README and roadmap mixed historical phase wording with current state. | Initial entry point corrected; review remaining product guidance against actual source and qualified scope. |
+| 089.1-F02 / 088.1-F01 | Prior independent audits reported 12/12 missing Runtime relative-link occurrences, 20/78 SDK and 65/476 Complete in PR 94 main. The tree-level scan cannot establish installed navigation. | Establish a coherent path model and test extracted profiles. Distinguish offline product links from explicit online repository references. |
+| 089.1-F03 / 088.1-F02 | Install.cmake installs initial-cli.md as usage.md, 21 SDK documents and distribution-compatibility.md in the data root, plus the 69-document tree for Complete. Package.cmake enumerates matching flat documents and globs docs/*.md recursively. PR 94 identified 23 duplicate pairs and 222357 redundant uncompressed bytes. | Evaluate shared paths for all profiles with a single canonical copy in Complete; preserve standalone usability and qualify all affected package consumers. |
+| 089.1-F04 | sdk-integration.md contains an exact 0.4.0 CMake example while CMakeLists.txt declares 0.6.0. 088.1 records two stale SDK version selections. | Align examples with the tested package identity in 089.2; exercise positive and negative installed consumer cases, then refresh for RC/final. |
+| 089.1-F05 | Long technical documents combine conceptual material, examples, implementation history and old measured observations. Several smaller documents use inconsistent title/heading granularity. | Preserve precise contracts and historical qualification records; review semantics, terminology, current limitations, anchors, diagrams and examples in the remaining 089.1–089.4 work. |
+
+### Packaging alternatives
+
+- Preserve flat installed names and retain the full docs tree in Complete:
+  least immediate change, but retains broken links and redundant material.
+- Use one shared documentation hierarchy across Runtime, SDK and Complete:
+  enables consistent links and eliminates duplicate payloads, but requires
+  intentional install/package manifest and consumer path changes.
+- Introduce redirects or copies: may ease a transition, but risks offline
+  failure or retaining duplication; do not assume platform symlink support.
+
+Prefer a single shared hierarchy, subject to checking existing installed
+contract commitments and all profile entry points. No packaging implementation
+or removal is included here. Do not copy development records into distributions
+merely to satisfy repository-only links. The actual layout, file inventory,
+offline link checks, external references, complete independent SDK journey and
+full package qualification remain open under 089.1–089.4.
+
+## Qualification boundary
+
+This increment changes only the README, roadmap, continuity and this decision.
+The existing 69 product document paths and all product source, build rules,
+examples and installed paths are unchanged. Require documentation impact
+qualification on the PR and main; the prior binary evidence may be retained
+only if the active policy confirms eligibility. The changed roadmap would
+appear in a later Complete build. Do not claim a new archive audit or close
+089.1 on this initial record. The full product documentation and independent
+consumer gates remain mandatory before 1.0.0-rc.1.

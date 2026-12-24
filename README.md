@@ -54,119 +54,28 @@ No specific application domain is required by the core.
 
 ## Development Status
 
-The official [v0.6.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.6.0) integrates M07 typed composition and
-recursive extension: compatible dynamic operations, conditional control,
-bounded repetition, reusable compositions and custom extension points
-with specialized loading, execution, interaction and authority mechanisms.
-See [M07 integrated qualification](docs/composition-recursive-qualification.md)
-for the scope, evidence map and limitations, and the [publication receipt](https://github.com/GProcess/universal-engine/pull/77#issuecomment-8032390481).
-M08 foundation qualification is planned; version 1.0 is not yet qualified.
+The latest published release is [v0.6.0](https://github.com/GProcess/universal-engine/releases/tag/v0.6.0).
+It includes the native C++ foundation, dynamic information and invocation,
+explicit authority, execution and interaction primitives, the native C ABI,
+trusted extension integration, process isolation, local and optional remote
+interaction, and typed recursive composition. The release evidence and limits
+are linked from the [roadmap](docs/roadmap.md).
 
-The M06 isolation and distributed interaction foundation provides trusted
-external processes, portable local IPC, platform-specific confinement and
-resource restrictions, mediated effects, authenticated local and optional
-TCP/TLS 1.3 remote instance interaction. See
-[M06 integrated qualification](docs/isolation-distributed-qualification.md).
+M08 is qualifying the complete 1.0 foundation. Tasks 081–088 are closed;
+documentation, the integrated release candidate and final qualification remain.
+See the [distribution and provenance closure](https://github.com/GProcess/universal-engine/pull/95#issuecomment-8048892083).
+Version 1.0 has not been qualified or authorized for publication.
 
-Universal Engine is currently in its initial development phase.
-
-Version 0.1.0 establishes the initial qualified native
-foundation of Universal Engine.
-
-It provides fundamental error and result semantics,
-resource ownership, native invocation, initial authority
-enforcement, a standalone CLI and an installable C++ SDK.
-
-Version 0.2.0 introduces native dynamic
-information representations with explicit borrowing,
-ownership, checked access and optional cloning.
-
-Development builds also provide versioned semantic identities,
-custom native representations, explicit associations and
-provider-defined content validation.
-
-Development builds additionally provide representation
-compatibility assessment, explicit native conversions,
-conditional guarantees and conversion composition.
-
-Development builds also provide independently versioned
-dynamic contracts, named argument validation, relational
-conditions, declared effects, authority requirements and
-mandatory property assessment with optional composition.
-
-Development builds also provide independently versioned
-contributions, open contribution kinds, optional contract
-associations, scoped registration and explicit discovery.
-
-Development builds also provide directional contract comparison,
-explicit and automatic contribution resolution, and direct structural binding.
-
-Development builds also provide checked synchronous native dynamic
-invocation, owned named outputs and explicit composition.
-
-Development builds also provide exact protected-operation associations,
-move-only held grants, explicit authority scopes, complete effect mapping,
-and mediated protected invocation within the trusted native boundary.
-
-Development builds also provide controlled issuance, bounded delegation,
-monotonic expiry, explicit restriction and issuer-controlled revocation
-within the trusted synchronous native boundary.
-
-The integrated dynamic foundation scenarios now demonstrate
-custom representation, explicit conversion, contribution resolution,
-checked invocation and restricted authority from an external SDK consumer.
-
-The M03 foundation is qualified and released as version 0.2.0.
-See [Dynamic Foundation Qualification](docs/dynamic-foundation-qualification.md)
-for evidence and scope.
-
-Development builds add an optional native execution lifecycle record.
-It does not schedule or execute work or imply an outcome or authority.
-See [Execution Lifecycle](docs/execution-lifecycle.md) for the contract.
-
-Development builds also add an optional borrowed execution context with explicit
-information and authority restriction. See [Execution Context](docs/execution-context.md)
-for the native interface, lifetime and qualification infrastructure.
-
-Development builds add optional native one-shot asynchronous completion.
-See [Asynchronous Completion](docs/asynchronous-completion.md) for typed
-outcomes, explicit worker ownership and observation semantics.
-
-Development builds add cooperative cancellation and monotonic deadlines.
-See [Cancellation and Temporal Semantics](docs/cancellation-temporal-semantics.md)
-for explicit stop requests, acknowledgement and non-consuming timed waits.
-
-Development builds add optional native concurrent execution and stop-aware
-condition observation. See [Concurrent Execution](docs/concurrent-execution.md)
-for explicit worker ownership, synchronization, lifetimes and limits.
-
-Development builds also provide optional bounded local message channels with
-explicit ownership transfer. See [Messages](docs/messages.md) for admission,
-reception, FIFO ordering, saturation and closure semantics.
-
-Development builds also provide optional bounded local event sources.
-See [Events](docs/events.md) for shared payloads, explicit subscriptions,
-atomic admission and retirement semantics.
-
-Development builds also provide optional bounded local byte streams.
-See [Streams](docs/streams.md) for partial transfers, progressive FIFO
-exchange and explicit end-of-stream semantics.
-
-Optional waiting variants add backpressure, cancellation and deadlines.
-See [Flow Control](docs/flow-control.md) for known progress and explicit
-outcome and effect observations.
-
-Version 0.3.0 established the M04 foundation.
-See [Execution and Interaction Qualification](docs/execution-interaction-qualification.md)
-for the integrated scenarios and scope. Official release publication is separate.
-
-Universal compatibility is a design objective that must be demonstrated through
-representative implementations and conformance tests.
+The shipped standalone application is a small CLI, not a general-purpose
+daemon or service. The SDK provides the foundation mechanisms for compatible
+consumers. Platform, isolation, trust and integration guarantees apply only
+to their documented profiles. Universal compatibility is a design objective,
+not a claim that arbitrary software can already be integrated.
 
 ## Technology
 
 - C++23
-- C ABI (planned)
+- Versioned native C ABI
 - CMake
 - Ninja
 
@@ -377,46 +286,109 @@ into the protected main branch.
 
 ## Documentation
 
-- [Native Extension and Integration Qualification](docs/native-extension-integration-qualification.md)
+Choose a reading path below. The links point to the canonical repository
+documents; the extracted Runtime and SDK profiles contain selected material,
+not a copy of the full repository. Qualification reports describe their
+recorded revisions and environments, rather than a promise about every build.
 
-- [Foundation Decisions](docs/foundation-decisions.md)
-- [Coding Standards](docs/coding-standards.md)
-- [Bootstrap Qualification](docs/bootstrap-qualification.md)
-- [Fundamental Model](docs/fundamental-model.md)
-- [Operational Architecture](docs/operational-architecture.md)
-- [Implementation Architecture](docs/implementation-architecture.md)
-- [Implementation Roadmap](docs/roadmap.md)
-- [Fundamental Error Semantics](docs/error-semantics.md)
-- [Typed Results and Native Contracts](docs/native-results.md)
-- [Native Resource and Lifetime Semantics](docs/native-resources.md)
-- [Native Behavior and Invocation](docs/native-behavior.md)
-- [Initial Authority and Protected Access](docs/initial-authority.md)
-- [First Standalone Application](docs/standalone-application.md)
-- [Initial Command-Line Interface](docs/initial-cli.md)
-- [SDK Integration](docs/sdk-integration.md)
-- [Distribution Compatibility](docs/distribution-compatibility.md)
-- [SDK and Distribution Foundation](docs/sdk-distribution.md)
-- [Native Foundation Qualification](docs/native-foundation-qualification.md)
-- [Dynamic Information and Representation](docs/dynamic-information.md)
-- [Semantic Types and Representation Extension](docs/representation-extension.md)
-- [Conversion and Compatibility](docs/conversion-compatibility.md)
-- [Dynamic Contracts](docs/dynamic-contracts.md)
-- [Contribution Registration and Discovery](docs/contribution-discovery.md)
-- [Resolution and Binding](docs/resolution-binding.md)
-- [Dynamic Invocation](docs/dynamic-invocation.md)
-- [Authority Enforcement](docs/authority-enforcement.md)
-- [Delegation, Restriction and Revocation](docs/delegation-restriction-revocation.md)
-- [Dynamic Foundation Qualification](docs/dynamic-foundation-qualification.md)
-- [Execution Lifecycle](docs/execution-lifecycle.md)
-- [Execution Context](docs/execution-context.md)
-- [Asynchronous Completion](docs/asynchronous-completion.md)
-- [Cancellation and Temporal Semantics](docs/cancellation-temporal-semantics.md)
-- [Concurrent Execution](docs/concurrent-execution.md)
+### Start here
+
+- [Distribution and compatibility](docs/distribution-compatibility.md)
+- [Command-line interface](docs/initial-cli.md)
+- [SDK integration](docs/sdk-integration.md)
+- [Standalone application](docs/standalone-application.md)
+- [SDK and distribution architecture](docs/sdk-distribution.md)
+
+### Architecture and design
+
+- [Fundamental model](docs/fundamental-model.md)
+- [Operational architecture](docs/operational-architecture.md)
+- [Implementation architecture](docs/implementation-architecture.md)
+- [Foundation decisions](docs/foundation-decisions.md)
+- [Long-term ecosystem vision](docs/universal-vision.md)
+
+### Native C++ foundation
+
+- [Error semantics](docs/error-semantics.md)
+- [Typed results and contracts](docs/native-results.md)
+- [Resources and lifetimes](docs/native-resources.md)
+- [Native behavior and invocation](docs/native-behavior.md)
+- [Protected file access](docs/initial-authority.md)
+
+### Dynamic information, contributions and authority
+
+- [Dynamic information](docs/dynamic-information.md)
+- [Representation extension](docs/representation-extension.md)
+- [Conversion and compatibility](docs/conversion-compatibility.md)
+- [Dynamic contracts](docs/dynamic-contracts.md)
+- [Contribution discovery](docs/contribution-discovery.md)
+- [Resolution and binding](docs/resolution-binding.md)
+- [Dynamic invocation](docs/dynamic-invocation.md)
+- [Authority enforcement](docs/authority-enforcement.md)
+- [Delegation, restriction and revocation](docs/delegation-restriction-revocation.md)
+
+### Execution and interaction
+
+- [Execution lifecycle](docs/execution-lifecycle.md)
+- [Execution context](docs/execution-context.md)
+- [Asynchronous completion](docs/asynchronous-completion.md)
+- [Cancellation and temporal semantics](docs/cancellation-temporal-semantics.md)
+- [Concurrent execution](docs/concurrent-execution.md)
 - [Messages](docs/messages.md)
 - [Events](docs/events.md)
 - [Streams](docs/streams.md)
-- [Flow Control](docs/flow-control.md)
-- [Execution and Interaction Qualification](docs/execution-interaction-qualification.md)
+- [Flow control](docs/flow-control.md)
+
+### Native extension and ABI
+
+- [Native C ABI](docs/native-c-abi.md)
+- [ABI compatibility and negotiation](docs/abi-compatibility.md)
+- [Extension discovery and trust](docs/extension-discovery.md)
+- [Extension dependencies](docs/extension-dependencies.md)
+- [Native extension loading](docs/native-extension-loading.md)
+- [Extension activation](docs/extension-activation.md)
+- [Contribution publication](docs/extension-publication.md)
+- [Extension lifetime and removal](docs/extension-lifetime.md)
+- [Controlled replacement](docs/extension-replacement.md)
+
+### Isolation and distributed interaction
+
+- [External processes](docs/external-process.md)
+- [Boundary representation and framing](docs/boundary-representation.md)
+- [External sessions](docs/external-session.md)
+- [Isolation and admission](docs/isolation-admission.md)
+- [Windows LPAC](docs/windows-lpac.md)
+- [Linux native isolation](docs/linux-native-isolation.md)
+- [Resource control](docs/resource-control.md)
+- [Local multi-instance interaction](docs/local-multi-instance.md)
+- [Remote distributed interaction](docs/remote-distributed-interaction.md)
+
+### Composition and recursive extension
+
+- [Composition contracts](docs/composition-contracts.md)
+- [Sequence composition](docs/sequence-composition.md)
+- [Structured control](docs/structured-control.md)
+- [Recursive composition](docs/recursive-composition.md)
+- [Custom extension points](docs/custom-extension-points.md)
+- [Extension-provided loading](docs/extension-provided-loading.md)
+- [Extension-provided execution](docs/extension-provided-execution.md)
+- [Extension-provided interaction](docs/extension-provided-interaction.md)
+- [Extension-provided authority](docs/extension-provided-authority.md)
+
+### Development and qualification history
+
+- [Coding standards](docs/coding-standards.md)
+- [Implementation roadmap](docs/roadmap.md)
+- [Bootstrap qualification](docs/bootstrap-qualification.md)
+- [Native foundation qualification](docs/native-foundation-qualification.md)
+- [Dynamic foundation qualification](docs/dynamic-foundation-qualification.md)
+- [Execution and interaction qualification](docs/execution-interaction-qualification.md)
+- [Native extension qualification](docs/native-extension-integration-qualification.md)
+- [Isolation and distributed qualification](docs/isolation-distributed-qualification.md)
+- [Composition and recursive qualification](docs/composition-recursive-qualification.md)
+
+For confidential vulnerability reporting, follow [SECURITY.md](SECURITY.md).
+Do not disclose sensitive details in public issues.
 
 ## Development workflow
 
