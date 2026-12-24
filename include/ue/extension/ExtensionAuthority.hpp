@@ -94,10 +94,12 @@ namespace ue::extension
     // Host evidence, not policy origin or selection metadata, establishes
     // independent live trust and admission. Keep both leases, mappings,
     // input and scope owners valid through invocation and result destruction.
-    using AuthorityPolicyAuthorization = bool (*)(
-        EAuthorityPolicyStage, const contributions::ContributionBinding&,
-        const invocation::InvocationEndpoint&, const contributions::ContributionBinding&,
-        const invocation::ProtectedInvocationEndpoint&, void*) noexcept;
+    using AuthorityPolicyAuthorization = bool (*)(EAuthorityPolicyStage,
+                                                  const contributions::ContributionBinding&,
+                                                  const invocation::InvocationEndpoint&,
+                                                  const contributions::ContributionBinding&,
+                                                  const invocation::ProtectedInvocationEndpoint&,
+                                                  void*) noexcept;
 
     struct SAuthorityPolicyPolicies
     {
@@ -121,9 +123,10 @@ namespace ue::extension
     namespace detail
     {
         template <typename T>
-        [[nodiscard]] bool AuthorityPolicyRequirement(
-            const contract::InformationRequirement& req, std::string_view name,
-            std::string_view semantic, std::string_view native) noexcept
+        [[nodiscard]] bool AuthorityPolicyRequirement(const contract::InformationRequirement& req,
+                                                      std::string_view name,
+                                                      std::string_view semantic,
+                                                      std::string_view native) noexcept
         {
             if (!req.IsRequired() || req.Name() != name || req.Representation() == nullptr)
                 return false;
@@ -212,7 +215,8 @@ namespace ue::extension
 
         // A selection is not an authorization ticket. Match only exact
         // live held grants against the current protected mappings.
-        [[nodiscard]] inline TResult<std::vector<std::reference_wrapper<const authority::AuthorityGrant>>>
+        [[nodiscard]] inline TResult<
+            std::vector<std::reference_wrapper<const authority::AuthorityGrant>>>
         RestrictAuthority(authority::AuthorityScopeView original,
                           std::span<const SPolicyAssociation> associations,
                           const AuthoritySelection& selection, std::size_t limit)
@@ -266,11 +270,12 @@ namespace ue::extension
                                   std::exception_ptr exception = {}) -> AuthorityPolicyResult
             {
                 return std::unexpected(SAuthorityPolicyFailure{
-                    phase, error ? error : make_error_code(EErrorCode::InvalidState),
-                    facts, nested, std::move(exception)});
+                    phase, error ? error : make_error_code(EErrorCode::InvalidState), facts, nested,
+                    std::move(exception)});
             };
 
-            if (limits.RequireIsolation || policies.Profile != EAuthorityPolicyProfile::TrustedNative)
+            if (limits.RequireIsolation ||
+                policies.Profile != EAuthorityPolicyProfile::TrustedNative)
                 return fail(std::make_error_code(std::errc::operation_not_supported));
             if (context.size() > MaxPolicyContext || inputs.size() > limits.Arguments)
                 return fail(std::make_error_code(std::errc::value_too_large));
@@ -288,8 +293,8 @@ namespace ue::extension
             {
                 auto resolved = catalog.ConsumeAt<AuthorityPolicyResult>(
                     point, selected, policies.Point,
-                    [&](const contributions::ContributionBinding& binding, const auto& renew)
-                        -> TResult<AuthorityPolicyResult>
+                    [&](const contributions::ContributionBinding& binding,
+                        const auto& renew) -> TResult<AuthorityPolicyResult>
                     {
                         const auto& policyId = binding.Contribution().Descriptor();
                         const auto& targetId = target.Contribution().Descriptor();
@@ -314,10 +319,11 @@ namespace ue::extension
                         {
                             for (const auto& requirement : mapping.Requirements)
                             {
-                                associations.push_back({&mapping.Operation.get(), &requirement.get()});
-                                requirements.push_back({
-                                    mapping.Operation.get().Effect()->Id().Text(),
-                                    requirement.get().Id().Text()});
+                                associations.push_back(
+                                    {&mapping.Operation.get(), &requirement.get()});
+                                requirements.push_back(
+                                    {mapping.Operation.get().Effect()->Id().Text(),
+                                     requirement.get().Id().Text()});
                             }
                         }
                         std::vector<SPolicyGrant> grants;
@@ -326,14 +332,19 @@ namespace ue::extension
                         {
                             const auto& grant = original[i].get();
                             const auto match = detail::PolicyAssociation(grant, associations);
-                            grants.push_back({i, match,
-                                match && grant.IsApplicable(*associations[*match].Operation,
-                                                            *associations[*match].Requirement)});
+                            grants.push_back(
+                                {i, match,
+                                 match && grant.IsApplicable(*associations[*match].Operation,
+                                                             *associations[*match].Requirement)});
                         }
                         const auto& contract = target.RequestedContract().Signature().Descriptor();
-                        const SAuthorityPolicyRequest request{
-                            targetId.Id().Text(), targetId.Version(), contract.Id().Text(),
-                            contract.Version(), context, requirements, grants};
+                        const SAuthorityPolicyRequest request{targetId.Id().Text(),
+                                                              targetId.Version(),
+                                                              contract.Id().Text(),
+                                                              contract.Version(),
+                                                              context,
+                                                              requirements,
+                                                              grants};
                         phase = Policy;
                         const auto& req = binding.RequestedContract().Signature().Inputs().front();
                         const auto value = information::SemanticValueView::Bind(
@@ -342,7 +353,8 @@ namespace ue::extension
                             return fail(value.error());
                         const std::array args{contract::SNamedArgument{"request", *value}};
                         facts.PolicyMayHaveRun = true;
-                        const auto proposed = invocation::Invoke(binding, provider, args, policies.Policy);
+                        const auto proposed =
+                            invocation::Invoke(binding, provider, args, policies.Policy);
                         if (!proposed)
                         {
                             facts.PolicyMayHaveRun = proposed.error().BehaviorCalled();
@@ -350,12 +362,15 @@ namespace ue::extension
                         }
                         phase = Subset;
                         const auto* field = proposed->Find("selection");
-                        const auto* selection = field == nullptr ? nullptr :
-                            field->Value.NativeView().TryGet<AuthoritySelection>();
+                        const auto* selection =
+                            field == nullptr
+                                ? nullptr
+                                : field->Value.NativeView().TryGet<AuthoritySelection>();
                         if (selection == nullptr)
                             return fail(make_error_code(EErrorCode::InvalidState));
                         // Copy the bounded selection before further callbacks.
-                        if (selection->size() > limits.Selection || selection->size() > original.size())
+                        if (selection->size() > limits.Selection ||
+                            selection->size() > original.size())
                             return fail(std::make_error_code(std::errc::value_too_large));
                         const AuthoritySelection indices = *selection;
                         phase = Renewal;
@@ -391,7 +406,7 @@ namespace ue::extension
                             return fail(make_error_code(EErrorCode::InvalidState));
 
                         auto subset = detail::RestrictAuthority(original, associations, indices,
-                                                               limits.Selection);
+                                                                limits.Selection);
                         if (!subset)
                             return fail(subset.error());
                         facts.Selected = subset->size();
@@ -416,7 +431,8 @@ namespace ue::extension
             }
             catch (...)
             {
-                return fail(make_error_code(EErrorCode::InvalidState), {}, std::current_exception());
+                return fail(make_error_code(EErrorCode::InvalidState), {},
+                            std::current_exception());
             }
         }
     };

@@ -12,7 +12,8 @@ namespace ue::benchmarks::restrictive
             f.ProviderView, contributions::EContributionAvailability::Available};
         if (!policies.Point(ext::EPointAction::Consume, f.Definition, &registration) ||
             !policies.Authorize(ext::EAuthorityPolicyStage::Select, f.ProviderBinding,
-                f.PolicyEndpoint, f.TargetBinding, f.TargetEndpoint, policies.Context))
+                                f.PolicyEndpoint, f.TargetBinding, f.TargetEndpoint,
+                                policies.Context))
             return false;
         const std::vector original(f.Scope.begin(), f.Scope.end());
         const std::vector<ext::detail::SPolicyAssociation> associations{
@@ -26,22 +27,28 @@ namespace ue::benchmarks::restrictive
             const auto& grant = original[i].get();
             const auto match = ext::detail::PolicyAssociation(grant, associations);
             grants.push_back({i, match,
-                match && grant.IsApplicable(*associations[*match].Operation,
-                                            *associations[*match].Requirement)});
+                              match && grant.IsApplicable(*associations[*match].Operation,
+                                                          *associations[*match].Requirement)});
         }
-        const ext::SAuthorityPolicyRequest request{
-            f.Target.Id().Text(), f.Target.Version(), f.TargetSignature.Descriptor().Id().Text(),
-            f.TargetSignature.Descriptor().Version(), "interactive", requirements, grants};
-        const auto value = information::SemanticValueView::Bind(
-            f.Request, information::ValueView::Borrow(request)).value();
+        const ext::SAuthorityPolicyRequest request{f.Target.Id().Text(),
+                                                   f.Target.Version(),
+                                                   f.TargetSignature.Descriptor().Id().Text(),
+                                                   f.TargetSignature.Descriptor().Version(),
+                                                   "interactive",
+                                                   requirements,
+                                                   grants};
+        const auto value =
+            information::SemanticValueView::Bind(f.Request, information::ValueView::Borrow(request))
+                .value();
         const std::array args{contract::SNamedArgument{"request", value}};
-        const auto proposed = invocation::Invoke(f.ProviderBinding, f.PolicyEndpoint, args,
-                                                 policies.Policy);
+        const auto proposed =
+            invocation::Invoke(f.ProviderBinding, f.PolicyEndpoint, args, policies.Policy);
         if (!proposed)
             return false;
         const auto* field = proposed->Find("selection");
-        const auto* selection = field == nullptr ? nullptr :
-            field->Value.NativeView().TryGet<ext::AuthoritySelection>();
+        const auto* selection = field == nullptr
+                                    ? nullptr
+                                    : field->Value.NativeView().TryGet<ext::AuthoritySelection>();
         if (selection == nullptr || selection->size() > 2)
             return false;
         const ext::AuthoritySelection indices = *selection;
@@ -49,7 +56,8 @@ namespace ue::benchmarks::restrictive
             !f.PolicyEndpoint.CheckBinding(f.ProviderBinding) ||
             !f.TargetEndpoint.Effects().CheckBinding(f.TargetBinding) ||
             !policies.Authorize(ext::EAuthorityPolicyStage::Invoke, f.ProviderBinding,
-                f.PolicyEndpoint, f.TargetBinding, f.TargetEndpoint, policies.Context))
+                                f.PolicyEndpoint, f.TargetBinding, f.TargetEndpoint,
+                                policies.Context))
             return false;
         const auto subset = ext::detail::RestrictAuthority(original, associations, indices, 2);
         if (!subset)

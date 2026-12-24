@@ -8,8 +8,10 @@ namespace ue::examples::restrictive
                          invocation::InvocationOutputWriter& writer)
     {
         const auto* policy = state.TryGet<SPolicyState>();
-        const auto* request = inputs.size() == 1 ?
-            inputs.front().Value.NativeView().TryGet<extension::SAuthorityPolicyRequest>() : nullptr;
+        const auto* request =
+            inputs.size() == 1
+                ? inputs.front().Value.NativeView().TryGet<extension::SAuthorityPolicyRequest>()
+                : nullptr;
         if (policy == nullptr || request == nullptr)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         ++policy->Calls;
@@ -27,7 +29,8 @@ namespace ue::examples::restrictive
             selection = {1};
         else if (policy->Mode == EMode::Oversized)
             selection.resize(extension::MaxPolicyScope + 1);
-        else if (request->Context == "interactive" && request->Target == "example.restrict.target" &&
+        else if (request->Context == "interactive" &&
+                 request->Target == "example.restrict.target" &&
                  request->Contract == "example.restrict.contract")
         {
             for (const auto& grant : request->Grants)
@@ -45,8 +48,8 @@ namespace ue::examples::restrictive
             }
         }
         auto owned = information::SemanticValue::Bind(
-            *policy->Representation, information::Value::Make<extension::AuthoritySelection>(
-                std::move(selection)));
+            *policy->Representation,
+            information::Value::Make<extension::AuthoritySelection>(std::move(selection)));
         if (!owned)
             return std::unexpected(owned.error());
         return writer.Add("selection", std::move(*owned));

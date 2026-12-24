@@ -24,22 +24,25 @@ namespace
         const auto result = f.Invoke();
         Require(result && result->Facts.Selected == 1 && result->Facts.PolicyMayHaveRun &&
                     result->Facts.TargetMayHaveRun && f.Writes == 1 && f.Calls == 1 &&
-                    f.TargetState.ReentryRefused, "Actual protected effect under selected scope");
+                    f.TargetState.ReentryRefused,
+                "Actual protected effect under selected scope");
         const auto refused = f.Invoke("background");
         Require(!refused && refused.error().Phase == ProtectedInvocation &&
                     refused.error().Facts.Selected == 0 &&
                     !refused.error().Facts.TargetMayHaveRun && f.Writes == 1 && f.Calls == 1,
                 "Empty restrictive selection is not original scope");
         Require(ue::invocation::InvokeProtected(f.TargetBinding, f.TargetEndpoint, {}, f.Scope,
-                    {.Admit = demo::AdmitTarget}).has_value() && f.Writes == 2,
+                                                {.Admit = demo::AdmitTarget})
+                        .has_value() &&
+                    f.Writes == 2,
                 "Direct authority would otherwise suffice");
     }
 
     void SelectionFailures()
     {
         demo::SFixture f;
-        for (const auto mode : {demo::EMode::Duplicate, demo::EMode::Outside,
-                                demo::EMode::Foreign, demo::EMode::Oversized})
+        for (const auto mode : {demo::EMode::Duplicate, demo::EMode::Outside, demo::EMode::Foreign,
+                                demo::EMode::Oversized})
         {
             f.PolicyState.Mode = mode;
             const auto result = f.Invoke();
@@ -56,7 +59,8 @@ namespace
         f.PolicyState.Mode = demo::EMode::Fail;
         const auto failed = f.Invoke();
         Require(!failed && failed.error().Phase == Policy && failed.error().Invocation &&
-                    failed.error().Error == std::errc::io_error, "Original policy failure");
+                    failed.error().Error == std::errc::io_error,
+                "Original policy failure");
         f.PolicyState.Mode = demo::EMode::Throw;
         const auto thrown = f.Invoke();
         Require(!thrown && thrown.error().Exception && thrown.error().Phase == Policy,
@@ -65,20 +69,20 @@ namespace
         Require(f.Invoke().has_value(), "Scope reusable after refusal");
     }
 
-    void Admission()
+    void AdmissionControls()
     {
         demo::SFixture f;
         const auto run = [&](ext::SAuthorityPolicyPolicies policies, const ext::PointHandle& point,
                              const ext::PointBinding& selected)
         {
             return ext::ExtensionAuthority::Invoke(f.Catalog, point, selected, f.PolicyEndpoint,
-                f.TargetBinding, f.TargetEndpoint, {}, f.Scope, "interactive",
-                {2, 1, 0, 2}, policies);
+                                                   f.TargetBinding, f.TargetEndpoint, {}, f.Scope,
+                                                   "interactive", {2, 1, 0, 2}, policies);
         };
-        Require(!f.Invoke("interactive", {1, 1, 0, 2}) &&
-                    !f.Invoke("interactive", {2, 0, 0, 2}) &&
+        Require(!f.Invoke("interactive", {1, 1, 0, 2}) && !f.Invoke("interactive", {2, 0, 0, 2}) &&
                     !f.Invoke("interactive", {2, 1, 0, 2, true}) &&
-                    !f.Invoke(std::string(ext::MaxPolicyContext + 1, 'x')), "Explicit bounds");
+                    !f.Invoke(std::string(ext::MaxPolicyContext + 1, 'x')),
+                "Explicit bounds");
         auto policies = f.Policies();
         policies.Profile = ext::EAuthorityPolicyProfile::Unsupported;
         Require(!run(policies, f.Point, f.Selected), "Unsupported trust profile");
@@ -98,14 +102,18 @@ namespace
         Require(!refused && refused.error().Phase == Renewal && f.Calls == 0,
                 "Renewed provider and target admission");
         f.Renew = true;
-        f.Catalog.WithdrawAssociation(f.Point, f.Provider.Id(), f.Provider.Version(),
-                                      ue::examples::points::Allow).value();
+        f.Catalog
+            .WithdrawAssociation(f.Point, f.Provider.Id(), f.Provider.Version(),
+                                 ue::examples::points::Allow)
+            .value();
         const auto fresh = f.Register();
         const auto calls = f.PolicyState.Calls;
         Require(!f.Invoke() && f.PolicyState.Calls == calls, "Stale association refused");
-        f.Catalog.SetAvailability(f.Point, f.Provider.Id(), f.Provider.Version(),
-            ue::contributions::EContributionAvailability::Unavailable,
-            ue::examples::points::Allow).value();
+        f.Catalog
+            .SetAvailability(f.Point, f.Provider.Id(), f.Provider.Version(),
+                             ue::contributions::EContributionAvailability::Unavailable,
+                             ue::examples::points::Allow)
+            .value();
         Require(!run(f.Policies(), f.Point, fresh) && f.PolicyState.Calls == calls,
                 "Unavailable association refused");
     }
@@ -116,14 +124,16 @@ namespace
         renewed.RevokeAtRenewal = true;
         const auto revoked = renewed.Invoke();
         Require(!revoked && revoked.error().Phase == Subset && renewed.Calls == 0 &&
-                    renewed.Writes == 0, "Ancestor revoked after proposal");
+                    renewed.Writes == 0,
+                "Ancestor revoked after proposal");
         demo::SFixture effect;
         effect.TargetState.Revoke = &effect.Root.Revoker;
         effect.TargetState.IgnoreFailure = true;
         const auto denied = effect.Invoke();
         Require(!denied && denied.error().Phase == ProtectedInvocation &&
                     denied.error().Invocation && denied.error().Facts.TargetMayHaveRun &&
-                    effect.Calls == 1 && effect.Writes == 0, "Effect-time revocation cannot be ignored");
+                    effect.Calls == 1 && effect.Writes == 0,
+                "Effect-time revocation cannot be ignored");
         demo::SFixture wrong;
         wrong.TargetState.Operation = &wrong.ForeignOperation;
         wrong.TargetState.IgnoreFailure = true;
@@ -145,7 +155,7 @@ int main()
     {
         SuccessAndRefusal();
         SelectionFailures();
-        Admission();
+        AdmissionControls();
         RevocationAndEffects();
         std::cout << "Extension-provided authority: OK\n";
         return EXIT_SUCCESS;
