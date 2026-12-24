@@ -125,7 +125,9 @@ namespace ue::examples::m07
                                     result->SelectedBranch() == (scalar < 43),
                                 "Fixed conditional result");
                         const auto* number = ctrl::Answer(result->Arguments());
-                        Require(number && number->Value == expectedBranch, "Branch value");
+                        if (number == nullptr)
+                            throw std::runtime_error("Missing scalar output");
+                        Require(number->Value == expectedBranch, "Branch value");
                         return number->Value;
                     }
                     const auto result = comp::RecursiveExecution::Execute(
@@ -133,7 +135,9 @@ namespace ue::examples::m07
                         rec::Policy, composition.Scopes, {1, 7, 3});
                     Require(result && result->CompletedInvocations() == 2, "Recursive conditional");
                     const auto* number = ctrl::Answer(result->Arguments());
-                    Require(number && number->Value == expectedBranch, "Branch value");
+                    if (number == nullptr)
+                        throw std::runtime_error("Missing scalar output");
+                    Require(number->Value == expectedBranch, "Branch value");
                     return number->Value;
                 });
 
@@ -168,7 +172,9 @@ namespace ue::examples::m07
                                     result->CompletedInvocations() == 6,
                                 "Fixed repetition");
                         const auto* number = ctrl::Answer(result->Arguments());
-                        Require(number && number->Value == branch + 2 &&
+                        if (number == nullptr)
+                            throw std::runtime_error("Missing scalar output");
+                        Require(number->Value == branch + 2 &&
                                     number->Previous != nullptr,
                                 "Retained repetition output");
                         return number->Value;
@@ -177,7 +183,9 @@ namespace ue::examples::m07
                     Require(result && result->CompletedInvocations() == 6,
                             "Nested reusable repetition");
                     const auto* number = ctrl::Answer(result->Arguments());
-                    Require(number && number->Value == branch + 2 && number->Previous != nullptr,
+                    if (number == nullptr)
+                        throw std::runtime_error("Missing scalar output");
+                    Require(number->Value == branch + 2 && number->Previous != nullptr,
                             "Retained nested output");
                     return number->Value;
                 });

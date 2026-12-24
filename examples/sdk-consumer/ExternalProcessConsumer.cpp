@@ -210,7 +210,11 @@ namespace
         SECURITY_ATTRIBUTES security{static_cast<DWORD>(sizeof(SECURITY_ATTRIBUTES)), nullptr,
                                      TRUE};
         const detail::Handle sentinel{::CreateEventW(&security, TRUE, FALSE, nullptr)};
-        Check(sentinel.Value != nullptr);
+        if (sentinel.Value == nullptr)
+        {
+            Check(false);
+            std::abort();
+        }
         const auto inheritedNumber =
             std::to_string(reinterpret_cast<std::uintptr_t>(sentinel.Value));
 #else

@@ -16,14 +16,25 @@ SDK_WARNING = (
     "Lines: 968, 973, 974, 975, 976, 978, 979, 994, 968"
 )
 
+SDK_ENABLED_WARNING = (
+    r"C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\um\ws2tcpip.h(1136)"
+    " : warning C6101: Returning uninitialized memory '*Enabled'.  A successful path through "
+    "the function does not set the named _Out_ parameter. : "
+    "Lines: 1136, 1141, 1142, 1143, 1144, 1146, 1147, 1162, 1136"
+)
+SDK_REVIEWS = {SDK_WARNING.casefold(), SDK_ENABLED_WARNING.casefold()}
+
 
 def classify(lines):
     reviewed = []
+    observed = set()
     unexpected = []
     for line in lines:
         if not WARNING.search(line):
             continue
-        if line.strip().casefold() == SDK_WARNING.casefold() and not reviewed:
+        identity = line.strip().casefold()
+        if identity in SDK_REVIEWS and identity not in observed:
+            observed.add(identity)
             reviewed.append(line)
         else:
             unexpected.append(line)

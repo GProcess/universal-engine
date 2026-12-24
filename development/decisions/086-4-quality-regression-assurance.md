@@ -185,6 +185,34 @@ tests added. The new candidate must execute the entire Windows scope
 and preserve actual diagnostics. Further external occurrences or
 project-owned findings require individual disposition.
 
+## Complete Windows analyzer pass — findings candidate
+
+Head `c0015615b535da947bd999d133569c8d6addcb0b`: all four historical workflows passed, as
+did Clang analysis, coverage and bounded fuzzing. MSVC job 159624236483
+completed the intended native build and probe without the prior TLS
+stack warning. It reported 38 warning occurrences before disposition:
+two external SDK C6101 diagnostics; project C6262 stack warnings, two
+C6011 scalar-output diagnostics, C6001 token diagnostics and C6387
+handle/list diagnostics. The exact diagnostic gate correctly failed.
+
+Resolve rather than accept project-owned stack diagnostics. Move the
+large test-only coordinator/session objects to scoped heap owners
+outside the measured workloads, preserving the existing references and
+destruction order. Move the remote test's fixed PEM read buffer similarly.
+In native Windows production paths, keep both 16 KiB hash chunk capacities
+and the 32,768-wide-character module path capacity unchanged, but use
+scoped heap buffers. Prepare retains its existing allocation-exhaustion
+handling; Query maps a failed allocation to Symbol/ResourceExhausted
+(native code may already have run); LPAC image hashing maps it to
+not_enough_memory. No new authorization, path, digest or size rules.
+This changes resource behavior: bounded heap allocations replace stack
+storage. Actual allocation/paired workload results must be reviewed;
+no allocation-free or performance-improvement claim. Explicit scalar,
+event, token and attribute-list failure guards preserve test refusals.
+Only the second exact vendor SDK warning (*Enabled, same SDK version)
+is eligible for bounded review, one occurrence per exact diagnostic;
+all project warnings remain blocking. No checker disabled.
+
 ## Remaining work
 
 Obtain actual compile and execution results, extend applicable

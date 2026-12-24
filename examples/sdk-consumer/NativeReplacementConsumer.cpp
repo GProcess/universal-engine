@@ -3,6 +3,7 @@
 #include <ue/extension/NativeReplacement.hpp>
 
 #include <optional>
+#include <memory>
 
 #if defined(UE_NATIVE_REPLACEMENT_ALLOCATION_BENCHMARK)
 #include "AllocationTracking.hpp"
@@ -467,8 +468,9 @@ namespace
         Check(!DependencyPlan::Resolve(cycle));
         const auto unsupported = Discovered("demo.unsupported", "1.0.0", argv[2], "99.0");
         const std::array unsupportedAssessments{Assess(unsupported)};
-        ActivationCoordinator unsupportedCoordinator{
-            Take(DependencyPlan::Resolve(unsupportedAssessments))};
+        const auto unsupportedCoordinatorOwner = std::make_unique<ActivationCoordinator>(
+            Take(DependencyPlan::Resolve(unsupportedAssessments)));
+        auto& unsupportedCoordinator = *unsupportedCoordinatorOwner;
         const auto unsupportedLoad = unsupportedCoordinator.PrepareNext(argv[1], NativeEnvironment);
         Check(!unsupportedLoad &&
               unsupportedLoad.error().Reason == ENativeLoadReason::UnsupportedAbi &&
@@ -478,7 +480,8 @@ namespace
         auto plan = Take(DependencyPlan::Resolve(assessments));
         Check(plan.Order().size() == 2 && plan.Relations().size() == 1 &&
               plan.Candidates()[plan.Order()[0]].Id() == prerequisite.Id());
-        ActivationCoordinator coordinator{std::move(plan)};
+        const auto coordinatorOwner = std::make_unique<ActivationCoordinator>(std::move(plan));
+        auto& coordinator = *coordinatorOwner;
         Check(!coordinator.PrepareNext(argv[1], {}));
         const auto mismatch = coordinator.PrepareNext(argv[3], NativeEnvironment);
         Check(!mismatch && mismatch.error().Reason == ENativeLoadReason::DigestMismatch &&

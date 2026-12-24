@@ -96,7 +96,11 @@ namespace
     {
         Check(!VerifyWindowsLpacToken(nullptr, nullptr));
         HANDLE token = nullptr;
-        Check(::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token));
+        if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token) || token == nullptr)
+        {
+            Check(false);
+            std::abort();
+        }
         alignas(DWORD) std::array<std::byte, SECURITY_MAX_SID_SIZE> sid{};
         DWORD size = static_cast<DWORD>(sid.size());
         Check(::CreateWellKnownSid(WinWorldSid, nullptr, sid.data(), &size));
@@ -259,7 +263,11 @@ namespace
             std::vector<std::max_align_t> storage((size + sizeof(std::max_align_t) - 1) /
                                                   sizeof(std::max_align_t));
             auto* list = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
-            Check(::InitializeProcThreadAttributeList(list, 1, 0, &size));
+            if (list == nullptr || !::InitializeProcThreadAttributeList(list, 1, 0, &size))
+            {
+                Check(false);
+                std::abort();
+            }
             struct Attributes
             {
                 LPPROC_THREAD_ATTRIBUTE_LIST Value;

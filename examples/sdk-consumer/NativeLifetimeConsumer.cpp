@@ -99,7 +99,8 @@ namespace
                      const std::filesystem::path& marker)
     {
         Definitions definitions;
-        Session session{path, digest, definitions};
+        const auto sessionOwner = std::make_unique<Session>(path, digest, definitions);
+        auto& session = *sessionOwner;
         auto& publication = session.Publication;
         auto& lifetime = session.Lifetime;
         const auto observation = Evidence(session.MetadataValue);
@@ -214,7 +215,8 @@ namespace
                           const std::filesystem::path& marker)
     {
         Definitions definitions;
-        Session session{path, digest, definitions};
+        const auto sessionOwner = std::make_unique<Session>(path, digest, definitions);
+        auto& session = *sessionOwner;
         const auto observation = Evidence(session.MetadataValue);
         // A copied old M03 view keeps the existing owner-lifetime contract.
         const auto registrations = Take(session.Publication.Discover());
@@ -239,7 +241,8 @@ namespace
     void TestLeaseLimit(const std::filesystem::path& path, std::string_view digest)
     {
         Definitions definitions;
-        Session session{path, digest, definitions};
+        const auto sessionOwner = std::make_unique<Session>(path, digest, definitions);
+        auto& session = *sessionOwner;
         const auto scalar = Take(ContributionId::Parse("demo.scalar"));
         std::vector<ContributionLease> leases;
         leases.reserve(MaxNativeContributionLeases);
@@ -264,7 +267,8 @@ namespace
                       SRemovalPolicy policy)
     {
         Definitions definitions;
-        Session session{path, digest, definitions, active};
+        const auto sessionOwner = std::make_unique<Session>(path, digest, definitions, active);
+        auto& session = *sessionOwner;
         const auto observation = Evidence(session.MetadataValue);
         const auto prior = Marker(marker);
         Check(session.Lifetime.Quiesce(session.Index, observation, Trust, Policy));
@@ -280,7 +284,8 @@ namespace
                     ue_abi_status status, std::string_view events)
     {
         Definitions definitions;
-        Session session{path, digest, definitions};
+        const auto sessionOwner = std::make_unique<Session>(path, digest, definitions);
+        auto& session = *sessionOwner;
         const auto observation = Evidence(session.MetadataValue);
         Check(session.Lifetime.Quiesce(session.Index, observation, Trust, Policy));
         const auto prior = Marker(marker);
@@ -305,7 +310,9 @@ namespace
             "demo.dependency", kind, {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
         auto dependent = Metadata("demo.dependent", dependentDigest, dependencies);
         const std::array assessments{Assess(dependency), Assess(dependent)};
-        ActivationCoordinator coordinator{Take(DependencyPlan::Resolve(assessments))};
+        const auto coordinatorOwner =
+            std::make_unique<ActivationCoordinator>(Take(DependencyPlan::Resolve(assessments)));
+        auto& coordinator = *coordinatorOwner;
         const auto a = Load(coordinator, path, dependency);
         const auto b = Load(coordinator, dependentPath, dependent);
         Check(coordinator.Activate(a, Evidence(dependency), Trust, Policy));

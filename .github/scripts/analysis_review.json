@@ -12,6 +12,15 @@
       "sha256": "af34aae2869da6012359c248c1f72a6bc7b82636dd5aad7127612de4152e0774",
       "head": "c013155c3368f10aa02a82d48be098402d1db3f1",
       "log": "analyzer-0244.log"
+    },
+    "windows_follow_up": {
+      "head": "c0015615b535da947bd999d133569c8d6addcb0b",
+      "job": 159624236483,
+      "reviewed_changed_sources": [
+        "examples/sdk-consumer/ExternalProcessConsumer.cpp",
+        "examples/sdk-consumer/NativePublicationConsumer.cpp"
+      ],
+      "rationale": "Only stable diagnostic contexts remapped after scoped fixture ownership and explicit refusal changes; no new Clang diagnostics accepted. Exact revised candidate qualification required."
     }
   },
   "blobs": {
@@ -21,9 +30,9 @@
     "examples/sdk-consumer/BoundaryFrameConsumer.cpp": "0c96aac304a156393a394824c524ec9c5e18070b",
     "examples/sdk-consumer/ExecutionInteraction.cpp": "c9512d0fa85f6e8850ec7da7ae74d0653e646551",
     "examples/sdk-consumer/ExtensionDiscoveryConsumer.cpp": "5c1a7022a865c91ac726af3c80b3733a00774c1a",
-    "examples/sdk-consumer/ExternalProcessConsumer.cpp": "3f3a333832712b72311e8909fe567d36eb894368",
+    "examples/sdk-consumer/ExternalProcessConsumer.cpp": "7e5f05da3160b96923c96f3d9ae231b99b9afd83",
     "examples/sdk-consumer/ExternalSessionConsumer.cpp": "40ec3838cd94760108de12645915c43e80d5a905",
-    "examples/sdk-consumer/NativePublicationConsumer.cpp": "ee63d585f9cf06d4d379b96e91e46521eac309c9",
+    "examples/sdk-consumer/NativePublicationConsumer.cpp": "dac907bf5696a8625b6c1a89ed84af90e6af704e",
     "include/ue/boundary/Frame.hpp": "cc3443bd7a93658f0fee747f5a8fd0e27c445d02",
     "include/ue/contract/ContractView.hpp": "7853515967bbebf46a194b0db5a032e35627123b",
     "include/ue/execution/Cancellation.hpp": "975a2588d247c9680d8cf81493c794d1394f4c5e",
@@ -50,7 +59,7 @@
   "entries": [
     {
       "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
-      "line": 123,
+      "line": 127,
       "column": 9,
       "message": "Value stored to 'value' is never read",
       "checker": "deadcode.DeadStores",
@@ -61,7 +70,7 @@
     },
     {
       "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
-      "line": 126,
+      "line": 130,
       "column": 9,
       "message": "Value stored to 'value' is never read",
       "checker": "deadcode.DeadStores",
@@ -72,7 +81,7 @@
     },
     {
       "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
-      "line": 166,
+      "line": 170,
       "column": 9,
       "message": "Value stored to 'value' is never read",
       "checker": "deadcode.DeadStores",
@@ -83,7 +92,7 @@
     },
     {
       "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
-      "line": 177,
+      "line": 181,
       "column": 9,
       "message": "Value stored to 'value' is never read",
       "checker": "deadcode.DeadStores",
@@ -94,7 +103,7 @@
     },
     {
       "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
-      "line": 182,
+      "line": 186,
       "column": 9,
       "message": "Value stored to 'value' is never read",
       "checker": "deadcode.DeadStores",
@@ -105,7 +114,7 @@
     },
     {
       "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
-      "line": 189,
+      "line": 193,
       "column": 9,
       "message": "Value stored to 'value' is never read",
       "checker": "deadcode.DeadStores",

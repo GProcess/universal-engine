@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <memory>
 #include <new>
 #include <string>
 #include <string_view>
@@ -205,19 +206,22 @@ namespace ue::isolation
                 ::BCryptCreateHash(algorithm.Value, &hash.Value, nullptr, 0, nullptr, 0, 0) < 0)
                 return std::unexpected(std::make_error_code(failure));
 
-            std::array<UCHAR, 16384> buffer{};
+            const std::unique_ptr<std::array<UCHAR, 16384>> buffer{
+                new (std::nothrow) std::array<UCHAR, 16384>{}};
+            if (!buffer)
+                return std::unexpected(std::make_error_code(std::errc::not_enough_memory));
             std::uint64_t total = 0;
             for (;;)
             {
                 DWORD count = 0;
-                if (!::ReadFile(file, buffer.data(), static_cast<DWORD>(buffer.size()), &count,
+                if (!::ReadFile(file, buffer->data(), static_cast<DWORD>(buffer->size()), &count,
                                 nullptr))
                     return std::unexpected(WindowsLpacNativeError());
                 if (!count)
                     break;
                 total += count;
                 if (total > static_cast<std::uint64_t>(bytes.QuadPart) ||
-                    ::BCryptHashData(hash.Value, buffer.data(), count, 0) < 0)
+                    ::BCryptHashData(hash.Value, buffer->data(), count, 0) < 0)
                     return std::unexpected(std::make_error_code(failure));
             }
             SubjectIdentity result{};

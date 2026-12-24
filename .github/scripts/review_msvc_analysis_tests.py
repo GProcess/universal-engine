@@ -1,6 +1,6 @@
 import unittest
 
-from review_msvc_analysis import SDK_WARNING, classify
+from review_msvc_analysis import SDK_ENABLED_WARNING, SDK_WARNING, classify
 
 
 class WindowsReviewTests(unittest.TestCase):
@@ -8,6 +8,14 @@ class WindowsReviewTests(unittest.TestCase):
         result = classify([SDK_WARNING])
         self.assertEqual(len(result["reviewed_external"]), 1)
         self.assertFalse(result["unexpected"])
+
+    def test_two_independent_vendor_diagnostics(self):
+        result = classify([SDK_WARNING, SDK_ENABLED_WARNING])
+        self.assertEqual(len(result["reviewed_external"]), 2)
+        self.assertFalse(result["unexpected"])
+
+    def test_second_excess_occurrence(self):
+        self.assertTrue(classify([SDK_ENABLED_WARNING, SDK_ENABLED_WARNING])["unexpected"])
 
     def test_excess_occurrence(self):
         self.assertEqual(len(classify([SDK_WARNING, SDK_WARNING])["unexpected"]), 1)
