@@ -33,9 +33,9 @@ namespace ue::benchmarks::framed
                 return std::unexpected(result.error().Error);
             return std::move(*result);
         };
-        const auto code = [&](ext::EFrameOperation operation, ext::EFrameDirection direction,
-                              const InteractionBytes& bytes)
-            -> TResult<invocation::InvocationOutputs>
+        const auto code =
+            [&](ext::EFrameOperation operation, ext::EFrameDirection direction,
+                const InteractionBytes& bytes) -> TResult<invocation::InvocationOutputs>
         {
             if (!check(ext::EInteractionRole::Codec, f.ProviderBinding, f.CodecEndpoint))
                 return std::unexpected(std::make_error_code(std::errc::permission_denied));
@@ -53,7 +53,8 @@ namespace ue::benchmarks::framed
         const auto bytesOf = [](const invocation::InvocationOutputs& result, std::string_view name)
         {
             const auto* field = result.Find(name);
-            return field == nullptr ? nullptr : field->Value.NativeView().TryGet<InteractionBytes>();
+            return field == nullptr ? nullptr
+                                    : field->Value.NativeView().TryGet<InteractionBytes>();
         };
         if (!ext::detail::CodecProfile(f.View) ||
             !ext::detail::PayloadProfile(f.ParticipantContract.View) ||

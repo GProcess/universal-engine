@@ -505,7 +505,8 @@ namespace ue::extension
                                     fail(current, std::make_error_code(std::errc::invalid_argument))
                                         .error());
                             current = request ? TransferRequest : TransferReply;
-                            if (const auto admitted = check(EInteractionRole::Codec, codecParticipant);
+                            if (const auto admitted =
+                                    check(EInteractionRole::Codec, codecParticipant);
                                 !admitted)
                                 return std::unexpected(fail(current, admitted.error()).error());
                             if (const auto admitted =

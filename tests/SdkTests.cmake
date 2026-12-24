@@ -19,13 +19,13 @@ endforeach()
 unset(ENV{DESTDIR})
 set(ENV{CMAKE_INSTALL_MODE} "COPY")
 
-function(RunChecked)
+function(RunCheckedWithTimeout timeout)
     execute_process(
         COMMAND ${ARGN}
         RESULT_VARIABLE result
         OUTPUT_VARIABLE output
         ERROR_VARIABLE diagnostics
-        TIMEOUT 120
+        TIMEOUT ${timeout}
     )
 
     if(NOT "${result}" STREQUAL "0")
@@ -41,6 +41,10 @@ function(RunChecked)
     if(NOT output STREQUAL "")
         message(STATUS "${output}")
     endif()
+endfunction()
+
+function(RunChecked)
+    RunCheckedWithTimeout(120 ${ARGN})
 endfunction()
 
 if(DEFINED UE_SDK_PREFIX)
@@ -179,7 +183,10 @@ RunChecked(
     "-DUE_BUILD_REMOTE_EXAMPLE=${remote_example}"
 )
 
-RunChecked(
+# Building the complete independent SDK consumer suite is a growing
+# compilation workload, not a runtime test. Keep its watchdog separate
+# from individual consumer execution and all other command watchdogs.
+RunCheckedWithTimeout(300
     "${CMAKE_COMMAND}"
     --build "${consumer_build}"
     --config "${UE_CONFIG}"
