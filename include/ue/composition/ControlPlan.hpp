@@ -288,8 +288,7 @@ namespace ue::composition
                 return checked;
             }
 
-            const auto charge = [](std::size_t& remaining, std::size_t count,
-                                   std::size_t times)
+            const auto charge = [](std::size_t& remaining, std::size_t count, std::size_t times)
             {
                 if (count != 0 && times > remaining / count)
                 {
@@ -301,12 +300,11 @@ namespace ue::composition
             const auto child = [&](const SControlChild& selected, std::size_t times)
             {
                 const auto nodes = selected.Plan.get().Steps().size();
-                return charge(activations, 1, times) &&
-                       charge(activations, nodes, times) && charge(invocations, nodes, times);
+                return charge(activations, 1, times) && charge(activations, nodes, times) &&
+                       charge(invocations, nodes, times);
             };
             if (!child(Predicate_, Repetition_ ? Limits_.MaxIterations + 1 : 1) ||
-                !child(First_, Repetition_ ? Limits_.MaxIterations : 1) ||
-                !child(Second_, 1))
+                !child(First_, Repetition_ ? Limits_.MaxIterations : 1) || !child(Second_, 1))
             {
                 return std::unexpected(std::make_error_code(std::errc::value_too_large));
             }
@@ -315,8 +313,7 @@ namespace ue::composition
 
         [[nodiscard]] TResult<void> CheckScopes(SControlScopes scopes) const noexcept
         {
-            if (const auto checked = Predicate_.Plan.get().CheckScopes(scopes.Predicate);
-                !checked)
+            if (const auto checked = Predicate_.Plan.get().CheckScopes(scopes.Predicate); !checked)
             {
                 return checked;
             }
@@ -405,8 +402,8 @@ namespace ue::composition
             }
 
             auto state = inputs;
-            const auto executeChild = [&](const SControlChild& child,
-                                          SequenceAuthorityScopes selectedScopes)
+            const auto executeChild =
+                [&](const SControlChild& child, SequenceAuthorityScopes selectedScopes)
             {
                 if (scopes)
                 {
@@ -425,9 +422,8 @@ namespace ue::composition
 
                 bool decision = false;
                 {
-                    const auto evaluated =
-                        executeChild(Predicate_, scopes ? scopes->Predicate
-                                                       : SequenceAuthorityScopes{});
+                    const auto evaluated = executeChild(
+                        Predicate_, scopes ? scopes->Predicate : SequenceAuthorityScopes{});
                     if (!evaluated)
                     {
                         return ChildFailure(Phase::Predicate, evaluated.error(), result);
@@ -457,9 +453,9 @@ namespace ue::composition
                 {
                     result.Branch_ = decision;
                     const auto& selected = decision ? First_ : Second_;
-                    auto executed = executeChild(
-                        selected, scopes ? (decision ? scopes->First : scopes->Second)
-                                         : SequenceAuthorityScopes{});
+                    auto executed =
+                        executeChild(selected, scopes ? (decision ? scopes->First : scopes->Second)
+                                                      : SequenceAuthorityScopes{});
                     if (!executed)
                     {
                         return ChildFailure(Phase::Branch, executed.error(), result);

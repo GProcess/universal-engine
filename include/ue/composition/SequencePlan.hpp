@@ -290,8 +290,7 @@ namespace ue::composition
     private:
         [[nodiscard]] SequenceResult
         ExecuteImpl(contract::ArgumentSequenceView inputs, SSequencePolicy policy,
-                    SSequenceControl control,
-                    std::optional<SequenceAuthorityScopes> scopes) const
+                    SSequenceControl control, std::optional<SequenceAuthorityScopes> scopes) const
         {
             using Phase = ESequencePhase;
 
@@ -391,10 +390,9 @@ namespace ue::composition
                     }
                 }
 
-                auto invoked =
-                    std::visit([&](const auto& endpoint) -> invocation::InvocationResult
-                               { return InvokeStep(step, endpoint, arguments, scopes); },
-                               step.Endpoint);
+                auto invoked = std::visit([&](const auto& endpoint) -> invocation::InvocationResult
+                                          { return InvokeStep(step, endpoint, arguments, scopes); },
+                                          step.Endpoint);
 
                 if (!invoked)
                 {
@@ -532,8 +530,7 @@ namespace ue::composition
 
         [[nodiscard]] static invocation::InvocationResult
         InvokeStep(const SSequenceStep& step, const SNativeSequenceEndpoint& endpoint,
-                   contract::ArgumentSequenceView inputs,
-                   std::optional<SequenceAuthorityScopes>)
+                   contract::ArgumentSequenceView inputs, std::optional<SequenceAuthorityScopes>)
         {
             return invocation::Invoke(step.Binding, endpoint.Endpoint, inputs, endpoint.Policy);
         }

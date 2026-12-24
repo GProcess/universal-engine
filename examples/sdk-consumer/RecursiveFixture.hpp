@@ -14,6 +14,20 @@ namespace ue::examples::recursive
     namespace comp = ue::composition;
     namespace ctrl = ue::examples::control;
 
+    inline TResult<void> Admit(const contributions::ContributionBinding& binding,
+                               const comp::SComposedEndpoint& endpoint,
+                               contract::ArgumentSequenceView,
+                               contract::SArgumentValidationPolicy)
+    {
+        if (&binding.Contribution().Descriptor() != &endpoint.Contribution.Descriptor())
+        {
+            return std::unexpected(std::make_error_code(std::errc::permission_denied));
+        }
+        return {};
+    }
+
+    inline constexpr comp::SComposedPolicy Policy{.Admit = Admit};
+
     struct SPublished
     {
         SPublished(std::string_view id, contract::ContractView view)
@@ -42,11 +56,11 @@ namespace ue::examples::recursive
         comp::CompositionDefinition Graph =
             ctrl::SChild::MakeGraph(Control.ResultContract.View, "result");
         std::array<comp::SComposedStep, 1> MiddleSteps{
-            comp::SComposedStep{0, Leaf.Binding, LeafEndpoint, ctrl::Policy}};
-        comp::SComposedEndpoint MiddleEndpoint{
-            Middle.View, comp::SComposedGraph{Graph, MiddleSteps}};
+            comp::SComposedStep{0, Leaf.Binding, LeafEndpoint, Policy}};
+        comp::SComposedEndpoint MiddleEndpoint{Middle.View,
+                                               comp::SComposedGraph{Graph, MiddleSteps}};
         std::array<comp::SComposedStep, 1> RootSteps{
-            comp::SComposedStep{0, Middle.Binding, MiddleEndpoint, ctrl::Policy}};
+            comp::SComposedStep{0, Middle.Binding, MiddleEndpoint, Policy}};
         comp::SComposedEndpoint RootEndpoint{Root.View, comp::SComposedGraph{Graph, RootSteps}};
         std::array<authority::AuthorityScopeView, 1> EmptyScope{};
         std::array<comp::ComposedScope, 1> Scopes{
@@ -61,7 +75,7 @@ namespace ue::examples::recursive
                                                     comp::SSequenceControl control = {}) const
         {
             return comp::RecursiveExecution::Execute(Root.Binding, RootEndpoint, Control.Inputs,
-                                                     ctrl::Policy, Scopes, limits, control);
+                                                     Policy, Scopes, limits, control);
         }
     };
 } // namespace ue::examples::recursive

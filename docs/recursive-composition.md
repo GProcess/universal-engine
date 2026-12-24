@@ -15,6 +15,12 @@ flowchart TD
     D --> E["Existing native or protected invocation"]
 ```
 
+The optional structural validation entry point checks the same
+associations as execution without invoking callbacks. A host can
+validate a composition before registering its metadata. Every composed
+call is admitted independently using its exact selected binding and
+endpoint.
+
 All structural associations and explicit call-site scope shapes are
 checked before callbacks. The initial profile requires the exact same
 contract facets for an endpoint and its binding; it does not adapt

@@ -6,10 +6,14 @@ namespace ue::benchmarks::recursive
     {
         const auto view = fixture.Control.ResultContract.View;
         const auto inputs = contract::ArgumentSequenceView{fixture.Control.Inputs};
-        for (const auto* binding : {&fixture.Root.Binding, &fixture.Middle.Binding,
-                                    &fixture.Leaf.Binding})
+        const std::array bindings{&fixture.Root.Binding, &fixture.Middle.Binding,
+                                  &fixture.Leaf.Binding};
+        const std::array endpoints{&fixture.RootEndpoint, &fixture.MiddleEndpoint,
+                                   &fixture.LeafEndpoint};
+        for (std::size_t i = 0; i < bindings.size(); ++i)
         {
-            if (!binding->CheckAssociations() || !examples::control::Admit(view, inputs) ||
+            if (!bindings[i]->CheckAssociations() ||
+                !examples::recursive::Admit(*bindings[i], *endpoints[i], inputs, {}) ||
                 !view.CheckMandatoryProperties() || !view.ValidateBefore(inputs))
             {
                 return false;
@@ -43,4 +47,4 @@ namespace ue::benchmarks::recursive
         const auto* answer = examples::control::Answer(result->Arguments());
         return answer != nullptr && answer->Value == 3 && result->CompletedInvocations() == 8;
     }
-}
+} // namespace ue::benchmarks::recursive

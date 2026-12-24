@@ -133,7 +133,8 @@ and Sequence Composition](decisions/072-sequence-composition.md).
 The maintainer approved [Round 69 — Conditional Control and Repetition](decisions/073-structured-control.md).
 [Task 073 qualified and closed (PR 70)](https://github.com/GProcess/universal-engine/pull/70#issuecomment-8020889780).
 The maintainer approved [Round 70 — Reusable Recursive Composition](decisions/074-recursive-composition.md).
-Task 074 is in implementation; no qualification or integration claim.
+Task 074 is a qualification candidate ([PR 71](https://github.com/GProcess/universal-engine/pull/71)).
+Round 71 remains a separate material decision.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

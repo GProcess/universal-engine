@@ -2,6 +2,7 @@
 #include <ue/authority/EffectBindings.hpp>
 #include <ue/authority/ProtectedOperation.hpp>
 #include <ue/composition/ControlPlan.hpp>
+#include <ue/composition/RecursiveExecution.hpp>
 #include <ue/composition/SequencePlan.hpp>
 #include <ue/contract/ArgumentValidation.hpp>
 #include <ue/contract/ContractConditions.hpp>
@@ -867,12 +868,12 @@ namespace
                     .AssessProperty = AssessOuter,
                     .Arguments = {.RequireContentValidation = true}};
                 const std::array<authority::AuthorityScopeView, 2> scopes{
-                    authority::AuthorityScopeView{},
-                    mode == 3 ? authority::AuthorityScopeView{}
-                              : authority::AuthorityScopeView{scope}};
-                const auto result = mode < 3
-                                        ? plan->Execute(fixture.Inputs, sequencePolicy)
-                                        : plan->ExecuteScoped(fixture.Inputs, sequencePolicy, scopes);
+                    authority::AuthorityScopeView{}, mode == 3
+                                                         ? authority::AuthorityScopeView{}
+                                                         : authority::AuthorityScopeView{scope}};
+                const auto result =
+                    mode < 3 ? plan->Execute(fixture.Inputs, sequencePolicy)
+                             : plan->ExecuteScoped(fixture.Inputs, sequencePolicy, scopes);
                 if (mode == 0 || mode == 4)
                 {
                     if (!Check(result && fixture.Probe.NativeCalls == 1 &&
@@ -1064,13 +1065,14 @@ namespace
                 const std::array<authority::AuthorityScopeView, 1> selectedScopes{
                     authority::AuthorityScopeView{scope}};
                 const comp::SControlScopes scopes{
-                    emptyScopes, mode == 5 ? comp::SequenceAuthorityScopes{selectedScopes}
-                                          : comp::SequenceAuthorityScopes{emptyScopes},
+                    emptyScopes,
+                    mode == 5 ? comp::SequenceAuthorityScopes{selectedScopes}
+                              : comp::SequenceAuthorityScopes{emptyScopes},
                     mode == 6 ? comp::SequenceAuthorityScopes{selectedScopes}
                               : comp::SequenceAuthorityScopes{emptyScopes}};
-                const auto result = mode < 4
-                                        ? plan->Execute(fixture.Inputs, controlPolicy)
-                                        : plan->ExecuteScoped(fixture.Inputs, controlPolicy, scopes);
+                const auto result =
+                    mode < 4 ? plan->Execute(fixture.Inputs, controlPolicy)
+                             : plan->ExecuteScoped(fixture.Inputs, controlPolicy, scopes);
                 if (mode == 0 || mode == 3 || mode == 5 || mode == 6)
                 {
                     if (!Check(
@@ -1112,6 +1114,108 @@ namespace
 
         return true;
     }
+
+    ue::TResult<void> AdmitComposed(const contributions::ContributionBinding&,
+                                   const ue::composition::SComposedEndpoint&,
+                                   contracts::ArgumentSequenceView,
+                                   contracts::SArgumentValidationPolicy)
+    {
+        return {};
+    }
+
+    bool TestProtectedRecursive()
+    {
+        namespace comp = ue::composition;
+        for (const int mode : {0, 1, 2})
+        {
+            SFixture fixture;
+            auto controlled = authority::SControlledAuthority::Issue(
+                                  fixture.Operation, fixture.Declarations.Properties()[1])
+                                  .value();
+            const std::array scope{std::cref(controlled.Grant)};
+            const std::array nodes{comp::SNodeSpec{"protected", fixture.Contract}};
+            const std::array links{
+                comp::SConnectionSpec{{comp::EPortRole::CompositionInput, "", "input"},
+                                      {comp::EPortRole::NodeInput, "protected", "input"}},
+                comp::SConnectionSpec{{comp::EPortRole::NodeOutput, "protected", "output"},
+                                      {comp::EPortRole::CompositionOutput, "", "output"}}};
+            const auto graph = comp::CompositionDefinition::Create(fixture.Contract, nodes, links,
+                                                                   {1, 2, 4, 4096, 8})
+                                   .value();
+            const std::array steps{comp::SSequenceStep{
+                0, fixture.Binding,
+                comp::SProtectedSequenceEndpoint{fixture.Endpoint, fixture.Scope, Policy}}};
+            const auto plan = comp::SequencePlan::Create(graph, steps).value();
+            const auto makeDescriptor = [](std::string_view id)
+            {
+                return contributions::ContributionDescriptor::Create(
+                           information::ContributionId::Parse(id).value(), {1, 0, 0},
+                           information::ContributionKindId::Parse("test.composed").value())
+                    .value();
+            };
+            const auto leafDescriptor = makeDescriptor("test.recursive.leaf");
+            const auto rootDescriptor = makeDescriptor("test.recursive.root");
+            const auto leafView =
+                contributions::ContributionView::Create(leafDescriptor, fixture.Contract).value();
+            const auto rootView =
+                contributions::ContributionView::Create(rootDescriptor, fixture.Contract).value();
+            const auto leafBinding =
+                contributions::ContributionBinding::Create(fixture.Contract, leafView).value();
+            const auto rootBinding =
+                contributions::ContributionBinding::Create(fixture.Contract, rootView).value();
+            const comp::SSequencePolicy sequencePolicy{
+                .Admit = AdmitOuter,
+                .AssessProperty = AssessOuter,
+                .Arguments = {.RequireContentValidation = true}};
+            const comp::SComposedPolicy composedPolicy{
+                .Admit = AdmitComposed,
+                .AssessProperty = AssessOuter,
+                .Arguments = {.RequireContentValidation = true}};
+            const comp::SComposedEndpoint leaf{
+                leafView, comp::SComposedSequence{plan, sequencePolicy}};
+            const std::array children{
+                comp::SComposedStep{0, leafBinding, leaf, composedPolicy}};
+            const comp::SComposedEndpoint root{rootView, comp::SComposedGraph{graph, children}};
+            const std::array<authority::AuthorityScopeView, 1> selected{
+                mode == 0 ? authority::AuthorityScopeView{} : authority::AuthorityScopeView{scope}};
+            const std::array<comp::ComposedScope, 1> scopes{
+                comp::SequenceAuthorityScopes{selected}};
+            if (mode == 2 && !controlled.Revoker.Revoke())
+            {
+                return false;
+            }
+            {
+                const auto result = comp::RecursiveExecution::Execute(
+                    rootBinding, root, fixture.Inputs, composedPolicy, scopes, {2, 3, 1});
+                if (mode == 1)
+                {
+                    if (!Check(result && result->CompletedInvocations() == 1 &&
+                                   fixture.Probe.NativeCalls == 1 &&
+                                   result->Arguments().size() == 1 &&
+                                   result->Arguments().front().Value.NativeView().TryGet<SOutput>() !=
+                                       nullptr,
+                               "Explicit nested protected authority succeeds"))
+                    {
+                        return false;
+                    }
+                }
+                else if (!Check(!result && result.error().Path.size() == 1 &&
+                                    result.error().CompletedInvocations == 0 &&
+                                    result.error().Error == std::errc::permission_denied &&
+                                    fixture.Probe.NativeCalls == 0,
+                                "Captured grant never substitutes missing or revoked call scope"))
+                {
+                    return false;
+                }
+            }
+            if (!Check(fixture.Probe.Destroyed == (mode == 1 ? 1U : 0U),
+                       "Nested protected owner release"))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 } // namespace
 
 int main()
@@ -1119,7 +1223,8 @@ int main()
     const std::array results{
         TestSuccess(),         TestEntryGates(),        TestPreExecutionFailures(),
         TestStickyRefusals(),  TestOperationalErrors(), TestLaterFailures(),
-        TestNativeException(), TestProtectedSequence(), TestProtectedControl()};
+        TestNativeException(), TestProtectedSequence(), TestProtectedControl(),
+        TestProtectedRecursive()};
 
     for (const bool result : results)
     {

@@ -25,7 +25,17 @@ the unselected child. Scope shape is checked before admission; effect
 enforcement and revocation remain at the protected invocation boundary.
 The reusable endpoint must call only the scoped entry points.
 
-This is not yet a complete Task 074 implementation. The recursive
-endpoint, aggregate preflight/budgets, hierarchical ownership,
-catalog integration, full tests, independent SDK example, paired
-benchmarks, documentation and qualification remain required.
+The candidate implements the optional composed endpoint with exact
+contract facets, explicit stable child associations and caller-provided
+scope entries. Preflight validates all reachable occurrences without
+callbacks. Native stack depth is additionally capped at 64; the caller
+may impose any smaller depth. Aggregate limits charge all potential
+control alternatives conservatively. Per-call composed admission sees
+the exact binding and endpoint. Reverse execution-order release retains
+nested move-only results without transferring payload ownership.
+
+See [Recursive Composition](../../docs/recursive-composition.md).
+Native and independent SDK controls, protected invocation controls,
+paired benchmarks and distribution qualification are included in
+[PR 71](https://github.com/GProcess/universal-engine/pull/71).
+Qualification remains pending. Round 71 is a separate decision.

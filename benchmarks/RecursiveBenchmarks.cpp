@@ -83,7 +83,8 @@ int main()
         const ue::examples::recursive::SFixture fixture;
         Measure("Direct checked nested repetition",
                 [&] { return ue::benchmarks::recursive::Direct(fixture); });
-        Measure("Recursive repetition", [&] { return ue::benchmarks::recursive::Composed(fixture); });
+        Measure("Recursive repetition",
+                [&] { return ue::benchmarks::recursive::Composed(fixture); });
         return EXIT_SUCCESS;
     }
     catch (const std::exception& error)

@@ -17,12 +17,23 @@ namespace ue::composition
 {
     struct SComposedEndpoint;
 
+    using ComposedAdmissionOperation = TResult<void> (*)(
+        const contributions::ContributionBinding&, const SComposedEndpoint&,
+        contract::ArgumentSequenceView, contract::SArgumentValidationPolicy);
+
+    struct SComposedPolicy
+    {
+        ComposedAdmissionOperation Admit = nullptr;
+        contract::PropertyAssessmentOperation AssessProperty = nullptr;
+        contract::SArgumentValidationPolicy Arguments = {};
+    };
+
     struct SComposedStep
     {
         std::size_t Node;
         std::reference_wrapper<const contributions::ContributionBinding> Binding;
         std::reference_wrapper<const SComposedEndpoint> Endpoint;
-        SControlPolicy Policy;
+        SComposedPolicy Policy;
     };
 
     struct SComposedGraph
@@ -138,27 +149,26 @@ namespace ue::composition
         // A conservative native stack ceiling in addition to the caller limit.
         static constexpr std::size_t MaxNativeDepth = 64;
 
+        // Structural validation performs no admission or behavior callbacks.
+        [[nodiscard]] static std::expected<void, SRecursiveFailure>
+        Validate(const contributions::ContributionBinding& binding,
+                 const SComposedEndpoint& endpoint, SComposedPolicy policy,
+                 std::span<const ComposedScope> scopes, SRecursiveLimits limits)
+        {
+            RecursiveExecution call{scopes, limits, {}};
+            return call.Prepare(binding, endpoint, policy);
+        }
+
         [[nodiscard]] static RecursiveResult
         Execute(const contributions::ContributionBinding& binding,
                 const SComposedEndpoint& endpoint, contract::ArgumentSequenceView inputs,
-                SControlPolicy policy, std::span<const ComposedScope> scopes,
+                SComposedPolicy policy, std::span<const ComposedScope> scopes,
                 SRecursiveLimits limits, SSequenceControl control = {})
         {
             RecursiveExecution call{scopes, limits, control};
-            if (limits.MaxDepth == 0 || limits.MaxDepth > MaxNativeDepth)
-            {
-                return call.Fail(ERecursivePhase::Preflight, TooLarge());
-            }
-            call.Path_.reserve(limits.MaxDepth);
-            call.Active_.reserve(limits.MaxDepth);
-            const auto checked = call.Preflight(binding, endpoint, policy);
-            if (!checked)
+            if (const auto checked = call.Prepare(binding, endpoint, policy); !checked)
             {
                 return std::unexpected(checked.error());
-            }
-            if (call.ScopeIndex_ != scopes.size())
-            {
-                return call.Fail(ERecursivePhase::Preflight, Invalid());
             }
             call.Result_.Owners_.reserve(scopes.size());
             call.ScopeIndex_ = 0;
@@ -202,9 +212,9 @@ namespace ue::composition
         [[nodiscard]] Failure Fail(ERecursivePhase phase, std::error_code error,
                                    ChildFailure child = {}) const
         {
-            return std::unexpected(SRecursiveFailure{
-                phase, error ? error : make_error_code(EErrorCode::InvalidState), Path_,
-                Result_.Completed_, std::move(child)});
+            return std::unexpected(
+                SRecursiveFailure{phase, error ? error : make_error_code(EErrorCode::InvalidState),
+                                  Path_, Result_.Completed_, std::move(child)});
         }
 
         [[nodiscard]] TResult<void> Boundary() const noexcept
@@ -230,8 +240,28 @@ namespace ue::composition
             return true;
         }
 
+        [[nodiscard]] Checked Prepare(const contributions::ContributionBinding& binding,
+                                      const SComposedEndpoint& endpoint, SComposedPolicy policy)
+        {
+            if (Limits_.MaxDepth == 0 || Limits_.MaxDepth > MaxNativeDepth)
+            {
+                return Fail(ERecursivePhase::Preflight, TooLarge());
+            }
+            Path_.reserve(Limits_.MaxDepth);
+            Active_.reserve(Limits_.MaxDepth);
+            if (const auto checked = Preflight(binding, endpoint, policy); !checked)
+            {
+                return checked;
+            }
+            if (ScopeIndex_ != Scopes_.size())
+            {
+                return Fail(ERecursivePhase::Preflight, Invalid());
+            }
+            return {};
+        }
+
         [[nodiscard]] Checked Preflight(const contributions::ContributionBinding& binding,
-                                        const SComposedEndpoint& endpoint, SControlPolicy policy)
+                                        const SComposedEndpoint& endpoint, SComposedPolicy policy)
         {
             constexpr auto phase = ERecursivePhase::Preflight;
             if (Active_.size() == Limits_.MaxDepth || !Charge(Limits_.MaxActivations, 1))
@@ -271,8 +301,8 @@ namespace ue::composition
             }
             Active_.push_back(&endpoint);
 
-            const auto checked = std::visit(
-                [&](const auto& body) { return CheckBody(view, body); }, endpoint.Body);
+            const auto checked =
+                std::visit([&](const auto& body) { return CheckBody(view, body); }, endpoint.Body);
             Active_.pop_back();
             return checked;
         }
@@ -281,8 +311,8 @@ namespace ue::composition
         {
             constexpr auto phase = ERecursivePhase::Preflight;
             const auto& plan = body.Plan.get();
-            if (!plan.Interface() || !Same(view, *plan.Interface()) || body.Policy.Admit == nullptr ||
-                ScopeIndex_ >= Scopes_.size() ||
+            if (!plan.Interface() || !Same(view, *plan.Interface()) ||
+                body.Policy.Admit == nullptr || ScopeIndex_ >= Scopes_.size() ||
                 !std::holds_alternative<SequenceAuthorityScopes>(Scopes_[ScopeIndex_]))
             {
                 return Fail(phase, Invalid());
@@ -315,7 +345,8 @@ namespace ue::composition
             {
                 return Fail(phase, Invalid());
             }
-            if (const auto checked = plan.CheckScopes(std::get<SControlScopes>(Scopes_[ScopeIndex_++]));
+            if (const auto checked =
+                    plan.CheckScopes(std::get<SControlScopes>(Scopes_[ScopeIndex_++]));
                 !checked)
             {
                 return Fail(phase, checked.error());
@@ -383,19 +414,25 @@ namespace ue::composition
 
         [[nodiscard]] std::expected<Arguments, SRecursiveFailure>
         Run(const contributions::ContributionBinding& binding, const SComposedEndpoint& endpoint,
-            contract::ArgumentSequenceView inputs, SControlPolicy policy)
+            contract::ArgumentSequenceView inputs, SComposedPolicy policy)
         {
             const auto view = binding.RequestedContract();
             if (const auto checked = Boundary(); !checked)
             {
                 return Fail(ERecursivePhase::Boundary, checked.error());
             }
-            if (const auto checked = contract::CheckInputs(view.Signature(), inputs, policy.Arguments);
+            if (inputs.size() > view.Signature().Inputs().size())
+            {
+                return Fail(ERecursivePhase::BeforeExecution, Invalid());
+            }
+            if (const auto checked =
+                    contract::CheckInputs(view.Signature(), inputs, policy.Arguments);
                 !checked)
             {
                 return Fail(ERecursivePhase::BeforeExecution, checked.error());
             }
-            if (const auto checked = policy.Admit(view, inputs); !checked)
+            if (const auto checked = policy.Admit(binding, endpoint, inputs, policy.Arguments);
+                !checked)
             {
                 return Fail(ERecursivePhase::Admission, checked.error());
             }
@@ -411,13 +448,14 @@ namespace ue::composition
             {
                 return Fail(ERecursivePhase::Boundary, checked.error());
             }
-            auto outputs = std::visit(
-                [&](const auto& body) { return RunBody(body, inputs); }, endpoint.Body);
+            auto outputs =
+                std::visit([&](const auto& body) { return RunBody(body, inputs); }, endpoint.Body);
             if (!outputs)
             {
                 return outputs;
             }
-            if (const auto checked = view.ValidateAfter(inputs, *outputs, policy.Arguments); !checked)
+            if (const auto checked = view.ValidateAfter(inputs, *outputs, policy.Arguments);
+                !checked)
             {
                 return Fail(ERecursivePhase::AfterExecution, checked.error());
             }
@@ -471,10 +509,14 @@ namespace ue::composition
             const auto find = [&](SResolvedPort source) -> const contract::SNamedArgument*
             {
                 const auto outer = source.Role == EPortRole::CompositionInput;
-                const auto args = outer ? inputs : contract::ArgumentSequenceView{values[source.Node]};
-                const auto name =
-                    outer ? graph.Interface()->Signature().Inputs()[source.Port].Name()
-                          : graph.Nodes()[source.Node].Contract.Signature().Outputs()[source.Port].Name();
+                const auto args =
+                    outer ? inputs : contract::ArgumentSequenceView{values[source.Node]};
+                const auto name = outer
+                                      ? graph.Interface()->Signature().Inputs()[source.Port].Name()
+                                      : graph.Nodes()[source.Node]
+                                            .Contract.Signature()
+                                            .Outputs()[source.Port]
+                                            .Name();
                 for (const auto& argument : args)
                 {
                     if (argument.Name == name)
