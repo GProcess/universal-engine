@@ -1,7 +1,9 @@
 #pragma once
 
 #include <ue/boundary/FramedEndpoint.hpp>
+#include <ue/contract/detail/ScalarProfile.hpp>
 #include <ue/instance/LocalInstance.hpp>
+#include <ue/instance/detail/SessionMessage.hpp>
 #include <ue/invocation/ProtectedInvocation.hpp>
 #include <ue/process/ExternalProtocol.hpp>
 
@@ -131,18 +133,9 @@ namespace ue::instance
         {
             if (const auto interrupted = Interrupted(deadline, stop); interrupted)
                 return boundary::detail::Failed(interrupted);
-            if (!PayloadSize(kind) || bytes.size() != PayloadSize(kind))
-                return boundary::detail::Failed(std::make_error_code(std::errc::protocol_error));
-            std::array<std::byte, 65> payload{};
-            payload[0] = static_cast<std::byte>(kind);
-            std::copy(bytes.begin(), bytes.end(), payload.begin() + 1);
             std::array<std::byte, boundary::FrameHeaderSize + BodyLimit> frame{};
-            const auto encoded = boundary::EncodeFrame({Protocol,
-                                                        boundary::BytesRepresentation,
-                                                        LocalProfileV1,
-                                                        {1, 0, 0},
-                                                        std::span{payload}.first(bytes.size() + 1)},
-                                                       frame, BodyLimit);
+            const auto encoded = EncodeSessionMessage<65>(kind, bytes, PayloadSize(kind), Protocol,
+                                                          LocalProfileV1, frame, BodyLimit);
             if (!encoded)
                 return boundary::detail::Failed(encoded.error());
             return channel.Send(std::span{frame}.first(*encoded), stop, deadline);
@@ -166,18 +159,7 @@ namespace ue::instance
                 return std::unexpected(TransferError(received));
             if (const auto interrupted = Interrupted(deadline, stop); interrupted)
                 return std::unexpected(interrupted);
-            const auto frame = boundary::DecodeFrame(storage, BodyLimit);
-            if (!frame || frame->SemanticId != Protocol ||
-                frame->RepresentationId != boundary::BytesRepresentation ||
-                !boundary::detail::VersionOne(frame->SemanticVersion) ||
-                !boundary::detail::VersionOne(frame->RepresentationVersion) ||
-                frame->Payload.empty())
-                return Refuse(std::errc::protocol_error);
-            const auto kind =
-                static_cast<EMessage>(std::to_integer<std::uint8_t>(frame->Payload[0]));
-            if (!PayloadSize(kind) || frame->Payload.size() != 1 + PayloadSize(kind))
-                return Refuse(std::errc::protocol_error);
-            return SMessage{kind, frame->Payload.subspan(1)};
+            return DecodeSessionMessage<SMessage>(storage, Protocol, BodyLimit, PayloadSize);
         }
 
         inline void WriteInstance(std::span<std::byte> output, const SInstance& instance) noexcept
@@ -337,31 +319,8 @@ namespace ue::instance
                 !information::VersionsEqual(offeredContract.Version(),
                                             descriptorContract.Version()))
                 return false;
-            const auto* declarations = requested.Declarations();
-            if (!declarations ||
-                declarations->Coverage().Effects != contract::EDeclarationCoverage::Complete ||
-                declarations->Coverage().Authority != contract::EDeclarationCoverage::Complete)
-                return false;
-            std::size_t effects = 0;
-            std::size_t authorities = 0;
-            for (const auto& property : declarations->Properties())
-            {
-                effects += property.Kind() == contract::EContractPropertyKind::Effect ? 1U : 0U;
-                authorities +=
-                    property.Kind() == contract::EContractPropertyKind::AuthorityRequirement ? 1U
-                                                                                             : 0U;
-            }
-            if (effects != 1 || !authorities)
-                return false;
-            const auto* input = signature.FindInput("input");
-            const auto* output = signature.FindOutput("output");
-            return signature.Inputs().size() == 1 && signature.Outputs().size() == 1 && input &&
-                   output && input->IsRequired() && output->IsRequired() &&
-                   input->Representation() && output->Representation() &&
-                   input->Representation()->NativeType() &&
-                   output->Representation()->NativeType() &&
-                   *input->Representation()->NativeType() == typeid(std::uint64_t) &&
-                   *output->Representation()->NativeType() == typeid(std::uint64_t);
+            return contract::detail::ClassifyScalarProfile(requested) ==
+                   contract::detail::EScalarProfile::ProtectedScalar;
         }
 
         [[nodiscard]] inline TResult<contract::SNamedArgument>

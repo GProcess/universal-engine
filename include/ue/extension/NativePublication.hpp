@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ue/abi/Contribution.h>
+#include <ue/contract/detail/ScalarProfile.hpp>
 #include <ue/contributions/ContributionCatalog.hpp>
 #include <ue/extension/Activation.hpp>
 #include <ue/invocation/ProtectedInvocation.hpp>
@@ -485,37 +486,11 @@ namespace ue::extension
         {
             if (!contract::CompareContracts(view, view))
                 return false;
-            const auto inputs = view.Signature().Inputs();
-            const auto outputs = view.Signature().Outputs();
-            if (inputs.size() != 1 || outputs.size() != 1)
-                return false;
-            const auto scalar =
-                [](const contract::InformationRequirement& requirement, std::string_view name)
-            {
-                const auto* representation = requirement.Representation();
-                return requirement.Name() == name && requirement.IsRequired() && representation &&
-                       representation->NativeType() &&
-                       *representation->NativeType() == typeid(std::uint64_t);
-            };
-            if (!scalar(inputs.front(), "input") || !scalar(outputs.front(), "output"))
-                return false;
-            const auto* declarations = view.Declarations();
-            if (!declarations ||
-                declarations->Coverage().Effects != contract::EDeclarationCoverage::Complete ||
-                declarations->Coverage().Authority != contract::EDeclarationCoverage::Complete)
-                return false;
-            std::size_t effects = 0;
-            std::size_t requirements = 0;
-            for (const auto& property : declarations->Properties())
-            {
-                effects += property.Kind() == contract::EContractPropertyKind::Effect ? 1U : 0U;
-                requirements +=
-                    property.Kind() == contract::EContractPropertyKind::AuthorityRequirement ? 1U
-                                                                                             : 0U;
-            }
-            return (profile == UE_CONTRIBUTION_SCALAR && effects == 0 && requirements == 0) ||
-                   (profile == UE_CONTRIBUTION_PROTECTED_SCALAR && effects == 1 &&
-                    requirements > 0);
+            using contract::detail::EScalarProfile;
+            const auto classified = contract::detail::ClassifyScalarProfile(view);
+            return (profile == UE_CONTRIBUTION_SCALAR && classified == EScalarProfile::Scalar) ||
+                   (profile == UE_CONTRIBUTION_PROTECTED_SCALAR &&
+                    classified == EScalarProfile::ProtectedScalar);
         }
 
         [[nodiscard]] static std::error_code StatusError(ue_abi_status status) noexcept

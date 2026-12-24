@@ -2,6 +2,7 @@
 
 #include <ue/instance/LocalSession.hpp>
 #include <ue/instance/RemoteEndpoint.hpp>
+#include <ue/instance/detail/SessionMessage.hpp>
 
 #include <openssl/rand.h>
 
@@ -167,16 +168,8 @@ namespace ue::instance::remote
             {
                 if (!HasValue())
                     return boundary::detail::Failed(std::make_error_code(std::errc::not_connected));
-                const auto valid = DecodeFrame(encoded, Limit_);
-                if (!valid)
-                    return boundary::detail::Failed(valid.error());
-                auto result = WriteAll(encoded, token, deadline);
-                if (result.Stop != execution::ETransferStop::Completed &&
-                    (!result.ProgressKnown || result.Transferred != 0 ||
-                     result.Stop == execution::ETransferStop::Failed ||
-                     result.Stop == execution::ETransferStop::EndOfStream))
-                    Failed_.store(true, std::memory_order_release);
-                return result;
+                return boundary::detail::SendFrame(*Endpoint_, encoded, Limit_, Failed_, token,
+                                                   deadline);
             }
 
             // The vector is empty on refusal/interruption. A complete structural
@@ -185,101 +178,14 @@ namespace ue::instance::remote
             Receive(std::vector<std::byte>& output, std::stop_token token = {},
                     execution::OptionalDeadline deadline = std::nullopt)
             {
-                using execution::ETransferStop;
                 output.clear();
                 if (!HasValue())
                     return boundary::detail::Failed(std::make_error_code(std::errc::not_connected));
-                std::array<std::byte, FrameHeaderSize> header{};
-                auto received = ReadAll(header, token, deadline);
-                if (received.Stop != ETransferStop::Completed)
-                {
-                    if (!received.ProgressKnown || received.Transferred ||
-                        received.Stop == ETransferStop::Failed)
-                        Poison(received);
-                    return received;
-                }
-                const auto size = InspectHeader(header, Limit_);
-                if (!size)
-                {
-                    received.Stop = ETransferStop::Failed;
-                    received.Error = size.error();
-                    Poison(received);
-                    return received;
-                }
-                try
-                {
-                    output.resize(FrameHeaderSize + *size);
-                }
-                catch (const std::bad_alloc&)
-                {
-                    received.Stop = ETransferStop::Failed;
-                    received.Error = std::make_error_code(std::errc::not_enough_memory);
-                    Poison(received);
-                    return received;
-                }
-                std::copy(header.begin(), header.end(), output.begin());
-                auto body = ReadAll(std::span{output}.subspan(FrameHeaderSize), token, deadline);
-                body.Transferred += FrameHeaderSize;
-                if (body.Stop == ETransferStop::Completed)
-                {
-                    const auto valid = DecodeFrame(output, Limit_);
-                    if (valid)
-                        return body;
-                    body.Stop = ETransferStop::Failed;
-                    body.Error = valid.error();
-                }
-                output.clear();
-                Poison(body);
-                return body;
+                return boundary::detail::ReceiveFrame(*Endpoint_, output, Limit_, Failed_, token,
+                                                      deadline);
             }
 
         private:
-            void Poison(SLocalTransferProgress& progress) noexcept
-            {
-                if (progress.Stop == execution::ETransferStop::EndOfStream)
-                {
-                    progress.Stop = execution::ETransferStop::Failed;
-                    progress.Error = std::make_error_code(std::errc::protocol_error);
-                }
-                Failed_.store(true, std::memory_order_release);
-            }
-
-            [[nodiscard]] SLocalTransferProgress
-            ReadAll(std::span<std::byte> output, std::stop_token token,
-                    execution::OptionalDeadline deadline) noexcept
-            {
-                std::size_t count = 0;
-                while (count < output.size())
-                {
-                    auto result = Endpoint_->Read(output.subspan(count), token, deadline);
-                    count += result.Transferred;
-                    if (result.Stop != execution::ETransferStop::Completed)
-                        return {count, result.Stop, result.Error, result.ProgressKnown};
-                    if (result.Transferred == 0)
-                        return {count, execution::ETransferStop::Failed,
-                                std::make_error_code(std::errc::io_error)};
-                }
-                return {count, execution::ETransferStop::Completed, {}};
-            }
-
-            [[nodiscard]] SLocalTransferProgress
-            WriteAll(std::span<const std::byte> input, std::stop_token token,
-                     execution::OptionalDeadline deadline) noexcept
-            {
-                std::size_t count = 0;
-                while (count < input.size())
-                {
-                    auto result = Endpoint_->Write(input.subspan(count), token, deadline);
-                    count += result.Transferred;
-                    if (result.Stop != execution::ETransferStop::Completed)
-                        return {count, result.Stop, result.Error, result.ProgressKnown};
-                    if (result.Transferred == 0)
-                        return {count, execution::ETransferStop::Failed,
-                                std::make_error_code(std::errc::io_error)};
-                }
-                return {count, execution::ETransferStop::Completed, {}};
-            }
-
             std::unique_ptr<RemoteEndpoint> Endpoint_;
             const std::size_t Limit_;
             std::atomic_bool Failed_{false};
@@ -298,18 +204,9 @@ namespace ue::instance::remote
         {
             if (const auto interrupted = Interrupted(deadline, stop); interrupted)
                 return boundary::detail::Failed(interrupted);
-            if (!PayloadSize(kind) || bytes.size() != PayloadSize(kind))
-                return boundary::detail::Failed(std::make_error_code(std::errc::protocol_error));
-            std::array<std::byte, NegotiationSize + 1> payload{};
-            payload[0] = static_cast<std::byte>(kind);
-            std::copy(bytes.begin(), bytes.end(), payload.begin() + 1);
             std::array<std::byte, boundary::FrameHeaderSize + BodyLimit> frame{};
-            const auto encoded = boundary::EncodeFrame({Protocol,
-                                                        boundary::BytesRepresentation,
-                                                        RemoteProfileV1,
-                                                        {1, 0, 0},
-                                                        std::span{payload}.first(bytes.size() + 1)},
-                                                       frame, BodyLimit);
+            const auto encoded = ue::instance::detail::EncodeSessionMessage<NegotiationSize + 1>(
+                kind, bytes, PayloadSize(kind), Protocol, RemoteProfileV1, frame, BodyLimit);
             if (!encoded)
                 return boundary::detail::Failed(encoded.error());
             return channel.Send(std::span{frame}.first(*encoded), stop, deadline);
@@ -333,18 +230,8 @@ namespace ue::instance::remote
                 return std::unexpected(TransferError(received));
             if (const auto interrupted = Interrupted(deadline, stop); interrupted)
                 return std::unexpected(interrupted);
-            const auto frame = boundary::DecodeFrame(storage, BodyLimit);
-            if (!frame || frame->SemanticId != Protocol ||
-                frame->RepresentationId != boundary::BytesRepresentation ||
-                !boundary::detail::VersionOne(frame->SemanticVersion) ||
-                !boundary::detail::VersionOne(frame->RepresentationVersion) ||
-                frame->Payload.empty())
-                return Refuse(std::errc::protocol_error);
-            const auto kind =
-                static_cast<EMessage>(std::to_integer<std::uint8_t>(frame->Payload[0]));
-            if (!PayloadSize(kind) || frame->Payload.size() != 1 + PayloadSize(kind))
-                return Refuse(std::errc::protocol_error);
-            return SMessage{kind, frame->Payload.subspan(1)};
+            return ue::instance::detail::DecodeSessionMessage<SMessage>(storage, Protocol,
+                                                                        BodyLimit, PayloadSize);
         }
 
         using Negotiation = std::array<std::byte, NegotiationSize>;

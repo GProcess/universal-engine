@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ue/boundary/FramedEndpoint.hpp>
+#include <ue/contract/detail/ScalarProfile.hpp>
 #include <ue/contributions/ContributionCatalog.hpp>
 #include <ue/invocation/ProtectedInvocation.hpp>
 #include <ue/process/ExternalProcess.hpp>
@@ -478,38 +479,12 @@ namespace ue::process
         {
             if (!contract::CompareContracts(view, view))
                 return false;
-            const auto inputs = view.Signature().Inputs();
-            const auto outputs = view.Signature().Outputs();
-            if (inputs.size() != 1 || outputs.size() != 1)
-                return false;
-            const auto scalar =
-                [](const contract::InformationRequirement& requirement, std::string_view name)
-            {
-                const auto* representation = requirement.Representation();
-                return requirement.Name() == name && requirement.IsRequired() && representation &&
-                       representation->NativeType() &&
-                       *representation->NativeType() == typeid(std::uint64_t);
-            };
-            if (!scalar(inputs.front(), "input") || !scalar(outputs.front(), "output"))
-                return false;
-            const auto* declarations = view.Declarations();
-            if (!declarations ||
-                declarations->Coverage().Effects != contract::EDeclarationCoverage::Complete ||
-                declarations->Coverage().Authority != contract::EDeclarationCoverage::Complete)
-                return false;
-            std::size_t effects = 0;
-            std::size_t requirements = 0;
-            for (const auto& property : declarations->Properties())
-            {
-                effects += property.Kind() == contract::EContractPropertyKind::Effect ? 1U : 0U;
-                requirements +=
-                    property.Kind() == contract::EContractPropertyKind::AuthorityRequirement ? 1U
-                                                                                             : 0U;
-            }
-            return (profile == interaction::EProfile::Scalar && effects == 0 &&
-                    requirements == 0) ||
-                   (profile == interaction::EProfile::ProtectedScalar && effects == 1 &&
-                    requirements > 0);
+            using contract::detail::EScalarProfile;
+            const auto classified = contract::detail::ClassifyScalarProfile(view);
+            return (profile == interaction::EProfile::Scalar &&
+                    classified == EScalarProfile::Scalar) ||
+                   (profile == interaction::EProfile::ProtectedScalar &&
+                    classified == EScalarProfile::ProtectedScalar);
         }
 
         void Invalidate() noexcept
