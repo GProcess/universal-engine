@@ -227,8 +227,8 @@ applicability and closing the corresponding items.
 | G04 | Complete Windows/Linux support (Q-29) | High | 084 | For each required obligation and OS/toolchain, establish supported environment prerequisites and positive native behavior or approved refusal; no blanket unsupported exclusion. Verify actual LPAC and Landlock/seccomp/resource probes; remote cross-host only if required by approved support scope. | Closed in Task 084 tested representative profiles; final reassessment required. |
 | G05 | Resources, performance (Q-30) | High | 085 | Reproducible controlled/reference protocol covering startup, idle CPU, memory, storage, latency, throughput, allocations and required protection costs; define budgets only from requirements/evidence, assess deviations and document measurement limits. | Closed in Task 085 representative reference scope; requalify affected inputs, no universal numerical SLA. |
 | G06 | Public API stability and contract acceptance | High | 086 | Whole-codebase/repository quality audit, justified refactoring, critical-path test/analysis dispositions and standalone headers; inventory installed headers and CMake targets; explicit stable vs experimental surface, ownership, errors, concurrency and compatibility; resolve actual gaps and independently compile/execute positive and negative consumer cases. | Qualified and closed: 086.1–086.5, PR89 receipt 8045929060. |
-| G07 | C ABI and protocol/schema compatibility envelope | High | 087 | Document compatibility, evolution and deprecation/migration; inventory versioned C ABI, negotiation/layout/calling convention, lifetime and boundary schema; verify actual independent producer/consumer matrix, mismatch refusal and stated toolchain/platform envelope. | 087.1 qualified; approved 087.2–087.3 compatibility policy and executable qualification candidate pending. |
-| G08 | Supply chain and reproducible distribution evidence | High | 088 | Clean independent installation and security reporting policy; exact Runtime/SDK/Complete inventories and library-only checks; SBOM/dependency/versions/licenses, vulnerability disposition, provenance and reproducible process plus controlled byte comparison as justified; validate optional OpenSSL dependencies and installed consumers. | Existing package audits and hashes are strong scoped evidence; no complete V1 SBOM/vulnerability/provenance receipt identified. |
+| G07 | C ABI and protocol/schema compatibility envelope | High | 087 | Document compatibility, evolution and deprecation/migration; inventory versioned C ABI, negotiation/layout/calling convention, lifetime and boundary schema; verify actual independent producer/consumer matrix, mismatch refusal and stated toolchain/platform envelope. | Qualified and closed through 087.3, PR91 receipt 8047205781. |
+| G08 | Supply chain and reproducible distribution evidence | High | 088 | Clean independent installation and security reporting policy; exact Runtime/SDK/Complete inventories and library-only checks; SBOM/dependency/versions/licenses, vulnerability disposition, provenance and reproducible process plus controlled byte comparison as justified; validate optional OpenSSL dependencies and installed consumers. | 088.1 inventory candidate and findings F01–F03 recorded. Clean consumption, SBOM, security policy and provenance gates remain open. |
 | G09 | Final documentation and prerelease identity | High | 089 | Global documentation refactoring, complete professional SDK/API/ABI references, tested examples and independent documented developer journey; canonical reference/limits, reconcile candidate-only wording and actual profiles; distinguish technical prerelease build identity from numeric CMake version and approve detailed decision before version change. | No new RC identity or contract decision authorized here. |
 | G10 | Integrated V1 acceptance and release gates | Critical | 089,090 | Fresh cross-cutting review of all approved V1 quality criteria; reassess all 30 Q scenarios, all 40 O obligations and additional mandatory cross-mechanism cases; close findings with exact candidate/final full evidence, archive audit and separate publication approval. | Historical qualified milestones do not establish V1. All open mandatory gaps block V1 publication. |
 
@@ -243,7 +243,7 @@ G04/Q-29 closure ([receipt](https://github.com/GProcess/universal-engine/pull/82
 [Task 085 qualification](085-resource-performance-qualification.md) records
 G05 reference observations and added benchmark coverage; G05 and representative
 Q-30 closed ([receipt](https://github.com/GProcess/universal-engine/pull/83#issuecomment-8035539190)).
-G07–G10 remain open with strengthened closure requirements from the
+G08–G10 remain open with strengthened closure requirements from the
 [approved M08 quality amendment](m08-task-plan.md#approved-v1-quality-amendment).
 [Task 086.1 audit](086-1-codebase-repository-audit.md) establishes the
 F001–F014 quality findings and required dispositions.
@@ -257,7 +257,11 @@ regression controls; [qualified closure](https://github.com/GProcess/universal-e
 [086.5 stabilization](086-5-api-contract-stabilization.md) addresses F007/F008
 under approved API-0865-01–03; [qualified closure of Task 086/G06](https://github.com/GProcess/universal-engine/pull/89#issuecomment-8045929060).
 [087.1 inventory](087-1-binary-wire-inventory.md) records the current
-binary and wire boundaries; G07 remains open. Additional findings
+binary and wire boundaries. [087.2–087.3](087-2-3-compatibility-qualification.md)
+closed G07 with [exact main evidence](https://github.com/GProcess/universal-engine/pull/91#issuecomment-8047205781).
+[088.1 inventory](088-1-distribution-inventory.md) records 088.1-F01–F03
+for installed documentation, duplicate content and build paths.
+Additional findings
 receive stable IDs within the corresponding sub-gates and mandatory
 findings block V1. Preserve and requalify the
 applicable evidence of G01–G05 when later changes require. This is a
