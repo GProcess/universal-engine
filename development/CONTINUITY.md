@@ -198,8 +198,11 @@ naming exception. [086.5, Task 086 and G06 qualified and closed](https://github.
 [Task 087.1 binary and wire inventory](decisions/087-1-binary-wire-inventory.md)
 records the exact C ABI, wire/schema and native profile boundaries,
 actual layout and export observations and 087.2 policy proposals.
-Resume inventory qualification; obtain material policy approval before
-stabilization and independent executable qualification. No release authorized.
+[087.1 qualified and closed](https://github.com/GProcess/universal-engine/pull/90#issuecomment-8046143536).
+The maintainer approved ABI-087-01–03; [087.2–087.3 policy and qualification](decisions/087-2-3-compatibility-qualification.md)
+combines the approved compatibility policy and necessary executable
+qualification controls. Resume actual candidate qualification. Parent
+087/G07 remain open; no release authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
