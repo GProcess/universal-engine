@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/execution/Cancellation.hpp>
 #include <ue/execution/Completion.hpp>
 #include <ue/execution/ConditionWait.hpp>
@@ -62,14 +64,7 @@ namespace
     static_assert(!CConditionPredicate<decltype([]() { return true; })>);
     static_assert(!CConditionPredicate<decltype([]() noexcept { return 1; })>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename T> bool Invalid(const ue::TResult<T>& result)
     {

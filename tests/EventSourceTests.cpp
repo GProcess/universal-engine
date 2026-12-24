@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/execution/EventSource.hpp>
 #include <ue/execution/ExecutionWorker.hpp>
 
@@ -34,14 +36,7 @@ namespace
     static_assert(!std::is_move_constructible_v<Source>);
     static_assert(std::is_nothrow_copy_constructible_v<Source::Subscription>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename T> bool IsError(const ue::TResult<T>& result, std::errc error)
     {

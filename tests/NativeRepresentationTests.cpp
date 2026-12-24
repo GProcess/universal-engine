@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/information/Descriptor.hpp>
 #include <ue/information/Identity.hpp>
 #include <ue/information/MutableValueView.hpp>
@@ -56,15 +58,7 @@ namespace
 
     static_assert(!CRvalueDescriptorAccessible<NativeRepresentation>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     RepresentationDescriptor MakeDescriptor(std::string_view semantic,
                                             std::string_view representation)

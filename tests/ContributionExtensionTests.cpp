@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/Version.hpp>
 #include <ue/contract/ContractDescriptor.hpp>
 #include <ue/contract/ContractSignature.hpp>
@@ -37,15 +39,7 @@ namespace
         std::size_t MaximumEntries;
     };
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     SCacheContribution MakeCache(std::size_t maximumEntries)
     {

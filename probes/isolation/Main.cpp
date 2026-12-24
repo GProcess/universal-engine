@@ -220,6 +220,8 @@ namespace
 #endif
 } // namespace
 
+// This diagnostic reports feasibility, not a qualification verdict.
+// A successful exit means the probe completed, not that isolation was enforced.
 int main()
 {
     std::cout << "Universal Engine Isolation Feasibility Probe\n";

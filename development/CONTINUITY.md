@@ -185,9 +185,12 @@ Task 071 branch retained until current regression controls and explicit
 cleanup approval. [086.1 qualified and closed](https://github.com/GProcess/universal-engine/pull/85#issuecomment-8036416023).
 [Task 086.2 refactoring candidate](decisions/086-2-code-file-refactoring.md)
 records F002/F003 extraction, actual targeted regression and paired
-session measurements. Resume full applicable qualification and protected
-integration; 086.3 follows closure. Parent Task 086/G06 remain open. No new material resource
-budget, public contract, security choice or release authorized.
+session measurements. [086.2 qualified and closed](https://github.com/GProcess/universal-engine/pull/86#issuecomment-8037899386).
+[Task 086.3 build and tooling refactoring](decisions/086-3-build-tooling-refactoring.md)
+records the F004–F006, F011 and F014 refactoring and actual focused
+controls. Resume full configured inventory comparison and applicable
+qualification; parent Task 086/G06 remain open. No new material
+resource budget, public contract, security choice or release authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/authority/AuthorityGrant.hpp>
 #include <ue/authority/EffectBindings.hpp>
 #include <ue/authority/ProtectedOperation.hpp>
@@ -145,15 +147,7 @@ namespace
         const information::NativeRepresentation* OutputRepresentation;
     };
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     bool Failed(const InvocationResult& result, EInvocationPhase phase, std::error_code error)
     {

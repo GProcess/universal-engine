@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/execution/ExecutionLifecycle.hpp>
 
 #include <array>
@@ -58,15 +60,7 @@ namespace
              true,
              {std::nullopt, std::nullopt, std::nullopt, std::nullopt, std::nullopt}}};
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     bool ReachState(ExecutionLifecycle& lifecycle, State state)
     {

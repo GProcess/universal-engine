@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/foundation/Error.hpp>
 #include <ue/information/Descriptor.hpp>
 #include <ue/information/Identity.hpp>
@@ -79,15 +81,7 @@ namespace
     static_assert(!CRvalueReadOnlyProjectable<SemanticValue>);
     static_assert(!CRvalueMutableProjectable<SemanticValue>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ValueType>
     NativeRepresentation MakeAssociation(std::string_view semantic = "example.number",

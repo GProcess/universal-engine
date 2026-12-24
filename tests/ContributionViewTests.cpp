@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/Version.hpp>
 #include <ue/contract/ContractConditions.hpp>
 #include <ue/contract/ContractDescriptor.hpp>
@@ -41,15 +43,7 @@ namespace
     static_assert(!std::is_constructible_v<std::reference_wrapper<const ContributionDescriptor>,
                                            ContributionDescriptor&&>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     ContributionDescriptor MakeDescriptor(std::string_view id, ue::SVersion version = {1, 0, 0},
                                           std::string_view kind = "example.behavior")

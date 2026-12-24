@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/contract/ArgumentValidation.hpp>
 #include <ue/contract/ContractDescriptor.hpp>
 #include <ue/contract/ContractSignature.hpp>
@@ -83,15 +85,7 @@ namespace
         return {};
     }
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     bool HasError(const TResult<void>& result, std::error_code error)
     {

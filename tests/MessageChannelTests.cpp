@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/execution/ExecutionWorker.hpp>
 #include <ue/execution/MessageChannel.hpp>
 #include <ue/information/Value.hpp>
@@ -61,14 +63,7 @@ namespace
     concept CAcceptsTemporary = requires(T& channel) { channel.TrySend(std::make_unique<int>(1)); };
     static_assert(!CAcceptsTemporary<Channel>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename T> bool IsError(const ue::TResult<T>& result, std::errc error)
     {

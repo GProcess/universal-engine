@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/foundation/Error.hpp>
 
 #include "behavior/ReadUpTo.hpp"
@@ -45,15 +47,7 @@ namespace
     static_assert(
         std::invocable<decltype(&ue::behavior::ReadUpTo), std::istream&, std::span<char>>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     bool TestCompleteRead()
     {

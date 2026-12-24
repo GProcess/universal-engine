@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/Version.hpp>
 #include <ue/contract/ContractDeclarations.hpp>
 #include <ue/contract/ContractDescriptor.hpp>
@@ -44,15 +46,7 @@ namespace
 
     static_assert(std::is_trivially_copyable_v<SResolutionRequirements>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ResultType>
     bool HasError(const ue::TResult<ResultType>& result, std::error_code error)

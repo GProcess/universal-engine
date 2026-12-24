@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/Version.hpp>
 #include <ue/contract/ContractDescriptor.hpp>
 #include <ue/contract/ContractSignature.hpp>
@@ -47,15 +49,7 @@ namespace
     static_assert(std::is_nothrow_move_assignable_v<SContributionRegistration>);
     static_assert(std::is_nothrow_destructible_v<SContributionRegistration>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ValueType>
     bool HasError(const ue::TResult<ValueType>& result, std::error_code error)

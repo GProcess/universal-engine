@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/authority/FileReadAccess.hpp>
 
 #include <array>
@@ -29,15 +31,7 @@ namespace
 
     static_assert(!std::is_constructible_v<FileReadAccess, std::ifstream>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ValueType> bool IsDenied(const ue::TResult<ValueType>& result)
     {

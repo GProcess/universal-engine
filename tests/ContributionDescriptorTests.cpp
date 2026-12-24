@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/Version.hpp>
 #include <ue/contributions/ContributionDescriptor.hpp>
 #include <ue/information/Identity.hpp>
@@ -52,15 +54,7 @@ namespace
 
     static_assert(!CUncheckedConstruction<ContributionDescriptor>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     bool MatchesVersion(SVersion version, SVersion expected) noexcept
     {

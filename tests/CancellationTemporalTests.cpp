@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/execution/Cancellation.hpp>
 #include <ue/execution/Temporal.hpp>
 
@@ -28,14 +30,7 @@ namespace
     static_assert(!std::is_move_constructible_v<CancellationAcknowledgement>);
     static_assert(MonotonicClock::is_steady);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename T> bool Invalid(const ue::TResult<T>& result)
     {

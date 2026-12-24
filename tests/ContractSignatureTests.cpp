@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/contract/ContractDescriptor.hpp>
 #include <ue/contract/ContractSignature.hpp>
 #include <ue/contract/InformationRequirement.hpp>
@@ -96,15 +98,7 @@ namespace
 
     static_assert(!CTemporaryRepresentationAccepted<NativeRepresentation>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ResultType> bool HasInvalidArgument(const TResult<ResultType>& result)
     {
