@@ -195,15 +195,16 @@ namespace
                 Require(result && response == request + 1, "Authorized effect positive control");
                 return {};
             };
-            const auto endpoint = ue::invocation::ProtectedInvocationEndpoint::Create(
-                                      f.Effects, operation,
-                                      ue::information::ValueView::Borrow(f.TargetState))
-                                      .value();
+            const auto endpoint =
+                ue::invocation::ProtectedInvocationEndpoint::Create(
+                    f.Effects, operation, ue::information::ValueView::Borrow(f.TargetState))
+                    .value();
             const auto result = ue::invocation::InvokeProtected(
                 f.TargetBinding, endpoint, {}, f.Scope, {.Admit = demo::AdmitTarget});
             Require(f.Calls == 1, "Entered exactly one protected operation");
             if (revoke)
-                Require(!result && result.error().Phase == ue::invocation::EInvocationPhase::Execution &&
+                Require(!result &&
+                            result.error().Phase == ue::invocation::EInvocationPhase::Execution &&
                             result.error().Error == std::errc::permission_denied && f.Writes == 0 &&
                             f.LastValue == 0,
                         "Synchronized invalidation prevents the actual effect");

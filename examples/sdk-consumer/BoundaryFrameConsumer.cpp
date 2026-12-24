@@ -126,7 +126,8 @@ namespace
         const auto replySize =
             resource::EncodeReadReply({request.Identity, data}, replyBytes).value();
         Check(resource::DecodeReadRequest(std::span{requestBytes}.first(requestSize)).has_value());
-        Check(resource::DecodeReadReply(std::span{replyBytes}.first(replySize), request).has_value());
+        Check(
+            resource::DecodeReadReply(std::span{replyBytes}.first(replySize), request).has_value());
         for (std::size_t n = 0; n < requestSize; ++n)
             Check(!resource::DecodeReadRequest(std::span{requestBytes}.first(n)));
         for (std::size_t n = 0; n < replySize; ++n)
@@ -161,19 +162,19 @@ namespace
                 if (parsed)
                 {
                     std::array<std::byte, resource::ReadFrameCapacity> roundTrip{};
-                    Check(parsed->Identity == request.Identity && parsed->Bytes.size() <=
-                                                                    request.Count);
+                    Check(parsed->Identity == request.Identity &&
+                          parsed->Bytes.size() <= request.Count);
                     Check(resource::EncodeReadReply(*parsed, roundTrip) == replySize);
                     Check(roundTrip == sample);
                 }
             }
         }
         const wire::SDescriptionView description{wire::EProfile::ProtectedScalar,
-                                                  {1, 0, 0},
-                                                  {1, 0, 0},
-                                                  "example.operation",
-                                                  "example.kind",
-                                                  "example.contract"};
+                                                 {1, 0, 0},
+                                                 {1, 0, 0},
+                                                 "example.operation",
+                                                 "example.kind",
+                                                 "example.contract"};
         std::array<std::byte, wire::DescriptionSize> descriptionBytes{};
         Check(wire::EncodeDescription(description, descriptionBytes).has_value());
         Check(wire::DecodeDescription(descriptionBytes).has_value());
