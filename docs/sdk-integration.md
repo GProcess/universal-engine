@@ -373,6 +373,178 @@ that grants for one do not authorize the other.
 The SDK does not provide effective isolation against hostile
 native code.
 
+## V1 Public Source Contract
+
+The following source-contract inventory is the approved stabilization
+boundary for 1.0.0, not a declaration that the current pre-1.0 build is
+a released V1. Preserve the existing supported semantics and the
+public include paths. The table identifies each public-facing C++
+header, namespace and supported interface family. Public constructors,
+members, overloads, template constraints, named constants, associated
+types and policy/failure aggregates of those families form part of
+their documented source contract. The declarations in those headers
+and the existing mechanism-specific documentation define the exact
+signatures and behavior; the table is a navigation and classification
+inventory, not a replacement for them.
+
+No whole subsystem is experimental simply because it is optional.
+There is no blanket experimental exemption in this inventory. A future
+experimental interface must be explicitly identified as such before
+being offered under that status. Private members, implementation
+helpers in detail namespaces, incidental transitive includes,
+implementation-only macros, native handles not exposed by the public
+API, generated build/test targets and internal representation/layout
+are not independent public source contracts. Required detail headers
+remain installed and continue to be qualified; installation or
+visibility alone is not a support guarantee. Use the named public
+header and interface, not a detail-qualified implementation name.
+
+A public alias can expose an implementation type: the nine identity
+aliases in Identity.hpp retain their public parsing, comparison,
+validity and lvalue text-view contracts; CertificatePin and
+STlsCredentials in RemoteEndpoint.hpp retain their public value and
+credential member contracts. This does not freeze the spelling of
+the underlying detail types or their private implementation. Any
+incompatible change to supported usage is still a public contract
+change. Do not remove required transitive implementation dependencies.
+
+| Installed public C++ header | Public namespace | Supported interface family | Contract boundary |
+| --- | --- | --- | --- |
+| `ue/Version.hpp` | `ue` | SVersion, GetVersion | Product version value and query; not a substitute for independent contract versioning. |
+| `ue/abi/Compatibility.hpp` | `ue::abi` | SAbiVersion, AbiV1, SAbiFailure, SAbiNegotiation, IsKnownAbiVersion, ValidateAbiDescriptor, NegotiateAbi | Known explicit version negotiation; validate size and identity; no automatic conversion or binary compatibility inference. |
+| `ue/authority/AuthorityGrant.hpp` | `ue::authority` | AuthorityGrant, AuthorityRevoker, SAuthorityRestrictions, SControlledAuthority, AuthorityScopeView, CheckAuthority | Explicit direct/controlled issuance, exact association, restrictions, delegation and revocation; borrowed scopes require live owners. |
+| `ue/authority/EffectBindings.hpp` | `ue::authority` | EffectBindings, SEffectBinding, AuthorityRequirementView, EffectBindingSequenceView | Exact complete effect/requirement association; no authority substitution or execution. |
+| `ue/authority/FileReadAccess.hpp` | `ue::authority` | FileReadAccess, GrantFileRead | Explicit host-acquired move-only file access; checked reads, lifetime and native error behavior. |
+| `ue/authority/ProtectedOperation.hpp` | `ue::authority` | ProtectedOperation | Owns native operation association and target; no callback execution without applicable mediation. |
+| `ue/boundary/Frame.hpp` | `ue::boundary` | SFrameView, frame size/identity limits, InspectHeader, EncodedSize, MakeFrameView, DescribeFrame, EncodeFrame, DecodeFrame, CopyFrame, IsUtf8, ValidatePayload, EncodeUInt64, DecodeUInt64, PayloadValidator | Bounded frame structure and versioned representation identifiers; borrowed frame data versus owned copies; structural acceptance is not semantic validation. |
+| `ue/boundary/FramedEndpoint.hpp` | `ue::boundary` | FramedEndpoint | Owned framed channel; bounded transfer, explicit refusal/closure on protocol failure, no effect replay. |
+| `ue/boundary/LocalEndpoint.hpp` | `ue::boundary` | LocalEndpoint, SLocalTransferProgress | Native endpoint ownership, partial transfer progress, cancellation/deadline and closure; supported native platform only. |
+| `ue/composition/CompositionDefinition.hpp` | `ue::composition` | CompositionDefinition, node/port/connection definitions, SCompositionLimits, EPortRole, NoNode | Owned graph names and resolved connections; borrowed exact facets must remain live; bounded structural checks do not execute or grant authority. |
+| `ue/composition/SequencePlan.hpp` | `ue::composition` | SequencePlan, SequenceOutputs, SequenceResult, step/endpoint/scope/policy/control/failure types | Explicit ordered binding and invocation, owned intermediates/outputs, authority per step; no implicit selection or rollback. |
+| `ue/composition/ControlPlan.hpp` | `ue::composition` | ControlPlan, ControlOutputs, ControlResult, child/policy/scope/limit/phase/failure types | Explicit conditional and bounded repeated execution, current observations and owned outputs. |
+| `ue/composition/RecursiveExecution.hpp` | `ue::composition` | RecursiveExecution, RecursiveOutputs, RecursiveResult, composed endpoint/graph/sequence/control/scope/policy/limit/failure types | Bounded recursive execution; explicit exact child contracts, scopes and effects, no hidden scheduler. |
+| `ue/contract/ArgumentValidation.hpp` | `ue::contract` | SNamedArgument, ArgumentSequenceView, SArgumentValidationPolicy, CheckInputs, CheckOutputs, ValidateInputs, ValidateOutputs | Separate structural and content validation; borrowed live values, explicit validation policy. |
+| `ue/contract/ContractCompatibility.hpp` | `ue::contract` | SContractComparison, CompareContracts | Directional compatibility with explicit guarantees; identity alone is insufficient. |
+| `ue/contract/ContractConditions.hpp` | `ue::contract` | ContractCondition, ContractConditions, EConditionPhase, EConditionStage, SConditionContext, ConditionOperation | Explicit phase/stage, live borrowed context and declared condition callbacks; no historical snapshot guarantee. |
+| `ue/contract/ContractDeclarations.hpp` | `ue::contract` | ContractProperty, ContractDeclarations, declaration coverage, property kind/requirement/assessment and assessment operation types | Owns property declarations, borrows exact signature; effects, authority and guarantees distinct; completeness matters. |
+| `ue/contract/ContractDescriptor.hpp` | `ue::contract` | ContractDescriptor | Versioned contract identity; no inferred compatibility from identity alone. |
+| `ue/contract/ContractSignature.hpp` | `ue::contract` | ContractSignature | Owns ordered named input/output requirements; exact representation associations, live external owners. |
+| `ue/contract/ContractView.hpp` | `ue::contract` | ContractView, SContractFacets | Optional borrowed composition of exact live facets; validity/association checks are not lifetime tracking. |
+| `ue/contract/InformationRequirement.hpp` | `ue::contract` | InformationRequirement, EInformationPresence | Named exact native representation and required/optional presence. |
+| `ue/contributions/ContributionBinding.hpp` | `ue::contributions` | ContributionBinding | Checked borrowed exact association; structural binding is not admission or execution. |
+| `ue/contributions/ContributionCatalog.hpp` | `ue::contributions` | ContributionCatalog, SContributionRegistration | Scoped explicit registration/removal, discovery and borrowed registration lifetime. |
+| `ue/contributions/ContributionDescriptor.hpp` | `ue::contributions` | ContributionDescriptor | Versioned contribution identity, kind and optional origin. |
+| `ue/contributions/ContributionQuery.hpp` | `ue::contributions` | SContributionQuery, EContributionAvailability | Explicit query and observed availability; no implicit global catalog. |
+| `ue/contributions/ContributionResolution.hpp` | `ue::contributions` | SResolutionRequirements, EResolutionEligibility, assessment/preference operations, AssessContribution, ResolveExplicit, ResolveAutomatic | Explicit compatibility, eligibility and preference, refusal of ambiguity; no implied authority. |
+| `ue/contributions/ContributionView.hpp` | `ue::contributions` | ContributionView | Borrowed description and optional exact contract, subject to owner lifetime. |
+| `ue/execution/ByteStream.hpp` | `ue::execution` | ByteStream | Explicit owned bounded byte stream, partial progress and end-of-stream semantics. |
+| `ue/execution/Cancellation.hpp` | `ue::execution` | CancellationSource, CancellationAcknowledgement | Cooperative cancellation request/acknowledgement; not forced termination. |
+| `ue/execution/Completion.hpp` | `ue::execution` | CCompletionPayload, TCompletionChannel, TCompletionProducer, TCompletionObserver | Move-only producer/observer, single completion and payload lifetime; defined abandoned/consumed outcomes. |
+| `ue/execution/ConditionWait.hpp` | `ue::execution` | CConditionPredicate, WaitForCondition | Predicate-based waiting under documented synchronization, monotonic deadline and cancellation. |
+| `ue/execution/EventSource.hpp` | `ue::execution` | CEventPayload, TEventSource | Bounded explicit observation and consumption; no implicit global event loop. |
+| `ue/execution/ExecutionContextView.hpp` | `ue::execution` | ExecutionContextView | Borrowed execution context with explicit cancellation, temporal and authority inputs; no ambient authority. |
+| `ue/execution/ExecutionLifecycle.hpp` | `ue::execution` | EExecutionState, ExecutionLifecycle | Explicit permitted lifecycle transitions and state/error semantics. |
+| `ue/execution/ExecutionWorker.hpp` | `ue::execution` | CExecutionCallable, ExecutionWorker | Owned cooperative worker, stop/join and captured callable lifetime; no arbitrary concurrent destruction. |
+| `ue/execution/FlowControl.hpp` | `ue::execution` | EObservedOutcome, EObservedEffects, SInteractionObservation, ETransferStop, STransferProgress, TWaitingMessageChannel, TWaitingEventSource, WaitingByteStream | Observed outcome/effect distinctions; bounded waits and transfer progress, explicit synchronization. |
+| `ue/execution/MessageChannel.hpp` | `ue::execution` | CMessagePayload, TMessageChannel | Bounded owned messages; explicit send/receive/close and consumption semantics. |
+| `ue/execution/Temporal.hpp` | `ue::execution` | MonotonicClock, MonotonicDuration, Deadline, OptionalDeadline, MakeDeadline, IsExpired | Monotonic time, checked deadline construction and explicit expiration. |
+| `ue/extension/Activation.hpp` | `ue::extension` | ActivationCoordinator, activation state/reason/cleanup/failure/policy/authorization types | Explicit admitted activation and cleanup; native code may execute, no implicit authority. |
+| `ue/extension/Dependencies.hpp` | `ue::extension` | DependencyPlan, dependency bounds/error/failure/resolved/omitted types | Bounded explicit versioned dependency selection; no automatic download, activation or repair. |
+| `ue/extension/ExtensionAuthority.hpp` | `ue::extension` | ExtensionAuthority, authority policy identity/version/limits, request/grant/selection/policy/fact/result types | Extension proposes restriction, trusted host mediates actual authority, no widening or bypass. |
+| `ue/extension/ExtensionExecution.hpp` | `ue::extension` | ExtensionExecution, DeferredSubmission, deferred identity/version and control/admission/policy/limit/fact/result types | Explicit deferred provider and target admission, bounded owned submission, no implicit effect replay. |
+| `ue/extension/ExtensionInteraction.hpp` | `ue::extension` | ExtensionInteraction, InteractionBytes, framing identity/version/limits, request/control/progress/policy/participant/result types | Explicit framed participant selection, bounded transfer and authorization; no implicit trusted codec. |
+| `ue/extension/ExtensionLoading.hpp` | `ue::extension` | ExtensionLoading and loader request/policy/limit/result types, LoaderBytes | Selected extension-provided loading with trusted host acceptance and bounded artifact inputs; no implicit trust. |
+| `ue/extension/ExtensionPoints.hpp` | `ue::extension` | PointCatalog, PointHandle, PointBinding, SPointDefinition, SPointLimits, PointAdmissionOperation | Typed explicit extension point registration/binding/admission; handle and borrowed association lifetime. |
+| `ue/extension/Metadata.hpp` | `ue::extension` | ExtensionMetadata, DiscoverExtension, CompareVersions, IsSha256Hex, metadata/version/dependency declarations and limits | Explicit declaration parsing, bounded identities and versions; metadata observation is not trust. |
+| `ue/extension/NativeLifetime.hpp` | `ue::extension` | NativeLifetime, removal phase/reason/failure/receipt/policy and module disposition types | Quiescence and explicit removal, outstanding leases prevent release; distinguish logical removal from OS unload. |
+| `ue/extension/NativeLoadTypes.hpp` | `ue::extension` | Native loading size/retention bounds, phase/reason/domain/failure/environment policy types | Preparation vs post-native-execution distinction, native diagnostic preservation and explicit environment admission. |
+| `ue/extension/NativeLoader.hpp` | `ue::extension` | NativeLoader, PreparedNativeArtifact, LoadedNativeModule | Move-only artifact/module ownership; exact verification and explicit load; no generic native handle escape. |
+| `ue/extension/NativePublication.hpp` | `ue::extension` | NativePublication, ContributionLease, NativeInvocationResult, publication/invocation failures and lease bound | Published contribution lifetime, explicit invocation and lease ownership; retain module while required. |
+| `ue/extension/NativeReplacement.hpp` | `ue::extension` | NativeReplacement, replacement generation/phase/failure/preparation/admission/lease types | Explicit generations and admitted replacement, old lease behavior and no implicit unload. |
+| `ue/extension/Trust.hpp` | `ue::extension` | TrustAssessment, ETrustDecision, ETrustReason, SHostEvidence, TrustPolicyOperation, STrustPolicy | Explicit host evidence and decision; approval does not grant loading or operational authority. |
+| `ue/foundation/Error.hpp` | `ue` | EErrorCode and error-category/error-code operations | Typed project and native error semantics; no inference that error values alone establish effects. |
+| `ue/foundation/Result.hpp` | `ue` | TResult | std::expected with std::error_code; typed value or explicit error. |
+| `ue/information/Compatibility.hpp` | `ue::information` | ECompatibility, SRepresentationComparison, VersionsEqual, CompareRepresentations | Explicit representation compatibility; no implicit conversion. |
+| `ue/information/ConversionChain.hpp` | `ue::information` | ConversionPathView, AssessConversionPath, ConvertChain | Borrowed explicit conversion path, required guarantees and owned intermediate values. |
+| `ue/information/ConversionDescriptor.hpp` | `ue::information` | ConversionDescriptor, EConversionPreservation, EConversionReversibility, SConversionGuarantees | Versioned conversion identity, explicit preservation/reversibility semantics. |
+| `ue/information/ConversionPolicy.hpp` | `ue::information` | SConversionPolicy | Explicit required conversion guarantees; no hidden loss acceptance. |
+| `ue/information/Descriptor.hpp` | `ue::information` | SemanticTypeDescriptor, RepresentationDescriptor | Versioned semantic/representation identities and exact descriptor association. |
+| `ue/information/Identity.hpp` | `ue::information` | SemanticTypeId, RepresentationId, ConversionId, ContractId, ContractPropertyId, ContributionId, ExtensionId, ContributionKindId, ExtensionPointId | Distinct typed canonical IDs; parse, value/comparison and lvalue text borrowing; no promise of internal template name. |
+| `ue/information/MutableValueView.hpp` | `ue::information` | MutableValueView | Non-owning typed mutable view; compatible native type and live owner required. |
+| `ue/information/NativeConversion.hpp` | `ue::information` | NativeConversion and guarantee assessment | Explicit exact associations, conditional assessment and checked conversion; no hidden conversion search. |
+| `ue/information/NativeRepresentation.hpp` | `ue::information` | NativeRepresentation | Exact native association and optional validation; RTTI and compatible native environment required. |
+| `ue/information/SemanticValue.hpp` | `ue::information` | SemanticValueView, SemanticValue | Borrowed/owned semantic value with exact representation association. |
+| `ue/information/Value.hpp` | `ue::information` | Value | Owned move-only native information with explicit optional clone; no implicit copy. |
+| `ue/information/ValueView.hpp` | `ue::information` | CNativeObject, ValueView | Read-only borrowed native data, checked type access and live owner precondition. |
+| `ue/instance/LocalInstance.hpp` | `ue::instance` | Identity, PairwiseSecret, SInstance, Publication, PublicationSize, NewInstance, EncodePublication, DecodePublication, LocalListener, Connect | Explicit local identity, publication and endpoint admission; not global discovery or unqualified trust. |
+| `ue/instance/LocalSession.hpp` | `ue::instance` | LocalSession, LocalProfileV1, local limits/policy/authorization/phase/outcome/failure/receipt types | Authenticated bounded local session, explicit policy and observed outcomes; serialized use and no replay. |
+| `ue/instance/RemoteEndpoint.hpp` | `ue::instance::remote` | RemoteEndpoint, RemoteListener, CertificatePin, STlsCredentials, EAddressFamily, SAddress | Optional Windows/Linux OpenSSL numeric endpoint, mutual certificate trust and exact pin; serialized owner/connection lifecycle. |
+| `ue/instance/RemoteSession.hpp` | `ue::instance::remote` | RemoteSession, RemoteProfileV1, SRemoteIdentity, NewIdentity, remote policy/authorization/limits/failure/receipt types | Explicit authenticated remote identity/session, bounded requests and no automatic effect replay. |
+| `ue/invocation/Invocation.hpp` | `ue::invocation` | Invoke, InvocationResult, EInvocationPhase, SInvocationFailure, SInvocationPolicy, property assessment operation | Checked admission and native execution; owned outputs and phase-aware failures, no implicit authority. |
+| `ue/invocation/InvocationEndpoint.hpp` | `ue::invocation` | InvocationEndpoint, InvocationOperation, InvocationAdmissionOperation, FindInvocationEndpoint, CheckInvocationAdmission | Explicit borrowed executable association and admission; no implicit lookup outside supplied scope. |
+| `ue/invocation/InvocationOutputs.hpp` | `ue::invocation` | InvocationOutputs, InvocationOutputWriter, InvocationOutputBuilder | Checked construction and owned named outputs; callback writer lifetime, not a persistent borrowing guarantee. |
+| `ue/invocation/ProtectedInvocation.hpp` | `ue::invocation` | ProtectedInvocationEndpoint, ProtectedEffectAccess, InvokeProtected, protected operation/admission/assessment/policy types | Mediated exact effect and authority checks before native operation; current authorization, explicit refusal/observed effects. |
+| `ue/isolation/Admission.hpp` | `ue::isolation` | SimulateAdmission, isolation subject/request/profile/capability/evidence/policy/limit/failure and resource/guarantee mask types | Simulation is not actual isolation; refuse missing protection; explicit policy and declared guarantees. |
+| `ue/isolation/LinuxNative.hpp` | `ue::isolation` | RunLinuxNative, LinuxNativeProfileV1, Linux request/phase/policy/authorization/receipt/failure types | Linux native enforcement only under documented actual capabilities; refuse unavailable guarantees. |
+| `ue/isolation/WindowsLpac.hpp` | `ue::isolation` | RunWindowsLpac, WindowsLpacProfileV1, Windows request/phase/policy/authorization/receipt/failure types | Windows LPAC enforcement under documented conditions; refuse unavailable guarantees. |
+| `ue/process/ExternalProcess.hpp` | `ue::process` | PreparedProcess, ExternalProcess, process specification/environment/policy/admission/transfer/exit/launch types | Explicit preparation/launch/transfer and owned process supervision; no automatic isolation. |
+| `ue/process/ExternalProtocol.hpp` | `ue::process` | Protocol identity/version, message/profile/failure/description types, frame limits and encode/decode/validation operations | Bounded versioned process protocol; structural validation separate from trust and execution; wire stabilization in 087. |
+| `ue/process/ExternalSession.hpp` | `ue::process` | ExternalSession, session admission/policy/control/open/outcome/invocation result/failure types | Explicit admitted process session, checked association and bounded invocation; no retry after indeterminate effects. |
+| `ue/resource/LinuxRead.hpp` | `ue::resource` | RunLinuxRead, LinuxReadProfileV1, Linux read request/policy/authorization/receipt/failure types | Linux mediated resource read and native isolation requirements, fail closed. |
+| `ue/resource/ReadProtocol.hpp` | `ue::resource` | ReadProtocolV1, read limits, SReadIdentity, SReadRequest, SReadReplyView, request/reply encoders and decoders | Bounded versioned read protocol; borrowed reply view, structural checks; no authority conveyed by wire identity. |
+| `ue/resource/ReadSession.hpp` | `ue::resource` | ReadSession, SReadLimits, SReadUsage, EReadOutcome, SReadFailure, SReadReceipt, SFileReadResult, CheckFileRead, PerformFileRead | Trusted host typed effect and exact operation; serialized synchronous use, bounded reservations, no replay on failure. |
+| `ue/resource/WindowsRead.hpp` | `ue::resource` | RunWindowsRead, WindowsReadProfileV1, Windows read request/policy/authorization/receipt/failure types | Windows mediated resource read and native isolation requirements, fail closed. |
+
+The four dual-language C ABI include paths remain
+`ue/abi/Activation.h`, `ue/abi/Contribution.h`,
+`ue/abi/Extension.h` and `ue/abi/Lifetime.h`. Preserve the existing
+C identifiers, status semantics and documented C11/C++23 use.
+Binary layout, calling conventions, negotiation and wire/schema
+evolution receive their separate compatibility qualification.
+Neither a C++ source contract nor a product version match promises
+binary interchangeability across toolchains or runtime environments.
+
+### Common contract rules
+
+- Identity and version are explicit; matching names do not prove
+  compatibility, authority or native association.
+- Owned objects follow their documented copy/move/destruction rules.
+  Borrowed views, references, spans, callbacks and exact associations
+  require the referenced owners to remain alive and stable for the
+  full applicable use. Refusal of certain temporary expressions
+  cannot establish arbitrary pointer lifetime. Composition interface
+  views borrow external facets; node and connection spans borrow the
+  definition itself and cannot be taken from a temporary.
+- Observe each operation's result, phase and effect state. An error
+  after native execution may be indeterminate; do not infer rollback,
+  replay safety or absence of effects. Do not grant authority from
+  identifiers, descriptive metadata, compatibility or successful
+  structural validation.
+- Thread safety is only that explicitly provided by each contract.
+  Preserve caller synchronization, serialized ownership and
+  quiescence requirements; cancellation is cooperative. No implied
+  general race freedom or concurrent destruction support.
+- Optional platform adapters retain their documented requirements,
+  dependencies, limits and fail-closed behavior; unsupported
+  environments are not silently treated as protected. No platform
+  or dependency expansion is promised by stabilization.
+- The installed consumer surface is the UniversalEngine CONFIG
+  package, ue::core and the explicitly requested remote component
+  exposing ue::remote on its supported platform and dependency
+  profile. Build-tree implementation targets and qualification
+  fixtures are not consumer targets.
+
+At and after 1.0.0, incompatible changes to declared public contracts
+require a major release, compatible new functionality a minor release,
+and compatible fixes a patch release. Source compatibility concerns
+supported source usage, not rebuilding arbitrary invalid programs.
+Preserve existing error, identity, lifetime, authority and threading
+semantics. ExactVersion package selection remains unchanged; rebuild
+and qualify against the selected compatible SDK and environment.
+Versioned ABI, protocol and schema identities remain independently
+meaningful. Detailed ABI and evolution qualification follows the
+corresponding contract work; no release is authorized by this inventory.
+
 ## Version and ABI Stability
 
 The initial CMake package uses the ExactVersion compatibility

@@ -454,6 +454,7 @@ ABI contracts.
 | Dedicated template file | Full type name | `TResult.hpp` |
 | Grouped C++ file | Responsibility name | `Types.hpp` |
 | C header | snake_case | `engine.h` |
+| Public dual-language C ABI header in `ue/abi/` | PascalCase | `Extension.h` |
 | C source | snake_case | `engine.c` |
 | C++ test file | PascalCase + Tests | `EngineTests.cpp` |
 | C++ benchmark file | PascalCase + Benchmarks | `EngineBenchmarks.cpp` |
@@ -463,6 +464,10 @@ ABI contracts.
 
 Established repository file names, including `README.md`, `LICENSE`,
 `CMakeLists.txt` and `CMakePresets.json`, retain their conventional names.
+The four existing public C11/C++23 ABI headers (Activation.h,
+Contribution.h, Extension.h and Lifetime.h) retain their published
+PascalCase include paths. C-only files retain the snake_case convention;
+C identifier conventions are unchanged.
 
 ### 6.2. Organization
 
@@ -624,7 +629,11 @@ implementation details.
 Internal declarations may use the `ue::detail` namespace when appropriate.
 
 The `detail` namespace does not constitute a stable public API unless
-explicitly documented otherwise.
+explicitly documented otherwise. Required implementation headers may
+be installed without becoming supported standalone public interfaces.
+Public aliases of detail types retain their documented supported usage;
+this does not freeze the underlying detail names. See
+[SDK Integration](sdk-integration.md#v1-public-source-contract).
 
 ## 9. C++ Language Practices
 

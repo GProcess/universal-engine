@@ -1,14 +1,15 @@
 # Task 086.5 — Public API and Contract Stabilization
 
-Status: inventory and material decision proposal; no freeze or contract change approved.
+Status: API-0865-01–03 approved; stabilization candidate and qualification pending.
 Pinned integrated base `4fda110cd20a21999861e3c6f1209683f1a94823`, tree
 `ab1e972db349b0a22ccc3831654eee2a8db1f7e2`.
 
 [Approved M08 plan](m08-task-plan.md),
 [findings ledger](086-1-codebase-repository-audit.md),
 [086.4 exact-main closure](https://github.com/GProcess/universal-engine/pull/88#issuecomment-8044670011).
-F007/F008 remain open. No new release, dependency, package membership or
-public contract change is included in this proposal.
+F007/F008 are addressed by the approved candidate; qualified closure
+remains pending. No new release, dependency, package membership or
+native contract change.
 
 ## Installed header inventory
 
@@ -19,7 +20,7 @@ The current installed SDK includes all of them. The 084 platform and
 086.4 standalone compilation evidence remains applicable to the exact
 base; it is not a new symbol-level stability audit.
 
-The following is an exact path inventory with proposed *review scopes*,
+The following is an exact path inventory with approved *review scopes*,
 not an assertion that all declarations in a public-looking header
 are stable. Remote candidates require the already qualified optional
 Windows/Linux OpenSSL profile. Other platform restrictions remain
@@ -178,7 +179,7 @@ Based on [core targets](../../cmake/CoreTargets.cmake),
   policy does not imply binary interoperability. Any change to
   package selection or ABI policy requires explicit justification.
 
-## Material approval proposal
+## Material decisions — approved on 2026-12-24
 
 ### API-0865-01 — Public C header naming (F007)
 
@@ -238,12 +239,60 @@ Alternative: make a stronger cross-toolchain binary compatibility
 promise or an automatic minor-version package matching guarantee.
 Not supported by the current qualified evidence; not recommended.
 
-## Continuation after approval
+## Approved candidate disposition
 
-Complete the semantic interface inventory against actual declarations
-and existing canonical contracts; reconcile any public/internal
-ambiguities and F007/F008, preserving approved behavior. Qualify
-affected changes and document the proposed source compatibility
-boundary. Reuse 086.4 evidence only with the applicable exact-input
-policy. The 086.5 freeze and parent 086/G06 closure remain pending.
-No decision in this proposal is recorded as approved.
+The maintainer explicitly approved API-0865-01–03 on 2026-12-24:
+retain the published C header paths (alternative A), explicitly
+classify the supported public source surface, and apply the existing
+public versioning rules without a new binary compatibility promise.
+The alternatives above remain the historical decision context.
+
+[SDK Integration](../../docs/sdk-integration.md#v1-public-source-contract)
+now contains the 84-header supported C++ interface-family inventory
+and shared ownership, borrowing, error, authorization, concurrency
+and compatibility boundary. Four C ABI paths are retained for 087;
+ten physical detail headers remain installed. No experimental class
+is silently assigned. Explicit public aliases of implementation types
+are preserved (nine typed IDs and the two remote TLS aliases).
+The existing [composition contract](../../docs/composition-contracts.md)
+distinguishes externally borrowed interface facets from definition-owned
+node/connection spans: preserve both the value-returning Interface
+and deleted rvalue span access, not the obsolete branch's interface.
+The naming exception is explicit in the
+[coding standards](../../docs/coding-standards.md).
+
+The exact main GCC library-only SDK artifact 17795729677, already
+audited in the 086.4 closure, was extracted independently for this
+review. Its 98 header path/Git blob pairs match the pinned complete
+Git inventory (supplemental ordered FNV-1a fingerprint faff6694,
+not a cryptographic proof). The 84 public-facing header declarations
+were reviewed for interface families; the table is an interface
+inventory, not an exhaustive compiler AST or an independent reproof
+of each member's behavior. Existing canonical mechanism documents
+and exact source declarations remain the semantic specification.
+Use source, not a lexical symbol count, to resolve ambiguities.
+Existing positive/negative controls and installed header matrix
+remain mandatory. No source, test, ABI, include path, package rule,
+dependency or CMake target modification is required by these decisions.
+
+Actual new independent installed-SDK evidence: using the original
+0.6.0 GCC library-only SDK at exact base and its delivered CMake
+consumer, configured GNU 14.2 C/C++ with CMake and Ninja, Release,
+explicit exact package location/version and UE_BUILD_ABI_EXAMPLE=ON.
+The installed configuration refuses an incompatible exact package
+version before selecting the intended version. Built the existing
+composition consumer, C11 shared producer, C++ ABI consumer and
+negotiation consumer (eight actual build steps); all three executable
+consumer controls passed: Composition contracts, Native ABI 1.0
+qualification and ABI compatibility and negotiation. This is
+supplemental exact-base evidence, not a new Windows run or a general
+cross-toolchain binary guarantee.
+
+F007 documentation correction and F008 explicit stability boundary
+are candidate dispositions, not a claim that the final V1 is already
+released. Complete applicable PR/main qualification and independent
+package audits before recording 086.5/086/G06 closure. The canonical
+technical documentation changes are outside the conservative
+lightweight documentation allowlist; expect full qualification.
+Next task after closure is 087, with ABI/wire inventory preceding
+any new material negotiation/evolution decisions.
