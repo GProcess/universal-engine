@@ -695,6 +695,38 @@ if(UE_BUILD_BENCHMARKS)
         )
     endif()
 
+    add_executable(ue_deferred_benchmarks
+        benchmarks/DeferredBenchmarks.cpp
+        benchmarks/DeferredBenchmarkOperations.cpp
+        examples/sdk-consumer/DeferredProvider.cpp
+        examples/sdk-consumer/DeferredTarget.cpp
+    )
+    add_executable(ue_deferred_allocation_benchmarks
+        benchmarks/DeferredBenchmarks.cpp
+        benchmarks/DeferredBenchmarkOperations.cpp
+        examples/sdk-consumer/DeferredProvider.cpp
+        examples/sdk-consumer/DeferredTarget.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+    target_compile_definitions(ue_deferred_allocation_benchmarks PRIVATE
+        UE_DEFERRED_ALLOCATION_BENCHMARK=1
+    )
+    foreach(target IN ITEMS ue_deferred_benchmarks ue_deferred_allocation_benchmarks)
+        target_link_libraries(${target} PRIVATE ue::core Threads::Threads)
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_points_benchmarks
         benchmarks/PointBenchmarks.cpp
         benchmarks/PointBenchmarkOperations.cpp
@@ -1887,6 +1919,13 @@ if(BUILD_TESTING)
         NAME ue.contract_descriptor
         COMMAND ue_contract_descriptor_tests
     )
+
+    find_package(Threads REQUIRED)
+    add_executable(ue_deferred_tests examples/sdk-consumer/DeferredConsumer.cpp
+        examples/sdk-consumer/DeferredProvider.cpp examples/sdk-consumer/DeferredTarget.cpp)
+    target_link_libraries(ue_deferred_tests PRIVATE ue::core Threads::Threads)
+    ue_enable_warnings(ue_deferred_tests)
+    add_test(NAME ue.deferred COMMAND ue_deferred_tests)
 
     add_executable(ue_points_tests examples/sdk-consumer/PointConsumer.cpp)
     target_link_libraries(ue_points_tests PRIVATE ue::core)
