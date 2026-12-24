@@ -204,8 +204,12 @@ combines the approved compatibility policy and necessary executable
 qualification controls. [087.2, 087.3, Task 087 and G07 qualified and closed](https://github.com/GProcess/universal-engine/pull/91#issuecomment-8047205781).
 [088.1 distribution inventory](decisions/088-1-distribution-inventory.md)
 records the exact main profiles, dependencies and findings 088.1-F01–F03.
-Verify the inventory candidate, then continue 088.2 clean installation
-and compatibility. G08 remains open. No publication authorized.
+[088.1 qualified and closed](https://github.com/GProcess/universal-engine/pull/92#issuecomment-8047293547).
+[088.2 installation and compatibility](decisions/088-2-installation-compatibility.md)
+records the hosted matrix and independent relocated consumer controls.
+Qualify this record, then proceed to 088.3. Confirm the private reporting
+channel and obtain approval for security policy before adopting it.
+G08 remains open. No publication authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
