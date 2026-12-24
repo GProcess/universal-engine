@@ -87,6 +87,20 @@ Reference formatter job 159588305207 supplied exact changes in
 CompositionConsumer.cpp and BoundaryFuzz.cpp. Corrected candidate
 must be qualified; no transfer of initial run status asserted.
 
+## Targeted assurance follow-up
+
+Initial coverage mapping identifies reachable frame size/identity/UTF-8
+and composition budget/association branches. Add deterministic positive
+and negative tests for those cases, including unchanged encoder output
+on refusal. Add 1,024 completion payload-owner cycles (consumed and
+abandoned observers) and 256 captured worker-owner cycles with latch
+ordering, checking weak references expire after the final owner is
+released. These supplement, not replace, prior sanitizers and lifetime
+checks. Actual candidate execution and exact final coverage pending.
+No allocator exhaustion, thread-start fault injection, or proof of
+absence of leaks/races is claimed. Analyzer review remains fail-closed;
+no checker disabled or warning accepted merely by count.
+
 ## Remaining work
 
 Obtain actual compile and execution results, extend applicable

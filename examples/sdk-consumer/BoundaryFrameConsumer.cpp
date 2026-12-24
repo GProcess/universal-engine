@@ -14,6 +14,7 @@
 #include <string_view>
 #include <system_error>
 #include <type_traits>
+#include <utility>
 
 namespace
 {
@@ -115,6 +116,36 @@ namespace
                 }
             }
         }
+    }
+
+    void SizeAndDescriptorControls()
+    {
+        const std::array payload{std::byte{1}};
+        const SFrameView frame{"x.y", "z.w", {1, 0, 0}, {1, 0, 0}, payload};
+        std::array<std::byte, Golden.size()> output{};
+        const auto untouched = output;
+        const SFrameView badSemantic{"bad", "z.w", {}, {}, payload};
+        const SFrameView badRepresentation{"x.y", "bad", {}, {}, payload};
+        Check(!EncodedSize(badSemantic) && !EncodedSize(badRepresentation));
+        Check(!EncodeFrame(badSemantic, output) && output == untouched);
+        Check(!EncodeFrame(frame, output, 34) && output == untouched);
+        Check(!EncodeFrame(frame, output, MaximumBodyLimit + 1) && output == untouched);
+        Check(!InspectHeader(std::span{Golden}.first(FrameHeaderSize - 1)));
+        Check(!DescribeFrame(badRepresentation));
+        Check(!CopyFrame(std::span{Golden}.first(Golden.size() - 1)));
+        Check(EncodedSize(frame, 35) == Golden.size());
+        Check(EncodeFrame(frame, output, 35) == Golden.size());
+        Check(DecodeFrame(output, 35).has_value());
+        const auto descriptor = DescribeFrame(frame).value();
+        auto copied = descriptor;
+        const auto moved = std::move(copied);
+        Check(moved.HasValue() && !MakeFrameView(copied, payload));
+        Check(!MakeFrameView(moved, payload, 34));
+        Check(!ValidatePayload(badSemantic, Accept) && !ValidatePayload(badRepresentation, Accept));
+        const auto integer = EncodeUInt64(7);
+        Check(ValidatePayload({"x.y", UInt64Representation, {1, 0, 0}, {1, 0, 0}, integer},
+                              Accept)
+                  .has_value());
     }
 
     void MultiByteMutations()
@@ -346,6 +377,18 @@ namespace
         const auto tooHigh = std::as_bytes(std::span{high}.first(sizeof(high) - 1));
         Check(!IsUtf8(overlong) && !IsUtf8(surrogate) && !IsUtf8(tooHigh));
         Check(!IsUtf8(valid.first(valid.size() - 1)));
+        const std::array invalidLead{std::byte{0x80}};
+        const std::array overlongThree{std::byte{0xe0}, std::byte{0x9f}, std::byte{0xbf}};
+        const std::array overlongFour{std::byte{0xf0}, std::byte{0x8f}, std::byte{0xbf},
+                                      std::byte{0xbf}};
+        const std::array badTail{std::byte{0xe2}, std::byte{0x82}, std::byte{0x41}};
+        const std::array truncated{std::byte{0xf0}, std::byte{0x90}};
+        const std::array firstThree{std::byte{0xe0}, std::byte{0xa0}, std::byte{0x80}};
+        const std::array firstFour{std::byte{0xf0}, std::byte{0x90}, std::byte{0x80},
+                                   std::byte{0x80}};
+        Check(!IsUtf8(invalidLead) && !IsUtf8(overlongThree) && !IsUtf8(overlongFour) &&
+              !IsUtf8(badTail) && !IsUtf8(truncated));
+        Check(IsUtf8(firstThree) && IsUtf8(firstFour));
         Check(ValidatePayload({"x.y", Utf8Representation, {1, 0, 0}, {1, 0, 0}, valid}, Accept)
                   .has_value());
         const SFrameView badText{"x.y", Utf8Representation, {1, 0, 0}, {1, 0, 0}, surrogate};
@@ -362,6 +405,7 @@ namespace
 int main()
 {
     Framing();
+    SizeAndDescriptorControls();
     MultiByteMutations();
     Representations();
     ProtocolMutations();

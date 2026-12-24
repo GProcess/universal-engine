@@ -203,6 +203,57 @@ namespace
         Require(fixture::ValidationCalls == 0, "No content validation or invocation");
     }
 
+    void TestAdditionalStructureRefusals()
+    {
+        const auto representation = fixture::MakeRepresentation();
+        const SContract composite{"example.composite", representation};
+        SContract operation{"example.operation", representation};
+        const std::array nodes{comp::SNodeSpec{"first", operation.View}};
+        const std::array links{comp::SConnectionSpec{Input, FirstIn},
+                               comp::SConnectionSpec{FirstOut, Output}};
+        const auto tooLarge = std::make_error_code(std::errc::value_too_large);
+        const auto invalid = std::make_error_code(std::errc::invalid_argument);
+        // Composite contract charges its ID and both port names before nodes.
+        auto budget = fixture::Limits;
+        budget.MaxIdentifierBytes = composite.Signature.Descriptor().Id().Text().size();
+        Require(HasError(comp::CompositionDefinition::Create(composite.View, nodes, links, budget),
+                         tooLarge),
+                "Individual requirement name consumes identifier budget");
+        budget.MaxIdentifierBytes = composite.Signature.Descriptor().Id().Text().size() + 11;
+        Require(HasError(comp::CompositionDefinition::Create(composite.View, nodes, links, budget),
+                         tooLarge),
+                "Node name consumes identifier budget");
+        const auto bare = contracts::ContractView::Create(composite.Signature).value();
+        Require(HasError(comp::CompositionDefinition::Create(bare, nodes, links, fixture::Limits),
+                         std::make_error_code(std::errc::operation_not_supported)),
+                "Missing declaration facet refused");
+        auto malformed = links;
+        malformed[0].Source.Port = "BAD";
+        Require(HasError(comp::CompositionDefinition::Create(composite.View, nodes, malformed,
+                                                             fixture::Limits),
+                         invalid),
+                "Malformed port name refused");
+        malformed = links;
+        malformed[0].Target.Node = "BAD";
+        Require(HasError(comp::CompositionDefinition::Create(composite.View, nodes, malformed,
+                                                             fixture::Limits),
+                         invalid),
+                "Malformed node reference refused");
+        malformed = links;
+        malformed[0].Target.Role = EPortRole::NodeOutput;
+        Require(HasError(comp::CompositionDefinition::Create(composite.View, nodes, malformed,
+                                                             fixture::Limits),
+                         invalid),
+                "Wrong target direction refused");
+        const auto movedSignature = std::move(operation.Signature);
+        Require(movedSignature.HasValue() &&
+                    HasError(comp::CompositionDefinition::Create(composite.View, nodes, links,
+                                                                 fixture::Limits),
+                             ue::make_error_code(ue::EErrorCode::InvalidState)),
+                "Invalid borrowed contract refused before graph processing");
+        Require(fixture::ValidationCalls == 0, "No content validation on structural refusal");
+    }
+
     void TestDeclarations()
     {
         const auto representation = fixture::MakeRepresentation();
@@ -286,6 +337,7 @@ int main()
     try
     {
         TestStructure();
+        TestAdditionalStructureRefusals();
         TestDeclarations();
         std::cout << "Composition contracts: OK\n";
         return EXIT_SUCCESS;
