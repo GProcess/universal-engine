@@ -117,6 +117,62 @@ namespace
         }
     }
 
+    void MultiByteMutations()
+    {
+        // Explicit xorshift32 sequence: no implementation-defined distribution.
+        constexpr std::uint32_t Seed = 0x6d2b79f5U;
+        constexpr unsigned int Iterations = 8192;
+        auto state = Seed;
+        const auto next = [&]() noexcept
+        {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            return state;
+        };
+        unsigned int accepted = 0;
+        unsigned int rejected = 0;
+        for (unsigned int iteration = 0; iteration < Iterations; ++iteration)
+        {
+            auto sample = Golden;
+            const auto mode = iteration % 4;
+            if (mode == 0)
+                sample.back() = static_cast<std::byte>(next() & 0xffU);
+            else if (mode == 1)
+                sample.front() = std::byte{0};
+            else
+            {
+                const auto edits = 2U + next() % 7U;
+                for (unsigned int edit = 0; edit < edits; ++edit)
+                    sample[next() % sample.size()] = static_cast<std::byte>(next() & 0xffU);
+            }
+            const auto decoded = DecodeFrame(sample);
+            if ((mode == 0 && !decoded) || (mode == 1 && decoded))
+            {
+                std::fprintf(stderr, "Frame mutation control: seed=%u case=%u\n",
+                             static_cast<unsigned int>(Seed), iteration);
+                Check(false);
+            }
+            if (decoded)
+            {
+                ++accepted;
+                std::array<std::byte, Golden.size()> roundTrip{};
+                if (EncodeFrame(*decoded, roundTrip) != sample.size() || roundTrip != sample)
+                {
+                    std::fprintf(stderr, "Frame mutation round trip: seed=%u case=%u\n",
+                                 static_cast<unsigned int>(Seed), iteration);
+                    Check(false);
+                }
+            }
+            else
+                ++rejected;
+        }
+        Check(accepted >= Iterations / 4 && rejected >= Iterations / 4 &&
+              accepted + rejected == Iterations);
+        std::printf("Multi-byte frame mutations: seed=%u cases=%u accepted=%u rejected=%u\n",
+                    static_cast<unsigned int>(Seed), Iterations, accepted, rejected);
+    }
+
     void ProtocolMutations()
     {
         namespace resource = ue::resource;
@@ -306,6 +362,7 @@ namespace
 int main()
 {
     Framing();
+    MultiByteMutations();
     Representations();
     ProtocolMutations();
     SessionMessages();

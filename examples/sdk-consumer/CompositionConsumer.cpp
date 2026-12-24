@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdlib>
 #include <iostream>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -29,6 +30,14 @@ namespace
     static_assert(!std::is_copy_constructible_v<comp::CompositionDefinition>);
     static_assert(std::is_nothrow_move_constructible_v<comp::CompositionDefinition>);
     static_assert(!std::is_move_assignable_v<comp::CompositionDefinition>);
+
+    template <typename T> concept CRvalueNodes = requires(T&& value) { std::move(value).Nodes(); };
+    template <typename T>
+    concept CRvalueConnections = requires(T&& value) { std::move(value).Connections(); };
+    static_assert(!CRvalueNodes<comp::CompositionDefinition>);
+    static_assert(!CRvalueConnections<comp::CompositionDefinition>);
+    static_assert(std::is_same_v<decltype(std::declval<comp::CompositionDefinition>().Interface()),
+                                 std::optional<contracts::ContractView>>);
 
     void Require(bool condition, const char* message)
     {
@@ -92,6 +101,19 @@ namespace
         const auto binding =
             contributions::ContributionBinding::Create(operation.View, contribution);
         Require(binding && definition->CheckBinding(0, *binding), "Exact explicit binding");
+        const auto exactBudget = comp::CompositionDefinition::Create(
+            composite.View, nodes, Chain, comp::SCompositionLimits{2, 3, 6, 4096, 0});
+        Require(exactBudget && exactBudget->CheckBinding(0, *binding), "Exact structural budgets");
+
+        const SContract equalIdentity{"example.operation", representation};
+        const auto equalContribution =
+            contributions::ContributionView::Create(contributionDescriptor, equalIdentity.View)
+                .value();
+        const auto equalBinding =
+            contributions::ContributionBinding::Create(equalIdentity.View, equalContribution);
+        Require(equalBinding && HasError(definition->CheckBinding(0, *equalBinding),
+                                         std::make_error_code(std::errc::operation_not_supported)),
+                "Equal identity and representation do not replace exact contract association");
         Require(HasError(definition->CheckBinding(2, *binding),
                          ue::make_error_code(ue::EErrorCode::NotFound)),
                 "Unknown binding node");
@@ -220,6 +242,24 @@ namespace
         const auto valid =
             comp::CompositionDefinition::Create(strong.View, nodes, links, fixture::Limits);
         Require(valid.has_value(), "Conservative declared effect and authority coverage");
+        const SContract effectOnly{
+            "example.effect_only", representation, EPresence::Required, EPresence::Required,
+            {fixture::MakeProperty(EKind::Effect, ERequirement::RequireVerificationAndEnforcement)}};
+        const SContract authorityOnly{
+            "example.authority_only", representation, EPresence::Required, EPresence::Required,
+            {fixture::MakeProperty(EKind::AuthorityRequirement, ERequirement::RequireEnforcement)}};
+        const std::array authorityNodes{comp::SNodeSpec{"first", authorityOnly.View}};
+        Require(!comp::CompositionDefinition::Create(effectOnly.View, authorityNodes, links,
+                                                     fixture::Limits),
+                "Same property identifier with effect kind cannot substitute authority");
+        Require(comp::CompositionDefinition::Create(authorityOnly.View, authorityNodes, links,
+                                                    fixture::Limits)
+                    .has_value(),
+                "Exact authority declaration accepted structurally");
+        Require(!comp::CompositionDefinition::Create(pure.View, authorityNodes, links,
+                                                     fixture::Limits),
+                "Missing parent authority declaration refused");
+        Require(fixture::ValidationCalls == 0, "Declaration checks never invoke content validator");
         const std::array incompleteNodes{comp::SNodeSpec{"first", incomplete.View}};
         Require(!comp::CompositionDefinition::Create(strong.View, incompleteNodes, links,
                                                      fixture::Limits),

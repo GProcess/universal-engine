@@ -329,6 +329,18 @@ int main()
     {
         return EXIT_FAILURE;
     }
+    // Repeat actual cooperative termination, destruction and composition paths.
+    // The existing latches and condition predicates, not sleeps, establish order.
+    constexpr unsigned int Repetitions = 128;
+    for (unsigned int iteration = 0; iteration < Repetitions; ++iteration)
+    {
+        if (!TestStopAndDestruction() || !TestComposition())
+        {
+            std::cerr << "Repeated lifecycle iteration: " << iteration << '\n';
+            return EXIT_FAILURE;
+        }
+    }
+    std::cout << "Repeated cooperative lifecycle: " << Repetitions << " cycles OK\n";
     std::cout << "Concurrent execution: OK\n";
     return EXIT_SUCCESS;
 }
