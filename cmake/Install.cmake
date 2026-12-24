@@ -142,6 +142,8 @@ install(
         "${ue_sdk_consumer_dir}/EnvelopeLoader.hpp"
         "${ue_sdk_consumer_dir}/EnvelopeLoader.cpp"
         "${ue_sdk_consumer_dir}/ExtensionLoadingConsumer.cpp"
+        "${ue_sdk_consumer_dir}/M07Integrated.hpp"
+        "${ue_sdk_consumer_dir}/M07Integrated.cpp"
         "${ue_sdk_consumer_dir}/ExtensionLoading.cmake"
         "${ue_sdk_consumer_dir}/ExtensionLoadingRun.cmake"
         "${ue_sdk_consumer_dir}/NativeReplacement.cmake"

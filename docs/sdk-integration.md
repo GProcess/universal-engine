@@ -80,6 +80,9 @@ See [Extension-provided Interaction](extension-provided-interaction.md).
 The restrictive policy consumer demonstrates an independent authority
 policy selecting held grants before an actual mediated protected effect.
 See [Extension-provided Authority](extension-provided-authority.md).
+The native loading consumer also runs the continuous M07 scenario
+while its native publication lease remains live.
+See [Composition and Recursive Extension Qualification](composition-recursive-qualification.md).
 
 The installed SDK consumer also demonstrates the optional native
 execution lifecycle record, including refusal of an invalid transition.

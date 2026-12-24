@@ -1,4 +1,5 @@
 #include "EnvelopeLoader.hpp"
+#include "M07Integrated.hpp"
 #include "NativePublicationFixture.hpp"
 
 #include <ue/extension/NativeLifetime.hpp>
@@ -354,17 +355,26 @@ namespace
             auto lease =
                 Take(publication.Acquire(Take(ContributionId::Parse("demo.scalar")), {1, 0, 0}));
             const auto binding = Take(ContributionBinding::Create(definitions.Pure, *lease.View()));
-            const std::uint64_t value = 41;
-            Check(OutputIs(publication.Invoke(binding, Inputs(definitions, value), Evidence(target),
-                                              Trust, Policy, InvokePolicy),
-                           42));
+            // The downstream chain receives the actual native output, with
+            // the publication lease retained throughout the chain.
+            for (const std::uint64_t value : {41U, 43U})
+            {
+                const auto result = publication.Invoke(binding, Inputs(definitions, value),
+                                                       Evidence(target), Trust, Policy, InvokePolicy);
+                Check(OutputIs(result, value + 1));
+                const auto* scalar =
+                    result->Find("output")->Value.NativeView().TryGet<std::uint64_t>();
+                Check(scalar != nullptr);
+                ue::examples::m07::Run(*scalar, value == 41, false, "qualified");
+            }
+            std::cout << "M07 integrated scenario: OK\n";
             Check(lifetime.Quiesce(index, Evidence(target), Trust, Policy));
             Check(!lifetime.Finish(index, Evidence(target), Trust, {Policy, Policy}));
         }
         const auto retired =
             Take(lifetime.Finish(index, Evidence(target), Trust, {Policy, Policy}));
         Check(retired.InstanceReleased && coordinator.State(index) == EActivationState::Retired);
-        Check(Marker(marker) == prior + "XBAQDDILDR");
+        Check(Marker(marker) == prior + "XBAQDDIILDR");
 
         auto bad = Metadata("demo.bad_target", badDigest);
         ActivationCoordinator failureCoordinator{MakePlan(bad)};
@@ -484,6 +494,32 @@ namespace
 #endif
     }
 
+    void CompleteBenchmark(ActivationCoordinator& coordinator,
+                           const ExtensionMetadata& target, bool fixed, unsigned int sample)
+    {
+        Definitions definitions;
+        NativePublication publication{coordinator};
+        NativeLifetime lifetime{coordinator};
+        Check(coordinator.Activate(0, Evidence(target), Trust, Policy));
+        Check(publication.Publish(0, definitions.Views, Evidence(target), Trust, Policy));
+        {
+            auto lease =
+                Take(publication.Acquire(Take(ContributionId::Parse("demo.scalar")), {1, 0, 0}));
+            const auto binding = Take(ContributionBinding::Create(definitions.Pure, *lease.View()));
+            const std::uint64_t value = sample % 2 == 0 ? 41U : 43U;
+            const auto result = publication.Invoke(binding, Inputs(definitions, value),
+                                                   Evidence(target), Trust, Policy, InvokePolicy);
+            Check(OutputIs(result, value + 1));
+            const auto* scalar = result->Find("output")->Value.NativeView().TryGet<std::uint64_t>();
+            Check(scalar != nullptr);
+            ue::examples::m07::Run(*scalar, false, fixed,
+                                  fixed ? "fixed-loader-control" : "selected-recursive");
+            Check(lifetime.Quiesce(0, Evidence(target), Trust, Policy));
+            Check(!lifetime.Finish(0, Evidence(target), Trust, {Policy, Policy}));
+        }
+        Check(Take(lifetime.Finish(0, Evidence(target), Trust, {Policy, Policy})).InstanceReleased);
+    }
+
     void Benchmark(const LoaderBytes& package, std::string_view digest,
                    const std::filesystem::path& directory, const std::filesystem::path& marker)
     {
@@ -524,8 +560,25 @@ namespace
                 Measure(direct, reference, i);
             }
             Check(a.State(0) == EActivationState::Loaded && b.State(0) == EActivationState::Loaded);
+            // Complete each measured load with the actual downstream chain.
+            // Alternate order; phase metrics exclude construction/setup.
+            if (i % 2 == 0)
+            {
+                CompleteBenchmark(a, target, true, i);
+                CompleteBenchmark(b, target, false, i);
+            }
+            else
+            {
+                CompleteBenchmark(b, target, false, i);
+                CompleteBenchmark(a, target, true, i);
+            }
         }
-        Check(loader.Calls == 14 && Marker(marker) == prior + "XBXBXBXBXBXBXBXBXBXBXBXBXBXB");
+        std::string expected = prior;
+        for (unsigned int i = 0; i < 7; ++i)
+            expected += "XBXBAQDDILDRAQDDILDR";
+        // Both modules are loaded before activation. Each then publishes,
+        // invokes, quiesces and retires independently.
+        Check(loader.Calls == 14 && Marker(marker) == expected);
         Report("Direct checked envelope loading (7)", reference);
         Report("Extension point envelope loading (7)", engine);
     }

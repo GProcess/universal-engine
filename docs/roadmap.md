@@ -548,8 +548,8 @@ existing contracts, explicit effects and authority, lifetime and isolation.
 | 076 | Extension-provided Loading Mechanism | Trusted loader extension admits a further compatible independent extension through the same trust/isolation/lifecycle gates | 075, M05–M06 | Qualified |
 | 077 | Extension-provided Execution Mechanism | Representative alternate executor behind compatible admission, task/outcome/cancellation/resource contracts | 075, M04, M06 | Qualified |
 | 078 | Extension-provided Interaction Mechanism | Representative alternate interaction adapter with explicit boundary and failure semantics | 075, M04, M06 | Qualified |
-| 079 | Extension-provided Authority Mechanism | Representative restrictive authority adapter preserving resource-owner authority, effect-time checks and deny-by-default | 075, M03, M06 | Qualification candidate |
-| 080 | Integrated M07 Qualification | Continuous recursive composition and extension-of-extension scenarios, adversarial invariants, phase-specific benchmarks, distributions and development candidate 0.6.0 | 071–079 | Planned |
+| 079 | Extension-provided Authority Mechanism | Representative restrictive authority adapter preserving resource-owner authority, effect-time checks and deny-by-default | 075, M03, M06 | Qualified |
+| 080 | Integrated M07 Qualification | Continuous recursive composition and extension-of-extension scenarios, adversarial invariants, phase-specific benchmarks, distributions and development candidate 0.6.0 | 071–079 | Qualification candidate |
 
 Execute 071–080 in order. Independent adapter design/test preparation may
 proceed after the Task 075 decisions are approved; actual implementation
@@ -572,7 +572,8 @@ or retry of indeterminate effects is required.
 | Recursive mandatory protection invariants | 074–080: nested limits, refusal and integrated adversarial controls |
 
 Task 080 consolidates all ten criteria and the applicable full
-qualification matrix. Official publication remains a separate gate.
+qualification matrix in the [M07 qualification map](composition-recursive-qualification.md).
+Official publication remains a separate gate.
 
 ### 10.4. Exit Criteria
 
