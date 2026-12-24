@@ -25,7 +25,7 @@ explicitly document justified revisions.
 | Property | Value |
 | --- | --- |
 | Current development version | 0.6.0 |
-| Latest published version | 0.5.0 |
+| Latest published version | 0.6.0 |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
 | Architecture documentation | Integrated |
@@ -68,11 +68,13 @@ M06 isolation and distributed interaction is completed. The official
 [v0.5.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.5.0)
 is published at the qualified revision `fda5ce13b3c262d797fac56f99ef3cb2acbcc460`.
 The [M06 qualification and publication receipt](https://github.com/GProcess/universal-engine/pull/65#issuecomment-8008011861)
-records all applicable evidence. M07 Tasks 071–079 are individually
-qualified; Task 080 integrates their representative operational profiles
-in development candidate 0.6.0. See the [M07 qualification map](composition-recursive-qualification.md).
-The completion status describes the qualified foundation; official
-release publication is a separate gate.
+records all applicable evidence. M07 is qualified and complete. The official
+[v0.6.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.6.0) is published at the qualified revision
+`dcd04c23f39d92099d65d033941453fc4ea08e94`.
+The [M07 qualification map](composition-recursive-qualification.md),
+[qualification receipt](https://github.com/GProcess/universal-engine/pull/77#issuecomment-8031774644) and
+[publication receipt](https://github.com/GProcess/universal-engine/pull/77#issuecomment-8032390481) document the applicable evidence.
+The approved M08 plan targets version 1.0.0 after full foundation qualification.
 
 ## 3. Milestone Overview
 
@@ -85,7 +87,7 @@ release publication is a separate gate.
 | M04 | Execution and Interaction | 0.3.0 | Completed |
 | M05 | Native Extension and Integration | 0.4.0 | Completed |
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Completed |
-| M07 | Composition and Recursive Extension | 0.6.0 | Qualification candidate |
+| M07 | Composition and Recursive Extension | 0.6.0 | Completed |
 | M08 | Universal Foundation Qualification | 1.0.0 | Planned |
 
 ```mermaid
@@ -552,7 +554,7 @@ existing contracts, explicit effects and authority, lifetime and isolation.
 | 077 | Extension-provided Execution Mechanism | Representative alternate executor behind compatible admission, task/outcome/cancellation/resource contracts | 075, M04, M06 | Qualified |
 | 078 | Extension-provided Interaction Mechanism | Representative alternate interaction adapter with explicit boundary and failure semantics | 075, M04, M06 | Qualified |
 | 079 | Extension-provided Authority Mechanism | Representative restrictive authority adapter preserving resource-owner authority, effect-time checks and deny-by-default | 075, M03, M06 | Qualified |
-| 080 | Integrated M07 Qualification | Continuous recursive composition and extension-of-extension scenarios, adversarial invariants, phase-specific benchmarks, distributions and development candidate 0.6.0 | 071–079 | Qualification candidate |
+| 080 | Integrated M07 Qualification | Continuous recursive composition and extension-of-extension scenarios, adversarial invariants, phase-specific benchmarks, distributions and development candidate 0.6.0 | 071–079 | Qualified |
 
 Execute 071–080 in order. Independent adapter design/test preparation may
 proceed after the Task 075 decisions are approved; actual implementation
@@ -576,7 +578,8 @@ or retry of indeterminate effects is required.
 
 Task 080 consolidates all ten criteria and the applicable full
 qualification matrix in the [M07 qualification map](composition-recursive-qualification.md).
-Official publication remains a separate gate.
+The [qualification receipt](https://github.com/GProcess/universal-engine/pull/77#issuecomment-8031774644) and
+[official publication receipt](https://github.com/GProcess/universal-engine/pull/77#issuecomment-8032390481) close M07 within its approved scope.
 
 ### 10.4. Exit Criteria
 
@@ -627,7 +630,56 @@ fundamental responsibilities.
 | Release candidates | Integrated qualification |
 | Final qualification | Conditional version 1.0 publication |
 
-### 11.3. Exit Criteria
+### 11.3. Implementation Tasks
+
+Approved by the maintainer on 2026-12-24. See the
+[complete M08 decision](../development/decisions/m08-task-plan.md).
+The approved approach is evidence-first qualification and targeted gap
+closure, not routine repetition of all previous checks or speculative
+redesign.
+
+| Task | Responsibility | Objective and scope | Expected deliverable and qualification evidence | Prerequisites | Status |
+| --- | --- | --- | --- | --- | --- |
+| 081 | Operational Coverage and Gap Audit | Map 10 fundamental responsibilities, all 40 operational inventory rows, all Q-01–30, and AR-01–10 to actual code, tests, receipts, conditions; distinguish stale roadmap statuses from gaps. No speculative mechanisms. | Complete traceability ledger with evidence identity, applicability, severity, owner task and closure criteria; missing mandatory coverage becomes blocking. | M07 closure and M08 approved plan | Planned |
+| 082 | Architecture, Minimality and Dependency Audit | Inspect module and public include/link dependencies, bootstrap, ownership, direct paths, optional separation and existing core autonomy. Correct only justified structural gaps. | Dependency map, architecture risk disposition, minimal/complete and library-only checks; review exact affected source/test evidence. | 081 | Planned |
+| 083 | Security, Privacy and Failure Containment Qualification | Threat model, authorization/effect-time/revocation, trust, loader/lifetime/replacement, malformed boundaries, Windows/Linux isolation, resource limits, refusal and Q-28; inspect actual prohibited effects, confidentiality and no telemetry. | Adversarial positive/negative tests, static analysis/sanitizer/fuzzing where appropriate, finding dispositions, explicit trust/profile limitations; mandatory findings closed, not waived. | 081; 082 boundary inventory; independent security test design can proceed | Planned |
+| 084 | Windows and Linux Complete Platform Qualification | Map applicable native/remote, isolated and optional profiles to MSVC/GCC/Clang, supported environments, fail-closed unsupported cases and independent SDK; no unsupported blanket platform claims. | Platform support/guarantee matrix and exact configuration evidence, actual OS behavior and failure/refusal observations; smallest indispensable local handoff only. | 081–083 | Planned |
+| 085 | Resource and Performance Qualification | Inventory native/dynamic, memory/startup/idle CPU, allocations, transport, storage, concurrency and isolation workloads; use existing paired methodology; derive evidence-backed budgets where justified, investigate regressions. | Reproducible measurement protocol and baseline, actual samples, reference workloads, regression disposition; controlled measurements when indispensable, no universal timing promise. | 081–084; benchmark design may proceed independently | Planned |
+| 086 | Public API and Contract Stabilization | Inventory installed public headers, CMake targets, semantics, ownership, error/lifetime/threading and extension points; resolve justified incompatible pre-1.0 gaps; distinguish stable and experimental interfaces. | Versioned contract/stability inventory, source compatibility and independently installed consumers, positive/negative/compile-time evidence; freeze only after findings resolved. | 081–085 | Planned |
+| 087 | ABI and Boundary Compatibility Stabilization | Versioned C ABI, negotiation, layout, calling convention, lifetime, native module fixtures, protocol/schema identities, compatibility and refusal; no promise of cross-toolchain C++ ABI. | Compatibility policy and executable producer/consumer matrix, independent module tests, malformed and unsupported versions rejected; explicit binary compatibility envelope. | 086 | Planned |
+| 088 | Distribution, Supply Chain and Provenance Qualification | Confirm Runtime/SDK/Complete and library-only qualification profiles, optional dependencies, reproducible process, integrity, exact inventory, dependency inventory/SBOM, licensing, vulnerability review and provenance. Distinguish reproducible process from byte equality. | Release-ready manifest/provenance, independent package audits, reproducible build comparisons under declared conditions, dependency and findings dispositions, approved distribution scope. | 082–087 | Planned |
+| 089 | Documentation and Integrated 1.0 Release Candidate | Canonical API/ABI references, integration examples, support/security limits and traceability reconciliation. Construct 1.0.0-rc.1 candidate only after prior gates. Define prerelease build identity without misrepresenting CMake numeric project version; detailed decision separately. | Complete integrated Q-01–30 plus additional mandatory scenarios, full applicable exact candidate/main matrices and artifact audit, release notes, signed-off findings and candidate receipt. Any official RC publication requires separate explicit approval. | 081–088 | Planned |
+| 090 | Final 1.0 Qualification and Publication Gate | Resolve RC findings and qualify exact final 1.0.0 version transition; additional RC iterations if justified, no schedule-based release. | Complete closure ledger, full exact-final remote qualification and independent original release archive audit, explicit maintainer publication decision, final tag/asset receipt after publication. | 089 and all mandatory findings resolved | Planned |
+
+Execute 081–090 in order. Independent inventory, security test and
+benchmark preparation may proceed after applicable scope approval.
+No compatibility freeze or candidate bypasses dependencies. Mandatory
+gaps must be resolved in the assigned tasks or an explicitly approved
+plan amendment. Final exact-release qualification is mandatory.
+
+| Exit criterion | Planned qualification evidence |
+| --- | --- |
+| Every indispensable obligation | 081, 089, 090: traceability and closure ledger |
+| All applicable scenarios | 081, 089, 090: acceptance and integrated Q-01–30 plus additional mandatory scenarios |
+| Windows and Linux | 084, 089, 090: platform matrix and final qualification |
+| Effective supported confinement | 083, 084, 089: actual prohibited-effect controls |
+| Refusal of unavailable protections | 083, 084, 089: fail-closed controls |
+| API and ABI stabilization | 086, 087: stable contracts and independent consumers |
+| Resource consumption and performance | 085: reference workloads and justified budgets |
+| Reproducible, validated distributions | 088, 089, 090: provenance and independent archive audit |
+| Security and dependency findings | 083, 088, 090: disposition and mandatory closure |
+| Actual limitations | 081–089: explicit applicability and documented boundaries |
+| Release qualification | 089, 090: exact candidates and final release gates |
+
+Q-28 is assigned to 083, Q-29 to 084 and Q-30 to 085. All Q-01–30
+are reassessed at integrated candidate and final gates. Historical
+scenario statuses are reconciled during Task 081; earlier passing
+evidence is retained only when applicable.
+
+Official release candidate and stable publication each require
+separate explicit authorization.
+
+### 11.4. Exit Criteria
 
 - Every indispensable operational obligation has supporting
   implementation and qualification evidence.
@@ -672,11 +724,11 @@ of each architecture qualification scenario.
 | Q-15 | M04 | Planned |
 | Q-16 | M06 | Planned |
 | Q-17 | M06 | Planned |
-| Q-18 | M07 | Qualification candidate |
-| Q-19 | M07 | Qualification candidate |
-| Q-20 | M07 | Qualification candidate |
-| Q-21 | M07 | Qualification candidate |
-| Q-22 | M07 | Qualification candidate |
+| Q-18 | M07 | Qualified |
+| Q-19 | M07 | Qualified |
+| Q-20 | M07 | Qualified |
+| Q-21 | M07 | Qualified |
+| Q-22 | M07 | Qualified |
 | Q-23 | M05 | Planned |
 | Q-24 | M05 | Planned |
 | Q-25 | M06 | Planned |

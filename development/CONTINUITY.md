@@ -145,7 +145,15 @@ The maintainer approved [Round 74 — Extension-provided Interaction](decisions/
 The maintainer approved [Round 75 — Extension-provided Authority](decisions/079-extension-authority.md).
 [Task 079 qualified and closed (PR 76)](https://github.com/GProcess/universal-engine/pull/76#issuecomment-8030026301).
 The maintainer approved [Round 76 — Integrated M07 Qualification](decisions/080-integrated-m07.md).
-Task 080 is a qualification candidate; development identity 0.6.0. Official publication remains a separate explicit decision.
+[Task 080 and M07 technically qualified and closed](https://github.com/GProcess/universal-engine/pull/77#issuecomment-8031774644).
+The official [v0.6.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.6.0) was published on 2026-12-24
+at `dcd04c23f39d92099d65d033941453fc4ea08e94`; the
+[publication receipt](https://github.com/GProcess/universal-engine/pull/77#issuecomment-8032390481) verifies all 18 original asset digests.
+The maintainer approved the [complete M08 task plan](decisions/m08-task-plan.md)
+(081–090) on 2026-12-24. After planning-gate integration, resume Task 081 —
+Operational Coverage and Gap Audit. Preserve existing decisions and
+applicable evidence; detailed material choices remain separately approved.
+No future release is authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
