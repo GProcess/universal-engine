@@ -1,4 +1,5 @@
 #include <ue/boundary/Frame.hpp>
+#include <ue/instance/detail/SessionMessage.hpp>
 #include <ue/process/ExternalProtocol.hpp>
 #include <ue/resource/ReadProtocol.hpp>
 
@@ -10,6 +11,8 @@
 #include <limits>
 #include <span>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <type_traits>
 
 namespace
@@ -199,6 +202,80 @@ namespace
                     256 * (requestSize + replySize + descriptionBytes.size()));
     }
 
+    enum class ETestMessage : std::uint8_t
+    {
+        Value = 5
+    };
+
+    struct STestMessage
+    {
+        ETestMessage Kind;
+        std::span<const std::byte> Bytes;
+    };
+
+    std::size_t TestPayloadSize(ETestMessage kind) noexcept
+    {
+        return kind == ETestMessage::Value ? 2 : 0;
+    }
+
+    void SessionMessages()
+    {
+        namespace messages = ue::instance::detail;
+        constexpr std::string_view Protocol = "ue.instance.local";
+        constexpr std::size_t Limit = 1024;
+        const std::array bytes{std::byte{1}, std::byte{2}};
+        const std::array payload{std::byte{5}, std::byte{1}, std::byte{2}};
+        std::array<std::byte, FrameHeaderSize + Limit> reference{}, encoded{};
+        const auto expected = EncodeFrame({Protocol, BytesRepresentation, {1, 0, 0}, {1, 0, 0},
+                                           payload},
+                                          reference, Limit);
+        const auto size = messages::EncodeSessionMessage<3>(ETestMessage::Value, bytes, 2,
+                                                            Protocol, {1, 0, 0}, encoded, Limit);
+        Check(expected && size && *expected == *size && encoded == reference);
+        const auto frame = std::span{encoded}.first(*size);
+        const auto decoded = messages::DecodeSessionMessage<STestMessage>(frame, Protocol, Limit,
+                                                                          TestPayloadSize);
+        Check(decoded && decoded->Kind == ETestMessage::Value && decoded->Bytes.size() == 2 &&
+              decoded->Bytes[0] == bytes[0] && decoded->Bytes[1] == bytes[1]);
+        const auto refused = [&](std::span<const std::byte> candidate, std::string_view protocol)
+        {
+            const auto result = messages::DecodeSessionMessage<STestMessage>(
+                candidate, protocol, Limit, TestPayloadSize);
+            Check(!result && result.error() == std::errc::protocol_error);
+        };
+        refused(frame, "ue.instance.remote");
+        refused(frame.first(frame.size() - 1), Protocol);
+        const auto encodeRefused = [&](std::size_t count)
+        {
+            const auto result = messages::EncodeSessionMessage<3>(ETestMessage::Value, bytes, count,
+                                                                  Protocol, {1, 0, 0}, encoded,
+                                                                  Limit);
+            Check(!result && result.error() == std::errc::protocol_error);
+            Check(encoded == reference);
+        };
+        encodeRefused(0);
+        encodeRefused(1);
+        const auto tooSmall = messages::EncodeSessionMessage<2>(ETestMessage::Value, bytes, 2,
+                                                                Protocol, {1, 0, 0}, encoded,
+                                                                Limit);
+        Check(!tooSmall && tooSmall.error() == std::errc::protocol_error && encoded == reference);
+        const auto checkFrame = [&](const SFrameView& view)
+        {
+            const auto length = EncodeFrame(view, encoded, Limit);
+            Check(length.has_value());
+            refused(std::span{encoded}.first(*length), Protocol);
+        };
+        checkFrame({Protocol, BytesRepresentation, {2, 0, 0}, {1, 0, 0}, payload});
+        checkFrame({Protocol, BytesRepresentation, {1, 0, 0}, {2, 0, 0}, payload});
+        checkFrame({Protocol, Utf8Representation, {1, 0, 0}, {1, 0, 0}, payload});
+        checkFrame({Protocol, BytesRepresentation, {1, 0, 0}, {1, 0, 0}, {}});
+        const std::array unknown{std::byte{3}, std::byte{1}, std::byte{2}};
+        checkFrame({Protocol, BytesRepresentation, {1, 0, 0}, {1, 0, 0}, unknown});
+        checkFrame({Protocol, BytesRepresentation, {1, 0, 0}, {1, 0, 0},
+                    std::span{payload}.first(2)});
+        std::puts("Session message controls: OK");
+    }
+
     void Representations()
     {
         constexpr auto bytes = EncodeUInt64(std::numeric_limits<std::uint64_t>::max());
@@ -234,5 +311,6 @@ int main()
     Framing();
     Representations();
     ProtocolMutations();
+    SessionMessages();
     std::puts("Boundary frame: OK");
 }

@@ -182,9 +182,11 @@ and canonical roadmap. The [planning amendment is qualified](https://github.com/
 [Task 086.1 audit](decisions/086-1-codebase-repository-audit.md) records
 the exact inventory and F001–F014 findings, including the divergent
 Task 071 branch retained until current regression controls and explicit
-cleanup approval. After protected audit integration and qualification,
-resume 086.2 — justified code and file refactoring, within Task 086.
-No refactoring before that gate; parent Task 086/G06 remain open. No new material resource
+cleanup approval. [086.1 qualified and closed](https://github.com/GProcess/universal-engine/pull/85#issuecomment-8036416023).
+[Task 086.2 refactoring candidate](decisions/086-2-code-file-refactoring.md)
+records F002/F003 extraction, actual targeted regression and paired
+session measurements. Resume full applicable qualification and protected
+integration; 086.3 follows closure. Parent Task 086/G06 remain open. No new material resource
 budget, public contract, security choice or release authorized.
 Local synchronization can be grouped.
 
