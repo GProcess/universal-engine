@@ -1,0 +1,966 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "Universal Engine 0.6.0 qualification distributions at 550e48a85102",
+  "documentNamespace": "https://github.com/GProcess/universal-engine/tree/550e48a85102490ced36545cbbd24dfa02c09b80/sbom/qualification-088-3-v1",
+  "creationInfo": {
+    "created": "2026-12-24T22:04:27Z",
+    "creators": [
+      "Tool: OpenAI-Codex"
+    ],
+    "comment": "Observed archive inventory and direct dependencies. Scope and open dispositions are documented in the Task 088.3 record."
+  },
+  "documentDescribes": [
+    "SPDXRef-clang-normal-complete",
+    "SPDXRef-clang-normal-runtime",
+    "SPDXRef-clang-normal-sdk",
+    "SPDXRef-msvc-library-only-sdk",
+    "SPDXRef-gcc-normal-complete",
+    "SPDXRef-gcc-normal-runtime",
+    "SPDXRef-gcc-normal-sdk",
+    "SPDXRef-gcc-library-only-sdk",
+    "SPDXRef-msvc-normal-complete",
+    "SPDXRef-msvc-normal-runtime",
+    "SPDXRef-msvc-normal-sdk"
+  ],
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-source",
+      "name": "Universal Engine",
+      "downloadLocation": "git+https://github.com/GProcess/universal-engine.git@550e48a85102490ced36545cbbd24dfa02c09b80",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "primaryPackagePurpose": "SOURCE",
+      "sourceInfo": "Git commit 550e48a85102490ced36545cbbd24dfa02c09b80"
+    },
+    {
+      "SPDXID": "SPDXRef-gcc",
+      "name": "GCC",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "GPL-3.0-or-later",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "14.2.0",
+      "homepage": "https://gcc.gnu.org/",
+      "primaryPackagePurpose": "APPLICATION"
+    },
+    {
+      "SPDXID": "SPDXRef-clang",
+      "name": "Clang",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0 WITH LLVM-exception",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "19.1.1",
+      "homepage": "https://clang.llvm.org/",
+      "primaryPackagePurpose": "APPLICATION"
+    },
+    {
+      "SPDXID": "SPDXRef-msvc",
+      "name": "MSVC",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "19.52.37032.0",
+      "homepage": "https://visualstudio.microsoft.com/",
+      "primaryPackagePurpose": "APPLICATION"
+    },
+    {
+      "SPDXID": "SPDXRef-CMake-Linux",
+      "name": "CMake",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "3.31.6",
+      "homepage": "https://cmake.org/",
+      "primaryPackagePurpose": "APPLICATION"
+    },
+    {
+      "SPDXID": "SPDXRef-CMake-Windows",
+      "name": "CMake",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "4.5.0",
+      "homepage": "https://cmake.org/",
+      "primaryPackagePurpose": "APPLICATION"
+    },
+    {
+      "SPDXID": "SPDXRef-checkout",
+      "name": "actions/checkout",
+      "downloadLocation": "git+https://github.com/actions/checkout.git@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "primaryPackagePurpose": "OTHER"
+    },
+    {
+      "SPDXID": "SPDXRef-upload-artifact",
+      "name": "actions/upload-artifact",
+      "downloadLocation": "git+https://github.com/actions/upload-artifact.git@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "primaryPackagePurpose": "OTHER"
+    },
+    {
+      "SPDXID": "SPDXRef-OpenSSL-Linux",
+      "name": "OpenSSL",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "3.0.13",
+      "primaryPackagePurpose": "LIBRARY",
+      "homepage": "https://openssl-library.org/",
+      "comment": "Linux external consumer dependency observed during qualification. Upstream version only. Distribution patch level and downstream installations require separate evidence."
+    },
+    {
+      "SPDXID": "SPDXRef-OpenSSL-Windows",
+      "name": "OpenSSL",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "3.6.5",
+      "primaryPackagePurpose": "LIBRARY",
+      "homepage": "https://openssl-library.org/",
+      "comment": "Windows external consumer dependency observed during qualification. Upstream version only. Distribution patch level and downstream installations require separate evidence."
+    },
+    {
+      "SPDXID": "SPDXRef-system-KERNEL32.dll",
+      "name": "KERNEL32.dll",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-MSVCP140.dll",
+      "name": "MSVCP140.dll",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-VCRUNTIME140.dll",
+      "name": "VCRUNTIME140.dll",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-VCRUNTIME140-1.dll",
+      "name": "VCRUNTIME140_1.dll",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-api-ms-win-crt-filesystem-l1-1-0.dll",
+      "name": "api-ms-win-crt-filesystem-l1-1-0.dll",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-api-ms-win-crt-heap-l1-1-0.dll",
+      "name": "api-ms-win-crt-heap-l1-1-0.dll",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-api-ms-win-crt-locale-l1-1-0.dll",
+      "name": "api-ms-win-crt-locale-l1-1-0.dll",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-api-ms-win-crt-math-l1-1-0.dll",
+      "name": "api-ms-win-crt-math-l1-1-0.dll",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-api-ms-win-crt-runtime-l1-1-0.dll",
+      "name": "api-ms-win-crt-runtime-l1-1-0.dll",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-api-ms-win-crt-stdio-l1-1-0.dll",
+      "name": "api-ms-win-crt-stdio-l1-1-0.dll",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-api-ms-win-crt-string-l1-1-0.dll",
+      "name": "api-ms-win-crt-string-l1-1-0.dll",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-libc.so.6",
+      "name": "libc.so.6",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-libgcc-s.so.1",
+      "name": "libgcc_s.so.1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-libm.so.6",
+      "name": "libm.so.6",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-system-libstdc++.so.6",
+      "name": "libstdc++.so.6",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "External dynamic import or OS API set. Exact provider version depends on the target environment."
+    },
+    {
+      "SPDXID": "SPDXRef-clang-normal-complete",
+      "name": "universal-engine-0.6.0-linux-x64-clang-release-complete.tar.gz",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "packageFileName": "universal-engine-0.6.0-linux-x64-clang-release-complete.tar.gz",
+      "primaryPackagePurpose": "ARCHIVE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "423304af8fbd1e4bb7375f8d971500df08561d6791a02534ae74d3d28a9b1935"
+        }
+      ],
+      "sourceInfo": "Release x64, normal, GitHub artifact 17802183079, 295 regular files. Built from 550e48a85102490ced36545cbbd24dfa02c09b80."
+    },
+    {
+      "SPDXID": "SPDXRef-clang-normal-runtime",
+      "name": "universal-engine-0.6.0-linux-x64-clang-release-runtime.tar.gz",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "packageFileName": "universal-engine-0.6.0-linux-x64-clang-release-runtime.tar.gz",
+      "primaryPackagePurpose": "ARCHIVE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "cdcead8b8c71b0f4a798dc4f05575eb2a3c9633cc4919f21385882a4249720db"
+        }
+      ],
+      "sourceInfo": "Release x64, normal, GitHub artifact 17802183079, 5 regular files. Built from 550e48a85102490ced36545cbbd24dfa02c09b80."
+    },
+    {
+      "SPDXID": "SPDXRef-clang-normal-sdk",
+      "name": "universal-engine-0.6.0-linux-x64-clang-release-sdk.tar.gz",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "packageFileName": "universal-engine-0.6.0-linux-x64-clang-release-sdk.tar.gz",
+      "primaryPackagePurpose": "ARCHIVE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b305a53eddb515eb8ab9ae3564566926498c088b08a437da4dc3479c3bb2c7e6"
+        }
+      ],
+      "sourceInfo": "Release x64, normal, GitHub artifact 17802183079, 224 regular files. Built from 550e48a85102490ced36545cbbd24dfa02c09b80."
+    },
+    {
+      "SPDXID": "SPDXRef-msvc-library-only-sdk",
+      "name": "universal-engine-0.6.0-windows-x64-msvc-release-sdk.zip",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "packageFileName": "universal-engine-0.6.0-windows-x64-msvc-release-sdk.zip",
+      "primaryPackagePurpose": "ARCHIVE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c4aceccb038649d8a61d1f834982dbf2390fc177d42824ac80ade04b60ef3f31"
+        }
+      ],
+      "sourceInfo": "Release x64, library-only, GitHub artifact 17802607084, 224 regular files. Built from 550e48a85102490ced36545cbbd24dfa02c09b80."
+    },
+    {
+      "SPDXID": "SPDXRef-gcc-normal-complete",
+      "name": "universal-engine-0.6.0-linux-x64-gcc-release-complete.tar.gz",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "packageFileName": "universal-engine-0.6.0-linux-x64-gcc-release-complete.tar.gz",
+      "primaryPackagePurpose": "ARCHIVE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7b8c69ba989f70d3a9122004081a0eb3b1a4168152a13afd0652c584491d4775"
+        }
+      ],
+      "sourceInfo": "Release x64, normal, GitHub artifact 17802685970, 295 regular files. Built from 550e48a85102490ced36545cbbd24dfa02c09b80."
+    },
+    {
+      "SPDXID": "SPDXRef-gcc-normal-runtime",
+      "name": "universal-engine-0.6.0-linux-x64-gcc-release-runtime.tar.gz",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "packageFileName": "universal-engine-0.6.0-linux-x64-gcc-release-runtime.tar.gz",
+      "primaryPackagePurpose": "ARCHIVE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "58d9514a30a26721cfd4b17366533939896212c9b98a1dd299290b52dc65e3ad"
+        }
+      ],
+      "sourceInfo": "Release x64, normal, GitHub artifact 17802685970, 5 regular files. Built from 550e48a85102490ced36545cbbd24dfa02c09b80."
+    },
+    {
+      "SPDXID": "SPDXRef-gcc-normal-sdk",
+      "name": "universal-engine-0.6.0-linux-x64-gcc-release-sdk.tar.gz",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "packageFileName": "universal-engine-0.6.0-linux-x64-gcc-release-sdk.tar.gz",
+      "primaryPackagePurpose": "ARCHIVE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "87542b2b6718ae70f755bf34091a7b8c28531e818583c0ac43dbc3e5ff16b49c"
+        }
+      ],
+      "sourceInfo": "Release x64, normal, GitHub artifact 17802685970, 224 regular files. Built from 550e48a85102490ced36545cbbd24dfa02c09b80."
+    },
+    {
+      "SPDXID": "SPDXRef-gcc-library-only-sdk",
+      "name": "universal-engine-0.6.0-linux-x64-gcc-release-sdk.tar.gz",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "packageFileName": "universal-engine-0.6.0-linux-x64-gcc-release-sdk.tar.gz",
+      "primaryPackagePurpose": "ARCHIVE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a08cd7f8eac16f4ad55e0e3b4d30b6e546d8fe700705df644b6962f2fd76276c"
+        }
+      ],
+      "sourceInfo": "Release x64, library-only, GitHub artifact 17803050590, 224 regular files. Built from 550e48a85102490ced36545cbbd24dfa02c09b80."
+    },
+    {
+      "SPDXID": "SPDXRef-msvc-normal-complete",
+      "name": "universal-engine-0.6.0-windows-x64-msvc-release-complete.zip",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "packageFileName": "universal-engine-0.6.0-windows-x64-msvc-release-complete.zip",
+      "primaryPackagePurpose": "ARCHIVE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6a330e69455c95dbe59a612ee4e2ce911a37d333363896ba1b980d417699c17f"
+        }
+      ],
+      "sourceInfo": "Release x64, normal, GitHub artifact 17803491952, 295 regular files. Built from 550e48a85102490ced36545cbbd24dfa02c09b80."
+    },
+    {
+      "SPDXID": "SPDXRef-msvc-normal-runtime",
+      "name": "universal-engine-0.6.0-windows-x64-msvc-release-runtime.zip",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "packageFileName": "universal-engine-0.6.0-windows-x64-msvc-release-runtime.zip",
+      "primaryPackagePurpose": "ARCHIVE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "408733862a69a63bf164883665e1e4967a3bb4be0bb5875c27b5a11d413839d7"
+        }
+      ],
+      "sourceInfo": "Release x64, normal, GitHub artifact 17803491952, 5 regular files. Built from 550e48a85102490ced36545cbbd24dfa02c09b80."
+    },
+    {
+      "SPDXID": "SPDXRef-msvc-normal-sdk",
+      "name": "universal-engine-0.6.0-windows-x64-msvc-release-sdk.zip",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "versionInfo": "0.6.0",
+      "packageFileName": "universal-engine-0.6.0-windows-x64-msvc-release-sdk.zip",
+      "primaryPackagePurpose": "ARCHIVE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "69bbddd6151346aed373a7df393538f8a5398b2afff7fac5f35bdf47e271e3c5"
+        }
+      ],
+      "sourceInfo": "Release x64, normal, GitHub artifact 17803491952, 224 regular files. Built from 550e48a85102490ced36545cbbd24dfa02c09b80."
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-checkout",
+      "relationshipType": "OTHER",
+      "relatedSpdxElement": "SPDXRef-source",
+      "comment": "GitHub Actions workflow input for qualification. Excluded from the installed profiles."
+    },
+    {
+      "spdxElementId": "SPDXRef-upload-artifact",
+      "relationshipType": "OTHER",
+      "relatedSpdxElement": "SPDXRef-source",
+      "comment": "GitHub Actions workflow input for qualification. Excluded from the installed profiles."
+    },
+    {
+      "spdxElementId": "SPDXRef-clang-normal-complete",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-source"
+    },
+    {
+      "spdxElementId": "SPDXRef-clang",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-complete"
+    },
+    {
+      "spdxElementId": "SPDXRef-CMake-Linux",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-complete"
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libstdc++.so.6",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libgcc-s.so.1",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libc.so.6",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libm.so.6",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-OpenSSL-Linux",
+      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-complete",
+      "comment": "Consumer-selected remote TLS and Linux native loader Crypto."
+    },
+    {
+      "spdxElementId": "SPDXRef-clang-normal-runtime",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-source"
+    },
+    {
+      "spdxElementId": "SPDXRef-clang",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-runtime"
+    },
+    {
+      "spdxElementId": "SPDXRef-CMake-Linux",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-runtime"
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libstdc++.so.6",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libgcc-s.so.1",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libc.so.6",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libm.so.6",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-clang-normal-sdk",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-source"
+    },
+    {
+      "spdxElementId": "SPDXRef-clang",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-sdk"
+    },
+    {
+      "spdxElementId": "SPDXRef-CMake-Linux",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-sdk"
+    },
+    {
+      "spdxElementId": "SPDXRef-OpenSSL-Linux",
+      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-clang-normal-sdk",
+      "comment": "Consumer-selected remote TLS and Linux native loader Crypto."
+    },
+    {
+      "spdxElementId": "SPDXRef-msvc-library-only-sdk",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-source"
+    },
+    {
+      "spdxElementId": "SPDXRef-msvc",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-library-only-sdk"
+    },
+    {
+      "spdxElementId": "SPDXRef-CMake-Windows",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-library-only-sdk"
+    },
+    {
+      "spdxElementId": "SPDXRef-OpenSSL-Windows",
+      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-library-only-sdk",
+      "comment": "Consumer-selected remote TLS."
+    },
+    {
+      "spdxElementId": "SPDXRef-gcc-normal-complete",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-source"
+    },
+    {
+      "spdxElementId": "SPDXRef-gcc",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-complete"
+    },
+    {
+      "spdxElementId": "SPDXRef-CMake-Linux",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-complete"
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libstdc++.so.6",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libgcc-s.so.1",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libc.so.6",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-OpenSSL-Linux",
+      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-complete",
+      "comment": "Consumer-selected remote TLS and Linux native loader Crypto."
+    },
+    {
+      "spdxElementId": "SPDXRef-gcc-normal-runtime",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-source"
+    },
+    {
+      "spdxElementId": "SPDXRef-gcc",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-runtime"
+    },
+    {
+      "spdxElementId": "SPDXRef-CMake-Linux",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-runtime"
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libstdc++.so.6",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libgcc-s.so.1",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-libc.so.6",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-gcc-normal-sdk",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-source"
+    },
+    {
+      "spdxElementId": "SPDXRef-gcc",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-sdk"
+    },
+    {
+      "spdxElementId": "SPDXRef-CMake-Linux",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-sdk"
+    },
+    {
+      "spdxElementId": "SPDXRef-OpenSSL-Linux",
+      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-normal-sdk",
+      "comment": "Consumer-selected remote TLS and Linux native loader Crypto."
+    },
+    {
+      "spdxElementId": "SPDXRef-gcc-library-only-sdk",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-source"
+    },
+    {
+      "spdxElementId": "SPDXRef-gcc",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-library-only-sdk"
+    },
+    {
+      "spdxElementId": "SPDXRef-CMake-Linux",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-library-only-sdk"
+    },
+    {
+      "spdxElementId": "SPDXRef-OpenSSL-Linux",
+      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-gcc-library-only-sdk",
+      "comment": "Consumer-selected remote TLS and Linux native loader Crypto."
+    },
+    {
+      "spdxElementId": "SPDXRef-msvc-normal-complete",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-source"
+    },
+    {
+      "spdxElementId": "SPDXRef-msvc",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete"
+    },
+    {
+      "spdxElementId": "SPDXRef-CMake-Windows",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete"
+    },
+    {
+      "spdxElementId": "SPDXRef-system-MSVCP140.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-VCRUNTIME140.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-VCRUNTIME140-1.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-KERNEL32.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-heap-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-stdio-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-filesystem-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-string-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-runtime-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-math-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-locale-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-OpenSSL-Windows",
+      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-complete",
+      "comment": "Consumer-selected remote TLS."
+    },
+    {
+      "spdxElementId": "SPDXRef-msvc-normal-runtime",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-source"
+    },
+    {
+      "spdxElementId": "SPDXRef-msvc",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime"
+    },
+    {
+      "spdxElementId": "SPDXRef-CMake-Windows",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime"
+    },
+    {
+      "spdxElementId": "SPDXRef-system-MSVCP140.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-VCRUNTIME140.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-VCRUNTIME140-1.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-KERNEL32.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-heap-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-stdio-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-filesystem-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-string-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-runtime-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-math-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-system-api-ms-win-crt-locale-l1-1-0.dll",
+      "relationshipType": "RUNTIME_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-runtime",
+      "comment": "Direct standalone executable import."
+    },
+    {
+      "spdxElementId": "SPDXRef-msvc-normal-sdk",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-source"
+    },
+    {
+      "spdxElementId": "SPDXRef-msvc",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-sdk"
+    },
+    {
+      "spdxElementId": "SPDXRef-CMake-Windows",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-sdk"
+    },
+    {
+      "spdxElementId": "SPDXRef-OpenSSL-Windows",
+      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-msvc-normal-sdk",
+      "comment": "Consumer-selected remote TLS."
+    }
+  ]
+}
