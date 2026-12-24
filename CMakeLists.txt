@@ -674,6 +674,34 @@ if(UE_BUILD_BENCHMARKS)
         )
     endif()
 
+    add_executable(ue_sequence_benchmarks
+        benchmarks/SequenceBenchmarks.cpp
+        benchmarks/SequenceBenchmarkOperations.cpp
+    )
+    add_executable(ue_sequence_allocation_benchmarks
+        benchmarks/SequenceBenchmarks.cpp
+        benchmarks/SequenceBenchmarkOperations.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+    target_compile_definitions(ue_sequence_allocation_benchmarks PRIVATE
+        UE_SEQUENCE_ALLOCATION_BENCHMARK=1
+    )
+    foreach(target IN ITEMS ue_sequence_benchmarks ue_sequence_allocation_benchmarks)
+        target_link_libraries(${target} PRIVATE ue::core)
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_composition_benchmarks
         benchmarks/CompositionBenchmarks.cpp
         benchmarks/CompositionBenchmarkOperations.cpp
@@ -1754,6 +1782,11 @@ if(BUILD_TESTING)
         NAME ue.contract_descriptor
         COMMAND ue_contract_descriptor_tests
     )
+
+    add_executable(ue_sequence_tests examples/sdk-consumer/SequenceConsumer.cpp)
+    target_link_libraries(ue_sequence_tests PRIVATE ue::core)
+    ue_enable_warnings(ue_sequence_tests)
+    add_test(NAME ue.sequence COMMAND ue_sequence_tests)
 
     add_executable(ue_composition_tests examples/sdk-consumer/CompositionConsumer.cpp)
     target_link_libraries(ue_composition_tests PRIVATE ue::core)

@@ -55,6 +55,21 @@ under the existing strict Markdown/fence/link/mode rules. New or
 removed shipped documents, changed examples or technical contract
 documents still qualify fully before integration.
 
+## INT-01 — conditional protected merge method
+
+Approved by the maintainer following the first successful live product
+integration in [PR 68](https://github.com/GProcess/universal-engine/pull/68#issuecomment-8012975456).
+Prefer protected rebase for a single-commit PR. For multiple corrective
+commits, use protected squash when it preserves the exact qualified
+final tree and single-parent eligibility; keep all original PR commits
+and evidence. Reverify expected head and base, tested tree and green
+checks before integration, then exact main tree and parent afterwards.
+No force-push, changes to protection settings or evidence bypass.
+Fall back to full qualification whenever equivalence cannot be proved.
+PR 68 actually executed four post-integration impact jobs instead of
+the former 27-job matrix, avoiding 23 full-matrix jobs and duplicate
+archive construction. This is measured job count, not a time guarantee.
+
 ## Qualification plan
 
 - Run the existing impact and workflow-tool tests plus new exact-tree

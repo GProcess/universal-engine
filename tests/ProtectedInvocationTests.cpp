@@ -1,6 +1,7 @@
 #include <ue/authority/AuthorityGrant.hpp>
 #include <ue/authority/EffectBindings.hpp>
 #include <ue/authority/ProtectedOperation.hpp>
+#include <ue/composition/SequencePlan.hpp>
 #include <ue/contract/ArgumentValidation.hpp>
 #include <ue/contract/ContractConditions.hpp>
 #include <ue/contract/ContractDeclarations.hpp>
@@ -748,14 +749,167 @@ namespace
                          "Native exception propagates");
         }
     }
+    struct SSequenceProbe
+    {
+        authority::AuthorityRevoker* Revoker;
+        bool Revoke;
+        unsigned int Calls = 0;
+    };
+
+    ue::TResult<void> AdmitOuter(const ue::composition::CompositionDefinition&,
+                                 contracts::ArgumentSequenceView)
+    {
+        return {};
+    }
+
+    ue::TResult<contracts::SPropertyAssessment> AssessOuter(const contracts::ContractDescriptor&,
+                                                            const contracts::ContractProperty&)
+    {
+        return contracts::SPropertyAssessment{.Supported = true, .Verified = true};
+    }
+
+    ue::TResult<void> AdmitPlain(const contributions::ContributionBinding&,
+                                 const invocation::InvocationEndpoint&,
+                                 contracts::ArgumentSequenceView,
+                                 contracts::SArgumentValidationPolicy)
+    {
+        return {};
+    }
+
+    ue::TResult<void> BeforeProtected(information::ValueView value, contracts::ArgumentSequenceView,
+                                      invocation::InvocationOutputWriter&)
+    {
+        const auto* state = value.TryGet<SSequenceProbe>();
+        if (state == nullptr)
+        {
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        }
+
+        // Host-side test probe revokes an existing grant, never issues one.
+        if (state->Revoke)
+        {
+            return state->Revoker->Revoke();
+        }
+
+        return {};
+    }
+
+    bool TestProtectedSequence()
+    {
+        namespace comp = ue::composition;
+        for (const int mode : {0, 1, 2})
+        {
+            SFixture fixture;
+            auto controlled = authority::SControlledAuthority::Issue(
+                                  fixture.Operation, fixture.Declarations.Properties()[1])
+                                  .value();
+            const std::array scope{std::cref(controlled.Grant)};
+            const auto signature =
+                contracts::ContractSignature::Create(
+                    contracts::ContractDescriptor::Create(
+                        information::ContractId::Parse("test.sequence.before").value(), {1, 0, 0})
+                        .value(),
+                    {}, {})
+                    .value();
+            const auto declarations = contracts::ContractDeclarations::Create(
+                                          signature.Descriptor(), {},
+                                          {.Effects = contracts::EDeclarationCoverage::Complete,
+                                           .Authority = contracts::EDeclarationCoverage::Complete})
+                                          .value();
+            const auto view = contracts::ContractView::Create(
+                                  signature, {.Declarations = std::cref(declarations)})
+                                  .value();
+            const auto descriptor =
+                contributions::ContributionDescriptor::Create(
+                    information::ContributionId::Parse("test.sequence.before.native").value(),
+                    {1, 0, 0}, information::ContributionKindId::Parse("test.native").value())
+                    .value();
+            const auto contribution =
+                contributions::ContributionView::Create(descriptor, view).value();
+            const auto binding =
+                contributions::ContributionBinding::Create(view, contribution).value();
+            const SSequenceProbe state{&controlled.Revoker, mode == 2};
+            const auto endpoint =
+                invocation::InvocationEndpoint::Create(contribution, BeforeProtected,
+                                                       information::ValueView::Borrow(state))
+                    .value();
+
+            const std::array nodes{comp::SNodeSpec{"before", view},
+                                   comp::SNodeSpec{"protected", fixture.Contract}};
+            const std::array links{
+                comp::SConnectionSpec{{comp::EPortRole::CompositionInput, "", "input"},
+                                      {comp::EPortRole::NodeInput, "protected", "input"}},
+                comp::SConnectionSpec{{comp::EPortRole::NodeOutput, "protected", "output"},
+                                      {comp::EPortRole::CompositionOutput, "", "output"}}};
+            const auto graph = comp::CompositionDefinition::Create(fixture.Contract, nodes, links,
+                                                                   {2, 2, 4, 4096, 8})
+                                   .value();
+            const authority::AuthorityScopeView selected =
+                mode == 1 ? authority::AuthorityScopeView{} : authority::AuthorityScopeView{scope};
+            const std::array steps{
+                comp::SSequenceStep{0, binding,
+                                    comp::SNativeSequenceEndpoint{endpoint, {.Admit = AdmitPlain}}},
+                comp::SSequenceStep{
+                    1, fixture.Binding,
+                    comp::SProtectedSequenceEndpoint{fixture.Endpoint, selected, Policy}}};
+            const auto plan = comp::SequencePlan::Create(graph, steps);
+            if (!Check(plan.has_value(), "Protected sequence plan"))
+            {
+                return false;
+            }
+
+            fixture.Probe.Events.clear();
+            {
+                const auto result = plan->Execute(
+                    fixture.Inputs, {.Admit = AdmitOuter,
+                                     .AssessProperty = AssessOuter,
+                                     .Arguments = {.RequireContentValidation = true}});
+                if (mode == 0)
+                {
+                    if (!Check(result && fixture.Probe.NativeCalls == 1 &&
+                                   result->Find("output") != nullptr &&
+                                   result->Find("output")->Value.NativeView().TryGet<SOutput>() !=
+                                       nullptr &&
+                                   result->Find("output")
+                                           ->Value.NativeView()
+                                           .TryGet<SOutput>()
+                                           ->Value == 14,
+                               "Protected sequence executes mediated effect"))
+                    {
+                        return false;
+                    }
+                }
+                else if (!Check(!result &&
+                                    result.error().Phase == comp::ESequencePhase::NodeInvocation &&
+                                    result.error().CompletedNodes == 1 &&
+                                    result.error().Node == 1 && result.error().Invocation &&
+                                    !result.error().Invocation->BehaviorCalled() &&
+                                    result.error().Error ==
+                                        std::make_error_code(std::errc::permission_denied) &&
+                                    fixture.Probe.NativeCalls == 0,
+                                "Missing or revoked authority refused after earlier node"))
+                {
+                    return false;
+                }
+            }
+
+            if (!Check(fixture.Probe.Destroyed == (mode == 0 ? 1U : 0U),
+                       "Protected sequence result ownership"))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 } // namespace
 
 int main()
 {
     const std::array results{
-        TestSuccess(),        TestEntryGates(),        TestPreExecutionFailures(),
-        TestStickyRefusals(), TestOperationalErrors(), TestLaterFailures(),
-        TestNativeException()};
+        TestSuccess(),         TestEntryGates(),        TestPreExecutionFailures(),
+        TestStickyRefusals(),  TestOperationalErrors(), TestLaterFailures(),
+        TestNativeException(), TestProtectedSequence()};
 
     for (const bool result : results)
     {
