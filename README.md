@@ -54,13 +54,13 @@ No specific application domain is required by the core.
 
 ## Development Status
 
-Development candidate 0.6.0 integrates M07 typed composition and
+The official [v0.6.0 release](https://github.com/GProcess/universal-engine/releases/tag/v0.6.0) integrates M07 typed composition and
 recursive extension: compatible dynamic operations, conditional control,
 bounded repetition, reusable compositions and custom extension points
 with specialized loading, execution, interaction and authority mechanisms.
 See [M07 integrated qualification](docs/composition-recursive-qualification.md)
-for the scope, evidence map and limitations. Official publication is separate
-from candidate qualification; the latest published version remains v0.5.0.
+for the scope, evidence map and limitations, and the [publication receipt](https://github.com/GProcess/universal-engine/pull/77#issuecomment-8032390481).
+M08 foundation qualification is planned; version 1.0 is not yet qualified.
 
 The M06 isolation and distributed interaction foundation provides trusted
 external processes, portable local IPC, platform-specific confinement and
