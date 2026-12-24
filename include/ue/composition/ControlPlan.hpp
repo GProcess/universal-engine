@@ -278,6 +278,41 @@ namespace ue::composition
             return Interface_;
         }
 
+        // Charge the conservative expanded child/block and leaf budgets.
+        // Conditional alternatives are both charged, even though only one runs.
+        [[nodiscard]] TResult<void> ChargeExpansion(std::size_t& activations,
+                                                    std::size_t& invocations) const noexcept
+        {
+            if (const auto checked = CheckAssociations(); !checked)
+            {
+                return checked;
+            }
+
+            const auto charge = [](std::size_t& remaining, std::size_t count,
+                                   std::size_t times)
+            {
+                if (count != 0 && times > remaining / count)
+                {
+                    return false;
+                }
+                remaining -= count * times;
+                return true;
+            };
+            const auto child = [&](const SControlChild& selected, std::size_t times)
+            {
+                const auto nodes = selected.Plan.get().Steps().size();
+                return charge(activations, 1, times) &&
+                       charge(activations, nodes, times) && charge(invocations, nodes, times);
+            };
+            if (!child(Predicate_, Repetition_ ? Limits_.MaxIterations + 1 : 1) ||
+                !child(First_, Repetition_ ? Limits_.MaxIterations : 1) ||
+                !child(Second_, 1))
+            {
+                return std::unexpected(std::make_error_code(std::errc::value_too_large));
+            }
+            return {};
+        }
+
         [[nodiscard]] TResult<void> CheckScopes(SControlScopes scopes) const noexcept
         {
             if (const auto checked = Predicate_.Plan.get().CheckScopes(scopes.Predicate);

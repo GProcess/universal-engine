@@ -46,7 +46,7 @@ set(native_names
     semantic_value representation_extension compatibility conversion_descriptor
     native_conversion conversion_policy conversion_chain contract_descriptor
     contract_signature argument_validation contract_conditions contract_declarations
-    composition sequence control contract_view contribution_descriptor contribution_view contribution_catalog
+    composition sequence control recursive contract_view contribution_descriptor contribution_view contribution_catalog
     contribution_discovery contribution_extension contract_compatibility
     contribution_resolution contribution_binding invocation_endpoint invocation_outputs
     invocation resolved_invocation protected_authority effect_bindings protected_invocation
@@ -182,7 +182,7 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
     # Existing executable assertions are the oracle, never runner timing thresholds.
     ue_run("${CMAKE_CTEST_COMMAND}" --test-dir "${UE_BUILD_DIR}" ${configuration_args}
         -R "^ue[.]invocation_allocation_failure$" --output-on-failure --no-tests=error)
-    set(domains information representation conversion contract composition sequence control contribution resolution
+    set(domains information representation conversion contract composition sequence control recursive contribution resolution
         invocation authority dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control native_abi abi_negotiation extension_discovery extension_dependencies)
     foreach(domain IN LISTS domains)
         ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target "ue_run_${domain}_allocation_benchmarks")
@@ -223,6 +223,7 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
     else()
         message(STATUS "Allocation benchmark programs: 36/36")
     endif()
+    ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_recursive_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_control_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_sequence_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_composition_benchmarks)

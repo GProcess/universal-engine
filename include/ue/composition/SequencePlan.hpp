@@ -93,10 +93,21 @@ namespace ue::composition
         SequenceOutputs& operator=(SequenceOutputs&&) = delete;
 
         SequenceOutputs(SequenceOutputs&& other) noexcept
-            : Owners_(std::move(other.Owners_)), Arguments_(std::move(other.Arguments_))
+            : Owners_(std::move(other.Owners_)), Arguments_(std::move(other.Arguments_)),
+              Order_(std::move(other.Order_))
         {
             other.Arguments_.clear();
+            other.Order_.clear();
             other.Owners_.clear();
+        }
+
+        ~SequenceOutputs()
+        {
+            while (!Order_.empty())
+            {
+                Owners_[Order_.back()].reset();
+                Order_.pop_back();
+            }
         }
 
         [[nodiscard]] contract::ArgumentSequenceView Arguments() const& noexcept
@@ -127,10 +138,12 @@ namespace ue::composition
         explicit SequenceOutputs(std::size_t nodes, std::size_t outputs) : Owners_(nodes)
         {
             Arguments_.reserve(outputs);
+            Order_.reserve(nodes);
         }
 
         std::vector<std::optional<invocation::InvocationOutputs>> Owners_;
         std::vector<contract::SNamedArgument> Arguments_;
+        std::vector<std::size_t> Order_;
     };
 
     using SequenceResult = std::expected<SequenceOutputs, SSequenceFailure>;
@@ -390,6 +403,7 @@ namespace ue::composition
                 }
 
                 result.Owners_[step.Node].emplace(std::move(*invoked));
+                result.Order_.push_back(step.Node);
                 ++completed;
             }
 
