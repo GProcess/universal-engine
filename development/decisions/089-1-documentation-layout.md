@@ -70,6 +70,11 @@ preserved.
 
 ## Qualification
 
+The initial hosted impact check exposed a circular import through the
+provider receipt and manifest tools. Extract the existing fence/link
+grammar unchanged into a dependency-free shared helper; both impact and
+archive verification import it. Retain all original controls.
+
 The independent archive auditor verifies ordinary relative inline
 links in canonical installed documentation against the actual archive
 members, using the existing impact Markdown fence/link grammar.

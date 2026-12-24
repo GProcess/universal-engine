@@ -20,7 +20,7 @@ import time
 from urllib.parse import unquote, urlsplit
 import zipfile
 
-from impact import LINK, markdown
+from markdown_links import LINK, markdown
 
 MAX_MEMBER = 128 * 1024 * 1024
 MAX_TOTAL = 512 * 1024 * 1024
