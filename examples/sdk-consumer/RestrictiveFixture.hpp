@@ -25,8 +25,9 @@ namespace ue::examples::restrictive
         mutable bool ReentryRefused = false;
     };
 
-    TResult<void> CheckResource(const SResource& resource);
-    TResult<void> UpdateResource(SResource& resource, const int& request, int& response);
+    TResult<auth::ProtectedOperation>
+    MakeResourceOperation(const contract::ContractDeclarations& declarations,
+                          const contract::ContractProperty& effect, unsigned int& writes);
     TResult<void> ProtectedTarget(information::ValueView state, contract::ArgumentSequenceView,
                                   invocation::ProtectedEffectAccess& access,
                                   invocation::InvocationOutputWriter&);
@@ -187,10 +188,8 @@ namespace ue::examples::restrictive
 
         auth::ProtectedOperation MakeOperation()
         {
-            return auth::ProtectedOperation::Create<SResource, int, int, CheckResource,
-                                                    UpdateResource>(
-                       TargetDeclarations, TargetDeclarations.Properties().front(),
-                       information::Value::Make<SResource>(&Writes))
+            return MakeResourceOperation(TargetDeclarations,
+                                         TargetDeclarations.Properties().front(), Writes)
                 .value();
         }
 

@@ -16,6 +16,15 @@ namespace ue::examples::restrictive
         return {};
     }
 
+    TResult<auth::ProtectedOperation>
+    MakeResourceOperation(const contract::ContractDeclarations& declarations,
+                          const contract::ContractProperty& effect, unsigned int& writes)
+    {
+        return auth::ProtectedOperation::Create<SResource, int, int, CheckResource,
+                                                UpdateResource>(
+            declarations, effect, information::Value::Make<SResource>(&writes));
+    }
+
     TResult<void> ProtectedTarget(information::ValueView state, contract::ArgumentSequenceView,
                                   invocation::ProtectedEffectAccess& access,
                                   invocation::InvocationOutputWriter&)
