@@ -27,8 +27,8 @@ namespace
         }
     }
 
-    template <typename T>
-    bool Failed(const ue::TResult<T>& result, std::error_code error)
+    template <typename T, typename Error>
+    bool Failed(const ue::TResult<T>& result, Error error)
     {
         return !result && result.error() == error;
     }
@@ -52,6 +52,14 @@ namespace
         Require(Failed(catalog.RegisterPoint(std::cref(f.Point), ex::Allow),
                        ue::EErrorCode::AlreadyExists), "Duplicate point");
         Require(!catalog.FindPoint(f.Point.Id, {2, 0, 0}), "Exact version required");
+        const ext::SPointDefinition nextVersion{f.Point.Id, {2, 0, 0}, f.Point.Owner,
+                                                f.Point.Contract};
+        ext::PointCatalog versions{{2, 1}};
+        const auto v1 = versions.RegisterPoint(std::cref(f.Point), ex::Allow).value();
+        const auto v2 = versions.RegisterPoint(std::cref(nextVersion), ex::Allow).value();
+        versions.Associate(v2, f.First.Contribution, Available, ex::Allow).value();
+        Require(versions.Discover(v1)->empty() && versions.Discover(v2)->size() == 1,
+                "Point versions are independent");
         Require(catalog.FindPoint(f.Point.Id, f.Point.Version).has_value(), "Point discovery");
         Require(!catalog.Associate(first, f.Other.Contribution, Available, ex::Allow),
                 "Distinct contract facets refused");
@@ -174,9 +182,10 @@ namespace
         Require(catalog.ResolveAutomatic(handle).has_value(), "Guard released after exception");
         std::optional<ext::PointBinding> stale;
         {
+            ex::SFixture retired;
             ext::PointCatalog temporary{{1, 1}};
-            const auto token = temporary.RegisterPoint(std::cref(f.Point), ex::Allow).value();
-            temporary.Associate(token, f.First.Contribution, Available, ex::Allow).value();
+            const auto token = temporary.RegisterPoint(std::cref(retired.Point), ex::Allow).value();
+            temporary.Associate(token, retired.First.Contribution, Available, ex::Allow).value();
             stale.emplace(temporary.ResolveAutomatic(token).value());
         }
         Require(!catalog.Invoke(*stale, ex::Allow, f.First.Endpoint, f.Inputs,

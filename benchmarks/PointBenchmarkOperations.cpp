@@ -5,14 +5,13 @@ namespace ue::benchmarks::points
     bool Direct(const examples::points::SPrepared& fixture)
     {
         const auto& f = fixture.Fixture;
-        const auto candidates = fixture.Catalog.Discover(fixture.Point);
-        if (!candidates || candidates->size() != 1 ||
-            candidates->front().Availability != contributions::EContributionAvailability::Available)
-        {
-            return false;
-        }
-        const auto& candidate = candidates->front();
-        if (!examples::points::Allow(extension::EPointAction::Consume, f.Point, &candidate))
+        // Specialized fixed association: the fixture never mutates this scope.
+        // Match the prepared invocation, current availability and host admission.
+        const contributions::SContributionRegistration candidate{
+            f.First.Contribution, contributions::EContributionAvailability::Available};
+        if (!f.Point.CheckAssociations() || !f.First.Binding.CheckAssociations() ||
+            !examples::points::Allow(extension::EPointAction::Consume, f.Point, &candidate) ||
+            !f.Point.CheckAssociations() || !f.First.Binding.CheckAssociations())
         {
             return false;
         }

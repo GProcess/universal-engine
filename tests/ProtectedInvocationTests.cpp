@@ -3,6 +3,7 @@
 #include <ue/authority/ProtectedOperation.hpp>
 #include <ue/composition/ControlPlan.hpp>
 #include <ue/composition/RecursiveExecution.hpp>
+#include <ue/extension/ExtensionPoints.hpp>
 #include <ue/composition/SequencePlan.hpp>
 #include <ue/contract/ArgumentValidation.hpp>
 #include <ue/contract/ContractConditions.hpp>
@@ -1215,6 +1216,100 @@ namespace
         }
         return true;
     }
+
+    ue::TResult<void> AdmitPoint(ue::extension::EPointAction,
+                                const ue::extension::SPointDefinition&,
+                                const contributions::SContributionRegistration*)
+    {
+        return {};
+    }
+
+    ue::TResult<contracts::SPropertyAssessment>
+    AssessPoint(const contributions::SContributionRegistration&,
+                const contracts::ContractDescriptor&, const contracts::ContractProperty&)
+    {
+        return contracts::SPropertyAssessment{.Supported = true, .Verified = true};
+    }
+
+    bool TestProtectedPoint()
+    {
+        namespace ext = ue::extension;
+        for (const int mode : {0, 1, 2, 3, 4, 5})
+        {
+            SFixture fixture;
+            auto controlled = authority::SControlledAuthority::Issue(
+                                  fixture.Operation, fixture.Declarations.Properties()[1])
+                                  .value();
+            const std::array scope{std::cref(controlled.Grant)};
+            const auto ownerDescriptor =
+                contributions::ContributionDescriptor::Create(
+                    information::ContributionId::Parse("test.point.owner").value(), {1, 0, 0},
+                    information::ContributionKindId::Parse("test.owner").value()).value();
+            const auto owner = contributions::ContributionView::Create(ownerDescriptor).value();
+            const ext::SPointDefinition definition{
+                information::ExtensionPointId::Parse("test.point.protected").value(), {1, 0, 0},
+                owner, fixture.Contract};
+            ext::PointCatalog catalog{{1, 1}};
+            const auto point = catalog.RegisterPoint(std::cref(definition), AdmitPoint).value();
+            catalog.Associate(point, fixture.Contribution,
+                              contributions::EContributionAvailability::Available, AdmitPoint)
+                .value();
+            if (!Check(!catalog.ResolveAutomatic(point), "Mandatory resolution evidence required"))
+            {
+                return false;
+            }
+            const auto binding = catalog.ResolveAutomatic(point, {}, AssessPoint).value();
+            if (mode == 2 && !controlled.Revoker.Revoke())
+            {
+                return false;
+            }
+            if (mode == 4)
+            {
+                fixture.Probe.Mode = EMode::InsufficientEvidence;
+            }
+            if (mode == 5)
+            {
+                fixture.Probe.Mode = EMode::DenyAdmission;
+            }
+            fixture.Probe.Events.clear();
+            {
+                const auto result = catalog.InvokeProtected(
+                    binding, mode == 3 ? nullptr : AdmitPoint, fixture.Endpoint, fixture.Inputs,
+                    mode == 0 ? authority::AuthorityScopeView{} : authority::AuthorityScopeView{scope},
+                    Policy);
+                if (mode == 1)
+                {
+                    if (!Check(result && fixture.Probe.NativeCalls == 1 &&
+                                   result->Find("output") != nullptr &&
+                                   fixture.Probe.Destroyed == 0,
+                               "Point mediates explicit protected authority"))
+                    {
+                        return false;
+                    }
+                    catalog.WithdrawAssociation(point, fixture.Descriptor.Id(),
+                                                fixture.Descriptor.Version(), AdmitPoint).value();
+                    catalog.WithdrawPoint(point, AdmitPoint).value();
+                    if (!Check(result->Find("output")->Value.NativeView().TryGet<SOutput>() != nullptr,
+                               "Owned protected result remains live after withdrawal"))
+                    {
+                        return false;
+                    }
+                }
+                else if (!Check(!result && fixture.Probe.NativeCalls == 0 &&
+                                    !result.error().BehaviorCalled(),
+                                "Point does not bypass authority, mandatory evidence or admission"))
+                {
+                    return false;
+                }
+            }
+            if (!Check(fixture.Probe.Destroyed == (mode == 1 ? 1U : 0U),
+                       "Protected point result lifetime"))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 } // namespace
 
 int main()
@@ -1223,7 +1318,7 @@ int main()
         TestSuccess(),           TestEntryGates(),        TestPreExecutionFailures(),
         TestStickyRefusals(),    TestOperationalErrors(), TestLaterFailures(),
         TestNativeException(),   TestProtectedSequence(), TestProtectedControl(),
-        TestProtectedRecursive()};
+        TestProtectedRecursive(), TestProtectedPoint()};
 
     for (const bool result : results)
     {

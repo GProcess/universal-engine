@@ -81,3 +81,9 @@ See [SDK integration](sdk-integration.md),
 [Contribution registration](contribution-discovery.md),
 [Resolution and binding](resolution-binding.md) and
 [Extension lifetime](extension-lifetime.md).
+
+The paired benchmark compares prepared invocation through a fixed
+single association against mediated consumption of a resolved binding.
+Registration, discovery and resolution setup are excluded from both
+measurements. The direct reference checks current definitions and the
+same host and invocation policies, without a dynamic association list.

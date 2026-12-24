@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -248,6 +249,10 @@ namespace ue::extension
             {
                 return allowed;
             }
+            if (const auto checked = (*point)->Definition->CheckAssociations(); !checked)
+            {
+                return checked;
+            }
             if (const auto checked = binding->CheckAssociations(); !checked)
             {
                 return checked;
@@ -289,6 +294,10 @@ namespace ue::extension
                 !allowed)
             {
                 return allowed;
+            }
+            if (const auto checked = (*point)->Definition->CheckAssociations(); !checked)
+            {
+                return checked;
             }
             if (const auto checked = proposed.Contribution.CheckAssociations(); !checked)
             {
