@@ -167,7 +167,6 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
     target_compile_options(ue-points-consumer PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-find_package(Threads REQUIRED)
 add_executable(ue-deferred-consumer DeferredConsumer.cpp DeferredProvider.cpp DeferredTarget.cpp)
 target_compile_features(ue-deferred-consumer PRIVATE cxx_std_23)
 target_link_libraries(ue-deferred-consumer PRIVATE ue::core Threads::Threads)
