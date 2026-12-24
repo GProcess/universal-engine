@@ -244,7 +244,7 @@ virtualization, OS, embedded/firmware, hardware, cyberphysical systems
 and emerging paradigms. V-infinity symbolizes open-ended evolution;
 it is not a literal release or completion promise.
 
-Use the [unified versioning policy](../development/VERSIONING.md).
+Use the [unified versioning policy (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/VERSIONING.md).
 Available participating products share a coordinated semantic release
 version; API, ABI, protocol and format contracts retain their technical
 identities where necessary. No annual or domain-to-major-version

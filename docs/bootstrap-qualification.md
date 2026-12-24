@@ -488,8 +488,8 @@ after publication of this qualification report.
 
 - [Foundation Decisions](foundation-decisions.md)
 - [Coding Standards](coding-standards.md)
-- [Project Overview](../README.md)
-- [Build Configuration](../CMakeLists.txt)
-- [Build Presets](../CMakePresets.json)
-- [Continuous Integration](../.github/workflows/ci.yml)
-- [Dependabot Configuration](../.github/dependabot.yml)
+- [Project Overview (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/README.md)
+- [Build Configuration (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/CMakeLists.txt)
+- [Build Presets (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/CMakePresets.json)
+- [Continuous Integration (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/.github/workflows/ci.yml)
+- [Dependabot Configuration (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/.github/dependabot.yml)

@@ -1771,4 +1771,4 @@ explicitly document justified revisions.
 - [Coding Standards](coding-standards.md)
 - [Bootstrap Qualification](bootstrap-qualification.md)
 - [Fundamental Model](fundamental-model.md)
-- [Project Overview](../README.md)
+- [Project Overview (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/README.md)

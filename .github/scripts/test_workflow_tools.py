@@ -8,7 +8,8 @@ import tempfile
 import unittest
 import zipfile
 
-from audit_distributions import library_only_parity, read_archive, safe_path, verify_source
+from audit_distributions import (library_only_parity, read_archive, safe_path,
+                                 verify_documentation_links, verify_source)
 from cache_probe import isolated_environment
 from build_audit_manifest import build, package_groups, platform_inventory
 from qualification_inventory import inventory
@@ -76,6 +77,28 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_source(b'bad', spec, 'test')
 
+    def test_documentation_links(self):
+        prefix = 'share/UniversalEngine/docs/'
+        files = {
+            prefix + 'distribution-compatibility.md': b'# Compatibility\n',
+            prefix + 'guide.md': (
+                b'[local](distribution-compatibility.md#heading)\n'
+                b'[external](https://example.invalid/docs)\n'
+                b'[fragment](#heading)\n'
+                b'```md\n[example](not-installed.md)\n```\n'
+            ),
+        }
+        self.assertEqual(verify_documentation_links(files), 1)
+        self.assertIsNone(verify_documentation_links({'share/UniversalEngine/usage.md': b''}))
+        for target in ('missing.md', '../../missing.md', '/absolute.md',
+                       'file:///local.md', '//host/path', '%5Cbad.md'):
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                verify_documentation_links(files | {
+                    prefix + 'guide.md': f'[bad]({target})'.encode('utf-8')
+                })
+        with self.assertRaises(ValueError):
+            verify_documentation_links(files | {prefix + 'guide.md': b'```md\n'})
+
     def test_manifest(self):
         groups = package_groups('set(common_files\n "${UE_DATA_INSTALL_DIR}/LICENSE"\n)\n'
                                 'set(runtime_files\n "${UE_BIN_DIR}/${UE_APP_NAME}"\n)\n'
@@ -85,6 +108,10 @@ class ArchiveTests(unittest.TestCase):
         out = platform_inventory(groups, tree, 'linux', {})
         self.assertEqual(len(out['runtime']), 2)
         self.assertIn('share/UniversalEngine/docs/guide.md', out['complete'])
+        groups['sdk_files'].append('${UE_DATA_INSTALL_DIR}/docs/guide.md')
+        out = platform_inventory(groups, tree, 'linux', {})
+        self.assertEqual(out['sdk']['share/UniversalEngine/docs/guide.md'],
+                         out['complete']['share/UniversalEngine/docs/guide.md'])
         with self.assertRaises(ValueError):
             platform_inventory(groups, tree | {'include/ue/Extra.hpp': tree['LICENSE']}, 'linux', {})
         with self.assertRaises(ValueError):
@@ -113,6 +140,21 @@ class CurrentTreeTests(unittest.TestCase):
             self.assertIn('share/UniversalEngine/docs/roadmap.md', profiles['complete'])
             self.assertTrue(set(profiles['runtime']) < set(profiles['complete']))
             self.assertTrue(set(profiles['sdk']) < set(profiles['complete']))
+            prefix = 'share/UniversalEngine/docs/'
+            self.assertIn(prefix + 'user-guide.md', profiles['runtime'])
+            self.assertNotIn(prefix + 'user-guide.md', profiles['sdk'])
+            self.assertIn(prefix + 'sdk-integration.md', profiles['sdk'])
+            self.assertNotIn(prefix + 'sdk-integration.md', profiles['runtime'])
+            self.assertNotIn(prefix + 'universal-vision.md', profiles['sdk'])
+            self.assertIn(prefix + 'universal-vision.md', profiles['complete'])
+            for profile in profiles.values():
+                self.assertFalse(any(path.startswith('share/UniversalEngine/')
+                                     and path.endswith('.md') and not path.startswith(prefix)
+                                     for path in profile))
+                files = {path: subprocess.check_output(
+                    ['git', 'show', rev + ':' + path.removeprefix('share/UniversalEngine/')])
+                    for path in profile if path.startswith(prefix) and path.endswith('.md')}
+                self.assertGreater(verify_documentation_links(files), 0)
         with self.assertRaises(ValueError):
             build(rev, providers[:-1], reference)
 

@@ -74,8 +74,8 @@ The initial installation components are:
 | --- | --- |
 | Common | License, compatibility information and build metadata |
 | Runtime | Standalone executable and usage documentation |
-| SDK | Static library, public headers, CMake package and example |
-| Documentation | Complete technical documentation |
+| SDK | Static library, public headers, CMake package, examples and linked technical documentation |
+| Documentation | Additional Complete-only documentation |
 
 Individual component installation does not
 automatically install other components.
@@ -179,8 +179,12 @@ standalone application.
 | SDK | No | Yes | Yes |
 | Documentation | No | No | Yes |
 
-Runtime and SDK are independently usable minimal
-distribution profiles.
+Runtime and SDK are independently usable profiles. Runtime has a small
+user guide; SDK includes the transitive documentation references needed
+for offline navigation. Complete adds the remaining documentation under
+the same `docs/` hierarchy, without duplicating files owned by another
+component. The [distribution compatibility guide](distribution-compatibility.md)
+explains the installed paths and migration from earlier flat names.
 
 Complete combines all currently qualified standard
 components and technical documentation.
