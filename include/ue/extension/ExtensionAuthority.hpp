@@ -327,11 +327,9 @@ namespace ue::extension
                 {
                     for (const auto& requirement : mapping.Requirements)
                     {
-                        associations.push_back(
-                            {&mapping.Operation.get(), &requirement.get()});
-                        requirements.push_back(
-                            {mapping.Operation.get().Effect()->Id().Text(),
-                             requirement.get().Id().Text()});
+                        associations.push_back({&mapping.Operation.get(), &requirement.get()});
+                        requirements.push_back({mapping.Operation.get().Effect()->Id().Text(),
+                                                requirement.get().Id().Text()});
                     }
                 }
                 auto resolved = catalog.ConsumeAt<AuthorityPolicyResult>(

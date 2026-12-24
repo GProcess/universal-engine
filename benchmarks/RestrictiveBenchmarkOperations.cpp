@@ -60,7 +60,7 @@ namespace ue::benchmarks::restrictive
                                 policies.Context))
             return false;
         if (!ext::detail::PolicySnapshotMatches(original, f.Scope, associations,
-                                               f.TargetEndpoint.Effects()))
+                                                f.TargetEndpoint.Effects()))
             return false;
         const auto subset = ext::detail::RestrictAuthority(original, associations, indices, 2);
         if (!subset)

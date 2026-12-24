@@ -130,16 +130,16 @@ namespace
         const std::array associations{
             ext::detail::SPolicyAssociation{&f.Operation, &f.Requirements[0].get()}};
         const auto ordered = ext::detail::RestrictAuthority(f.Scope, associations, {1, 0}, 2);
-        Require(ordered && ordered->size() == 2 &&
-                    &(*ordered)[0].get() == &f.Child.Grant &&
+        Require(ordered && ordered->size() == 2 && &(*ordered)[0].get() == &f.Child.Grant &&
                     &(*ordered)[1].get() == &f.Root.Grant,
                 "Subset preserves original scope order");
 
-        const auto wrongRequirement = ue::contract::ContractProperty::Create(
-            ue::information::ContractPropertyId::Parse("example.resource.write").value(),
-            ue::contract::EContractPropertyKind::AuthorityRequirement).value();
-        const std::array wrong{
-            ext::detail::SPolicyAssociation{&f.Operation, &wrongRequirement}};
+        const auto wrongRequirement =
+            ue::contract::ContractProperty::Create(
+                ue::information::ContractPropertyId::Parse("example.resource.write").value(),
+                ue::contract::EContractPropertyKind::AuthorityRequirement)
+                .value();
+        const std::array wrong{ext::detail::SPolicyAssociation{&f.Operation, &wrongRequirement}};
         Require(!ext::detail::RestrictAuthority(f.Scope, wrong, {0}, 2),
                 "Lookalike requirement identity is not exact");
         const auto empty = ext::detail::RestrictAuthority(f.Scope, associations, {}, 2);
