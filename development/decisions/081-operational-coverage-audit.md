@@ -232,8 +232,11 @@ applicability and closing the corresponding items.
 | G09 | Final documentation and prerelease identity | High | 089 | Canonical reference/limits, reconcile candidate-only wording and actual profiles; distinguish technical prerelease build identity from numeric CMake version and approve detailed decision before version change. | No new RC identity or contract decision authorized here. |
 | G10 | Integrated V1 acceptance and release gates | Critical | 089,090 | Reassess all 30 Q scenarios, all 40 O obligations and additional mandatory cross-mechanism cases; close findings with exact candidate/final full evidence, archive audit and separate publication approval. | Historical qualified milestones do not establish V1. All open mandatory gaps block V1 publication. |
 
-All ten items are open pending their assigned task evidence. They are
-assurance gaps, not ten proven implementation bugs. No demonstrated
+At Task 081 baseline all ten items were open pending their assigned task
+evidence. They are assurance gaps, not ten proven implementation bugs.
+The [Task 082 structural audit](082-architecture-minimality-audit.md)
+records G01 closure after integration; G02–G10 remain open. This is a
+scope-specific disposition, not a waiver of later findings or V1 acceptance. No demonstrated
 missing fundamental mechanism is established by this initial mapping.
 The absence of a dedicated receipt is not evidence that an implementation
 is absent. Any later discovered mandatory implementation gap blocks

@@ -159,6 +159,12 @@ records the pinned operational coverage, historical scenario reconciliation
 and open V1 closure items G01–G10. After its qualification/integration,
 resume Task 082 — Architecture, Minimality and Dependency Audit (G01).
 No product or contract change is included.
+[Task 081 qualified and closed](https://github.com/GProcess/universal-engine/pull/79#issuecomment-8032766985).
+[Task 082 architecture, minimality and dependency audit](decisions/082-architecture-minimality-audit.md)
+records the exact structural graph, SDK independence, G01 disposition
+and security boundary inventory. After its qualification/integration,
+resume Task 083 — Security, Privacy and Failure Containment Qualification
+(G02/G03). No material security change is authorized by the audit.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
