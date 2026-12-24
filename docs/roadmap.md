@@ -641,7 +641,7 @@ redesign.
 | Task | Responsibility | Objective and scope | Expected deliverable and qualification evidence | Prerequisites | Status |
 | --- | --- | --- | --- | --- | --- |
 | 081 | Operational Coverage and Gap Audit | Map 10 fundamental responsibilities, all 40 operational inventory rows, all Q-01–30, and AR-01–10 to actual code, tests, receipts, conditions; distinguish stale roadmap statuses from gaps. No speculative mechanisms. | Complete traceability ledger with evidence identity, applicability, severity, owner task and closure criteria; missing mandatory coverage becomes blocking. | M07 closure and M08 approved plan | Audit recorded |
-| 082 | Architecture, Minimality and Dependency Audit | Inspect module and public include/link dependencies, bootstrap, ownership, direct paths, optional separation and existing core autonomy. Correct only justified structural gaps. | Dependency map, architecture risk disposition, minimal/complete and library-only checks; review exact affected source/test evidence. | 081 | Planned |
+| 082 | Architecture, Minimality and Dependency Audit | Inspect module and public include/link dependencies, bootstrap, ownership, direct paths, optional separation and existing core autonomy. Correct only justified structural gaps. | Dependency map, architecture risk disposition, minimal/complete and library-only checks; review exact affected source/test evidence. | 081 | Audit recorded |
 | 083 | Security, Privacy and Failure Containment Qualification | Threat model, authorization/effect-time/revocation, trust, loader/lifetime/replacement, malformed boundaries, Windows/Linux isolation, resource limits, refusal and Q-28; inspect actual prohibited effects, confidentiality and no telemetry. | Adversarial positive/negative tests, static analysis/sanitizer/fuzzing where appropriate, finding dispositions, explicit trust/profile limitations; mandatory findings closed, not waived. | 081; 082 boundary inventory; independent security test design can proceed | Planned |
 | 084 | Windows and Linux Complete Platform Qualification | Map applicable native/remote, isolated and optional profiles to MSVC/GCC/Clang, supported environments, fail-closed unsupported cases and independent SDK; no unsupported blanket platform claims. | Platform support/guarantee matrix and exact configuration evidence, actual OS behavior and failure/refusal observations; smallest indispensable local handoff only. | 081–083 | Planned |
 | 085 | Resource and Performance Qualification | Inventory native/dynamic, memory/startup/idle CPU, allocations, transport, storage, concurrency and isolation workloads; use existing paired methodology; derive evidence-backed budgets where justified, investigate regressions. | Reproducible measurement protocol and baseline, actual samples, reference workloads, regression disposition; controlled measurements when indispensable, no universal timing promise. | 081–084; benchmark design may proceed independently | Planned |
@@ -675,6 +675,9 @@ The [Task 081 coverage and gap ledger](../development/decisions/081-operational-
 records all 10 fundamental responsibilities, 40 operational obligations,
 30 scenarios and 10 architecture risks. Its open closure items G01–G10
 are assigned to Tasks 082–090; none is a waiver of V1 acceptance.
+[Task 082 architecture audit](../development/decisions/082-architecture-minimality-audit.md)
+records G01 structural closure, dependency evidence and the security
+boundary inventory; G02–G10 remain open.
 Q-28 is assigned to 083, Q-29 to 084 and Q-30 to 085. All Q-01–30
 are reassessed at integrated candidate and final gates. Historical
 scenario statuses are reconciled during Task 081; earlier passing
