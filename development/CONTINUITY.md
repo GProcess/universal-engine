@@ -172,8 +172,11 @@ Linux privacy and sanitizer evidence. [Task 083 qualified and closed](https://gi
 closes G02/G03 and representative Q-28.
 [Task 084 platform qualification](decisions/084-platform-qualification.md)
 records G04/Q-29 evidence across the tested Windows/Linux profiles.
-After applicable integration qualification, resume Task 085 — Resource
-and Performance Qualification (G05). No material contract change.
+[Task 084 qualified and closed](https://github.com/GProcess/universal-engine/pull/82#issuecomment-8034536304).
+[Task 085 performance qualification candidate](decisions/085-resource-performance-qualification.md)
+records current reference measurements and extends benchmark coverage.
+Resume G05/Q-30 qualification and integration, not Task 086.
+No material resource budget or public contract change authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
