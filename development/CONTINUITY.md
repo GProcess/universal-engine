@@ -194,9 +194,12 @@ records permanent installed-header, composition, lifecycle and malformed
 input controls. [086.4 qualified and closed](https://github.com/GProcess/universal-engine/pull/88#issuecomment-8044670011).
 The maintainer approved API-0865-01–03; [086.5 stabilization](decisions/086-5-api-contract-stabilization.md)
 records the exact installed inventory, source stability boundary and
-naming exception. Resume applicable candidate qualification; parent
-Task 086/G06 remain open until closure. No new material resource budget,
-ABI/security choice or release authorized.
+naming exception. [086.5, Task 086 and G06 qualified and closed](https://github.com/GProcess/universal-engine/pull/89#issuecomment-8045929060).
+[Task 087.1 binary and wire inventory](decisions/087-1-binary-wire-inventory.md)
+records the exact C ABI, wire/schema and native profile boundaries,
+actual layout and export observations and 087.2 policy proposals.
+Resume inventory qualification; obtain material policy approval before
+stabilization and independent executable qualification. No release authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
