@@ -622,11 +622,12 @@ fundamental responsibilities.
 | Security qualification | Adversarial tests and appropriate review |
 | Portability | Complete initial Windows and Linux qualification |
 | Performance | Reproducible resource and latency measurements |
-| API stabilization | Documented public contracts |
+| Codebase consolidation | Evidence-led code, file, build, test and script quality and maintainability |
+| API stabilization | Documented public contracts and independently usable SDK |
 | ABI stabilization | Versioned binary compatibility |
 | Distribution | Libraries, SDK, executable and standard implementations |
 | Supply chain | Integrity, dependency inventory and provenance |
-| Documentation | Reference, examples and limitations |
+| Documentation and developer experience | Restructured English product documentation, complete SDK/API/ABI references, tested examples and independent onboarding |
 | Release candidates | Integrated qualification |
 | Final qualification | Conditional version 1.0 publication |
 
@@ -636,7 +637,10 @@ Approved by the maintainer on 2026-12-24. See the
 [complete M08 decision](../development/decisions/m08-task-plan.md).
 The approved approach is evidence-first qualification and targeted gap
 closure, not routine repetition of all previous checks or speculative
-redesign.
+redesign. The maintainer [approved the V1 quality amendment](https://github.com/GProcess/universal-engine/pull/83#issuecomment-8035435346) on
+2026-12-24, after the initial plan and before Task 086. See the
+[amended plan and mandatory sub-gates](../development/decisions/m08-task-plan.md#approved-v1-quality-amendment).
+Stable task identifiers and the initial architectural obligations remain.
 
 | Task | Responsibility | Objective and scope | Expected deliverable and qualification evidence | Prerequisites | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -644,12 +648,12 @@ redesign.
 | 082 | Architecture, Minimality and Dependency Audit | Inspect module and public include/link dependencies, bootstrap, ownership, direct paths, optional separation and existing core autonomy. Correct only justified structural gaps. | Dependency map, architecture risk disposition, minimal/complete and library-only checks; review exact affected source/test evidence. | 081 | Audit recorded |
 | 083 | Security, Privacy and Failure Containment Qualification | Threat model, authorization/effect-time/revocation, trust, loader/lifetime/replacement, malformed boundaries, Windows/Linux isolation, resource limits, refusal and Q-28; inspect actual prohibited effects, confidentiality and no telemetry. | Adversarial positive/negative tests, static analysis/sanitizer/fuzzing where appropriate, finding dispositions, explicit trust/profile limitations; mandatory findings closed, not waived. | 081; 082 boundary inventory; independent security test design can proceed | Qualified |
 | 084 | Windows and Linux Complete Platform Qualification | Map applicable native/remote, isolated and optional profiles to MSVC/GCC/Clang, supported environments, fail-closed unsupported cases and independent SDK; no unsupported blanket platform claims. | Platform support/guarantee matrix and exact configuration evidence, actual OS behavior and failure/refusal observations; smallest indispensable local handoff only. | 081–083 | Qualified |
-| 085 | Resource and Performance Qualification | Inventory native/dynamic, memory/startup/idle CPU, allocations, transport, storage, concurrency and isolation workloads; use existing paired methodology; derive evidence-backed budgets where justified, investigate regressions. | Reproducible measurement protocol and baseline, actual samples, reference workloads, regression disposition; controlled measurements when indispensable, no universal timing promise. | 081–084; benchmark design may proceed independently | Qualification candidate |
-| 086 | Public API and Contract Stabilization | Inventory installed public headers, CMake targets, semantics, ownership, error/lifetime/threading and extension points; resolve justified incompatible pre-1.0 gaps; distinguish stable and experimental interfaces. | Versioned contract/stability inventory, source compatibility and independently installed consumers, positive/negative/compile-time evidence; freeze only after findings resolved. | 081–085 | Planned |
-| 087 | ABI and Boundary Compatibility Stabilization | Versioned C ABI, negotiation, layout, calling convention, lifetime, native module fixtures, protocol/schema identities, compatibility and refusal; no promise of cross-toolchain C++ ABI. | Compatibility policy and executable producer/consumer matrix, independent module tests, malformed and unsupported versions rejected; explicit binary compatibility envelope. | 086 | Planned |
-| 088 | Distribution, Supply Chain and Provenance Qualification | Confirm Runtime/SDK/Complete and library-only qualification profiles, optional dependencies, reproducible process, integrity, exact inventory, dependency inventory/SBOM, licensing, vulnerability review and provenance. Distinguish reproducible process from byte equality. | Release-ready manifest/provenance, independent package audits, reproducible build comparisons under declared conditions, dependency and findings dispositions, approved distribution scope. | 082–087 | Planned |
-| 089 | Documentation and Integrated 1.0 Release Candidate | Canonical API/ABI references, integration examples, support/security limits and traceability reconciliation. Construct 1.0.0-rc.1 candidate only after prior gates. Define prerelease build identity without misrepresenting CMake numeric project version; detailed decision separately. | Complete integrated Q-01–30 plus additional mandatory scenarios, full applicable exact candidate/main matrices and artifact audit, release notes, signed-off findings and candidate receipt. Any official RC publication requires separate explicit approval. | 081–088 | Planned |
-| 090 | Final 1.0 Qualification and Publication Gate | Resolve RC findings and qualify exact final 1.0.0 version transition; additional RC iterations if justified, no schedule-based release. | Complete closure ledger, full exact-final remote qualification and independent original release archive audit, explicit maintainer publication decision, final tag/asset receipt after publication. | 089 and all mandatory findings resolved | Planned |
+| 085 | Resource and Performance Qualification | Inventory native/dynamic, memory/startup/idle CPU, allocations, transport, storage, concurrency and isolation workloads; use existing paired methodology; derive evidence-backed budgets where justified, investigate regressions. | Reproducible measurement protocol and baseline, actual samples, reference workloads, regression disposition; controlled measurements when indispensable, no universal timing promise. | 081–084; benchmark design may proceed independently | Qualified |
+| 086 | Codebase, Public API and Contract Stabilization | Whole-repository quality and debt audit; justified refactoring of C++ code, names, files, public/private headers, CMake, tests, benchmarks, scripts and repository layout before API freeze. Inventory installed interfaces and CMake targets; review semantics, errors, ownership, lifetime, concurrency and extension points; resolve justified incompatible pre-1.0 gaps; distinguish stable/experimental. Strengthen static analysis, coverage, targeted fuzzing, lifecycle and concurrency tests and standalone header compilation. | Pinned inventory and findings ledger, evidence-based refactoring diffs, applicable regression and resource/security evidence, quality and coverage dispositions, independent installed consumers, stable contract inventory and source compatibility policy. No unnecessary rewrite, arbitrary coverage quota or new mandatory dependency. Sub-gates 086.1–086.5. | 081–085; approved quality amendment integrated | Planned |
+| 087 | ABI and Boundary Compatibility Stabilization | Review versioned C ABI, negotiation, layout, calling conventions, ownership/lifetime, independent native module fixtures, protocol/schema identities, compatibility and refusal. Establish evolution/deprecation and migration rules in conjunction with stable API; no universal cross-toolchain C++ ABI. | Versioned API/ABI compatibility envelope and evolution policy, executable independent producer/consumer matrix, malformed/unsupported versions refused; sub-gates 087.1–087.3. | 086 | Planned |
+| 088 | Distribution, Supply Chain and Provenance Qualification | Review final Runtime/SDK/Complete and library-only inventories, optional dependencies, installation in clean independent Windows/Linux environments, integrity, exact dependency inventory/SBOM, licensing, vulnerabilities and reporting policy, provenance, reproducible process and controlled binary comparison as justified. | Release-ready manifests, dependency/license/SBOM and vulnerability dispositions, reporting channel, actual clean installation/consumption and independent package audits, reproducible build observations and limits; sub-gates 088.1–088.4. Recheck final documentation distribution membership in 089/090. | 082–087 | Planned |
+| 089 | Documentation, Developer Experience and Integrated Release Candidate | Refactor all product documentation around reader needs, preserve historical decisions/evidence, build complete SDK quickstart, tutorials, API/ABI reference, extension, security, architecture, deployment, performance, contribution, compatibility/migration and troubleshooting guides; test examples and independently use extracted SDK from documentation alone. Define approved prerelease identity and construct 1.0.0-rc.1 only after prior gates and documentation quality gate. | Canonical English navigable documentation and diagrams, complete stable API/ABI coverage, executable examples and independent developer journey, documentation/SDK distribution inventory and actual links/examples checks, release notes/changelog, integrated Q-01–30 and additional scenarios, exact full RC qualification/audits and receipt. Sub-gates 089.1–089.5; RC publication separately authorized. | 081–088 | Planned |
+| 090 | Final 1.0 Qualification and Publication Gate | Fresh cross-cutting review of implementation, tests, docs, SDK, distribution, security, resources and all remaining findings against every V1 criterion. Resolve RC findings and qualify exact final 1.0.0 transition; further RCs if justified; no schedule-based release. | Signed-off traceability and quality closure ledger, no unresolved blocking defect, full exact-final remote matrix and independent original archive audit, explicit maintainer publication decision and verified tag/asset receipt. Sub-gates 090.1–090.4. | 089 and all mandatory findings resolved | Planned |
 
 Execute 081–090 in order. Independent inventory, security test and
 benchmark preparation may proceed after applicable scope approval.
@@ -670,6 +674,11 @@ plan amendment. Final exact-release qualification is mandatory.
 | Security and dependency findings | 083, 088, 090: disposition and mandatory closure |
 | Actual limitations | 081–089: explicit applicability and documented boundaries |
 | Release qualification | 089, 090: exact candidates and final release gates |
+| Code quality and repository maintainability | 086, 090: full inventory, findings, justified refactoring and cross-cutting review |
+| Test and analysis sufficiency | 086, 089, 090: critical-path coverage, static analysis, malformed-input and prolonged resource/concurrency controls |
+| Professional SDK and documentation | 086–089, 090: stable inventory, complete references, tested examples and independent clean consumer journey |
+| Compatibility and lifecycle | 086, 087, 089: stable/experimental classification, evolution/deprecation and migration |
+| Clean installation and security reporting | 088, 089, 090: independent install, release inventory and vulnerability policy |
 
 The [Task 081 coverage and gap ledger](../development/decisions/081-operational-coverage-audit.md)
 records all 10 fundamental responsibilities, 40 operational obligations,
@@ -688,7 +697,9 @@ actual native profile/refusal evidence and environmental limits. G04
 closed by the [Task 084 receipt](https://github.com/GProcess/universal-engine/pull/82#issuecomment-8034536304).
 [Task 085 performance qualification](../development/decisions/085-resource-performance-qualification.md)
 records the actual reference observations and new benchmark coverage;
-G05/Q-30 remain open pending full applicable qualification.
+G05 and representative Q-30 closed by the [Task 085 receipt](https://github.com/GProcess/universal-engine/pull/83#issuecomment-8035539190).
+The approved quality amendment is a planning-only increment; no Task 086
+implementation begins until it is integrated and qualified.
 Q-28 is assigned to 083, Q-29 to 084 and Q-30 to 085. All Q-01–30
 are reassessed at integrated candidate and final gates. Historical
 scenario statuses are reconciled during Task 081; earlier passing
@@ -714,6 +725,18 @@ separate explicit authorization.
   explicitly evaluated without weakening mandatory guarantees.
 - Actual limitations are documented.
 - Release qualification succeeds.
+- The complete codebase and repository have been reviewed and justified
+  refactorings completed; remaining nonblocking debt is recorded.
+- Critical-path test and analysis coverage is adequate with evidence;
+  applicable defects and quality findings are dispositioned.
+- A professional SDK is independently usable from its delivered
+  documentation, including complete stable API/ABI reference and tested examples.
+- Documentation is coherent, navigable, accurate and explicit about actual
+  support and limitations; historical evidence is preserved.
+- Clean installation, migration/evolution/deprecation and security reporting
+  are verified or documented as applicable within the approved support scope.
+- A fresh cross-cutting review finds no unresolved blocking defect, and both
+  the release candidate and exact final release pass all applicable gates.
 
 Version 1.0 must not be published solely because a predetermined
 date or implementation count has been reached.
@@ -754,7 +777,7 @@ of each architecture qualification scenario.
 | Q-27 | M02 | Qualified |
 | Q-28 | M08 | Qualified |
 | Q-29 | M08 | Qualified |
-| Q-30 | M08 | Planned |
+| Q-30 | M08 | Qualified |
 
 A qualified scenario indicates that its initial milestone
 scope has been demonstrated in the documented environments.
