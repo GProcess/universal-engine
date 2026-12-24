@@ -178,10 +178,13 @@ records current reference measurements and expanded benchmark coverage.
 [Task 085 qualified and closed](https://github.com/GProcess/universal-engine/pull/83#issuecomment-8035539190) closes G05 and representative Q-30.
 The [maintainer-approved V1 quality amendment](https://github.com/GProcess/universal-engine/pull/83#issuecomment-8035435346) is recorded in the
 [amended M08 plan](decisions/m08-task-plan.md#approved-v1-quality-amendment)
-and canonical roadmap. After protected planning-increment integration
-and qualification, resume 086.1 — whole-codebase and repository audit,
-within Task 086 — Codebase, Public API and Contract Stabilization.
-No Task 086 implementation before that gate. No new material resource
+and canonical roadmap. The [planning amendment is qualified](https://github.com/GProcess/universal-engine/pull/84#issuecomment-8035705122).
+[Task 086.1 audit](decisions/086-1-codebase-repository-audit.md) records
+the exact inventory and F001–F014 findings, including the divergent
+Task 071 branch retained until current regression controls and explicit
+cleanup approval. After protected audit integration and qualification,
+resume 086.2 — justified code and file refactoring, within Task 086.
+No refactoring before that gate; parent Task 086/G06 remain open. No new material resource
 budget, public contract, security choice or release authorized.
 Local synchronization can be grouped.
 
