@@ -27,15 +27,14 @@ namespace
         }
     }
 
-    template <typename T, typename Error>
-    bool Failed(const ue::TResult<T>& result, Error error)
+    template <typename T, typename Error> bool Failed(const ue::TResult<T>& result, Error error)
     {
         return !result && result.error() == error;
     }
 
-    ue::TResult<std::weak_ordering> PreferFirst(
-        const ue::contributions::SContributionRegistration& a,
-        const ue::contributions::SContributionRegistration& b)
+    ue::TResult<std::weak_ordering>
+    PreferFirst(const ue::contributions::SContributionRegistration& a,
+                const ue::contributions::SContributionRegistration& b)
     {
         return b.Contribution.Descriptor().Id() <=> a.Contribution.Descriptor().Id();
     }
@@ -44,16 +43,18 @@ namespace
     {
         ex::SFixture f;
         ext::PointCatalog catalog{{2, 4}};
-        Require(Failed(catalog.RegisterPoint(std::cref(f.Point), nullptr), std::errc::permission_denied),
+        Require(Failed(catalog.RegisterPoint(std::cref(f.Point), nullptr),
+                       std::errc::permission_denied),
                 "Missing registration authority");
         Require(!catalog.RegisterPoint(std::cref(f.Point), ex::Deny), "Denied registration");
         const auto first = catalog.RegisterPoint(std::cref(f.Point), ex::Allow).value();
         const auto second = catalog.RegisterPoint(std::cref(f.Another), ex::Allow).value();
         Require(Failed(catalog.RegisterPoint(std::cref(f.Point), ex::Allow),
-                       ue::EErrorCode::AlreadyExists), "Duplicate point");
+                       ue::EErrorCode::AlreadyExists),
+                "Duplicate point");
         Require(!catalog.FindPoint(f.Point.Id, {2, 0, 0}), "Exact version required");
-        const ext::SPointDefinition nextVersion{f.Point.Id, {2, 0, 0}, f.Point.Owner,
-                                                f.Point.Contract};
+        const ext::SPointDefinition nextVersion{
+            f.Point.Id, {2, 0, 0}, f.Point.Owner, f.Point.Contract};
         ext::PointCatalog versions{{2, 1}};
         const auto v1 = versions.RegisterPoint(std::cref(f.Point), ex::Allow).value();
         const auto v2 = versions.RegisterPoint(std::cref(nextVersion), ex::Allow).value();
@@ -69,7 +70,8 @@ namespace
         catalog.Associate(first, f.Second.Contribution, Available, ex::Allow).value();
         catalog.Associate(second, f.First.Contribution, Available, ex::Allow).value();
         Require(Failed(catalog.Associate(first, f.First.Contribution, Available, ex::Allow),
-                       ue::EErrorCode::AlreadyExists), "Duplicate association");
+                       ue::EErrorCode::AlreadyExists),
+                "Duplicate association");
         Require(catalog.Discover(first)->size() == 2 && catalog.Discover(second)->size() == 1,
                 "Scoped membership");
         unsigned int calls = 0;
@@ -78,8 +80,8 @@ namespace
         Require(Failed(catalog.ResolveAutomatic(first), ue::EErrorCode::Ambiguous),
                 "Automatic ambiguity");
         auto preferred = catalog.ResolveAutomatic(first, {}, nullptr, PreferFirst).value();
-        const auto selected = catalog.Resolve(first, f.First.Descriptor.Id(),
-                                              f.First.Descriptor.Version()).value();
+        const auto selected =
+            catalog.Resolve(first, f.First.Descriptor.Id(), f.First.Descriptor.Version()).value();
         Require(calls == 0, "Discovery and resolution do not execute");
         auto result = catalog.Invoke(preferred, ex::Allow, f.First.Endpoint, f.Inputs,
                                      ex::SFixture::InvocationPolicy);
@@ -94,33 +96,47 @@ namespace
                     !catalog.Invoke(selected, ex::Allow, f.First.Endpoint, f.Inputs),
                 "Independent point and native admission, exact endpoint");
         Require(calls == 1, "Denied consumption has no effects");
-        catalog.SetAvailability(first, f.First.Descriptor.Id(), f.First.Descriptor.Version(),
-                                Unavailable, ex::Allow).value();
+        catalog
+            .SetAvailability(first, f.First.Descriptor.Id(), f.First.Descriptor.Version(),
+                             Unavailable, ex::Allow)
+            .value();
         Require(!catalog.Invoke(selected, ex::Allow, f.First.Endpoint, f.Inputs,
                                 ex::SFixture::InvocationPolicy) &&
                     !catalog.Resolve(first, f.First.Descriptor.Id(), f.First.Descriptor.Version()),
                 "Current availability rechecked");
         Require(catalog.Discover(first, {.Availability = Available})->size() == 1,
                 "Availability filter");
-        catalog.SetAvailability(first, f.First.Descriptor.Id(), f.First.Descriptor.Version(),
-                                Available, ex::Allow).value();
+        catalog
+            .SetAvailability(first, f.First.Descriptor.Id(), f.First.Descriptor.Version(),
+                             Available, ex::Allow)
+            .value();
         Require(!catalog.WithdrawPoint(first, ex::Allow), "Dependent association blocks removal");
         Require(!catalog.WithdrawAssociation(first, f.First.Descriptor.Id(),
                                              f.First.Descriptor.Version(), ex::Deny),
                 "Denied withdrawal");
-        catalog.WithdrawAssociation(first, f.First.Descriptor.Id(),
-                                    f.First.Descriptor.Version(), ex::Allow).value();
+        catalog
+            .WithdrawAssociation(first, f.First.Descriptor.Id(), f.First.Descriptor.Version(),
+                                 ex::Allow)
+            .value();
         catalog.Associate(first, f.First.Contribution, Available, ex::Allow).value();
         Require(!catalog.Invoke(selected, ex::Allow, f.First.Endpoint, f.Inputs,
-                                ex::SFixture::InvocationPolicy), "Retired binding never revived");
-        const auto fresh = catalog.Resolve(first, f.First.Descriptor.Id(),
-                                           f.First.Descriptor.Version()).value();
-        Require(catalog.Invoke(fresh, ex::Allow, f.First.Endpoint, f.Inputs,
-                               ex::SFixture::InvocationPolicy).has_value(), "Fresh binding");
-        catalog.WithdrawAssociation(first, f.First.Descriptor.Id(),
-                                    f.First.Descriptor.Version(), ex::Allow).value();
-        catalog.WithdrawAssociation(first, f.Second.Descriptor.Id(),
-                                    f.Second.Descriptor.Version(), ex::Allow).value();
+                                ex::SFixture::InvocationPolicy),
+                "Retired binding never revived");
+        const auto fresh =
+            catalog.Resolve(first, f.First.Descriptor.Id(), f.First.Descriptor.Version()).value();
+        Require(catalog
+                    .Invoke(fresh, ex::Allow, f.First.Endpoint, f.Inputs,
+                            ex::SFixture::InvocationPolicy)
+                    .has_value(),
+                "Fresh binding");
+        catalog
+            .WithdrawAssociation(first, f.First.Descriptor.Id(), f.First.Descriptor.Version(),
+                                 ex::Allow)
+            .value();
+        catalog
+            .WithdrawAssociation(first, f.Second.Descriptor.Id(), f.Second.Descriptor.Version(),
+                                 ex::Allow)
+            .value();
         Require(!catalog.WithdrawPoint(first, ex::Deny), "Denied point withdrawal");
         catalog.WithdrawPoint(first, ex::Allow).value();
         const auto replacement = catalog.RegisterPoint(std::cref(f.Point), ex::Allow).value();
@@ -134,45 +150,55 @@ namespace
     {
         ex::SFixture f;
         ext::PointCatalog zero{{0, 0}};
-        Require(Failed(zero.RegisterPoint(std::cref(f.Point), ex::Allow), std::errc::value_too_large),
-                "Zero capacity");
+        Require(
+            Failed(zero.RegisterPoint(std::cref(f.Point), ex::Allow), std::errc::value_too_large),
+            "Zero capacity");
         ext::PointCatalog catalog{{1, 1}};
         const auto handle = catalog.RegisterPoint(std::cref(f.Point), ex::Allow).value();
         Require(Failed(catalog.RegisterPoint(std::cref(f.Another), ex::Allow),
-                       std::errc::value_too_large), "Point capacity");
+                       std::errc::value_too_large),
+                "Point capacity");
         Require(!catalog.Associate(handle, f.First.Contribution,
                                    static_cast<EContributionAvailability>(99), ex::Allow),
                 "Invalid availability");
         catalog.Associate(handle, f.First.Contribution, Available, ex::Allow).value();
         Require(Failed(catalog.Associate(handle, f.Second.Contribution, Available, ex::Allow),
-                       std::errc::value_too_large), "Association capacity");
-        const auto binding = catalog.Resolve(handle, f.First.Descriptor.Id(),
-                                             f.First.Descriptor.Version()).value();
+                       std::errc::value_too_large),
+                "Association capacity");
+        const auto binding =
+            catalog.Resolve(handle, f.First.Descriptor.Id(), f.First.Descriptor.Version()).value();
         ext::PointCatalog foreign{{1, 1}};
         const auto other = foreign.RegisterPoint(std::cref(f.Point), ex::Allow).value();
         foreign.Associate(other, f.First.Contribution, Available, ex::Allow).value();
         Require(!foreign.Discover(handle) &&
                     !foreign.Invoke(binding, ex::Allow, f.First.Endpoint, f.Inputs,
-                                    ex::SFixture::InvocationPolicy), "Foreign scope refused");
+                                    ex::SFixture::InvocationPolicy),
+                "Foreign scope refused");
         bool entered = false;
-        catalog.Consume<void>(binding, ex::Allow,
-            [&](const ue::contributions::ContributionBinding&) -> ue::TResult<void>
-            {
-                entered = true;
-                Require(Failed(catalog.WithdrawAssociation(handle, f.First.Descriptor.Id(),
+        catalog
+            .Consume<void>(
+                binding, ex::Allow,
+                [&](const ue::contributions::ContributionBinding&) -> ue::TResult<void>
+                {
+                    entered = true;
+                    Require(
+                        Failed(catalog.WithdrawAssociation(handle, f.First.Descriptor.Id(),
                                                            f.First.Descriptor.Version(), ex::Allow),
-                               std::errc::device_or_resource_busy), "Reentrant mutation refused");
-                Require(!catalog.ResolveAutomatic(handle), "Reentrant resolution refused");
-                return {};
-            }).value();
+                               std::errc::device_or_resource_busy),
+                        "Reentrant mutation refused");
+                    Require(!catalog.ResolveAutomatic(handle), "Reentrant resolution refused");
+                    return {};
+                })
+            .value();
         Require(entered, "Typed adapter executed");
         try
         {
-            catalog.Consume<void>(binding, ex::Allow,
-                [](const ue::contributions::ContributionBinding&) -> ue::TResult<void>
-                {
-                    throw std::runtime_error("callback");
-                }).value();
+            catalog
+                .Consume<void>(
+                    binding, ex::Allow,
+                    [](const ue::contributions::ContributionBinding&) -> ue::TResult<void>
+                    { throw std::runtime_error("callback"); })
+                .value();
             Require(false, "Callback exception expected");
         }
         catch (const std::runtime_error& error)
@@ -189,7 +215,8 @@ namespace
             stale.emplace(temporary.ResolveAutomatic(token).value());
         }
         Require(!catalog.Invoke(*stale, ex::Allow, f.First.Endpoint, f.Inputs,
-                                ex::SFixture::InvocationPolicy), "Destroyed scope token refused");
+                                ex::SFixture::InvocationPolicy),
+                "Destroyed scope token refused");
     }
 } // namespace
 

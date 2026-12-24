@@ -23,9 +23,9 @@ namespace ue::benchmarks::points
     bool Mediated(examples::points::SPrepared& fixture, const extension::PointBinding& binding)
     {
         const auto& f = fixture.Fixture;
-        const auto result = fixture.Catalog.Invoke(binding, examples::points::Allow,
-                                                   f.First.Endpoint, f.Inputs,
-                                                   examples::points::SFixture::InvocationPolicy);
+        const auto result =
+            fixture.Catalog.Invoke(binding, examples::points::Allow, f.First.Endpoint, f.Inputs,
+                                   examples::points::SFixture::InvocationPolicy);
         return result && examples::sequence::HasAnswer(result->Arguments(), 21);
     }
 } // namespace ue::benchmarks::points

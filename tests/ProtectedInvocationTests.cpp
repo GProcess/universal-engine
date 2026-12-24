@@ -3,7 +3,6 @@
 #include <ue/authority/ProtectedOperation.hpp>
 #include <ue/composition/ControlPlan.hpp>
 #include <ue/composition/RecursiveExecution.hpp>
-#include <ue/extension/ExtensionPoints.hpp>
 #include <ue/composition/SequencePlan.hpp>
 #include <ue/contract/ArgumentValidation.hpp>
 #include <ue/contract/ContractConditions.hpp>
@@ -15,6 +14,7 @@
 #include <ue/contributions/ContributionBinding.hpp>
 #include <ue/contributions/ContributionDescriptor.hpp>
 #include <ue/contributions/ContributionView.hpp>
+#include <ue/extension/ExtensionPoints.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
 #include <ue/information/Descriptor.hpp>
@@ -1218,8 +1218,8 @@ namespace
     }
 
     ue::TResult<void> AdmitPoint(ue::extension::EPointAction,
-                                const ue::extension::SPointDefinition&,
-                                const contributions::SContributionRegistration*)
+                                 const ue::extension::SPointDefinition&,
+                                 const contributions::SContributionRegistration*)
     {
         return {};
     }
@@ -1244,15 +1244,19 @@ namespace
             const auto ownerDescriptor =
                 contributions::ContributionDescriptor::Create(
                     information::ContributionId::Parse("test.point.owner").value(), {1, 0, 0},
-                    information::ContributionKindId::Parse("test.owner").value()).value();
+                    information::ContributionKindId::Parse("test.owner").value())
+                    .value();
             const auto owner = contributions::ContributionView::Create(ownerDescriptor).value();
             const ext::SPointDefinition definition{
-                information::ExtensionPointId::Parse("test.point.protected").value(), {1, 0, 0},
-                owner, fixture.Contract};
+                information::ExtensionPointId::Parse("test.point.protected").value(),
+                {1, 0, 0},
+                owner,
+                fixture.Contract};
             ext::PointCatalog catalog{{1, 1}};
             const auto point = catalog.RegisterPoint(std::cref(definition), AdmitPoint).value();
-            catalog.Associate(point, fixture.Contribution,
-                              contributions::EContributionAvailability::Available, AdmitPoint)
+            catalog
+                .Associate(point, fixture.Contribution,
+                           contributions::EContributionAvailability::Available, AdmitPoint)
                 .value();
             if (!Check(!catalog.ResolveAutomatic(point), "Mandatory resolution evidence required"))
             {
@@ -1275,7 +1279,8 @@ namespace
             {
                 const auto result = catalog.InvokeProtected(
                     binding, mode == 3 ? nullptr : AdmitPoint, fixture.Endpoint, fixture.Inputs,
-                    mode == 0 ? authority::AuthorityScopeView{} : authority::AuthorityScopeView{scope},
+                    mode == 0 ? authority::AuthorityScopeView{}
+                              : authority::AuthorityScopeView{scope},
                     Policy);
                 if (mode == 1)
                 {
@@ -1286,10 +1291,13 @@ namespace
                     {
                         return false;
                     }
-                    catalog.WithdrawAssociation(point, fixture.Descriptor.Id(),
-                                                fixture.Descriptor.Version(), AdmitPoint).value();
+                    catalog
+                        .WithdrawAssociation(point, fixture.Descriptor.Id(),
+                                             fixture.Descriptor.Version(), AdmitPoint)
+                        .value();
                     catalog.WithdrawPoint(point, AdmitPoint).value();
-                    if (!Check(result->Find("output")->Value.NativeView().TryGet<SOutput>() != nullptr,
+                    if (!Check(result->Find("output")->Value.NativeView().TryGet<SOutput>() !=
+                                   nullptr,
                                "Owned protected result remains live after withdrawal"))
                     {
                         return false;
@@ -1314,11 +1322,17 @@ namespace
 
 int main()
 {
-    const std::array results{
-        TestSuccess(),           TestEntryGates(),        TestPreExecutionFailures(),
-        TestStickyRefusals(),    TestOperationalErrors(), TestLaterFailures(),
-        TestNativeException(),   TestProtectedSequence(), TestProtectedControl(),
-        TestProtectedRecursive(), TestProtectedPoint()};
+    const std::array results{TestSuccess(),
+                             TestEntryGates(),
+                             TestPreExecutionFailures(),
+                             TestStickyRefusals(),
+                             TestOperationalErrors(),
+                             TestLaterFailures(),
+                             TestNativeException(),
+                             TestProtectedSequence(),
+                             TestProtectedControl(),
+                             TestProtectedRecursive(),
+                             TestProtectedPoint()};
 
     for (const bool result : results)
     {

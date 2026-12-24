@@ -35,10 +35,14 @@ namespace ue::examples::points
         seq::SOperation Other{"example.point.other", OtherContract, Representation, false};
         ext::SPointDefinition Point{
             information::ExtensionPointId::Parse("example.extension.arithmetic").value(),
-            {1, 0, 0}, Owner.Contribution, Contract.View};
+            {1, 0, 0},
+            Owner.Contribution,
+            Contract.View};
         ext::SPointDefinition Another{
             information::ExtensionPointId::Parse("example.extension.alternative").value(),
-            {1, 0, 0}, Owner.Contribution, Contract.View};
+            {1, 0, 0},
+            Owner.Contribution,
+            Contract.View};
         int InputValue = 20;
         std::array<contract::SNamedArgument, 1> Inputs{contract::SNamedArgument{
             "input", information::SemanticValueView::Bind(
@@ -55,8 +59,10 @@ namespace ue::examples::points
 
         SPrepared()
         {
-            Catalog.Associate(Point, Fixture.First.Contribution, EContributionAvailability::Available,
-                              Allow).value();
+            Catalog
+                .Associate(Point, Fixture.First.Contribution, EContributionAvailability::Available,
+                           Allow)
+                .value();
         }
     };
 } // namespace ue::examples::points

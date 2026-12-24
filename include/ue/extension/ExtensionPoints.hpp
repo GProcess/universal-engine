@@ -171,8 +171,8 @@ namespace ue::extension
             return PointHandle{Scope_, serial};
         }
 
-        [[nodiscard]] TResult<PointHandle>
-        FindPoint(const information::ExtensionPointId& id, SVersion version) const noexcept
+        [[nodiscard]] TResult<PointHandle> FindPoint(const information::ExtensionPointId& id,
+                                                     SVersion version) const noexcept
         {
             if (!id.HasValue())
             {
@@ -202,10 +202,10 @@ namespace ue::extension
             return PointHandle{Scope_, match->Serial};
         }
 
-        [[nodiscard]] TResult<void>
-        Associate(const PointHandle& handle, contributions::ContributionView contribution,
-                  contributions::EContributionAvailability availability,
-                  PointAdmissionOperation admit)
+        [[nodiscard]] TResult<void> Associate(const PointHandle& handle,
+                                              contributions::ContributionView contribution,
+                                              contributions::EContributionAvailability availability,
+                                              PointAdmissionOperation admit)
         {
             if (Busy_)
             {
@@ -221,15 +221,15 @@ namespace ue::extension
             {
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));
             }
-            const auto binding =
-                contributions::ContributionBinding::Create((*point)->Definition->Contract,
-                                                          contribution);
+            const auto binding = contributions::ContributionBinding::Create(
+                (*point)->Definition->Contract, contribution);
             if (!binding)
             {
                 return std::unexpected(binding.error());
             }
             const auto& descriptor = contribution.Descriptor();
-            const auto found = FindAssociation(handle.Serial_, descriptor.Id(), descriptor.Version());
+            const auto found =
+                FindAssociation(handle.Serial_, descriptor.Id(), descriptor.Version());
             if (!found)
             {
                 return std::unexpected(found.error());
@@ -243,8 +243,8 @@ namespace ue::extension
                 return std::unexpected(LimitError());
             }
             const contributions::SContributionRegistration proposed{contribution, availability};
-            if (const auto allowed = Admit(admit, EPointAction::Associate, *(*point)->Definition,
-                                           &proposed);
+            if (const auto allowed =
+                    Admit(admit, EPointAction::Associate, *(*point)->Definition, &proposed);
                 !allowed)
             {
                 return allowed;
@@ -289,8 +289,8 @@ namespace ue::extension
             auto& current = Associations_[*index].Registration;
             auto proposed = current;
             proposed.Availability = availability;
-            if (const auto allowed = Admit(admit, EPointAction::SetAvailability,
-                                           *(*point)->Definition, &proposed);
+            if (const auto allowed =
+                    Admit(admit, EPointAction::SetAvailability, *(*point)->Definition, &proposed);
                 !allowed)
             {
                 return allowed;
@@ -307,9 +307,10 @@ namespace ue::extension
             return {};
         }
 
-        [[nodiscard]] TResult<void>
-        WithdrawAssociation(const PointHandle& handle, const information::ContributionId& id,
-                            SVersion version, PointAdmissionOperation admit)
+        [[nodiscard]] TResult<void> WithdrawAssociation(const PointHandle& handle,
+                                                        const information::ContributionId& id,
+                                                        SVersion version,
+                                                        PointAdmissionOperation admit)
         {
             if (Busy_)
             {
@@ -326,20 +327,19 @@ namespace ue::extension
             {
                 return std::unexpected(index.error());
             }
-            if (const auto allowed = Admit(admit, EPointAction::WithdrawAssociation,
-                                           *(*point)->Definition,
-                                           &Associations_[*index].Registration);
+            if (const auto allowed =
+                    Admit(admit, EPointAction::WithdrawAssociation, *(*point)->Definition,
+                          &Associations_[*index].Registration);
                 !allowed)
             {
                 return allowed;
             }
-            Associations_.erase(Associations_.begin() +
-                                static_cast<std::ptrdiff_t>(*index));
+            Associations_.erase(Associations_.begin() + static_cast<std::ptrdiff_t>(*index));
             return {};
         }
 
         [[nodiscard]] TResult<void> WithdrawPoint(const PointHandle& handle,
-                                                 PointAdmissionOperation admit)
+                                                  PointAdmissionOperation admit)
         {
             if (Busy_)
             {
@@ -358,8 +358,8 @@ namespace ue::extension
                     return std::unexpected(BusyError());
                 }
             }
-            if (const auto allowed = Admit(admit, EPointAction::WithdrawPoint,
-                                           *(*point)->Definition, nullptr);
+            if (const auto allowed =
+                    Admit(admit, EPointAction::WithdrawPoint, *(*point)->Definition, nullptr);
                 !allowed)
             {
                 return allowed;
@@ -370,7 +370,8 @@ namespace ue::extension
 
         // Snapshot metadata only; no callback, activation or operational grant.
         [[nodiscard]] TResult<std::vector<contributions::SContributionRegistration>>
-        Discover(const PointHandle& handle, const contributions::SContributionQuery& query = {}) const
+        Discover(const PointHandle& handle,
+                 const contributions::SContributionQuery& query = {}) const
         {
             if (!contributions::detail::IsValidContributionQuery(query))
             {
@@ -466,8 +467,8 @@ namespace ue::extension
         // All mutations, resolution and nested consumption on this scope are
         // refused during callbacks; exceptions release the guard.
         template <typename T, typename Operation>
-        [[nodiscard]] TResult<T> Consume(const PointBinding& selected, PointAdmissionOperation admit,
-                                         Operation&& operation)
+        [[nodiscard]] TResult<T> Consume(const PointBinding& selected,
+                                         PointAdmissionOperation admit, Operation&& operation)
         {
             if (Busy_)
             {
@@ -483,8 +484,8 @@ namespace ue::extension
 
         [[nodiscard]] invocation::InvocationResult
         Invoke(const PointBinding& selected, PointAdmissionOperation admit,
-               const invocation::InvocationEndpoint& endpoint, contract::ArgumentSequenceView inputs,
-               invocation::SInvocationPolicy policy = {})
+               const invocation::InvocationEndpoint& endpoint,
+               contract::ArgumentSequenceView inputs, invocation::SInvocationPolicy policy = {})
         {
             auto result = Consume<invocation::InvocationResult>(
                 selected, admit,
@@ -493,8 +494,8 @@ namespace ue::extension
                 { return invocation::Invoke(binding, endpoint, inputs, policy); });
             if (!result)
             {
-                return invocation::detail::InvocationFailure(invocation::EInvocationPhase::Admission,
-                                                             result.error());
+                return invocation::detail::InvocationFailure(
+                    invocation::EInvocationPhase::Admission, result.error());
             }
             return std::move(*result);
         }
@@ -512,8 +513,8 @@ namespace ue::extension
                 { return invocation::InvokeProtected(binding, endpoint, inputs, scope, policy); });
             if (!result)
             {
-                return invocation::detail::InvocationFailure(invocation::EInvocationPhase::Admission,
-                                                             result.error());
+                return invocation::detail::InvocationFailure(
+                    invocation::EInvocationPhase::Admission, result.error());
             }
             return std::move(*result);
         }
@@ -573,8 +574,8 @@ namespace ue::extension
             const auto result = admit(action, point, entry);
             if (!result)
             {
-                return std::unexpected(result.error() ? result.error() :
-                                                        make_error_code(EErrorCode::InvalidState));
+                return std::unexpected(result.error() ? result.error()
+                                                      : make_error_code(EErrorCode::InvalidState));
             }
             return {};
         }
@@ -621,7 +622,8 @@ namespace ue::extension
                     return std::unexpected(checked.error());
                 }
                 const auto& descriptor = entry.Contribution.Descriptor();
-                if (descriptor.Id() == id && information::VersionsEqual(descriptor.Version(), version))
+                if (descriptor.Id() == id &&
+                    information::VersionsEqual(descriptor.Version(), version))
                 {
                     return std::optional<std::size_t>{i};
                 }
@@ -629,9 +631,9 @@ namespace ue::extension
             return std::optional<std::size_t>{};
         }
 
-        [[nodiscard]] TResult<std::size_t>
-        RequireAssociation(std::uint64_t point, const information::ContributionId& id,
-                           SVersion version) const noexcept
+        [[nodiscard]] TResult<std::size_t> RequireAssociation(std::uint64_t point,
+                                                              const information::ContributionId& id,
+                                                              SVersion version) const noexcept
         {
             const auto found = FindAssociation(point, id, version);
             if (!found)
@@ -649,8 +651,8 @@ namespace ue::extension
         Bind(const PointHandle& handle, const SPointDefinition& definition,
              const contributions::SContributionRegistration& selected) const noexcept
         {
-            const auto binding =
-                contributions::ContributionBinding::Create(definition.Contract, selected.Contribution);
+            const auto binding = contributions::ContributionBinding::Create(definition.Contract,
+                                                                            selected.Contribution);
             if (!binding)
             {
                 return std::unexpected(binding.error());
@@ -668,7 +670,7 @@ namespace ue::extension
         }
 
         [[nodiscard]] TResult<void> AdmitUse(const PointBinding& selected,
-                                            PointAdmissionOperation admit) const
+                                             PointAdmissionOperation admit) const
         {
             // Validate tokens before touching potentially retired borrowed metadata.
             const auto point = CheckPoint(selected.Point_);
@@ -691,14 +693,15 @@ namespace ue::extension
                 }
                 if (entry.Availability != contributions::EContributionAvailability::Available)
                 {
-                    return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
+                    return std::unexpected(
+                        std::make_error_code(std::errc::operation_not_supported));
                 }
                 if (const auto checked = selected.Binding_.CheckAssociations(); !checked)
                 {
                     return checked;
                 }
-                if (const auto allowed = Admit(admit, EPointAction::Consume, *(*point)->Definition,
-                                               &entry);
+                if (const auto allowed =
+                        Admit(admit, EPointAction::Consume, *(*point)->Definition, &entry);
                     !allowed)
                 {
                     return allowed;
