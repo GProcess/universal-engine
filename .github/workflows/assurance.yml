@@ -1,0 +1,131 @@
+name: Quality assurance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: assurance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  impact:
+    uses: ./.github/workflows/impact.yml
+
+  analyze:
+    needs: impact
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: Clang static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare compiler
+        run: bash .github/scripts/setup_clang.sh compiler
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+      - name: Configure all applicable Linux source roles
+        run: |
+          cmake --preset qualification-benchmarks -B build/assurance-analysis \
+            -DCMAKE_CXX_COMPILER=clang++-19 -DCMAKE_C_COMPILER=clang-19 \
+            -DUE_BUILD_REMOTE_INTERACTION=ON
+      - name: Analyze distinct compilation commands
+        run: python3 .github/scripts/quality_assurance.py analyze build/assurance-analysis build/assurance-results/analysis
+      - name: Preserve static analysis evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assurance-analysis-${{ github.run_attempt }}
+          path: build/assurance-results/analysis/
+          if-no-files-found: error
+          retention-days: 14
+
+  coverage:
+    needs: impact
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: Critical-path coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare coverage tools
+        run: bash .github/scripts/setup_clang.sh assurance
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+      - name: Configure isolated coverage build
+        run: |
+          cmake --preset qualification-without-app -B build/assurance-coverage \
+            -DCMAKE_CXX_COMPILER=clang++-19 -DCMAKE_C_COMPILER=clang-19 \
+            -DUE_BUILD_REMOTE_INTERACTION=ON \
+            "-DCMAKE_CXX_FLAGS=-fprofile-instr-generate -fcoverage-mapping" \
+            "-DCMAKE_C_FLAGS=-fprofile-instr-generate -fcoverage-mapping" \
+            -DCMAKE_EXE_LINKER_FLAGS=-fprofile-instr-generate
+      - name: Execute and measure direct critical-path tests
+        run: python3 .github/scripts/quality_assurance.py coverage build/assurance-coverage build/assurance-results/coverage
+      - name: Preserve coverage data
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assurance-coverage-${{ github.run_attempt }}
+          path: build/assurance-results/coverage/
+          if-no-files-found: error
+          retention-days: 14
+
+  fuzz:
+    needs: impact
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: Bounded boundary fuzzing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare libFuzzer and sanitizers
+        run: bash .github/scripts/setup_clang.sh assurance
+      - name: Build seed generator and fuzz target
+        run: |
+          set -euo pipefail
+          mkdir -p build/assurance-fuzz build/assurance-results/fuzz/corpus build/assurance-results/fuzz/failures
+          common=(-std=c++23 -O1 -g -Iinclude -Wall -Wextra -Wpedantic -Werror -fno-omit-frame-pointer)
+          clang++-19 "${common[@]}" -DUE_FUZZ_SEED_GENERATOR=1 tests/BoundaryFuzz.cpp \
+            -o build/assurance-fuzz/seeds
+          build/assurance-fuzz/seeds build/assurance-results/fuzz/corpus
+          clang++-19 "${common[@]}" -fsanitize=fuzzer,address,undefined \
+            -fno-sanitize-recover=all tests/BoundaryFuzz.cpp -o build/assurance-fuzz/fuzzer
+      - name: Run bounded deterministic-seed fuzzing
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          set -euo pipefail
+          build/assurance-fuzz/fuzzer build/assurance-results/fuzz/corpus \
+            -seed=1831565813 -runs=50000 -max_len=1024 -timeout=5 \
+            -rss_limit_mb=1024 -max_total_time=120 -print_final_stats=1 \
+            -artifact_prefix=build/assurance-results/fuzz/failures/ \
+            2>&1 | tee build/assurance-results/fuzz/fuzzer.log
+      - name: Preserve fuzz evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assurance-fuzz-${{ github.run_attempt }}
+          path: build/assurance-results/fuzz/
+          if-no-files-found: error
+          retention-days: 14

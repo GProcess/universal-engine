@@ -42,6 +42,32 @@ Retain preceding evidence; do not claim new execution.
   This is seeded mutation testing, not coverage-guided fuzzing or
   evidence of race freedom or complete path coverage.
 
+## Complementary assurance candidate
+
+The new Quality assurance workflow is additional to the four existing
+required workflows; protection settings and existing jobs are unchanged.
+It uses the same conservative impact classification. Its Linux Clang 19
+static analyzer consumes the actual all-role compilation database and
+retains each distinct command, log and unconfigured source inventory.
+Warnings or failed commands require disposition; no blanket suppression.
+Coverage builds independently with Clang source-based instrumentation,
+selects 39 direct native suites by exact CTest inventory and retains raw
+profiles, merged data and full line/branch mapping JSON. Native
+confinement fixtures are excluded from this profile because profiling
+runtime effects are not qualified within their isolation contract;
+existing actual enforcement tests remain mandatory. Positive controls
+require executed lines and branches in five critical headers, not an
+arbitrary coverage quota. The separate libFuzzer target uses four
+actual encoded positive seeds, exact accepted round trips and ASan/UBSan.
+Bound the run to 50,000 executions or 120 seconds, seed 1831565813,
+1024-byte input, 5-second per-input timeout and 1024 MiB RSS limit.
+Actual executed count, diagnostics and corpus are pending.
+This is the initial Linux scope, not whole-project cross-platform
+analysis; inspect unconfigured sources, applicable Windows analysis,
+coverage omissions and further resource/lifetime scope before closure.
+New CI inputs conservatively require full main qualification, not INT-01
+reuse for this integration. No new product dependencies.
+
 ## Remaining work
 
 Obtain actual compile and execution results, extend applicable
