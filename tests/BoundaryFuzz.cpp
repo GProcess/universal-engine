@@ -107,8 +107,12 @@ int main(int argc, char** argv)
     Save(directory / "read-reply", std::span{read}.first(*replySize));
 
     std::array<std::byte, wire::DescriptionSize> description{};
-    Require(wire::EncodeDescription({wire::EProfile::ProtectedScalar, {1, 0, 0}, {1, 0, 0},
-                                     "example.operation", "example.kind", "example.contract"},
+    Require(wire::EncodeDescription({wire::EProfile::ProtectedScalar,
+                                     {1, 0, 0},
+                                     {1, 0, 0},
+                                     "example.operation",
+                                     "example.kind",
+                                     "example.contract"},
                                     description)
                 .has_value());
     Require(wire::DecodeDescription(description).has_value());

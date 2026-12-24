@@ -68,6 +68,25 @@ coverage omissions and further resource/lifetime scope before closure.
 New CI inputs conservatively require full main qualification, not INT-01
 reuse for this integration. No new product dependencies.
 
+## Initial candidate observations
+
+Head `887f896b5cc324b1dc0b72e240bf95c5f8b81633` tested merge
+`cdcfe72d84c75d917f796d7350a8050b6f42e511`. Coverage job 159586291649:
+39/39 selected tests, 106 project files, 39 raw profiles. Lines/branches:
+AuthorityGrant 156/156 and 56/58; ProtectedInvocation 123/129 and
+32/36; ExecutionWorker 45/51 and 6/6; CompositionDefinition 320/342
+and 184/204; Frame 247/277 and 115/142. Coverage data still requires
+unexecuted-path review. Fuzz job 159586291715 completed 50,000 runs,
+209 coverage features reported as cov, 354 ft, 85 corpus entries,
+61 MiB peak reported RSS, no ASan/UBSan failure. Static analysis pending.
+Initial Windows installed header checks exposed a real self-inclusion
+failure in WindowsToken.hpp (MSVC C7780, C2039, C3861; jobs
+159586417835 and 159586494151). Correct Win32-before-SDDL inclusion,
+retain the standalone test; no API or implementation logic change.
+Reference formatter job 159588305207 supplied exact changes in
+CompositionConsumer.cpp and BoundaryFuzz.cpp. Corrected candidate
+must be qualified; no transfer of initial run status asserted.
+
 ## Remaining work
 
 Obtain actual compile and execution results, extend applicable

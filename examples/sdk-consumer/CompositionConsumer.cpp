@@ -31,7 +31,8 @@ namespace
     static_assert(std::is_nothrow_move_constructible_v<comp::CompositionDefinition>);
     static_assert(!std::is_move_assignable_v<comp::CompositionDefinition>);
 
-    template <typename T> concept CRvalueNodes = requires(T&& value) { std::move(value).Nodes(); };
+    template <typename T>
+    concept CRvalueNodes = requires(T&& value) { std::move(value).Nodes(); };
     template <typename T>
     concept CRvalueConnections = requires(T&& value) { std::move(value).Connections(); };
     static_assert(!CRvalueNodes<comp::CompositionDefinition>);
@@ -243,10 +244,17 @@ namespace
             comp::CompositionDefinition::Create(strong.View, nodes, links, fixture::Limits);
         Require(valid.has_value(), "Conservative declared effect and authority coverage");
         const SContract effectOnly{
-            "example.effect_only", representation, EPresence::Required, EPresence::Required,
-            {fixture::MakeProperty(EKind::Effect, ERequirement::RequireVerificationAndEnforcement)}};
+            "example.effect_only",
+            representation,
+            EPresence::Required,
+            EPresence::Required,
+            {fixture::MakeProperty(EKind::Effect,
+                                   ERequirement::RequireVerificationAndEnforcement)}};
         const SContract authorityOnly{
-            "example.authority_only", representation, EPresence::Required, EPresence::Required,
+            "example.authority_only",
+            representation,
+            EPresence::Required,
+            EPresence::Required,
             {fixture::MakeProperty(EKind::AuthorityRequirement, ERequirement::RequireEnforcement)}};
         const std::array authorityNodes{comp::SNodeSpec{"first", authorityOnly.View}};
         Require(!comp::CompositionDefinition::Create(effectOnly.View, authorityNodes, links,
@@ -256,9 +264,9 @@ namespace
                                                     fixture::Limits)
                     .has_value(),
                 "Exact authority declaration accepted structurally");
-        Require(!comp::CompositionDefinition::Create(pure.View, authorityNodes, links,
-                                                     fixture::Limits),
-                "Missing parent authority declaration refused");
+        Require(
+            !comp::CompositionDefinition::Create(pure.View, authorityNodes, links, fixture::Limits),
+            "Missing parent authority declaration refused");
         Require(fixture::ValidationCalls == 0, "Declaration checks never invoke content validator");
         const std::array incompleteNodes{comp::SNodeSpec{"first", incomplete.View}};
         Require(!comp::CompositionDefinition::Create(strong.View, incompleteNodes, links,
