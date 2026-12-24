@@ -1,5 +1,5 @@
-#include "SequenceBenchmarkOperations.hpp"
 #include "PairedBenchmarkHarness.hpp"
+#include "SequenceBenchmarkOperations.hpp"
 
 #include <cstdlib>
 #include <iostream>
