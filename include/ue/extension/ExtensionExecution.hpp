@@ -246,8 +246,10 @@ namespace ue::extension
                     {
                         if (!detail::DeferredProfile(binding.RequestedContract()) ||
                             !provider.CheckBinding(binding) ||
-                            &binding.Contribution().Descriptor() ==
-                                &target.Contribution().Descriptor())
+                            (binding.Contribution().Descriptor().Id() ==
+                                 target.Contribution().Descriptor().Id() &&
+                             information::VersionsEqual(binding.Contribution().Descriptor().Version(),
+                                                        target.Contribution().Descriptor().Version())))
                             return DeferredResult{DeferredFailure(
                                 Selection, std::make_error_code(std::errc::invalid_argument),
                                 rejected)};
@@ -293,6 +295,8 @@ namespace ue::extension
                                 binding, provider, args, policies.ProviderInvocation,
                                 [&](invocation::InvocationOutputWriter& writer)
                                 {
+                                    if (run.LaunchError)
+                                        return TResult<void>{std::unexpected(run.LaunchError)};
                                     const SSubmissionGate gate{run};
                                     return provider.Operation()(provider.State(), args, writer);
                                 });

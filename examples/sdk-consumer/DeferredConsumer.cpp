@@ -106,19 +106,20 @@ namespace
                     denied.error().Facts.State == ex::EExecutionState::Terminated &&
                     f.TargetState.Calls == 0, "Independent target invocation admission");
 
-        // A declared effect is refused before provider behavior.
-        demo::seq::fixture::SContract effectContract{
-            "example.deferred.effect", f.Representation,
-            ue::contract::EInformationPresence::Required,
-            ue::contract::EInformationPresence::Required,
-            {demo::seq::fixture::MakeProperty(ue::contract::EContractPropertyKind::Effect,
-                                             ue::contract::EPropertyRequirement::Mandatory)}};
-        demo::seq::SOperation effect{"example.deferred.effect", effectContract,
-                                     f.Representation, false};
-        const auto beforeEffect = f.ProviderState.Calls;
-        Require(!ext::ExtensionExecution::Execute(f.Catalog, f.Point, f.Selected,
-            f.ProviderEndpoint, effect.Binding, effect.Endpoint, f.Inputs, f.Policies(), {1, 1}) &&
-            f.ProviderState.Calls == beforeEffect, "Protected/effect target refused");
+        // A declared effect is refused before provider behavior, even when
+        // the host recognizes the exact target and its endpoint.
+        demo::SFixture effect{{demo::seq::fixture::MakeProperty(
+            ue::contract::EContractPropertyKind::Effect,
+            ue::contract::EPropertyRequirement::RequireSupport)}};
+        Require(!effect.Execute() && effect.ProviderState.Calls == 0 &&
+                    effect.TargetState.Calls == 0, "Protected/effect target refused");
+        const ue::authority::AuthorityGrant emptyGrant;
+        const std::array scope{std::cref(emptyGrant)};
+        const auto beforeScope = f.ProviderState.Calls;
+        Require(!ext::ExtensionExecution::Execute(
+            f.Catalog, f.Point, f.Selected, f.ProviderEndpoint, f.TargetBinding,
+            f.TargetEndpoint, f.Inputs, f.Policies(), {1, 1}, {}, scope) &&
+            f.ProviderState.Calls == beforeScope, "Nonempty authority scope refused");
 
         f.Catalog.WithdrawAssociation(f.Point, f.Provider.Id(), f.Provider.Version(),
                                       ue::examples::points::Allow).value();
@@ -131,6 +132,35 @@ namespace
         Require(!ext::ExtensionExecution::Execute(f.Catalog, f.Point, fresh, f.ProviderEndpoint,
             f.TargetBinding, f.TargetEndpoint, f.Inputs, f.Policies(), {1, 1}) &&
             f.ProviderState.Calls == calls, "Unavailable executor refused");
+    }
+
+    ue::TResult<ue::contract::SPropertyAssessment>
+    VerifyTarget(const ue::invocation::InvocationEndpoint&,
+                 const ue::contract::ContractDescriptor&,
+                 const ue::contract::ContractProperty&,
+                 ue::contract::ArgumentSequenceView)
+    {
+        return ue::contract::SPropertyAssessment{.Supported = true, .Verified = true};
+    }
+
+    void MandatoryProperties()
+    {
+        demo::SFixture f{{demo::seq::fixture::MakeProperty(
+            ue::contract::EContractPropertyKind::Guarantee,
+            ue::contract::EPropertyRequirement::RequireVerification)}};
+        const auto refused = f.Execute();
+        Require(!refused && refused.error().Invocation &&
+                    refused.error().Invocation->Phase ==
+                        ue::invocation::EInvocationPhase::MandatoryProperties &&
+                    !refused.error().Facts.TargetMayHaveRun && f.TargetState.Calls == 0,
+                "Mandatory target properties independently checked");
+        auto policies = f.Policies();
+        policies.TargetInvocation.AssessProperty = VerifyTarget;
+        const auto accepted = ext::ExtensionExecution::Execute(
+            f.Catalog, f.Point, f.Selected, f.ProviderEndpoint, f.TargetBinding,
+            f.TargetEndpoint, f.Inputs, policies, {1, 1});
+        Require(accepted && demo::seq::HasAnswer(accepted->Outputs.Arguments(), 21) &&
+                    f.TargetState.Calls == 1, "Explicit mandatory property evidence");
     }
 
     void Outcomes()
@@ -206,6 +236,7 @@ int main()
     {
         Success();
         Refusals();
+        MandatoryProperties();
         Outcomes();
         std::cout << "Extension-provided execution: OK\n";
         return EXIT_SUCCESS;

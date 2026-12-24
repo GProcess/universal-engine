@@ -35,10 +35,12 @@ namespace
             Require(operation(), "Allocation workload failed");
         }
 
-        Require(stats.Allocations == stats.Deallocations && stats.Allocations != 0,
-                "Unexpected allocation balance");
-        std::cout << name << " allocations=" << stats.Allocations
-                  << " bytes=" << stats.RequestedBytes << " frees=" << stats.Deallocations << '\n';
+        // The existing tracker is thread-local. Cross-thread creation and
+        // destruction are not counted as a balanced allocation pair here.
+        Require(stats.Allocations != 0, "Expected calling-thread allocation");
+        std::cout << name << " calling_thread_allocations=" << stats.Allocations
+                  << " calling_thread_bytes=" << stats.RequestedBytes
+                  << " calling_thread_frees=" << stats.Deallocations << '\n';
 #else
         using Clock = std::chrono::steady_clock;
         constexpr std::size_t Iterations = 128;

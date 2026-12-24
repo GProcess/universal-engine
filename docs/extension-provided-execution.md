@@ -78,6 +78,8 @@ extension-selected deferred worker, with the same target, completion and
 join. The direct reference omits provider contract invocation and the
 pending release gate; it is a baseline rather than an identical internal
 algorithm. Setup excluded. Separate allocation and timing programs.
+Allocation tracking measures only the calling thread, not worker-local
+allocations or OS thread resources; cross-thread balance is not inferred.
 See [Custom Extension Points](custom-extension-points.md),
 [Concurrent Execution](concurrent-execution.md),
 [Execution Lifecycle](execution-lifecycle.md) and

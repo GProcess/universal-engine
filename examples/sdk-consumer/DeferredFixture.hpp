@@ -74,7 +74,7 @@ namespace ue::examples::deferred
         SProviderState ProviderState;
         invocation::InvocationEndpoint ProviderEndpoint = invocation::InvocationEndpoint::Create(
             ProviderView, SubmitDeferred, information::ValueView::Borrow(ProviderState)).value();
-        seq::fixture::SContract TargetContract{"example.deferred.target", Representation};
+        seq::fixture::SContract TargetContract;
         contributions::ContributionDescriptor Target = MakeDescriptor("example.deferred.target");
         contributions::ContributionView TargetView =
             contributions::ContributionView::Create(Target, TargetContract.View).value();
@@ -101,6 +101,13 @@ namespace ue::examples::deferred
         bool ProviderActive = true;
         bool ProviderRenew = true;
         bool TargetActive = true;
+
+        explicit SFixture(std::vector<contract::ContractProperty> properties = {})
+            : TargetContract("example.deferred.target", Representation,
+                             contract::EInformationPresence::Required,
+                             contract::EInformationPresence::Required, std::move(properties))
+        {
+        }
 
         static contributions::ContributionDescriptor MakeDescriptor(std::string_view id)
         {
