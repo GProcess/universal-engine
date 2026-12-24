@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/contract/ContractDeclarations.hpp>
 #include <ue/contract/ContractDescriptor.hpp>
 #include <ue/foundation/Error.hpp>
@@ -69,15 +71,7 @@ namespace
     static_assert(!CRvaluePropertiesAccessible<ContractDeclarations>);
     static_assert(!CTemporaryDescriptorAccepted<ContractDescriptor>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ValueType>
     bool HasError(const TResult<ValueType>& result, std::error_code error)

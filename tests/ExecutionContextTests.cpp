@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/execution/ExecutionContextView.hpp>
 
 #include <array>
@@ -29,15 +31,7 @@ namespace
         int Correlation;
     };
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     bool TestContext()
     {

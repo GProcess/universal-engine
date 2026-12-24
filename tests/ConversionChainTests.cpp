@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
 #include <ue/information/Compatibility.hpp>
@@ -198,15 +200,7 @@ namespace
         throw std::runtime_error("Intermediate assessment failure");
     }
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ResultType> bool HasError(const TResult<ResultType>& result, std::errc error)
     {

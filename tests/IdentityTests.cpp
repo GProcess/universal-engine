@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/information/Identity.hpp>
 
 #include <concepts>
@@ -121,15 +123,7 @@ namespace
     static_assert(!CRvalueTextAccessible<ExtensionId>);
     static_assert(!CRvalueTextAccessible<ContributionKindId>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename IdentityType> bool TestEmptyIdentity()
     {

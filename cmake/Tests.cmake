@@ -1,3 +1,11 @@
+# Register standalone core-only SDK consumer tests without additional fixtures.
+function(ue_add_core_consumer_test name source)
+    add_executable(ue_${name}_tests ${source})
+    target_link_libraries(ue_${name}_tests PRIVATE ue::core)
+    ue_enable_warnings(ue_${name}_tests)
+    add_test(NAME ue.${name} COMMAND ue_${name}_tests)
+endfunction()
+
 if(BUILD_TESTING)
     add_executable(ue_version_tests
         tests/VersionTests.cpp
@@ -264,20 +272,11 @@ if(BUILD_TESTING)
     ue_enable_warnings(ue_recursive_tests)
     add_test(NAME ue.recursive COMMAND ue_recursive_tests)
 
-    add_executable(ue_control_tests examples/sdk-consumer/ControlConsumer.cpp)
-    target_link_libraries(ue_control_tests PRIVATE ue::core)
-    ue_enable_warnings(ue_control_tests)
-    add_test(NAME ue.control COMMAND ue_control_tests)
+    ue_add_core_consumer_test(control examples/sdk-consumer/ControlConsumer.cpp)
 
-    add_executable(ue_sequence_tests examples/sdk-consumer/SequenceConsumer.cpp)
-    target_link_libraries(ue_sequence_tests PRIVATE ue::core)
-    ue_enable_warnings(ue_sequence_tests)
-    add_test(NAME ue.sequence COMMAND ue_sequence_tests)
+    ue_add_core_consumer_test(sequence examples/sdk-consumer/SequenceConsumer.cpp)
 
-    add_executable(ue_composition_tests examples/sdk-consumer/CompositionConsumer.cpp)
-    target_link_libraries(ue_composition_tests PRIVATE ue::core)
-    ue_enable_warnings(ue_composition_tests)
-    add_test(NAME ue.composition COMMAND ue_composition_tests)
+    ue_add_core_consumer_test(composition examples/sdk-consumer/CompositionConsumer.cpp)
 
     add_executable(ue_contract_signature_tests
         tests/ContractSignatureTests.cpp

@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/authority/AuthorityGrant.hpp>
 #include <ue/authority/EffectBindings.hpp>
 #include <ue/authority/FileReadAccess.hpp>
@@ -72,15 +74,7 @@ namespace
         authority::AuthorityRevoker* RevokeBeforeEffect = nullptr;
     };
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     bool Unchanged(const SReadProbe& probe, unsigned int calls)
     {

@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/Version.hpp>
 #include <ue/foundation/Error.hpp>
 #include <ue/foundation/Result.hpp>
@@ -19,15 +21,7 @@ namespace
 
     static_assert(std::is_same_v<ue::TResult<void>, std::expected<void, std::error_code>>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     [[nodiscard]] ue::TResult<std::uint32_t> Divide(std::uint32_t dividend,
                                                     std::uint32_t divisor) noexcept

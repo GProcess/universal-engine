@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/Version.hpp>
 #include <ue/contract/ContractCompatibility.hpp>
 #include <ue/contract/ContractConditions.hpp>
@@ -47,15 +49,7 @@ namespace
     static_assert(noexcept(CompareContracts(std::declval<ContractView>(),
                                             std::declval<ContractView>())));
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ValueType> NativeRepresentation MakeRepresentation()
     {

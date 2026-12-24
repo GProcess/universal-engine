@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/execution/Cancellation.hpp>
 #include <ue/execution/Completion.hpp>
 #include <ue/execution/ExecutionLifecycle.hpp>
@@ -42,14 +44,7 @@ namespace
     static_assert(std::is_nothrow_move_constructible_v<TCompletionProducer<int>>);
     static_assert(std::is_nothrow_move_assignable_v<TCompletionObserver<int>>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename T> bool Invalid(const ue::TResult<T>& result)
     {

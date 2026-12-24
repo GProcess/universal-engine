@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/Version.hpp>
 #include <ue/information/Compatibility.hpp>
 #include <ue/information/Descriptor.hpp>
@@ -36,15 +38,7 @@ namespace
     static_assert(!VersionsEqual({1, 2, 3}, {1, 3, 3}));
     static_assert(!VersionsEqual({1, 2, 3}, {1, 2, 4}));
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ValueType>
     NativeRepresentation MakeAssociation(std::string_view semantic = "example.duration",

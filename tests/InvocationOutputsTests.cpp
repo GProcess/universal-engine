@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/contract/ArgumentValidation.hpp>
 #include <ue/contract/ContractDescriptor.hpp>
 #include <ue/contract/ContractSignature.hpp>
@@ -45,15 +47,7 @@ namespace
     static_assert(!std::is_copy_constructible_v<InvocationOutputBuilder>);
     static_assert(!std::is_move_constructible_v<InvocationOutputBuilder>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ResultType>
     bool HasError(const ue::TResult<ResultType>& result, std::error_code error)

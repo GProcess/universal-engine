@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/Version.hpp>
 #include <ue/information/Compatibility.hpp>
 #include <ue/information/ConversionDescriptor.hpp>
@@ -68,15 +70,7 @@ namespace
 
     static_assert(SConversionGuarantees{}.IsValid());
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ValueType>
     NativeRepresentation MakeAssociation(std::string_view representation,

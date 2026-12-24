@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/foundation/Result.hpp>
 #include <ue/information/ConversionDescriptor.hpp>
 #include <ue/information/ConversionPolicy.hpp>
@@ -124,15 +126,7 @@ namespace
                                      EConversionReversibility::Undetermined};
     }
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ResultType> bool HasError(const TResult<ResultType>& result, std::errc error)
     {

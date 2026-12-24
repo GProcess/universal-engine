@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/foundation/Error.hpp>
 #include <ue/information/MutableValueView.hpp>
 #include <ue/information/Value.hpp>
@@ -162,15 +164,7 @@ namespace
 
     static_assert(!CDefaultCopyableOwnership<std::unique_ptr<int>>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     bool TestEmptyView()
     {

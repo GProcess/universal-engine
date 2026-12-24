@@ -1,3 +1,30 @@
+# Register timing and allocation executables separately for identical core-only pairs.
+function(ue_add_core_benchmark_pair name allocation_definition)
+    add_executable(ue_${name}_benchmarks ${ARGN})
+    add_executable(ue_${name}_allocation_benchmarks
+        ${ARGN}
+        benchmarks/AllocationTracking.cpp
+    )
+    target_compile_definitions(ue_${name}_allocation_benchmarks PRIVATE
+        ${allocation_definition}
+    )
+    foreach(target IN ITEMS ue_${name}_benchmarks ue_${name}_allocation_benchmarks)
+        target_link_libraries(${target} PRIVATE ue::core)
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+endfunction()
+
 if(UE_BUILD_BENCHMARKS)
     if(BUILD_TESTING)
         add_executable(ue_invocation_allocation_failure_tests
@@ -187,89 +214,20 @@ if(UE_BUILD_BENCHMARKS)
         )
     endforeach()
 
-    add_executable(ue_control_benchmarks
+    ue_add_core_benchmark_pair(control UE_CONTROL_ALLOCATION_BENCHMARK=1
         benchmarks/ControlBenchmarks.cpp
         benchmarks/ControlBenchmarkOperations.cpp
     )
-    add_executable(ue_control_allocation_benchmarks
-        benchmarks/ControlBenchmarks.cpp
-        benchmarks/ControlBenchmarkOperations.cpp
-        benchmarks/AllocationTracking.cpp
-    )
-    target_compile_definitions(ue_control_allocation_benchmarks PRIVATE
-        UE_CONTROL_ALLOCATION_BENCHMARK=1
-    )
-    foreach(target IN ITEMS ue_control_benchmarks ue_control_allocation_benchmarks)
-        target_link_libraries(${target} PRIVATE ue::core)
-        ue_enable_warnings(${target})
-        set_target_properties(${target} PROPERTIES
-            INTERPROCEDURAL_OPTIMIZATION OFF
-            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
-        )
-        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
-        add_custom_target(ue_run_${benchmark_name}
-            COMMAND "$<TARGET_FILE:${target}>"
-            DEPENDS ${target}
-            VERBATIM
-            USES_TERMINAL
-        )
-    endforeach()
 
-    add_executable(ue_sequence_benchmarks
+    ue_add_core_benchmark_pair(sequence UE_SEQUENCE_ALLOCATION_BENCHMARK=1
         benchmarks/SequenceBenchmarks.cpp
         benchmarks/SequenceBenchmarkOperations.cpp
     )
-    add_executable(ue_sequence_allocation_benchmarks
-        benchmarks/SequenceBenchmarks.cpp
-        benchmarks/SequenceBenchmarkOperations.cpp
-        benchmarks/AllocationTracking.cpp
-    )
-    target_compile_definitions(ue_sequence_allocation_benchmarks PRIVATE
-        UE_SEQUENCE_ALLOCATION_BENCHMARK=1
-    )
-    foreach(target IN ITEMS ue_sequence_benchmarks ue_sequence_allocation_benchmarks)
-        target_link_libraries(${target} PRIVATE ue::core)
-        ue_enable_warnings(${target})
-        set_target_properties(${target} PROPERTIES
-            INTERPROCEDURAL_OPTIMIZATION OFF
-            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
-        )
-        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
-        add_custom_target(ue_run_${benchmark_name}
-            COMMAND "$<TARGET_FILE:${target}>"
-            DEPENDS ${target}
-            VERBATIM
-            USES_TERMINAL
-        )
-    endforeach()
 
-    add_executable(ue_composition_benchmarks
+    ue_add_core_benchmark_pair(composition UE_COMPOSITION_ALLOCATION_BENCHMARK=1
         benchmarks/CompositionBenchmarks.cpp
         benchmarks/CompositionBenchmarkOperations.cpp
     )
-    add_executable(ue_composition_allocation_benchmarks
-        benchmarks/CompositionBenchmarks.cpp
-        benchmarks/CompositionBenchmarkOperations.cpp
-        benchmarks/AllocationTracking.cpp
-    )
-    target_compile_definitions(ue_composition_allocation_benchmarks PRIVATE
-        UE_COMPOSITION_ALLOCATION_BENCHMARK=1
-    )
-    foreach(target IN ITEMS ue_composition_benchmarks ue_composition_allocation_benchmarks)
-        target_link_libraries(${target} PRIVATE ue::core)
-        ue_enable_warnings(${target})
-        set_target_properties(${target} PROPERTIES
-            INTERPROCEDURAL_OPTIMIZATION OFF
-            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
-        )
-        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
-        add_custom_target(ue_run_${benchmark_name}
-            COMMAND "$<TARGET_FILE:${target}>"
-            DEPENDS ${target}
-            VERBATIM
-            USES_TERMINAL
-        )
-    endforeach()
 
     add_executable(ue_invocation_benchmarks
         benchmarks/InvocationBenchmarks.cpp

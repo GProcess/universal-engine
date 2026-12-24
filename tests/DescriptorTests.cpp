@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/Version.hpp>
 #include <ue/information/Descriptor.hpp>
 #include <ue/information/Identity.hpp>
@@ -46,15 +48,7 @@ namespace
 
     static_assert(!CRvalueSemanticIdAccessible<RepresentationDescriptor>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     bool MatchesVersion(SVersion version, SVersion expected) noexcept
     {

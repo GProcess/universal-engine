@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/Version.hpp>
 #include <ue/contract/ArgumentValidation.hpp>
 #include <ue/contract/ContractDeclarations.hpp>
@@ -54,15 +56,7 @@ namespace
         .Effects = contracts::EDeclarationCoverage::Complete,
         .Authority = contracts::EDeclarationCoverage::Complete};
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ResultType>
     bool HasError(const ue::TResult<ResultType>& result, std::error_code error)

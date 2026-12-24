@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/execution/ByteStream.hpp>
 #include <ue/execution/ExecutionWorker.hpp>
 
@@ -26,14 +28,7 @@ namespace
     static_assert(!std::is_copy_assignable_v<ByteStream>);
     static_assert(!std::is_move_assignable_v<ByteStream>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename T> bool IsError(const ue::TResult<T>& result, std::errc error)
     {

@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include "AllocationTracking.hpp"
 
 #include <ue/contract/ArgumentValidation.hpp>
@@ -76,15 +78,7 @@ namespace
         const SProbe* Probe;
     };
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     ue::TResult<void> Execute(information::ValueView state, contracts::ArgumentSequenceView,
                               invocation::InvocationOutputWriter& writer)

@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/execution/ExecutionWorker.hpp>
 #include <ue/execution/FlowControl.hpp>
 
@@ -24,14 +26,7 @@ namespace
     static_assert(!std::is_move_constructible_v<Events>);
     static_assert(!std::is_move_constructible_v<WaitingByteStream>);
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename T> bool IsError(const ue::TResult<T>& result, std::errc error)
     {

@@ -1,3 +1,5 @@
+#include "Check.hpp"
+
 #include <ue/authority/AuthorityGrant.hpp>
 #include <ue/authority/ProtectedOperation.hpp>
 #include <ue/contract/ContractDeclarations.hpp>
@@ -121,15 +123,7 @@ namespace
         return {};
     }
 
-    bool Check(bool condition, std::string_view description)
-    {
-        if (!condition)
-        {
-            std::cerr << "Failed: " << description << '\n';
-        }
-
-        return condition;
-    }
+    using ue::tests::Check;
 
     template <typename ValueType>
     bool HasError(const ue::TResult<ValueType>& result, std::error_code error)

@@ -187,8 +187,9 @@ cleanup approval. [086.1 qualified and closed](https://github.com/GProcess/unive
 records F002/F003 extraction, actual targeted regression and paired
 session measurements. [086.2 qualified and closed](https://github.com/GProcess/universal-engine/pull/86#issuecomment-8037899386).
 [Task 086.3 build and tooling refactoring](decisions/086-3-build-tooling-refactoring.md)
-starts the F004–F006, F011 and F014 work. Resume candidate review and
-applicable qualification; parent Task 086/G06 remain open. No new material
+records the F004–F006, F011 and F014 refactoring and actual focused
+controls. Resume full configured inventory comparison and applicable
+qualification; parent Task 086/G06 remain open. No new material
 resource budget, public contract, security choice or release authorized.
 Local synchronization can be grouped.
 
