@@ -39,15 +39,16 @@ namespace ue::examples::control
         const SNumber* Previous;
     };
 
-    template <typename T>
-    information::NativeRepresentation Representation(std::string_view id)
+    template <typename T> information::NativeRepresentation Representation(std::string_view id)
     {
         const auto semantic = information::SemanticTypeDescriptor::Create(
-            information::SemanticTypeId::Parse(id).value(), {1, 0, 0}).value();
+                                  information::SemanticTypeId::Parse(id).value(), {1, 0, 0})
+                                  .value();
         return information::NativeRepresentation::Create<T>(
-            information::RepresentationDescriptor::Create(
-                information::RepresentationId::Parse(id).value(), {1, 0, 0}, semantic)
-                .value()).value();
+                   information::RepresentationDescriptor::Create(
+                       information::RepresentationId::Parse(id).value(), {1, 0, 0}, semantic)
+                       .value())
+            .value();
     }
 
     struct SContract
@@ -55,16 +56,22 @@ namespace ue::examples::control
         SContract(std::string_view id, const information::NativeRepresentation& input,
                   const information::NativeRepresentation& output, std::string_view outputName)
             : Signature(contract::ContractSignature::Create(
-                contract::ContractDescriptor::Create(
-                    information::ContractId::Parse(id).value(), {1, 0, 0}).value(),
-                {contract::InformationRequirement::Create(
-                    "state", input, contract::EInformationPresence::Required).value()},
-                {contract::InformationRequirement::Create(
-                    outputName, output, contract::EInformationPresence::Required).value()}).value()),
-              Declarations(contract::ContractDeclarations::Create(
-                  Signature.Descriptor(), {}, seq::fixture::Complete).value()),
+                            contract::ContractDescriptor::Create(
+                                information::ContractId::Parse(id).value(), {1, 0, 0})
+                                .value(),
+                            {contract::InformationRequirement::Create(
+                                 "state", input, contract::EInformationPresence::Required)
+                                 .value()},
+                            {contract::InformationRequirement::Create(
+                                 outputName, output, contract::EInformationPresence::Required)
+                                 .value()})
+                            .value()),
+              Declarations(contract::ContractDeclarations::Create(Signature.Descriptor(), {},
+                                                                  seq::fixture::Complete)
+                               .value()),
               View(contract::ContractView::Create(Signature,
-                  {.Declarations = std::cref(Declarations)}).value())
+                                                  {.Declarations = std::cref(Declarations)})
+                       .value())
         {
         }
 
@@ -92,11 +99,13 @@ namespace ue::examples::control
         std::stop_source* Stop = nullptr;
     };
 
-    inline TResult<void> Execute(information::ValueView value, contract::ArgumentSequenceView inputs,
+    inline TResult<void> Execute(information::ValueView value,
+                                 contract::ArgumentSequenceView inputs,
                                  invocation::InvocationOutputWriter& writer)
     {
         const auto* state = value.TryGet<SState*>();
-        const auto* number = inputs.empty() ? nullptr : inputs.front().Value.NativeView().TryGet<SNumber>();
+        const auto* number =
+            inputs.empty() ? nullptr : inputs.front().Value.NativeView().TryGet<SNumber>();
         if (state == nullptr || *state == nullptr || number == nullptr)
         {
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
@@ -115,20 +124,22 @@ namespace ue::examples::control
         if (current.Operation == EOperation::Predicate)
         {
             auto owned = information::SemanticValue::Bind(
-                *current.Representation, information::Value::Make<bool>(number->Value < current.Target));
+                *current.Representation,
+                information::Value::Make<bool>(number->Value < current.Target));
             return writer.Add("condition", std::move(owned.value()));
         }
 
         const long long n = number->Value;
-        const auto next = current.Operation == EOperation::Increment ? n + 1 :
-                          current.Operation == EOperation::Double ? n * 2 : n;
+        const auto next = current.Operation == EOperation::Increment ? n + 1
+                          : current.Operation == EOperation::Double  ? n * 2
+                                                                     : n;
         if (next > std::numeric_limits<int>::max() || next < std::numeric_limits<int>::min())
         {
             return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
         }
         auto owned = information::SemanticValue::Bind(
-            *current.Representation, information::Value::Make<SNumber>(
-                static_cast<int>(next), current.Destroyed, number));
+            *current.Representation,
+            information::Value::Make<SNumber>(static_cast<int>(next), current.Destroyed, number));
         return writer.Add(current.Operation == EOperation::Increment ? "state" : "result",
                           std::move(owned.value()));
     }
@@ -139,15 +150,18 @@ namespace ue::examples::control
                const information::NativeRepresentation& output, EOperation operation,
                std::string_view outputName)
             : Descriptor(contributions::ContributionDescriptor::Create(
-                  information::ContributionId::Parse(id).value(), {1, 0, 0},
-                  information::ContributionKindId::Parse("example.native").value()).value()),
-              Contribution(contributions::ContributionView::Create(Descriptor, contract.View).value()),
-              Binding(contributions::ContributionBinding::Create(contract.View, Contribution).value()),
+                             information::ContributionId::Parse(id).value(), {1, 0, 0},
+                             information::ContributionKindId::Parse("example.native").value())
+                             .value()),
+              Contribution(
+                  contributions::ContributionView::Create(Descriptor, contract.View).value()),
+              Binding(
+                  contributions::ContributionBinding::Create(contract.View, Contribution).value()),
               State{&output, operation},
               Endpoint(invocation::InvocationEndpoint::Create(
-                  Contribution, Execute, information::ValueView::Borrow(StatePointer)).value()),
-              Graph(MakeGraph(contract.View, outputName)),
-              Plan(MakePlan())
+                           Contribution, Execute, information::ValueView::Borrow(StatePointer))
+                           .value()),
+              Graph(MakeGraph(contract.View, outputName)), Plan(MakePlan())
         {
         }
 
@@ -162,7 +176,7 @@ namespace ue::examples::control
         comp::SControlChild Child() const&& = delete;
 
         static comp::CompositionDefinition MakeGraph(contract::ContractView view,
-                                                       std::string_view outputName)
+                                                     std::string_view outputName)
         {
             const std::array nodes{comp::SNodeSpec{"operation", view}};
             const std::array links{
@@ -170,7 +184,8 @@ namespace ue::examples::control
                                       {comp::EPortRole::NodeInput, "operation", "state"}},
                 comp::SConnectionSpec{{comp::EPortRole::NodeOutput, "operation", outputName},
                                       {comp::EPortRole::CompositionOutput, "", outputName}}};
-            return comp::CompositionDefinition::Create(view, nodes, links, seq::fixture::Limits).value();
+            return comp::CompositionDefinition::Create(view, nodes, links, seq::fixture::Limits)
+                .value();
         }
 
         comp::SequencePlan MakePlan() const
@@ -199,31 +214,39 @@ namespace ue::examples::control
 
     struct SFixture
     {
-        information::NativeRepresentation Number = Representation<SNumber>("example.control.number");
+        information::NativeRepresentation Number =
+            Representation<SNumber>("example.control.number");
         information::NativeRepresentation Boolean = Representation<bool>("example.control.boolean");
         SContract PredicateContract{"example.control.predicate", Number, Boolean, "condition"};
         SContract BodyContract{"example.control.body", Number, Number, "state"};
         SContract ResultContract{"example.control.result", Number, Number, "result"};
-        SChild Predicate{"example.control.test", PredicateContract, Boolean,
-                         EOperation::Predicate, "condition"};
-        SChild Body{"example.control.increment", BodyContract, Number, EOperation::Increment, "state"};
-        SChild Finalizer{"example.control.finalize", ResultContract, Number,
-                         EOperation::Finalize, "result"};
-        SChild Alternative{"example.control.double", ResultContract, Number,
-                           EOperation::Double, "result"};
+        SChild Predicate{"example.control.test", PredicateContract, Boolean, EOperation::Predicate,
+                         "condition"};
+        SChild Body{"example.control.increment", BodyContract, Number, EOperation::Increment,
+                    "state"};
+        SChild Finalizer{"example.control.finalize", ResultContract, Number, EOperation::Finalize,
+                         "result"};
+        SChild Alternative{"example.control.double", ResultContract, Number, EOperation::Double,
+                           "result"};
         SNumber Initial{0};
         std::array<contract::SNamedArgument, 1> Inputs{contract::SNamedArgument{
-            "state", information::SemanticValueView::Bind(
-                Number, information::ValueView::Borrow(Initial)).value()}};
-        comp::ControlPlan Conditional = comp::ControlPlan::CreateConditional(
-            ResultContract.View, Predicate.Child(), Finalizer.Child(), Alternative.Child(), Boolean, 2).value();
-        comp::ControlPlan Repetition = comp::ControlPlan::CreateRepetition(
-            ResultContract.View, Predicate.Child(), Body.Child(), Finalizer.Child(), Boolean, {3, 8}).value();
+            "state",
+            information::SemanticValueView::Bind(Number, information::ValueView::Borrow(Initial))
+                .value()}};
+        comp::ControlPlan Conditional =
+            comp::ControlPlan::CreateConditional(ResultContract.View, Predicate.Child(),
+                                                 Finalizer.Child(), Alternative.Child(), Boolean, 2)
+                .value();
+        comp::ControlPlan Repetition =
+            comp::ControlPlan::CreateRepetition(ResultContract.View, Predicate.Child(),
+                                                Body.Child(), Finalizer.Child(), Boolean, {3, 8})
+                .value();
     };
 
     inline const SNumber* Answer(contract::ArgumentSequenceView outputs)
     {
-        return outputs.size() == 1 && outputs.front().Name == "result" ?
-               outputs.front().Value.NativeView().TryGet<SNumber>() : nullptr;
+        return outputs.size() == 1 && outputs.front().Name == "result"
+                   ? outputs.front().Value.NativeView().TryGet<SNumber>()
+                   : nullptr;
     }
 } // namespace ue::examples::control

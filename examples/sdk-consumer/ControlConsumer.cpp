@@ -27,7 +27,8 @@ namespace
     {
         ctrl::SFixture f;
         Require(f.Predicate.State.Calls == 0 && f.Finalizer.State.Calls == 0 &&
-                    f.Alternative.State.Calls == 0, "Pure plan construction");
+                    f.Alternative.State.Calls == 0,
+                "Pure plan construction");
         f.Initial.Value = 2;
         auto selected = f.Conditional.Execute(f.Inputs, ctrl::Policy);
         Require(selected && selected->SelectedBranch() == true &&
@@ -44,7 +45,8 @@ namespace
 
         const auto denied = f.Conditional.Execute(f.Inputs, {});
         Require(!denied && denied.error().Phase == comp::EControlPhase::Admission &&
-                    denied.error().CompletedInvocations == 0, "Outer admission required");
+                    denied.error().CompletedInvocations == 0,
+                "Outer admission required");
         f.Predicate.State.Fail = true;
         const auto failed = f.Conditional.Execute(f.Inputs, ctrl::Policy);
         Require(!failed && failed.error().Phase == comp::EControlPhase::Predicate &&
@@ -59,19 +61,23 @@ namespace
                     branchFailure.error().CompletedInvocations == 1 &&
                     branchFailure.error().Child->Invocation->BehaviorCalled(),
                 "Preserve branch failure and progress");
-        Require(!comp::ControlPlan::CreateConditional(
-                    f.ResultContract.View, f.Predicate.Child(), f.Finalizer.Child(),
-                    f.Body.Child(), f.Boolean, 2), "Incompatible unselected branch refused");
+        Require(!comp::ControlPlan::CreateConditional(f.ResultContract.View, f.Predicate.Child(),
+                                                      f.Finalizer.Child(), f.Body.Child(),
+                                                      f.Boolean, 2),
+                "Incompatible unselected branch refused");
         const auto otherBoolean = ctrl::Representation<bool>("example.control.other_bool");
-        Require(!comp::ControlPlan::CreateConditional(
-                    f.ResultContract.View, f.Predicate.Child(), f.Finalizer.Child(),
-                    f.Alternative.Child(), otherBoolean, 2), "Exact predicate association required");
-        Require(!comp::ControlPlan::CreateConditional(
-                    f.ResultContract.View, f.Predicate.Child(), f.Finalizer.Child(),
-                    f.Alternative.Child(), f.Number, 2), "Non-boolean representation refused");
-        Require(!comp::ControlPlan::CreateConditional(
-                    f.ResultContract.View, f.Predicate.Child(), f.Finalizer.Child(),
-                    f.Alternative.Child(), f.Boolean, 1), "Worst case invocation budget");
+        Require(!comp::ControlPlan::CreateConditional(f.ResultContract.View, f.Predicate.Child(),
+                                                      f.Finalizer.Child(), f.Alternative.Child(),
+                                                      otherBoolean, 2),
+                "Exact predicate association required");
+        Require(!comp::ControlPlan::CreateConditional(f.ResultContract.View, f.Predicate.Child(),
+                                                      f.Finalizer.Child(), f.Alternative.Child(),
+                                                      f.Number, 2),
+                "Non-boolean representation refused");
+        Require(!comp::ControlPlan::CreateConditional(f.ResultContract.View, f.Predicate.Child(),
+                                                      f.Finalizer.Child(), f.Alternative.Child(),
+                                                      f.Boolean, 1),
+                "Worst case invocation budget");
     }
 
     void TestRepetition()
@@ -116,33 +122,39 @@ namespace
         const auto limited = f.Repetition.Execute(f.Inputs, ctrl::Policy);
         Require(!limited && limited.error().Phase == comp::EControlPhase::Limit &&
                     limited.error().CompletedIterations == 3 &&
-                    limited.error().CompletedInvocations == 7 &&
-                    f.Finalizer.State.Calls == 0 && destroyed == 3,
+                    limited.error().CompletedInvocations == 7 && f.Finalizer.State.Calls == 0 &&
+                    destroyed == 3,
                 "Limit refuses another body and releases states");
         const auto zero = comp::ControlPlan::CreateRepetition(
-            f.ResultContract.View, f.Predicate.Child(), f.Body.Child(), f.Finalizer.Child(),
-            f.Boolean, {0, 2}).value();
+                              f.ResultContract.View, f.Predicate.Child(), f.Body.Child(),
+                              f.Finalizer.Child(), f.Boolean, {0, 2})
+                              .value();
         const auto zeroFailure = zero.Execute(f.Inputs, ctrl::Policy);
         Require(!zeroFailure && zeroFailure.error().Phase == comp::EControlPhase::Limit &&
-                    zeroFailure.error().CompletedIterations == 0, "Zero budget with true predicate");
+                    zeroFailure.error().CompletedIterations == 0,
+                "Zero budget with true predicate");
         f.Predicate.State.Target = 0;
-        Require(zero.Execute(f.Inputs, ctrl::Policy).has_value(), "Zero budget false predicate finalizes");
+        Require(zero.Execute(f.Inputs, ctrl::Policy).has_value(),
+                "Zero budget false predicate finalizes");
         f.Predicate.State.Target = 3;
-        Require(!comp::ControlPlan::CreateRepetition(
-                    f.ResultContract.View, f.Predicate.Child(), f.Finalizer.Child(),
-                    f.Finalizer.Child(), f.Boolean, {3, 8}), "Incompatible state name rejected");
-        Require(!comp::ControlPlan::CreateRepetition(
-                    f.ResultContract.View, f.Predicate.Child(), f.Body.Child(),
-                    f.Finalizer.Child(), f.Boolean, {3, 7}), "Insufficient worst-case budget");
+        Require(!comp::ControlPlan::CreateRepetition(f.ResultContract.View, f.Predicate.Child(),
+                                                     f.Finalizer.Child(), f.Finalizer.Child(),
+                                                     f.Boolean, {3, 8}),
+                "Incompatible state name rejected");
+        Require(!comp::ControlPlan::CreateRepetition(f.ResultContract.View, f.Predicate.Child(),
+                                                     f.Body.Child(), f.Finalizer.Child(), f.Boolean,
+                                                     {3, 7}),
+                "Insufficient worst-case budget");
         constexpr auto max = std::numeric_limits<std::size_t>::max();
-        Require(!comp::ControlPlan::CreateRepetition(
-                    f.ResultContract.View, f.Predicate.Child(), f.Body.Child(),
-                    f.Finalizer.Child(), f.Boolean, {max, max}), "Overflow refused");
+        Require(!comp::ControlPlan::CreateRepetition(f.ResultContract.View, f.Predicate.Child(),
+                                                     f.Body.Child(), f.Finalizer.Child(), f.Boolean,
+                                                     {max, max}),
+                "Overflow refused");
         f.Finalizer.State.Fail = true;
         const auto finalFailure = f.Repetition.Execute(f.Inputs, ctrl::Policy);
         Require(!finalFailure && finalFailure.error().Phase == comp::EControlPhase::Finalizer &&
-                    finalFailure.error().CompletedIterations == 3 &&
-                    finalFailure.error().Child && destroyed == 6,
+                    finalFailure.error().CompletedIterations == 3 && finalFailure.error().Child &&
+                    destroyed == 6,
                 "Finalizer failure retains progress without publication");
     }
 
@@ -151,18 +163,19 @@ namespace
         ctrl::SFixture f;
         std::stop_source stop;
         f.Body.State.Stop = &stop;
-        const auto cancelled = f.Repetition.Execute(f.Inputs, ctrl::Policy,
-                                                    {.Stop = stop.get_token()});
+        const auto cancelled =
+            f.Repetition.Execute(f.Inputs, ctrl::Policy, {.Stop = stop.get_token()});
         Require(!cancelled && cancelled.error().Phase == comp::EControlPhase::Body &&
                     cancelled.error().Error == std::errc::operation_canceled &&
                     cancelled.error().CompletedIterations == 0 &&
-                    cancelled.error().CompletedInvocations == 2 &&
-                    f.Finalizer.State.Calls == 0, "Cancelled child preserves completed invocation");
+                    cancelled.error().CompletedInvocations == 2 && f.Finalizer.State.Calls == 0,
+                "Cancelled child preserves completed invocation");
         const auto expired = f.Repetition.Execute(f.Inputs, ctrl::Policy,
-            {.Deadline = ue::execution::Deadline::min()});
+                                                  {.Deadline = ue::execution::Deadline::min()});
         Require(!expired && expired.error().Phase == comp::EControlPhase::Boundary &&
                     expired.error().Error == std::errc::timed_out &&
-                    expired.error().CompletedInvocations == 0, "Deadline before execution");
+                    expired.error().CompletedInvocations == 0,
+                "Deadline before execution");
         f.Body.State.Stop = nullptr;
         f.Body.State.Fail = true;
         const auto failed = f.Repetition.Execute(f.Inputs, ctrl::Policy);

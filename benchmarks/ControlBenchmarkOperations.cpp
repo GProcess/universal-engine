@@ -7,8 +7,8 @@ namespace ue::benchmarks::control
     bool Direct(const examples::control::SFixture& fixture)
     {
         const auto outer = fixture.ResultContract.View;
-        if (!examples::control::Admit(outer, fixture.Inputs) ||
-            !outer.CheckMandatoryProperties() || !outer.ValidateBefore(fixture.Inputs))
+        if (!examples::control::Admit(outer, fixture.Inputs) || !outer.CheckMandatoryProperties() ||
+            !outer.ValidateBefore(fixture.Inputs))
         {
             return false;
         }
@@ -18,7 +18,8 @@ namespace ue::benchmarks::control
         auto state = contract::ArgumentSequenceView{fixture.Inputs};
         for (std::size_t i = 0; i <= 3; ++i)
         {
-            const auto condition = fixture.Predicate.Plan.Execute(state, examples::sequence::Policy);
+            const auto condition =
+                fixture.Predicate.Plan.Execute(state, examples::sequence::Policy);
             if (!condition || condition->Arguments().size() != 1)
             {
                 return false;

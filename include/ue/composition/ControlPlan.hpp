@@ -22,8 +22,8 @@ namespace ue::composition
         SSequencePolicy Policy;
     };
 
-    using ControlAdmissionOperation =
-        TResult<void> (*)(contract::ContractView, contract::ArgumentSequenceView);
+    using ControlAdmissionOperation = TResult<void> (*)(contract::ContractView,
+                                                        contract::ArgumentSequenceView);
 
     struct SControlPolicy
     {
@@ -75,8 +75,7 @@ namespace ue::composition
         ControlOutputs& operator=(ControlOutputs&&) = delete;
 
         ControlOutputs(ControlOutputs&& other) noexcept
-            : Owners_(std::move(other.Owners_)),
-              Iterations_(std::exchange(other.Iterations_, 0)),
+            : Owners_(std::move(other.Owners_)), Iterations_(std::exchange(other.Iterations_, 0)),
               Invocations_(std::exchange(other.Invocations_, 0)),
               Branch_(std::exchange(other.Branch_, std::nullopt))
         {
@@ -94,8 +93,7 @@ namespace ue::composition
 
         [[nodiscard]] contract::ArgumentSequenceView Arguments() const& noexcept
         {
-            return Owners_.empty() ? contract::ArgumentSequenceView{} :
-                                     Owners_.back().Arguments();
+            return Owners_.empty() ? contract::ArgumentSequenceView{} : Owners_.back().Arguments();
         }
 
         contract::ArgumentSequenceView Arguments() const&& = delete;
@@ -147,8 +145,8 @@ namespace ue::composition
                           std::reference_wrapper<const information::NativeRepresentation> boolean,
                           std::size_t maxInvocations) noexcept
         {
-            const ControlPlan plan{interface, predicate, whenTrue, whenFalse, boolean,
-                                   {0, maxInvocations}, false};
+            const ControlPlan plan{interface, predicate,           whenTrue, whenFalse,
+                                   boolean,   {0, maxInvocations}, false};
 
             if (const auto checked = plan.CheckAssociations(); !checked)
             {
@@ -278,20 +276,21 @@ namespace ue::composition
 
             if (inputs.size() > Interface_.Signature().Inputs().size())
             {
-                return Fail(Phase::Preflight,
-                            std::make_error_code(std::errc::invalid_argument), 0, 0);
+                return Fail(Phase::Preflight, std::make_error_code(std::errc::invalid_argument), 0,
+                            0);
             }
 
-            if (const auto checked = contract::CheckInputs(Interface_.Signature(), inputs,
-                                                           policy.Arguments); !checked)
+            if (const auto checked =
+                    contract::CheckInputs(Interface_.Signature(), inputs, policy.Arguments);
+                !checked)
             {
                 return Fail(Phase::Preflight, checked.error(), 0, 0);
             }
 
             if (policy.Admit == nullptr)
             {
-                return Fail(Phase::Admission,
-                            std::make_error_code(std::errc::permission_denied), 0, 0);
+                return Fail(Phase::Admission, std::make_error_code(std::errc::permission_denied), 0,
+                            0);
             }
 
             if (const auto stopped = Boundary(control); !stopped)
@@ -330,8 +329,8 @@ namespace ue::composition
 
                 bool decision = false;
                 {
-                    const auto evaluated = Predicate_.Plan.get().Execute(state, Predicate_.Policy,
-                                                                        control);
+                    const auto evaluated =
+                        Predicate_.Plan.get().Execute(state, Predicate_.Policy, control);
                     if (!evaluated)
                     {
                         return ChildFailure(Phase::Predicate, evaluated.error(), result);
@@ -339,14 +338,15 @@ namespace ue::composition
 
                     result.Invocations_ += Predicate_.Plan.get().Steps().size();
                     const auto arguments = evaluated->Arguments();
-                    const auto* value = arguments.size() == 1 &&
-                                                arguments.front().Value.Association() == &Boolean_.get()
-                                            ? arguments.front().Value.NativeView().TryGet<bool>()
-                                            : nullptr;
+                    const auto* value =
+                        arguments.size() == 1 &&
+                                arguments.front().Value.Association() == &Boolean_.get()
+                            ? arguments.front().Value.NativeView().TryGet<bool>()
+                            : nullptr;
                     if (value == nullptr)
                     {
-                        return Failure(Phase::Predicate,
-                                       make_error_code(EErrorCode::InvalidState), result);
+                        return Failure(Phase::Predicate, make_error_code(EErrorCode::InvalidState),
+                                       result);
                     }
                     decision = *value;
                 }
@@ -404,8 +404,9 @@ namespace ue::composition
                 return Failure(Phase::Boundary, stopped.error(), result);
             }
 
-            if (const auto checked = Interface_.ValidateAfter(inputs, result.Arguments(),
-                                                               policy.Arguments); !checked)
+            if (const auto checked =
+                    Interface_.ValidateAfter(inputs, result.Arguments(), policy.Arguments);
+                !checked)
             {
                 return Failure(Phase::AfterExecution, checked.error(), result);
             }
@@ -419,8 +420,8 @@ namespace ue::composition
         }
 
     private:
-        ControlPlan(contract::ContractView interface, SControlChild predicate,
-                    SControlChild first, SControlChild second,
+        ControlPlan(contract::ContractView interface, SControlChild predicate, SControlChild first,
+                    SControlChild second,
                     std::reference_wrapper<const information::NativeRepresentation> boolean,
                     SControlLimits limits, bool repetition) noexcept
             : Interface_(interface), Predicate_(predicate), First_(first), Second_(second),
@@ -486,8 +487,9 @@ namespace ue::composition
             return true;
         }
 
-        [[nodiscard]] static bool SamePorts(std::span<const contract::InformationRequirement> left,
-                                            std::span<const contract::InformationRequirement> right) noexcept
+        [[nodiscard]] static bool
+        SamePorts(std::span<const contract::InformationRequirement> left,
+                  std::span<const contract::InformationRequirement> right) noexcept
         {
             if (left.size() != right.size())
             {
@@ -496,12 +498,14 @@ namespace ue::composition
 
             for (const auto& port : left)
             {
-                const auto found = std::ranges::find_if(right, [&](const auto& other)
-                {
-                    return port.Name() == other.Name() &&
-                           port.Representation() == other.Representation() &&
-                           port.IsRequired() == other.IsRequired();
-                });
+                const auto found = std::ranges::find_if(
+                    right,
+                    [&](const auto& other)
+                    {
+                        return port.Name() == other.Name() &&
+                               port.Representation() == other.Representation() &&
+                               port.IsRequired() == other.IsRequired();
+                    });
                 if (found == right.end())
                 {
                     return false;
@@ -561,9 +565,9 @@ namespace ue::composition
              std::size_t invocations, std::optional<bool> branch = std::nullopt,
              std::optional<SSequenceFailure> child = std::nullopt) noexcept
         {
-            return std::unexpected(SControlFailure{
-                phase, error ? error : make_error_code(EErrorCode::InvalidState), iterations,
-                invocations, branch, child});
+            return std::unexpected(
+                SControlFailure{phase, error ? error : make_error_code(EErrorCode::InvalidState),
+                                iterations, invocations, branch, child});
         }
 
         [[nodiscard]] static std::unexpected<SControlFailure>
