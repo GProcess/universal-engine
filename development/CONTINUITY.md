@@ -173,10 +173,16 @@ closes G02/G03 and representative Q-28.
 [Task 084 platform qualification](decisions/084-platform-qualification.md)
 records G04/Q-29 evidence across the tested Windows/Linux profiles.
 [Task 084 qualified and closed](https://github.com/GProcess/universal-engine/pull/82#issuecomment-8034536304).
-[Task 085 performance qualification candidate](decisions/085-resource-performance-qualification.md)
-records current reference measurements and extends benchmark coverage.
-Resume G05/Q-30 qualification and integration, not Task 086.
-No material resource budget or public contract change authorized.
+[Task 085 performance qualification](decisions/085-resource-performance-qualification.md)
+records current reference measurements and expanded benchmark coverage.
+[Task 085 qualified and closed](https://github.com/GProcess/universal-engine/pull/83#issuecomment-8035539190) closes G05 and representative Q-30.
+The [maintainer-approved V1 quality amendment](https://github.com/GProcess/universal-engine/pull/83#issuecomment-8035435346) is recorded in the
+[amended M08 plan](decisions/m08-task-plan.md#approved-v1-quality-amendment)
+and canonical roadmap. After protected planning-increment integration
+and qualification, resume 086.1 — whole-codebase and repository audit,
+within Task 086 — Codebase, Public API and Contract Stabilization.
+No Task 086 implementation before that gate. No new material resource
+budget, public contract, security choice or release authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

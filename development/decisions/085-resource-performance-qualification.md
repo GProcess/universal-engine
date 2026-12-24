@@ -1,7 +1,7 @@
 # Task 085 — Resource and Performance Qualification
 
-Status: qualification candidate, G05/Q-30 open until complete applicable
-evidence and integration. Baseline main `f05b05e15744b2f71d4dbb0bf7d9e18eff4035e4`,
+Status: integrated and qualified in the representative scope; G05 and
+Q-30 closed. See final disposition in §7. Baseline main `f05b05e15744b2f71d4dbb0bf7d9e18eff4035e4`,
 tree `990113246d017aa910b7b73de99651262243fa51`. Official version remains 0.6.0.
 [Task 084 closure](https://github.com/GProcess/universal-engine/pull/82#issuecomment-8034536304),
 [approved M08 plan](m08-task-plan.md),
@@ -303,3 +303,24 @@ ineligible for these build-input changes. Record the exact gate.
 G05/Q-30 and Task 085 remain open; do not start Task 086 until
 applicable evidence and integration closure. G06–G10 and full
 integrated candidate/final acceptance remain mandatory.
+
+## 7. Integrated qualification and final disposition
+
+The preceding candidate evidence and limitations are retained. The
+[complete pre-integration receipt](https://github.com/GProcess/universal-engine/pull/83#issuecomment-8035503139)
+and [integration closure](https://github.com/GProcess/universal-engine/pull/83#issuecomment-8035539190)
+supersede all pending gate statements. Exact main `68abd5d84fd75ecbe8afd8bd505fff6a79bf5465`, tree
+`5c65a7427b1ba4ef591f755cad95ed0df7860e79`; 27/27 full PR jobs, five outer/eleven inner audits,
+four exact-main INT-01 proofs passed. All 132 allocation program
+executions, 36 added timing target executions, 90 remote process
+observations, 60 remote idle windows and 12 positive CPU controls
+passed. Actual native Windows CLI median startup/read-64-MiB wall
+4.574400/47.406100 ms, peak working set 4526080/4644864 bytes;
+idle median CPU counter 0 ms in the four scenarios, one inactive
+observation 15.625 ms, thread counts 4/4/5/5 relative to observed
+baseline. Counter granularity is not zero CPU. No universal SLA,
+new numerical budget or attributable regression asserted. G05 and
+representative Q-30 are closed, subject to reassessment of affected
+inputs and final 1.0 acceptance. [Approved quality amendment](m08-task-plan.md#approved-v1-quality-amendment)
+requires qualified codebase consolidation before API freeze; preserve
+all existing performance and protection invariants.
