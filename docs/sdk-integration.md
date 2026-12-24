@@ -77,6 +77,9 @@ See [Extension-provided Execution](extension-provided-execution.md).
 The framed interaction consumer demonstrates an independent codec and
 two typed participants exchanging data through bounded native streams.
 See [Extension-provided Interaction](extension-provided-interaction.md).
+The restrictive policy consumer demonstrates an independent authority
+policy selecting held grants before an actual mediated protected effect.
+See [Extension-provided Authority](extension-provided-authority.md).
 
 The installed SDK consumer also demonstrates the optional native
 execution lifecycle record, including refusal of an invalid transition.
