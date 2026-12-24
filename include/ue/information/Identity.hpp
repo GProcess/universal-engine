@@ -54,6 +54,7 @@ namespace ue::information
         struct SContributionIdTag;
         struct SExtensionIdTag;
         struct SContributionKindIdTag;
+        struct SExtensionPointIdTag;
 
         template <typename TagType> class TQualifiedId final
         {
@@ -127,4 +128,6 @@ namespace ue::information
     using ExtensionId = detail::TQualifiedId<detail::SExtensionIdTag>;
 
     using ContributionKindId = detail::TQualifiedId<detail::SContributionKindIdTag>;
+
+    using ExtensionPointId = detail::TQualifiedId<detail::SExtensionPointIdTag>;
 } // namespace ue::information
