@@ -190,10 +190,13 @@ session measurements. [086.2 qualified and closed](https://github.com/GProcess/u
 records the F004–F006, F011 and F014 refactoring and actual focused
 controls. [086.3 qualified and closed](https://github.com/GProcess/universal-engine/pull/87#issuecomment-8040099484).
 [Task 086.4 quality and regression assurance](decisions/086-4-quality-regression-assurance.md)
-starts permanent installed-header, composition, lifecycle and malformed
-input controls. Continue static analysis, coverage and bounded fuzzing;
-full qualification and F001 disposition remain pending. Parent Task 086/G06 remain open. No new material
-resource budget, public contract, security choice or release authorized.
+records permanent installed-header, composition, lifecycle and malformed
+input controls. [086.4 qualified and closed](https://github.com/GProcess/universal-engine/pull/88#issuecomment-8044670011).
+The maintainer approved API-0865-01–03; [086.5 stabilization](decisions/086-5-api-contract-stabilization.md)
+records the exact installed inventory, source stability boundary and
+naming exception. Resume applicable candidate qualification; parent
+Task 086/G06 remain open until closure. No new material resource budget,
+ABI/security choice or release authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
