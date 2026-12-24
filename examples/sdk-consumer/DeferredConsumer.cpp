@@ -32,6 +32,7 @@ namespace
         const auto facts = result->Facts;
         Require(facts.State == ex::EExecutionState::Terminated && facts.WorkerLaunched &&
                     facts.WorkerEntered && facts.TargetMayHaveRun && facts.CompletionReady &&
+                    facts.CompletionDelivered &&
                     !facts.ObservationExpired && !facts.StopRequested, "Observed termination");
         Require(f.ProviderState.Calls == 1 && f.TargetState.Calls == 1 &&
                     f.TargetState.Thread != std::this_thread::get_id() &&
@@ -40,6 +41,16 @@ namespace
         auto moved = std::move(*result);
         Require(demo::seq::HasAnswer(moved.Outputs.Arguments(), 21) &&
                     result->Outputs.Arguments().empty(), "Move-only result retained");
+    }
+
+    ue::TResult<void> AttemptLaunchDuringAdmission(
+        const ue::contributions::ContributionBinding&,
+        const ue::invocation::InvocationEndpoint&,
+        ue::contract::ArgumentSequenceView inputs, ue::contract::SArgumentValidationPolicy)
+    {
+        const auto* submission = inputs.front().Value.NativeView().TryGet<ext::DeferredSubmission>();
+        Require(submission != nullptr && !submission->Launch(), "Admission cannot launch");
+        return {};
     }
 
     void Refusals()
@@ -82,12 +93,32 @@ namespace
         Require(!execute(policies, f.TargetEndpoint, f.Point) &&
                     f.ProviderState.Calls == 0, "Independent provider invocation admission");
         policies = f.Policies();
+        policies.ProviderInvocation.Admit = AttemptLaunchDuringAdmission;
+        const auto premature = execute(policies, f.TargetEndpoint, f.Point);
+        Require(!premature && premature.error().Phase == Launch &&
+                    !premature.error().Facts.WorkerLaunched && f.ProviderState.Calls == 0,
+                "Admission callback cannot substitute for executor");
+        policies = f.Policies();
         policies.TargetInvocation.Admit = demo::seq::DenyNode;
         const auto denied = execute(policies, f.TargetEndpoint, f.Point);
         Require(!denied && denied.error().Phase == Target && denied.error().Invocation &&
                     !denied.error().Facts.TargetMayHaveRun &&
                     denied.error().Facts.State == ex::EExecutionState::Terminated &&
                     f.TargetState.Calls == 0, "Independent target invocation admission");
+
+        // A declared effect is refused before provider behavior.
+        demo::seq::fixture::SContract effectContract{
+            "example.deferred.effect", f.Representation,
+            ue::contract::EInformationPresence::Required,
+            ue::contract::EInformationPresence::Required,
+            {demo::seq::fixture::MakeProperty(ue::contract::EContractPropertyKind::Effect,
+                                             ue::contract::EPropertyRequirement::Mandatory)}};
+        demo::seq::SOperation effect{"example.deferred.effect", effectContract,
+                                     f.Representation, false};
+        const auto beforeEffect = f.ProviderState.Calls;
+        Require(!ext::ExtensionExecution::Execute(f.Catalog, f.Point, f.Selected,
+            f.ProviderEndpoint, effect.Binding, effect.Endpoint, f.Inputs, f.Policies(), {1, 1}) &&
+            f.ProviderState.Calls == beforeEffect, "Protected/effect target refused");
 
         f.Catalog.WithdrawAssociation(f.Point, f.Provider.Id(), f.Provider.Version(),
                                       ue::examples::points::Allow).value();

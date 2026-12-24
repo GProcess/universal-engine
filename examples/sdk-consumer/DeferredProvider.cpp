@@ -14,7 +14,7 @@ namespace ue::examples::deferred
         if (provider == nullptr || submission == nullptr)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         // Fixture state is stable and owned by the synchronous caller.
-        auto& current = const_cast<SProviderState&>(*provider);
+        const auto& current = *provider;
         ++current.Calls;
         if (current.Mode == EProviderMode::NoLaunch)
             return {};

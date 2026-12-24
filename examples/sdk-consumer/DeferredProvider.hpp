@@ -17,7 +17,7 @@ namespace ue::examples::deferred
     struct SProviderState
     {
         EProviderMode Mode = EProviderMode::Normal;
-        unsigned int Calls = 0;
+        mutable unsigned int Calls = 0;
         std::stop_source* Stop = nullptr;
     };
 

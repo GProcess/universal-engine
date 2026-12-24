@@ -22,7 +22,10 @@ submission input of native type DeferredSubmission and no outputs.
 A separately compiled trusted static executor calls Launch once.
 The submission is borrowed only during the provider invocation on the
 calling thread. It must not be retained, called by a validator or
-transferred across threads. It exposes neither target code nor authority.
+transferred across threads. The invocation pipeline enables Launch only
+inside provider behavior; admission, mandatory property and validation
+callbacks cannot substitute for a provider submission. It exposes
+neither target code nor authority.
 The host owns the pending worker, completion and release gate. Duplicate
 or absent submission, refusal or exception cannot release target work.
 No provider claim of success or termination is accepted.
@@ -67,7 +70,8 @@ requirements. Failures distinguish selection, admission, submission,
 launch, release, observation, join, target and exception; retain the
 original invocation failure or exception when available. Worker launch,
 actual work entry, possible target behavior, completion readiness,
-deadline observation and stop request are separate facts.
+successful completion delivery, deadline observation and stop request
+are separate facts.
 
 The paired benchmark measures a fixed checked native worker and the
 extension-selected deferred worker, with the same target, completion and

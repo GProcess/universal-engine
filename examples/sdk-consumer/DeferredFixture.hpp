@@ -25,14 +25,14 @@ namespace ue::examples::deferred
     struct STargetState
     {
         const information::NativeRepresentation* Representation;
-        unsigned int Calls = 0;
-        std::thread::id Thread;
+        mutable unsigned int Calls = 0;
+        mutable std::thread::id Thread{};
         ETargetMode Mode = ETargetMode::Normal;
         std::stop_source* Stop = nullptr;
-        ex::OptionalDeadline Deadline;
+        ex::OptionalDeadline Deadline{};
         ext::PointCatalog* Catalog = nullptr;
         const ext::PointHandle* Point = nullptr;
-        bool ReentryRefused = false;
+        mutable bool ReentryRefused = false;
     };
 
     TResult<void> TargetOperation(information::ValueView state,

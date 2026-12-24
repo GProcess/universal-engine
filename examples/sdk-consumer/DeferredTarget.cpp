@@ -11,7 +11,7 @@ namespace ue::examples::deferred
         const auto* data = state.TryGet<STargetState>();
         if (data == nullptr)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
-        auto& current = const_cast<STargetState&>(*data);
+        const auto& current = *data;
         ++current.Calls;
         current.Thread = std::this_thread::get_id();
         if (current.Mode == ETargetMode::Fail)

@@ -116,6 +116,7 @@ namespace ue::extension
         bool WorkerEntered = false;
         bool TargetMayHaveRun = false;
         bool CompletionReady = false;
+        bool CompletionDelivered = false;
         bool ObservationExpired = false;
         bool StopRequested = false;
     };
@@ -276,8 +277,25 @@ namespace ue::extension
                             if (!value)
                                 return run.Refuse(Submission, value.error());
                             const std::array args{contract::SNamedArgument{"submission", *value}};
-                            const auto submitted = invocation::Invoke(
-                                binding, provider, args, policies.ProviderInvocation);
+                            // Preserve the established invocation pipeline while
+                            // enabling submission only during provider behavior,
+                            // not admission, property or argument callbacks.
+                            const auto admitted = invocation::CheckInvocationAdmission(
+                                binding, provider, args, policies.ProviderInvocation.Admit,
+                                policies.ProviderInvocation.Arguments);
+                            if (!admitted)
+                                return run.Refuse(Submission, admitted.error(),
+                                    invocation::SInvocationFailure{
+                                        invocation::EInvocationPhase::Admission, admitted.error()});
+                            if (run.LaunchError)
+                                return run.Refuse(Launch, run.LaunchError);
+                            const auto submitted = invocation::detail::InvokeAdmitted(
+                                binding, provider, args, policies.ProviderInvocation,
+                                [&](invocation::InvocationOutputWriter& writer)
+                                {
+                                    const SSubmissionGate gate{run};
+                                    return provider.Operation()(provider.State(), args, writer);
+                                });
                             if (run.LaunchError)
                                 return run.Refuse(Launch, run.LaunchError,
                                                   submitted ? std::nullopt :
@@ -388,11 +406,12 @@ namespace ue::extension
                 Channel.Producer = {};
             }
 
-            [[nodiscard]] SDeferredFacts Facts(bool ready = false, bool expired = false) const noexcept
+            [[nodiscard]] SDeferredFacts Facts(bool ready = false, bool delivered = false,
+                                                bool expired = false) const noexcept
             {
                 return {Lifecycle.State(), Worker.has_value(), Entered,
                         Invoking && (!Result || *Result || Result->error().BehaviorCalled()),
-                        ready, expired, Control.Stop.stop_requested()};
+                        ready, delivered, expired, Control.Stop.stop_requested()};
             }
 
             [[nodiscard]] DeferredResult Refuse(EDeferredPhase phase, std::error_code error,
@@ -400,22 +419,30 @@ namespace ue::extension
                 std::exception_ptr exception = {})
             {
                 Open(false);
-                if (Worker)
+                if (Worker && Worker->IsJoinable())
                 {
                     if (const auto joined = Worker->Join(); !joined)
                     {
                         // Do not observe concurrent lifecycle/result fields.
                         return detail::DeferredFailure(EDeferredPhase::Join, joined.error(),
-                            {.State = execution::EExecutionState::Pending, .WorkerLaunched = true});
+                            {.State = execution::EExecutionState::Pending, .WorkerLaunched = true,
+                             .TargetMayHaveRun = Opened && Proceed});
                     }
                 }
                 if (Lifecycle.State() == execution::EExecutionState::Requested)
                     (void)Lifecycle.Reject();
-                else
+                else if (!Lifecycle.IsTerminal())
                     (void)Lifecycle.Terminate();
                 const bool expired =
                     execution::IsExpired(Control.Deadline, execution::MonotonicClock::now());
-                return detail::DeferredFailure(phase, error, Facts(Worker.has_value(), expired),
+                if (Worker && Channel.Observer.IsValid())
+                {
+                    const auto ready = Channel.Observer.IsReady();
+                    Ready = ready && *ready;
+                    if (Ready)
+                        Delivered = Channel.Observer.Consume().has_value();
+                }
+                return detail::DeferredFailure(phase, error, Facts(Ready, Delivered, expired),
                                                nested, std::move(exception));
             }
 
@@ -427,13 +454,17 @@ namespace ue::extension
                                                        : Channel.Observer.Wait();
                 if (const auto joined = Worker->Join(); !joined)
                     return detail::DeferredFailure(Join, joined.error(),
-                        {.State = execution::EExecutionState::Pending, .WorkerLaunched = true});
+                        {.State = execution::EExecutionState::Pending, .WorkerLaunched = true,
+                         .TargetMayHaveRun = true});
                 if (const auto terminated = Lifecycle.Terminate(); !terminated)
                     return detail::DeferredFailure(Join, terminated.error(), Facts());
+                const auto readiness = Channel.Observer.IsReady();
+                Ready = readiness && *readiness;
                 const auto completion = Channel.Observer.Consume();
+                Delivered = completion.has_value();
                 const bool expired = (!observed && observed.error() == std::errc::timed_out) ||
                     execution::IsExpired(Control.Deadline, execution::MonotonicClock::now());
-                const auto facts = Facts(completion.has_value(), expired);
+                const auto facts = Facts(Ready, Delivered, expired);
                 if (Failure)
                     return detail::DeferredFailure(Exception, make_error_code(EErrorCode::InvalidState),
                                                    facts, {}, Failure);
@@ -469,6 +500,9 @@ namespace ue::extension
             std::exception_ptr Failure;
             std::error_code LaunchError;
             std::error_code WorkError;
+            bool Ready = false;
+            bool Delivered = false;
+            bool LaunchAllowed = false;
             bool Attempted = false;
             bool Opened = false;
             bool Proceed = false;
@@ -477,12 +511,27 @@ namespace ue::extension
             std::optional<execution::ExecutionWorker> Worker;
         };
 
+        struct SSubmissionGate
+        {
+            explicit SSubmissionGate(SRun& run) noexcept : Run(run)
+            {
+                Run.LaunchAllowed = true;
+            }
+            ~SSubmissionGate()
+            {
+                Run.LaunchAllowed = false;
+            }
+            SSubmissionGate(const SSubmissionGate&) = delete;
+            SSubmissionGate& operator=(const SSubmissionGate&) = delete;
+            SRun& Run;
+        };
+
         static TResult<void> Submit(void* context) noexcept
         {
             auto& run = *static_cast<SRun*>(context);
             if (std::this_thread::get_id() != run.Owner)
                 return std::unexpected(std::make_error_code(std::errc::permission_denied));
-            if (run.Attempted)
+            if (run.Attempted || !run.LaunchAllowed || run.LaunchError)
             {
                 run.LaunchError = make_error_code(EErrorCode::InvalidState);
                 return std::unexpected(run.LaunchError);
