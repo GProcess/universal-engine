@@ -283,3 +283,10 @@ approval round in 087.2, not decisions already authorized:
 After 087.1 qualification, obtain the applicable explicit approval
 before implementing new policy in 087.2. G07 and parent Task 087 remain
 open until all three sub-gates close. No new release or workflow change.
+
+## Qualified closure and policy approval
+
+[087.1 qualified and closed](https://github.com/GProcess/universal-engine/pull/90#issuecomment-8046143536).
+The maintainer subsequently approved ABI-087-01–03. Continue the
+[combined policy and executable qualification](087-2-3-compatibility-qualification.md).
+The original proposals above are retained as decision context.

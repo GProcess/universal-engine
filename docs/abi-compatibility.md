@@ -56,6 +56,89 @@ not an arbitrary pointer validator or a sandbox: trusted code may
 misbehave outside the ABI contract. A native crash or a C++ exception
 escaping the noexcept boundary is not recoverable by this adapter.
 
+## V1 compatibility and evolution policy
+
+Task 087 applies approved ABI-087-01–03 to the four independently
+versioned native C ABI 1.0 contracts and existing portable formats.
+The V1 compatibility commitment is effective upon the qualified
+1.0.0 release, not retroactive to arbitrary pre-1.0 builds.
+
+| Boundary | Compatibility commitment |
+| --- | --- |
+| Public C++23 source | Supported source contracts in [SDK Integration](sdk-integration.md#v1-public-source-contract); rebuild against a selected compatible SDK. No universal cross-toolchain C++ ABI. |
+| Native C ABI | Base query, activation, contribution and lifetime version 1.0 separately. Compatible target ABI, natural alignment, architecture, calling convention, runtime and loader environment required. Initial supported envelope: Windows x64 MSVC and Linux x64 GCC/Clang, as independently qualified. No blanket mixed-toolchain or cross-OS binary promise. |
+| Wire and schema | Explicit implemented versions and grammar of each profile; serialize fields, not native object layouts. Unknown or malformed formats are refused. Structural validity, trust, admission and authority remain distinct. |
+
+Preserve the published C header paths, ten entry-point names, function
+pointer types, status values, fixed structure layouts and existing
+ownership rules. The optional activation, contribution and lifetime
+interfaces require explicit negotiation and admission; support for
+one interface does not establish support for another. Producer memory
+is released by the producer; caller-owned outputs and synchronous
+borrowed callbacks do not transfer allocation or lifetime. Failed
+cleanup/release and indeterminate effects retain their terminal
+semantics. ABI validation is not confinement or pointer validation.
+
+The supported wire and schema versions are the current UEBF 1.0
+framing, reserved 1.0.0 representations, external interaction and
+resource read 1.0.0, local publication 1.0, local/remote session
+1.0.0, extension-provided framed interaction 1.0.0, and extension
+declaration schemas 1 and 2. See the mechanism specifications:
+[boundary representation](boundary-representation.md),
+[external sessions](external-session.md),
+[resource control](resource-control.md),
+[local interaction](local-multi-instance.md),
+[remote interaction](remote-distributed-interaction.md),
+[extension interaction](extension-provided-interaction.md),
+[extension discovery](extension-discovery.md) and
+[dependencies](extension-dependencies.md).
+Native profile versions and semantic associations remain separate
+from wire identities. Optional features are not experimental merely
+because of platform or dependency requirements.
+
+### Negotiation, refusal and changes
+
+Only explicitly implemented versions may be selected. A future
+additive contract requires a separately specified compatible prefix,
+validated capacity and size, field and semantic rules, and positive
+and refusal tests. An incompatible ABI or wire layout needs a new
+explicitly versioned contract. Neither a larger buffer nor a newer
+minor version implies compatibility. Select another known contract
+only following an explicit compatibility refusal and the applicable
+selection policy; never treat malformed output or an internal error
+as a fallback request. No implicit translation, trust downgrade,
+automatic retry after possibly executed effects, or unsafe legacy
+fallback. No additional version is implemented by this policy.
+
+Product SemVer and contract versions have distinct purposes. After
+1.0.0, incompatible changes to declared public source, binary or
+wire commitments require a major product release; compatible additions
+require a minor release and compatible fixes a patch release.
+A major product version change does not by itself establish an
+ABI or wire version change; each contract retains its own identity.
+Keep supported old contract paths functional during a compatible
+transition and independently verify each supported old/new path.
+Document deprecation, the supported replacement and concrete
+migration instructions before removal in a major release. Provide
+explicit version selection rather than silently reinterpret old
+data or an unknown layout. No fixed support period or indefinite
+support guarantee for every historical format is made.
+Security corrections fail closed and disclose relevant compatibility
+impact; do not keep an unsafe fallback to preserve apparent
+compatibility.
+
+### Qualification boundary
+
+Use actual independent C11 producers and C++23 consumers, including
+the installed/relocated and extracted SDK, in the supported native
+environments. Check sizes, alignment, offsets, calling convention
+and function pointer types, actual module exports, bounded resource
+and lifetime semantics, supported inputs and incompatible/malformed
+refusals. Existing positive and negative controls are retained;
+new compatibility claims require matching executable evidence.
+Do not infer binary compatibility from identical headers, source
+versions, compiler names or a shared language standard.
+
 ## Qualification
 
 The installed example separately compiles the existing C producer and
