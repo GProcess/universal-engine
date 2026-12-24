@@ -71,6 +71,9 @@ aggregate bounds and retained output ownership. See
 The point consumer introduces a typed extension point, registers compatible
 providers and demonstrates checked consumption and stale-binding refusal.
 See [Custom Extension Points](custom-extension-points.md).
+The deferred executor consumer demonstrates a separately compiled executor,
+host-owned worker, typed target result and actual joined termination.
+See [Extension-provided Execution](extension-provided-execution.md).
 
 The installed SDK consumer also demonstrates the optional native
 execution lifecycle record, including refusal of an invalid transition.
