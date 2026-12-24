@@ -91,7 +91,7 @@ jobs:
               $prefix = "CMAKE_${language}_FLAGS:STRING="
               $matches = @(Get-Content (Join-Path $build "CMakeCache.txt") | Where-Object { $_.StartsWith($prefix) })
               if ($matches.Count -ne 1) { throw "Missing or ambiguous $prefix" }
-              return ($matches[0].Substring($prefix.Length) + " /analyze").Trim()
+              return ($matches[0].Substring($prefix.Length) + " /analyze /analyze:WX-").Trim()
           }
           Invoke-Cmake --preset qualification-without-app -B build/assurance-windows -DCMAKE_CXX_COMPILER=cl -DUE_BUILD_APP=ON -DUE_BUILD_REMOTE_INTERACTION=ON
           $cxx = Get-AnalysisFlags "build/assurance-windows" "CXX"
@@ -109,9 +109,13 @@ jobs:
           $probeFlags = Get-AnalysisFlags "build/assurance-windows-probe" "CXX"
           Invoke-Cmake -S probes/isolation -B build/assurance-windows-probe "-DCMAKE_CXX_FLAGS=$probeFlags"
           Invoke-Cmake --build build/assurance-windows-probe --parallel 2 --verbose
-          if (Select-String -Path $log -Pattern 'warning C[0-9]+:' -Quiet) {
-              throw "MSVC static analysis emitted warnings requiring disposition."
-          }
+          # /analyze:WX- preserves compiler /WX, but permits collection of
+          # all analyzer warnings. The review below independently fails on
+          # every warning except the exact bounded vendor SDK disposition.
+          python .github/scripts/review_msvc_analysis_tests.py
+          if ($LASTEXITCODE -ne 0) { throw "MSVC diagnostic policy tests failed." }
+          python .github/scripts/review_msvc_analysis.py $log (Join-Path $results "diagnostic-review.json")
+          if ($LASTEXITCODE -ne 0) { throw "MSVC static analysis emitted warnings requiring disposition." }
           if (git status --porcelain) { throw "Static analysis changed the source tree." }
       - name: Preserve Windows analysis evidence
         if: always()

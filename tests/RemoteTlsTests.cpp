@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <source_location>
 #include <span>
 #include <string_view>
@@ -103,16 +104,16 @@ namespace
         constexpr std::string_view sentinel = "synthetic-confidential-fixture-8317";
         const auto plaintext = std::as_bytes(std::span{sentinel.data(), sentinel.size()});
         std::array<std::byte, sentinel.size()> received{};
-        std::array<std::byte, 16384> wire{};
+        auto wire = std::make_unique<std::array<std::byte, 16384>>();
         const auto forward = [&](BIO* from, BIO* to)
         {
             const auto pending = BIO_ctrl_pending(from);
-            Check(pending <= wire.size());
+            Check(pending <= wire->size());
             if (pending)
             {
                 const auto count = static_cast<int>(pending);
-                Check(BIO_read(from, wire.data(), count) == count);
-                Check(BIO_write(to, wire.data(), count) == count);
+                Check(BIO_read(from, wire->data(), count) == count);
+                Check(BIO_write(to, wire->data(), count) == count);
             }
             return pending;
         };
@@ -130,7 +131,7 @@ namespace
         Check(Take(c->Write(plaintext)).Bytes == plaintext.size());
         const auto count = forward(leftWire.get(), rightWire.get());
         Check(count > plaintext.size());
-        const auto ciphertext = std::span{wire}.first(count);
+        const auto ciphertext = std::span{*wire}.first(count);
         Check(std::search(ciphertext.begin(), ciphertext.end(), plaintext.begin(),
                           plaintext.end()) == ciphertext.end());
         Check(Take(s->Read(received)).Bytes == received.size());

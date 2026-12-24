@@ -159,6 +159,32 @@ observations for this superseded head: AuthorityGrant 156/156 lines,
 129/142. Remaining reachable cases and exceptional paths require
 disposition; no arbitrary threshold or proof of general safety.
 
+## Native Windows analysis follow-up
+
+Head `0156607d97f6fd9516de418298be6b2877ab231e`: all four historical workflows and
+Clang analysis, coverage and bounded fuzzing succeeded. Clang job
+159608420785 executed 451 commands for 178 files: 61 exact reviewed
+occurrences, zero unexpected diagnostics or execution failures, two
+foreign Windows fixture exclusions, 11/11 policy tests and reference
+positive/negative analyzer controls passed. Native MSVC job 159608421131
+reported C6262 in the TLS confidentiality test (16,712-byte stack frame)
+and external Windows SDK 10.0.26100.0 ws2tcpip.h:968 C6101 concerning
+the vendor function's Mtu output. Move only the fixed 16 KiB test wire
+buffer to a scoped heap owner; preserve all bounds, bytes and assertions.
+The product TLS implementation and its resource budgets are unchanged.
+
+Use /analyze:WX- for this dedicated analysis build only (Microsoft
+/analyze documentation), leaving ordinary compiler /WX unchanged.
+Collect all warnings instead of aborting at the first analyzer warning;
+review the exact external SDK location, full message, trace, version
+and maximum one occurrence, not a global C6101 suppression. This
+records an external dependency finding, not proof of the vendor code's
+correctness. All other warning codes/locations/messages, excess
+occurrences and nonzero build exits remain blocking. Eight policy
+tests added. The new candidate must execute the entire Windows scope
+and preserve actual diagnostics. Further external occurrences or
+project-owned findings require individual disposition.
+
 ## Remaining work
 
 Obtain actual compile and execution results, extend applicable
