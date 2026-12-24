@@ -235,7 +235,9 @@ applicability and closing the corresponding items.
 At Task 081 baseline all ten items were open pending their assigned task
 evidence. They are assurance gaps, not ten proven implementation bugs.
 The [Task 082 structural audit](082-architecture-minimality-audit.md)
-records G01 closure after integration; G02–G10 remain open. This is a
+records G01 closure after integration; G02–G10 remain open.
+[Task 083 candidate evidence](083-security-privacy-qualification.md)
+records targeted G02/G03 controls without claiming final closure. This is a
 scope-specific disposition, not a waiver of later findings or V1 acceptance. No demonstrated
 missing fundamental mechanism is established by this initial mapping.
 The absence of a dedicated receipt is not evidence that an implementation

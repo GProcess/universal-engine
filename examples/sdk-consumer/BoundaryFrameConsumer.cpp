@@ -1,4 +1,6 @@
 #include <ue/boundary/Frame.hpp>
+#include <ue/process/ExternalProtocol.hpp>
+#include <ue/resource/ReadProtocol.hpp>
 
 #include <array>
 #include <cstddef>
@@ -112,6 +114,91 @@ namespace
         }
     }
 
+    void ProtocolMutations()
+    {
+        namespace resource = ue::resource;
+        namespace wire = ue::process::interaction;
+        const resource::SReadRequest request{{17, 29, 1}, 4};
+        const std::array data{std::byte{0x55}, std::byte{0x45}};
+        std::array<std::byte, resource::ReadFrameCapacity> requestBytes{};
+        std::array<std::byte, resource::ReadFrameCapacity> replyBytes{};
+        const auto requestSize = resource::EncodeReadRequest(request, requestBytes).value();
+        const auto replySize =
+            resource::EncodeReadReply({request.Identity, data}, replyBytes).value();
+        Check(resource::DecodeReadRequest(std::span{requestBytes}.first(requestSize)).has_value());
+        Check(
+            resource::DecodeReadReply(std::span{replyBytes}.first(replySize), request).has_value());
+        for (std::size_t n = 0; n < requestSize; ++n)
+            Check(!resource::DecodeReadRequest(std::span{requestBytes}.first(n)));
+        for (std::size_t n = 0; n < replySize; ++n)
+            Check(!resource::DecodeReadReply(std::span{replyBytes}.first(n), request));
+        for (std::size_t index = 0; index < requestSize; ++index)
+        {
+            for (unsigned int value = 0; value < 256; ++value)
+            {
+                auto sample = requestBytes;
+                sample[index] = static_cast<std::byte>(value);
+                const auto parsed =
+                    resource::DecodeReadRequest(std::span{sample}.first(requestSize));
+                if (parsed)
+                {
+                    std::array<std::byte, resource::ReadFrameCapacity> roundTrip{};
+                    Check(parsed->Identity.Session && parsed->Identity.Resource &&
+                          parsed->Identity.Request && parsed->Count &&
+                          parsed->Count <= resource::MaximumReadBytes);
+                    Check(resource::EncodeReadRequest(*parsed, roundTrip) == requestSize);
+                    Check(roundTrip == sample);
+                }
+            }
+        }
+        for (std::size_t index = 0; index < replySize; ++index)
+        {
+            for (unsigned int value = 0; value < 256; ++value)
+            {
+                auto sample = replyBytes;
+                sample[index] = static_cast<std::byte>(value);
+                const auto parsed =
+                    resource::DecodeReadReply(std::span{sample}.first(replySize), request);
+                if (parsed)
+                {
+                    std::array<std::byte, resource::ReadFrameCapacity> roundTrip{};
+                    Check(parsed->Identity == request.Identity &&
+                          parsed->Bytes.size() <= request.Count);
+                    Check(resource::EncodeReadReply(*parsed, roundTrip) == replySize);
+                    Check(roundTrip == sample);
+                }
+            }
+        }
+        const wire::SDescriptionView description{wire::EProfile::ProtectedScalar,
+                                                 {1, 0, 0},
+                                                 {1, 0, 0},
+                                                 "example.operation",
+                                                 "example.kind",
+                                                 "example.contract"};
+        std::array<std::byte, wire::DescriptionSize> descriptionBytes{};
+        Check(wire::EncodeDescription(description, descriptionBytes).has_value());
+        Check(wire::DecodeDescription(descriptionBytes).has_value());
+        for (std::size_t n = 0; n < descriptionBytes.size(); ++n)
+            Check(!wire::DecodeDescription(std::span{descriptionBytes}.first(n)));
+        for (std::size_t index = 0; index < descriptionBytes.size(); ++index)
+        {
+            for (unsigned int value = 0; value < 256; ++value)
+            {
+                auto sample = descriptionBytes;
+                sample[index] = static_cast<std::byte>(value);
+                const auto parsed = wire::DecodeDescription(sample);
+                if (parsed)
+                {
+                    std::array<std::byte, wire::DescriptionSize> roundTrip{};
+                    Check(wire::EncodeDescription(*parsed, roundTrip).has_value());
+                    Check(roundTrip == sample);
+                }
+            }
+        }
+        std::printf("Protocol mutation controls: %zu cases\n",
+                    256 * (requestSize + replySize + descriptionBytes.size()));
+    }
+
     void Representations()
     {
         constexpr auto bytes = EncodeUInt64(std::numeric_limits<std::uint64_t>::max());
@@ -146,5 +233,6 @@ int main()
 {
     Framing();
     Representations();
+    ProtocolMutations();
     std::puts("Boundary frame: OK");
 }
