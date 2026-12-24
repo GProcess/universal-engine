@@ -727,6 +727,38 @@ if(UE_BUILD_BENCHMARKS)
         )
     endforeach()
 
+    add_executable(ue_framed_benchmarks
+        benchmarks/FramedBenchmarks.cpp
+        benchmarks/FramedBenchmarkOperations.cpp
+        examples/sdk-consumer/FramedCodec.cpp
+        examples/sdk-consumer/FramedParticipant.cpp
+    )
+    add_executable(ue_framed_allocation_benchmarks
+        benchmarks/FramedBenchmarks.cpp
+        benchmarks/FramedBenchmarkOperations.cpp
+        examples/sdk-consumer/FramedCodec.cpp
+        examples/sdk-consumer/FramedParticipant.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+    target_compile_definitions(ue_framed_allocation_benchmarks PRIVATE
+        UE_FRAMED_ALLOCATION_BENCHMARK=1
+    )
+    foreach(target IN ITEMS ue_framed_benchmarks ue_framed_allocation_benchmarks)
+        target_link_libraries(${target} PRIVATE ue::core Threads::Threads)
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_points_benchmarks
         benchmarks/PointBenchmarks.cpp
         benchmarks/PointBenchmarkOperations.cpp
@@ -1926,6 +1958,12 @@ if(BUILD_TESTING)
     target_link_libraries(ue_deferred_tests PRIVATE ue::core Threads::Threads)
     ue_enable_warnings(ue_deferred_tests)
     add_test(NAME ue.deferred COMMAND ue_deferred_tests)
+
+    add_executable(ue_framed_tests examples/sdk-consumer/FramedConsumer.cpp
+        examples/sdk-consumer/FramedCodec.cpp examples/sdk-consumer/FramedParticipant.cpp)
+    target_link_libraries(ue_framed_tests PRIVATE ue::core Threads::Threads)
+    ue_enable_warnings(ue_framed_tests)
+    add_test(NAME ue.framed COMMAND ue_framed_tests)
 
     add_executable(ue_points_tests examples/sdk-consumer/PointConsumer.cpp)
     target_link_libraries(ue_points_tests PRIVATE ue::core)

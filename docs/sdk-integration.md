@@ -74,6 +74,9 @@ See [Custom Extension Points](custom-extension-points.md).
 The deferred executor consumer demonstrates a separately compiled executor,
 host-owned worker, typed target result and actual joined termination.
 See [Extension-provided Execution](extension-provided-execution.md).
+The framed interaction consumer demonstrates an independent codec and
+two typed participants exchanging data through bounded native streams.
+See [Extension-provided Interaction](extension-provided-interaction.md).
 
 The installed SDK consumer also demonstrates the optional native
 execution lifecycle record, including refusal of an invalid transition.

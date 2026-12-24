@@ -546,8 +546,8 @@ existing contracts, explicit effects and authority, lifetime and isolation.
 | 074 | Reusable Recursive Composition | Publish a validated composition as a compatible contribution, nest under explicit limits and preserve scope/effects | 071–073 | Qualified |
 | 075 | Custom Extension Points | Versioned typed extension-point contract, registration/discovery/resolution, lifecycle and authority constraints | 071–074, M05 | Qualified |
 | 076 | Extension-provided Loading Mechanism | Trusted loader extension admits a further compatible independent extension through the same trust/isolation/lifecycle gates | 075, M05–M06 | Qualified |
-| 077 | Extension-provided Execution Mechanism | Representative alternate executor behind compatible admission, task/outcome/cancellation/resource contracts | 075, M04, M06 | Qualification candidate |
-| 078 | Extension-provided Interaction Mechanism | Representative alternate interaction adapter with explicit boundary and failure semantics | 075, M04, M06 | Planned |
+| 077 | Extension-provided Execution Mechanism | Representative alternate executor behind compatible admission, task/outcome/cancellation/resource contracts | 075, M04, M06 | Qualified |
+| 078 | Extension-provided Interaction Mechanism | Representative alternate interaction adapter with explicit boundary and failure semantics | 075, M04, M06 | Qualification candidate |
 | 079 | Extension-provided Authority Mechanism | Representative restrictive authority adapter preserving resource-owner authority, effect-time checks and deny-by-default | 075, M03, M06 | Planned |
 | 080 | Integrated M07 Qualification | Continuous recursive composition and extension-of-extension scenarios, adversarial invariants, phase-specific benchmarks, distributions and development candidate 0.6.0 | 071–079 | Planned |
 
