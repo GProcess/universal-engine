@@ -759,6 +759,38 @@ if(UE_BUILD_BENCHMARKS)
         )
     endforeach()
 
+    add_executable(ue_restrictive_benchmarks
+        benchmarks/RestrictiveBenchmarks.cpp
+        benchmarks/RestrictiveBenchmarkOperations.cpp
+        examples/sdk-consumer/RestrictivePolicy.cpp
+        examples/sdk-consumer/RestrictiveTarget.cpp
+    )
+    add_executable(ue_restrictive_allocation_benchmarks
+        benchmarks/RestrictiveBenchmarks.cpp
+        benchmarks/RestrictiveBenchmarkOperations.cpp
+        examples/sdk-consumer/RestrictivePolicy.cpp
+        examples/sdk-consumer/RestrictiveTarget.cpp
+        benchmarks/AllocationTracking.cpp
+    )
+    target_compile_definitions(ue_restrictive_allocation_benchmarks PRIVATE
+        UE_RESTRICTIVE_ALLOCATION_BENCHMARK=1
+    )
+    foreach(target IN ITEMS ue_restrictive_benchmarks ue_restrictive_allocation_benchmarks)
+        target_link_libraries(${target} PRIVATE ue::core Threads::Threads)
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+        string(REGEX REPLACE "^ue_" "" benchmark_name "${target}")
+        add_custom_target(ue_run_${benchmark_name}
+            COMMAND "$<TARGET_FILE:${target}>"
+            DEPENDS ${target}
+            VERBATIM
+            USES_TERMINAL
+        )
+    endforeach()
+
     add_executable(ue_points_benchmarks
         benchmarks/PointBenchmarks.cpp
         benchmarks/PointBenchmarkOperations.cpp
@@ -1964,6 +1996,12 @@ if(BUILD_TESTING)
     target_link_libraries(ue_framed_tests PRIVATE ue::core Threads::Threads)
     ue_enable_warnings(ue_framed_tests)
     add_test(NAME ue.framed COMMAND ue_framed_tests)
+
+    add_executable(ue_restrictive_tests examples/sdk-consumer/RestrictiveConsumer.cpp
+        examples/sdk-consumer/RestrictivePolicy.cpp examples/sdk-consumer/RestrictiveTarget.cpp)
+    target_link_libraries(ue_restrictive_tests PRIVATE ue::core Threads::Threads)
+    ue_enable_warnings(ue_restrictive_tests)
+    add_test(NAME ue.restrictive COMMAND ue_restrictive_tests)
 
     add_executable(ue_points_tests examples/sdk-consumer/PointConsumer.cpp)
     target_link_libraries(ue_points_tests PRIVATE ue::core)

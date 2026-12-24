@@ -141,7 +141,9 @@ The maintainer approved [Round 72 — Extension-provided Loading](decisions/076-
 The maintainer approved [Round 73 — Extension-provided Execution](decisions/077-extension-execution.md).
 [Task 077 qualified and closed (PR 74)](https://github.com/GProcess/universal-engine/pull/74#issuecomment-8028070981).
 The maintainer approved [Round 74 — Extension-provided Interaction](decisions/078-extension-interaction.md).
-Task 078 is a qualification candidate. Round 75 remains a separate material decision.
+[Task 078 qualified and closed (PR 75)](https://github.com/GProcess/universal-engine/pull/75#issuecomment-8029132295).
+The maintainer approved [Round 75 — Extension-provided Authority](decisions/079-extension-authority.md).
+Task 079 is a qualification candidate. Round 76 remains a separate material decision.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
