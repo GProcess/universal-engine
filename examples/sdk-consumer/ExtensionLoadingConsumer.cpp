@@ -359,8 +359,9 @@ namespace
             // the publication lease retained throughout the chain.
             for (const std::uint64_t value : {41U, 43U})
             {
-                const auto result = publication.Invoke(binding, Inputs(definitions, value),
-                                                       Evidence(target), Trust, Policy, InvokePolicy);
+                const auto result =
+                    publication.Invoke(binding, Inputs(definitions, value), Evidence(target), Trust,
+                                       Policy, InvokePolicy);
                 Check(OutputIs(result, value + 1));
                 const auto* scalar =
                     result->Find("output")->Value.NativeView().TryGet<std::uint64_t>();
@@ -494,8 +495,8 @@ namespace
 #endif
     }
 
-    void CompleteBenchmark(ActivationCoordinator& coordinator,
-                           const ExtensionMetadata& target, bool fixed, unsigned int sample)
+    void CompleteBenchmark(ActivationCoordinator& coordinator, const ExtensionMetadata& target,
+                           bool fixed, unsigned int sample)
     {
         Definitions definitions;
         NativePublication publication{coordinator};
@@ -513,7 +514,7 @@ namespace
             const auto* scalar = result->Find("output")->Value.NativeView().TryGet<std::uint64_t>();
             Check(scalar != nullptr);
             ue::examples::m07::Run(*scalar, false, fixed,
-                                  fixed ? "fixed-loader-control" : "selected-recursive");
+                                   fixed ? "fixed-loader-control" : "selected-recursive");
             Check(lifetime.Quiesce(0, Evidence(target), Trust, Policy));
             Check(!lifetime.Finish(0, Evidence(target), Trust, {Policy, Policy}));
         }
