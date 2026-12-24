@@ -1116,9 +1116,9 @@ namespace
     }
 
     ue::TResult<void> AdmitComposed(const contributions::ContributionBinding&,
-                                   const ue::composition::SComposedEndpoint&,
-                                   contracts::ArgumentSequenceView,
-                                   contracts::SArgumentValidationPolicy)
+                                    const ue::composition::SComposedEndpoint&,
+                                    contracts::ArgumentSequenceView,
+                                    contracts::SArgumentValidationPolicy)
     {
         return {};
     }
@@ -1171,10 +1171,9 @@ namespace
                 .Admit = AdmitComposed,
                 .AssessProperty = AssessOuter,
                 .Arguments = {.RequireContentValidation = true}};
-            const comp::SComposedEndpoint leaf{
-                leafView, comp::SComposedSequence{plan, sequencePolicy}};
-            const std::array children{
-                comp::SComposedStep{0, leafBinding, leaf, composedPolicy}};
+            const comp::SComposedEndpoint leaf{leafView,
+                                               comp::SComposedSequence{plan, sequencePolicy}};
+            const std::array children{comp::SComposedStep{0, leafBinding, leaf, composedPolicy}};
             const comp::SComposedEndpoint root{rootView, comp::SComposedGraph{graph, children}};
             const std::array<authority::AuthorityScopeView, 1> selected{
                 mode == 0 ? authority::AuthorityScopeView{} : authority::AuthorityScopeView{scope}};
@@ -1189,12 +1188,12 @@ namespace
                     rootBinding, root, fixture.Inputs, composedPolicy, scopes, {2, 3, 1});
                 if (mode == 1)
                 {
-                    if (!Check(result && result->CompletedInvocations() == 1 &&
-                                   fixture.Probe.NativeCalls == 1 &&
-                                   result->Arguments().size() == 1 &&
-                                   result->Arguments().front().Value.NativeView().TryGet<SOutput>() !=
-                                       nullptr,
-                               "Explicit nested protected authority succeeds"))
+                    if (!Check(
+                            result && result->CompletedInvocations() == 1 &&
+                                fixture.Probe.NativeCalls == 1 && result->Arguments().size() == 1 &&
+                                result->Arguments().front().Value.NativeView().TryGet<SOutput>() !=
+                                    nullptr,
+                            "Explicit nested protected authority succeeds"))
                     {
                         return false;
                     }
@@ -1221,9 +1220,9 @@ namespace
 int main()
 {
     const std::array results{
-        TestSuccess(),         TestEntryGates(),        TestPreExecutionFailures(),
-        TestStickyRefusals(),  TestOperationalErrors(), TestLaterFailures(),
-        TestNativeException(), TestProtectedSequence(), TestProtectedControl(),
+        TestSuccess(),           TestEntryGates(),        TestPreExecutionFailures(),
+        TestStickyRefusals(),    TestOperationalErrors(), TestLaterFailures(),
+        TestNativeException(),   TestProtectedSequence(), TestProtectedControl(),
         TestProtectedRecursive()};
 
     for (const bool result : results)

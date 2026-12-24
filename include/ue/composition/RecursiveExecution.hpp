@@ -17,9 +17,10 @@ namespace ue::composition
 {
     struct SComposedEndpoint;
 
-    using ComposedAdmissionOperation = TResult<void> (*)(
-        const contributions::ContributionBinding&, const SComposedEndpoint&,
-        contract::ArgumentSequenceView, contract::SArgumentValidationPolicy);
+    using ComposedAdmissionOperation = TResult<void> (*)(const contributions::ContributionBinding&,
+                                                         const SComposedEndpoint&,
+                                                         contract::ArgumentSequenceView,
+                                                         contract::SArgumentValidationPolicy);
 
     struct SComposedPolicy
     {

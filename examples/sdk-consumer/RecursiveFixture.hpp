@@ -16,8 +16,7 @@ namespace ue::examples::recursive
 
     inline TResult<void> Admit(const contributions::ContributionBinding& binding,
                                const comp::SComposedEndpoint& endpoint,
-                               contract::ArgumentSequenceView,
-                               contract::SArgumentValidationPolicy)
+                               contract::ArgumentSequenceView, contract::SArgumentValidationPolicy)
     {
         if (&binding.Contribution().Descriptor() != &endpoint.Contribution.Descriptor())
         {
