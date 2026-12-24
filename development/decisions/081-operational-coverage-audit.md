@@ -221,10 +221,10 @@ applicability and closing the corresponding items.
 
 | ID | Finding or outstanding assurance | Severity if unresolved | Owner | Exact closure condition | Current disposition |
 | --- | --- | --- | --- | --- | --- |
-| G01 | Architecture/minimality evidence | High | 082 | Module/include/link dependency graph; identify cycles, optional dependencies, lifetime boundaries and mandatory overhead. Core and SDK configuration checks establish actual autonomy; justified deviations resolved. | Evidence gap; no new structural defect asserted. |
-| G02 | Security and failure cross-boundary assurance | Critical | 083 | Threat/attack-surface review, actual effect-time denial incl. concurrent invalidation, pre-execution confinement, replacement/teardown, malformed-input controls and applicable static analysis/fuzz/sanitizer evidence; every mandatory finding closed or refusal proven. | Existing trusted-host/native profile tests are not whole-system security or TSan evidence. |
-| G03 | Confidentiality and default no telemetry (Q-28) | High | 083 | Inventory data collection, logging/output, credentials, explicit network entry and dependency behavior; run default/no-consent and authorized-transfer controls, verify absent unsolicited external communication and no unintended secret disclosure. Document trust and retention scope. | Partial evidence: local CLI and explicit optional TLS; no dedicated complete Q-28 receipt identified. |
-| G04 | Complete Windows/Linux support (Q-29) | High | 084 | For each required obligation and OS/toolchain, establish supported environment prerequisites and positive native behavior or approved refusal; no blanket unsupported exclusion. Verify actual LPAC and Landlock/seccomp/resource probes; remote cross-host only if required by approved support scope. | Historical runner/local evidence retained; actual complete V1 matrix missing. |
+| G01 | Architecture/minimality evidence | High | 082 | Module/include/link dependency graph; identify cycles, optional dependencies, lifetime boundaries and mandatory overhead. Core and SDK configuration checks establish actual autonomy; justified deviations resolved. | Closed by Task 082 structural audit; reopen on demonstrated mandatory defect. |
+| G02 | Security and failure cross-boundary assurance | Critical | 083 | Threat/attack-surface review, actual effect-time denial incl. concurrent invalidation, pre-execution confinement, replacement/teardown, malformed-input controls and applicable static analysis/fuzz/sanitizer evidence; every mandatory finding closed or refusal proven. | Closed within Task 083 representative scope; no whole-system security or TSan claim. |
+| G03 | Confidentiality and default no telemetry (Q-28) | High | 083 | Inventory data collection, logging/output, credentials, explicit network entry and dependency behavior; run default/no-consent and authorized-transfer controls, verify absent unsolicited external communication and no unintended secret disclosure. Document trust and retention scope. | Closed within Task 083 representative scope; direct Windows tracing not established; final reassessment required. |
+| G04 | Complete Windows/Linux support (Q-29) | High | 084 | For each required obligation and OS/toolchain, establish supported environment prerequisites and positive native behavior or approved refusal; no blanket unsupported exclusion. Verify actual LPAC and Landlock/seccomp/resource probes; remote cross-host only if required by approved support scope. | Platform evidence recorded by Task 084; closure subject to integration. Exact tested profiles only. |
 | G05 | Resources, performance (Q-30) | High | 085 | Reproducible controlled/reference protocol covering startup, idle CPU, memory, storage, latency, throughput, allocations and required protection costs; define budgets only from requirements/evidence, assess deviations and document measurement limits. | Existing paired timings, process benchmarks and allocation suites are partial; no complete V1 budget or worker/OS allocation completeness. |
 | G06 | Public API stability and contract acceptance | High | 086 | Inventory installed headers and CMake targets; explicit stable vs experimental surface, ownership, errors, concurrency and compatibility; resolve actual gaps and independently compile/execute positive and negative consumer cases. | Pre-1.0 contracts implemented; stability policy not yet qualified. |
 | G07 | C ABI and protocol/schema compatibility envelope | High | 087 | Inventory versioned C ABI, negotiation/layout/calling convention, lifetime and boundary schema; verify actual independent producer/consumer matrix, mismatch refusal and stated toolchain/platform envelope. | M05 cross-family evidence is scoped, not universal C++ ABI or future-version guarantee. |
@@ -235,9 +235,11 @@ applicability and closing the corresponding items.
 At Task 081 baseline all ten items were open pending their assigned task
 evidence. They are assurance gaps, not ten proven implementation bugs.
 The [Task 082 structural audit](082-architecture-minimality-audit.md)
-records G01 closure after integration; G02–G10 remain open.
-[Task 083 candidate evidence](083-security-privacy-qualification.md)
-records targeted G02/G03 controls without claiming final closure. This is a
+records G01 closure after integration. [Task 083 evidence](083-security-privacy-qualification.md)
+and its [closure](https://github.com/GProcess/universal-engine/pull/81#issuecomment-8034295380)
+close G02/G03 within the representative scope.
+[Task 084 platform qualification](084-platform-qualification.md) records
+G04/Q-29 closure after integration; G05–G10 remain open. This is a
 scope-specific disposition, not a waiver of later findings or V1 acceptance. No demonstrated
 missing fundamental mechanism is established by this initial mapping.
 The absence of a dedicated receipt is not evidence that an implementation

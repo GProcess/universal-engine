@@ -642,8 +642,8 @@ redesign.
 | --- | --- | --- | --- | --- | --- |
 | 081 | Operational Coverage and Gap Audit | Map 10 fundamental responsibilities, all 40 operational inventory rows, all Q-01–30, and AR-01–10 to actual code, tests, receipts, conditions; distinguish stale roadmap statuses from gaps. No speculative mechanisms. | Complete traceability ledger with evidence identity, applicability, severity, owner task and closure criteria; missing mandatory coverage becomes blocking. | M07 closure and M08 approved plan | Audit recorded |
 | 082 | Architecture, Minimality and Dependency Audit | Inspect module and public include/link dependencies, bootstrap, ownership, direct paths, optional separation and existing core autonomy. Correct only justified structural gaps. | Dependency map, architecture risk disposition, minimal/complete and library-only checks; review exact affected source/test evidence. | 081 | Audit recorded |
-| 083 | Security, Privacy and Failure Containment Qualification | Threat model, authorization/effect-time/revocation, trust, loader/lifetime/replacement, malformed boundaries, Windows/Linux isolation, resource limits, refusal and Q-28; inspect actual prohibited effects, confidentiality and no telemetry. | Adversarial positive/negative tests, static analysis/sanitizer/fuzzing where appropriate, finding dispositions, explicit trust/profile limitations; mandatory findings closed, not waived. | 081; 082 boundary inventory; independent security test design can proceed | Qualification candidate |
-| 084 | Windows and Linux Complete Platform Qualification | Map applicable native/remote, isolated and optional profiles to MSVC/GCC/Clang, supported environments, fail-closed unsupported cases and independent SDK; no unsupported blanket platform claims. | Platform support/guarantee matrix and exact configuration evidence, actual OS behavior and failure/refusal observations; smallest indispensable local handoff only. | 081–083 | Planned |
+| 083 | Security, Privacy and Failure Containment Qualification | Threat model, authorization/effect-time/revocation, trust, loader/lifetime/replacement, malformed boundaries, Windows/Linux isolation, resource limits, refusal and Q-28; inspect actual prohibited effects, confidentiality and no telemetry. | Adversarial positive/negative tests, static analysis/sanitizer/fuzzing where appropriate, finding dispositions, explicit trust/profile limitations; mandatory findings closed, not waived. | 081; 082 boundary inventory; independent security test design can proceed | Qualified |
+| 084 | Windows and Linux Complete Platform Qualification | Map applicable native/remote, isolated and optional profiles to MSVC/GCC/Clang, supported environments, fail-closed unsupported cases and independent SDK; no unsupported blanket platform claims. | Platform support/guarantee matrix and exact configuration evidence, actual OS behavior and failure/refusal observations; smallest indispensable local handoff only. | 081–083 | Qualification recorded |
 | 085 | Resource and Performance Qualification | Inventory native/dynamic, memory/startup/idle CPU, allocations, transport, storage, concurrency and isolation workloads; use existing paired methodology; derive evidence-backed budgets where justified, investigate regressions. | Reproducible measurement protocol and baseline, actual samples, reference workloads, regression disposition; controlled measurements when indispensable, no universal timing promise. | 081–084; benchmark design may proceed independently | Planned |
 | 086 | Public API and Contract Stabilization | Inventory installed public headers, CMake targets, semantics, ownership, error/lifetime/threading and extension points; resolve justified incompatible pre-1.0 gaps; distinguish stable and experimental interfaces. | Versioned contract/stability inventory, source compatibility and independently installed consumers, positive/negative/compile-time evidence; freeze only after findings resolved. | 081–085 | Planned |
 | 087 | ABI and Boundary Compatibility Stabilization | Versioned C ABI, negotiation, layout, calling convention, lifetime, native module fixtures, protocol/schema identities, compatibility and refusal; no promise of cross-toolchain C++ ABI. | Compatibility policy and executable producer/consumer matrix, independent module tests, malformed and unsupported versions rejected; explicit binary compatibility envelope. | 086 | Planned |
@@ -680,7 +680,12 @@ records G01 structural closure, dependency evidence and the security
 boundary inventory; G02–G10 remain open.
 [Task 083 security qualification](../development/decisions/083-security-privacy-qualification.md)
 records the threat model, targeted adversarial controls and Q-28
-privacy evidence. G02/G03 require complete applicable qualification.
+privacy evidence; [Task 083 closure](https://github.com/GProcess/universal-engine/pull/81#issuecomment-8034295380)
+closes G02/G03 in the representative scope.
+[Task 084 platform qualification](../development/decisions/084-platform-qualification.md)
+records all 40 obligations across the tested Windows/Linux toolchains,
+actual native profile/refusal evidence and environmental limits. G04
+closes after integration; G05–G10 remain open.
 Q-28 is assigned to 083, Q-29 to 084 and Q-30 to 085. All Q-01–30
 are reassessed at integrated candidate and final gates. Historical
 scenario statuses are reconciled during Task 081; earlier passing
@@ -744,8 +749,8 @@ of each architecture qualification scenario.
 | Q-25 | M06 | Qualified |
 | Q-26 | M02 | Qualified |
 | Q-27 | M02 | Qualified |
-| Q-28 | M08 | Planned |
-| Q-29 | M08 | Planned |
+| Q-28 | M08 | Qualified |
+| Q-29 | M08 | Qualified |
 | Q-30 | M08 | Planned |
 
 A qualified scenario indicates that its initial milestone

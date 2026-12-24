@@ -1,6 +1,6 @@
 # Task 083 — Security, Privacy and Failure Containment Qualification
 
-Status: qualification candidate, not final closure of G02/G03.
+Status: integrated and qualified in the representative scope; see §5.
 Baseline main `ac767ff92682d553aa4a0f47e0caedd7df07ac71`, tree `c1a9e84c44c1af08b48eab367c16c9ce899a70b2`.
 [Task 082 closure](https://github.com/GProcess/universal-engine/pull/80#issuecomment-8033232850),
 [boundary inventory](082-architecture-minimality-audit.md#7-security-handoff-boundary-inventory),
@@ -237,3 +237,17 @@ actual new test output and post-integration evidence under the active
 workflow are required before closure. Do not start Task 084 while the
 required Task 083 gate remains outstanding. The final integrated
 V1 acceptance remains mandatory.
+
+## 5. Integrated qualification and final disposition
+
+The preceding sections preserve the candidate evidence and its
+original limitations. The [complete pre-integration receipt](https://github.com/GProcess/universal-engine/pull/81#issuecomment-8034261844)
+and [integration closure](https://github.com/GProcess/universal-engine/pull/81#issuecomment-8034295380)
+supersede its pending gate statements. Exact main `7c5d2ad0ff4fda7c5f63c65287a2067ab7e250d5`;
+all 27 full PR jobs, five outer/eleven inner audits, four exact-main
+INT-01 proofs passed. G02/G03 and representative Q-28 closed;
+no unsynchronized revocation, absolute security, direct Windows
+network trace or comprehensive dependency guarantee claimed.
+[Task 084](084-platform-qualification.md) reconciles the native
+platform scope; G05–G10 and integrated 1.0 reassessment remain
+mandatory. No public security contract changed.

@@ -166,11 +166,14 @@ and security boundary inventory. After its qualification/integration,
 resume Task 083 — Security, Privacy and Failure Containment Qualification
 (G02/G03). No material security change is authorized by the audit.
 [Task 082 qualified and closed](https://github.com/GProcess/universal-engine/pull/80#issuecomment-8033232850).
-[Task 083 security qualification candidate](decisions/083-security-privacy-qualification.md)
+[Task 083 security qualification](decisions/083-security-privacy-qualification.md)
 adds targeted security controls to existing tests, with independent
-Linux privacy and sanitizer evidence. G02/G03 and Task 083 remain open
-until complete applicable candidate/integration evidence is established.
-Resume qualification, not Task 084; no material contract change.
+Linux privacy and sanitizer evidence. [Task 083 qualified and closed](https://github.com/GProcess/universal-engine/pull/81#issuecomment-8034295380)
+closes G02/G03 and representative Q-28.
+[Task 084 platform qualification](decisions/084-platform-qualification.md)
+records G04/Q-29 evidence across the tested Windows/Linux profiles.
+After applicable integration qualification, resume Task 085 — Resource
+and Performance Qualification (G05). No material contract change.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
