@@ -541,8 +541,8 @@ existing contracts, explicit effects and authority, lifetime and isolation.
 | Task | Responsibility | Expected deliverable and scope | Prerequisites | Status |
 | --- | --- | --- | --- | --- |
 | 071 | Composition Contracts | Versioned typed operation and port references, explicit binding and validation rules, data/effect/authority/lifetime requirements; no general-purpose language | M03–M06 | Qualified |
-| 072 | Dynamic Data and Sequence Composition | Bounded runtime construction, compatible operation resolution and representative ordered execution with explicit data ownership | 071 | Qualification candidate |
-| 073 | Conditional Control and Repetition | Typed predicates, explicit branches and bounded repetition; cancellation, deadlines and uncertain outcomes | 071–072, M04 | Planned |
+| 072 | Dynamic Data and Sequence Composition | Bounded runtime construction, compatible operation resolution and representative ordered execution with explicit data ownership | 071 | Qualified |
+| 073 | Conditional Control and Repetition | Typed predicates, explicit branches and bounded repetition; cancellation, deadlines and uncertain outcomes | 071–072, M04 | Qualification candidate |
 | 074 | Reusable Recursive Composition | Publish a validated composition as a compatible contribution, nest under explicit limits and preserve scope/effects | 071–073 | Planned |
 | 075 | Custom Extension Points | Versioned typed extension-point contract, registration/discovery/resolution, lifecycle and authority constraints | 071–074, M05 | Planned |
 | 076 | Extension-provided Loading Mechanism | Trusted loader extension admits a further compatible independent extension through the same trust/isolation/lifecycle gates | 075, M05–M06 | Planned |

@@ -63,6 +63,8 @@ validation and explicit binding without execution. See
 The separate sequence consumer demonstrates actual ordered execution,
 borrowed inputs and move-only result ownership through existing
 invocations. See [Sequence Composition](sequence-composition.md).
+The control consumer demonstrates explicit typed branches, bounded repetition
+and retained state ownership. See [Structured Control](structured-control.md).
 
 The installed SDK consumer also demonstrates the optional native
 execution lifecycle record, including refusal of an invalid transition.
