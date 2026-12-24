@@ -46,7 +46,9 @@ It checks live point membership, current independent host authorization,
 pure complete declarations and exact native representations. The
 initial profile rejects protected/nonempty scope, untrusted or hard
 isolation requests. Existing invocation admission, mandatory property,
-argument, output and condition checks remain independent. Trusted
+argument, output and condition checks remain independent. Current point/provider and
+participant admission are renewed before each directional transfer; final
+reply content validation repeats the responder output validation policy. Trusted
 native callbacks are not sandboxed. The host must preserve stable
 definitions, applicable leases and external synchronization throughout
 the exchange and result destruction.
@@ -56,7 +58,9 @@ is positive and at most 64 KiB plus 14 bytes. Each call performs at
 most one round trip. A synchronous finite pump fills each host-owned
 ByteStream, observes actual backpressure, drains accepted prefixes,
 closes writes and observes permanent EOF. No waiting worker, detached
-work, automatic routing, overwrite, replay or retry on failure. The
+work, automatic routing, overwrite or retry on failure. Correlation is scoped to
+this exchange; callers choose unique identities when needed. No persistent
+replay protection or cross-session identity tracking is provided. The
 two direction streams are created and destroyed independently.
 Accepted and received bytes are separate, and complete request
 receipt is not responder business success.

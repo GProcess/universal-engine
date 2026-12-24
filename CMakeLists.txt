@@ -744,7 +744,7 @@ if(UE_BUILD_BENCHMARKS)
         UE_FRAMED_ALLOCATION_BENCHMARK=1
     )
     foreach(target IN ITEMS ue_framed_benchmarks ue_framed_allocation_benchmarks)
-        target_link_libraries(${target} PRIVATE ue::core)
+        target_link_libraries(${target} PRIVATE ue::core Threads::Threads)
         ue_enable_warnings(${target})
         set_target_properties(${target} PROPERTIES
             INTERPROCEDURAL_OPTIMIZATION OFF

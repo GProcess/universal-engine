@@ -34,14 +34,15 @@ namespace
                     "Independent participants and selected codec");
             for (const auto progress : {facts.Request, facts.Reply})
             {
-                Require(progress.Accepted == 18 && progress.Received == 18 &&
-                            progress.Closed && progress.EndOfStream &&
-                            (capacity >= 18 ? progress.Backpressure == 0 : progress.Backpressure > 0),
-                        "Observed prefixes, backpressure and permanent EOF");
+                Require(
+                    progress.Accepted == 18 && progress.Received == 18 && progress.Closed &&
+                        progress.EndOfStream &&
+                        (capacity >= 18 ? progress.Backpressure == 0 : progress.Backpressure > 0),
+                    "Observed prefixes, backpressure and permanent EOF");
             }
         }
-        Require(f.CodecState.Calls == 12 && f.FirstState.Calls == 3 &&
-                    f.SecondState.Calls == 3 && f.SecondState.ReentryRefused,
+        Require(f.CodecState.Calls == 12 && f.FirstState.Calls == 3 && f.SecondState.Calls == 3 &&
+                    f.SecondState.ReentryRefused,
                 "Distinct callbacks and gated point");
         auto retained = f.Exchange();
         f.Input.clear();
@@ -55,15 +56,17 @@ namespace
     void Refusals()
     {
         demo::SFixture f;
-        Require(!f.Exchange({3, 3, 1}) && !f.Exchange({64, 0, 1}) &&
-                    !f.Exchange({64, 3, 0}) && !f.Exchange({64, 3, 1, true}) &&
-                    !f.Exchange({ext::MaxInteractionPayload + 1, 3, 1}), "Limits and isolation");
+        Require(!f.Exchange({3, 3, 1}) && !f.Exchange({64, 0, 1}) && !f.Exchange({64, 3, 0}) &&
+                    !f.Exchange({64, 3, 1, true}) &&
+                    !f.Exchange({ext::MaxInteractionPayload + 1, 3, 1}),
+                "Limits and isolation");
         const auto execute = [&](ext::SInteractionPolicies p, const ext::PointHandle& point,
                                  const ext::PointBinding& selected,
                                  ext::SInteractionParticipant second, std::uint64_t id = 42)
         {
             return ext::ExtensionInteraction::Exchange(f.Catalog, point, selected, f.CodecEndpoint,
-                {f.FirstBinding, f.FirstEndpoint}, second, f.Input, id, {64, 3, 1}, p);
+                                                       {f.FirstBinding, f.FirstEndpoint}, second,
+                                                       f.Input, id, {64, 3, 1}, p);
         };
         const ext::SInteractionParticipant second{f.SecondBinding, f.SecondEndpoint};
         auto policies = f.Policies();
@@ -72,10 +75,12 @@ namespace
         policies = f.Policies();
         policies.Point = ue::examples::points::Deny;
         Require(!execute(policies, f.Point, f.Selected, second), "Point admission");
-        Require(!execute(f.Policies(), f.Other, f.Selected, second) &&
-                    !execute(f.Policies(), f.Point, f.Selected, {f.SecondBinding, f.FirstEndpoint}) &&
-                    !execute(f.Policies(), f.Point, f.Selected, {f.FirstBinding, f.FirstEndpoint}) &&
-                    !execute(f.Policies(), f.Point, f.Selected, second, 0), "Exact associations");
+        Require(
+            !execute(f.Policies(), f.Other, f.Selected, second) &&
+                !execute(f.Policies(), f.Point, f.Selected, {f.SecondBinding, f.FirstEndpoint}) &&
+                !execute(f.Policies(), f.Point, f.Selected, {f.FirstBinding, f.FirstEndpoint}) &&
+                !execute(f.Policies(), f.Point, f.Selected, second, 0),
+            "Exact associations");
         f.Active = false;
         Require(!f.Exchange(), "Inactive provider");
         f.Active = true;
@@ -91,44 +96,53 @@ namespace
                 "No behavior on refusal");
         const ue::authority::AuthorityGrant empty;
         const std::array scope{std::cref(empty)};
-        Require(!ext::ExtensionInteraction::Exchange(f.Catalog, f.Point, f.Selected, f.CodecEndpoint,
-            {f.FirstBinding, f.FirstEndpoint}, second, f.Input, 42, {64, 3, 1}, f.Policies(), {}, scope),
+        Require(
+            !ext::ExtensionInteraction::Exchange(f.Catalog, f.Point, f.Selected, f.CodecEndpoint,
+                                                 {f.FirstBinding, f.FirstEndpoint}, second, f.Input,
+                                                 42, {64, 3, 1}, f.Policies(), {}, scope),
             "No ambient scope");
-        demo::SFixture effect{{demo::seq::fixture::MakeProperty(
-            ue::contract::EContractPropertyKind::Effect,
-            ue::contract::EPropertyRequirement::RequireSupport)}};
+        demo::SFixture effect{
+            {demo::seq::fixture::MakeProperty(ue::contract::EContractPropertyKind::Effect,
+                                              ue::contract::EPropertyRequirement::RequireSupport)}};
         Require(!effect.Exchange() && effect.FirstState.Calls == 0, "Declared effects refused");
         demo::SFixture mandatory{{demo::seq::fixture::MakeProperty(
             ue::contract::EContractPropertyKind::Guarantee,
             ue::contract::EPropertyRequirement::RequireVerification)}};
         const auto missing = mandatory.Exchange();
         Require(!missing && missing.error().Invocation &&
-                    missing.error().Invocation->Phase == ue::invocation::EInvocationPhase::MandatoryProperties &&
-                    mandatory.FirstState.Calls == 0, "Mandatory evidence retained");
+                    missing.error().Invocation->Phase ==
+                        ue::invocation::EInvocationPhase::MandatoryProperties &&
+                    mandatory.FirstState.Calls == 0,
+                "Mandatory evidence retained");
 
         policies = f.Policies();
         policies.Responder.Admit = demo::seq::DenyNode;
         const auto refused = execute(policies, f.Point, f.Selected, second);
         Require(!refused && refused.error().Phase == Responder && refused.error().Invocation &&
                     !refused.error().Facts.ResponderMayHaveRun &&
-                    refused.error().Facts.Request.EndOfStream, "Independent invocation admission");
-        f.Catalog.WithdrawAssociation(f.Point, f.Provider.Id(), f.Provider.Version(),
-                                      ue::examples::points::Allow).value();
+                    refused.error().Facts.Request.EndOfStream,
+                "Independent invocation admission");
+        f.Catalog
+            .WithdrawAssociation(f.Point, f.Provider.Id(), f.Provider.Version(),
+                                 ue::examples::points::Allow)
+            .value();
         const auto fresh = f.Register();
         const auto calls = f.CodecState.Calls;
         Require(!f.Exchange() && f.CodecState.Calls == calls, "Stale association");
-        f.Catalog.SetAvailability(f.Point, f.Provider.Id(), f.Provider.Version(),
-            ue::contributions::EContributionAvailability::Unavailable,
-            ue::examples::points::Allow).value();
+        f.Catalog
+            .SetAvailability(f.Point, f.Provider.Id(), f.Provider.Version(),
+                             ue::contributions::EContributionAvailability::Unavailable,
+                             ue::examples::points::Allow)
+            .value();
         Require(!execute(f.Policies(), f.Point, fresh, second), "Unavailable association");
     }
 
     void Failures()
     {
         demo::SFixture f;
-        for (const auto mode : {demo::ECodecMode::WrongCorrelation, demo::ECodecMode::WrongDirection,
-                                demo::ECodecMode::WrongLength, demo::ECodecMode::Truncated,
-                                demo::ECodecMode::CorruptDecode})
+        for (const auto mode : {demo::ECodecMode::WrongCorrelation,
+                                demo::ECodecMode::WrongDirection, demo::ECodecMode::WrongLength,
+                                demo::ECodecMode::Truncated, demo::ECodecMode::CorruptDecode})
         {
             f.CodecState.Mode = mode;
             const auto result = f.Exchange();
@@ -139,10 +153,12 @@ namespace
         f.CodecState.Mode = demo::ECodecMode::Oversized;
         const auto large = f.Exchange();
         Require(!large && large.error().Phase == EncodeRequest &&
-                    large.error().Facts.Request.Accepted == 0, "Oversized frame before transfer");
+                    large.error().Facts.Request.Accepted == 0,
+                "Oversized frame before transfer");
         f.CodecState.Mode = demo::ECodecMode::Throw;
         const auto exception = f.Exchange();
-        Require(!exception && exception.error().Exception && exception.error().Phase == EncodeRequest,
+        Require(!exception && exception.error().Exception &&
+                    exception.error().Phase == EncodeRequest,
                 "Original callback exception");
         f.CodecState.Mode = demo::ECodecMode::Normal;
         std::stop_source stop;
@@ -168,7 +184,8 @@ namespace
         Require(!failure && failure.error().Phase == Responder && failure.error().Invocation &&
                     failure.error().Invocation->Error == std::errc::io_error &&
                     failure.error().Facts.ResponderMayHaveRun &&
-                    failure.error().Facts.Reply.Accepted == 0, "Original child failure");
+                    failure.error().Facts.Reply.Accepted == 0,
+                "Original child failure");
         f.SecondState.Fail = false;
         Require(f.Exchange().has_value(), "Scope reusable after failures");
 
@@ -176,8 +193,8 @@ namespace
         Require(stream->Close().value(), "Explicit close");
         std::array input{Byte{1}, Byte{2}}, output{Byte{99}, Byte{99}};
         ext::SFrameProgress progress{};
-        const auto closed = ext::detail::TransferFrame(*stream, input, output,
-            ext::EFrameDirection::Request, {}, progress, nullptr, nullptr);
+        const auto closed = ext::detail::TransferFrame(
+            *stream, input, output, ext::EFrameDirection::Request, {}, progress, nullptr, nullptr);
         Require(!closed && closed.error() == std::errc::broken_pipe && progress.Accepted == 0 &&
                     progress.Received == 0 && progress.Closed && output[0] == Byte{99},
                 "Closed transfer preserves progress and destination");

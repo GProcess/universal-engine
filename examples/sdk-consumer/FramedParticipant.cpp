@@ -8,8 +8,8 @@ namespace ue::examples::framed
                               invocation::InvocationOutputWriter& writer)
     {
         const auto* data = state.TryGet<SParticipantState>();
-        const auto* input = inputs.size() == 1 ? inputs.front().Value.NativeView().TryGet<Bytes>()
-                                               : nullptr;
+        const auto* input =
+            inputs.size() == 1 ? inputs.front().Value.NativeView().TryGet<Bytes>() : nullptr;
         if (data == nullptr || input == nullptr)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         ++data->Calls;

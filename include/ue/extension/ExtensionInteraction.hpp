@@ -109,9 +109,10 @@ namespace ue::extension
     // Trusted host evidence establishes current admission and applicable
     // leases, independently of claimed contribution origin. Callbacks and
     // all definitions must remain stable through result destruction.
-    using InteractionAuthorization = bool (*)(
-        EInteractionRole, const contributions::ContributionBinding&,
-        const invocation::InvocationEndpoint&, std::uint64_t, void*) noexcept;
+    using InteractionAuthorization = bool (*)(EInteractionRole,
+                                              const contributions::ContributionBinding&,
+                                              const invocation::InvocationEndpoint&, std::uint64_t,
+                                              void*) noexcept;
     using InteractionProgressObserver = void (*)(EFrameDirection, const SFrameProgress&,
                                                  void*) noexcept;
 
@@ -170,8 +171,8 @@ namespace ue::extension
                                              std::size_t payloadSize) noexcept
         {
             if (payloadSize > MaxInteractionPayload ||
-                bytes.size() != InteractionHeaderBytes + payloadSize ||
-                bytes[0] != std::byte{1} || bytes[1] != static_cast<std::byte>(direction))
+                bytes.size() != InteractionHeaderBytes + payloadSize || bytes[0] != std::byte{1} ||
+                bytes[1] != static_cast<std::byte>(direction))
                 return false;
             std::uint64_t id = 0;
             std::uint32_t length = 0;
@@ -223,9 +224,11 @@ namespace ue::extension
             const auto& s = view.Signature();
             return s.Inputs().size() == 1 && s.Outputs().size() == 1 &&
                    FrameRequirement<InteractionBytes>(s.Inputs().front(), "input",
-                       "ue.interaction.payload", "ue.interaction.payload.native") &&
+                                                      "ue.interaction.payload",
+                                                      "ue.interaction.payload.native") &&
                    FrameRequirement<InteractionBytes>(s.Outputs().front(), "output",
-                       "ue.interaction.payload", "ue.interaction.payload.native");
+                                                      "ue.interaction.payload",
+                                                      "ue.interaction.payload.native");
         }
 
         [[nodiscard]] inline bool CodecProfile(contract::ContractView view) noexcept
@@ -237,13 +240,16 @@ namespace ue::extension
                    information::VersionsEqual(s.Descriptor().Version(), InteractionVersion) &&
                    s.Inputs().size() == 1 && s.Outputs().size() == 1 &&
                    FrameRequirement<SFrameRequest>(s.Inputs().front(), "frame",
-                       "ue.interaction.codec_request", "ue.interaction.codec_request.native") &&
+                                                   "ue.interaction.codec_request",
+                                                   "ue.interaction.codec_request.native") &&
                    FrameRequirement<InteractionBytes>(s.Outputs().front(), "bytes",
-                       "ue.interaction.codec_result", "ue.interaction.codec_result.native");
+                                                      "ue.interaction.codec_result",
+                                                      "ue.interaction.codec_result.native");
         }
 
-        [[nodiscard]] inline bool SameParticipant(const contributions::ContributionBinding& a,
-                                                  const contributions::ContributionBinding& b) noexcept
+        [[nodiscard]] inline bool
+        SameParticipant(const contributions::ContributionBinding& a,
+                        const contributions::ContributionBinding& b) noexcept
         {
             const auto& left = a.Contribution().Descriptor();
             const auto& right = b.Contribution().Descriptor();
@@ -305,8 +311,8 @@ namespace ue::extension
                 {
                     if (const auto boundary = InteractionBoundary(control); !boundary)
                         return finish(boundary.error());
-                    const auto read = stream.TryRead(received.subspan(
-                        progress.Received, progress.Accepted - progress.Received));
+                    const auto read = stream.TryRead(
+                        received.subspan(progress.Received, progress.Accepted - progress.Received));
                     if (!read || *read == 0)
                         return finish(read ? std::make_error_code(std::errc::broken_pipe)
                                            : read.error());
@@ -335,8 +341,9 @@ namespace ue::extension
         Exchange(PointCatalog& catalog, const PointHandle& point, const PointBinding& selected,
                  const invocation::InvocationEndpoint& codec, SInteractionParticipant initiator,
                  SInteractionParticipant responder, const InteractionBytes& input,
-                 std::uint64_t correlation, SInteractionLimits limits, SInteractionPolicies policies,
-                 SInteractionControl control = {}, authority::AuthorityScopeView scope = {})
+                 std::uint64_t correlation, SInteractionLimits limits,
+                 SInteractionPolicies policies, SInteractionControl control = {},
+                 authority::AuthorityScopeView scope = {})
         {
             using enum EInteractionPhase;
             SInteractionFacts facts{};
@@ -345,8 +352,8 @@ namespace ue::extension
                                   std::exception_ptr exception = {}) -> InteractionResult
             {
                 return std::unexpected(SInteractionFailure{
-                    phase, error ? error : make_error_code(EErrorCode::InvalidState),
-                    facts, nested, std::move(exception)});
+                    phase, error ? error : make_error_code(EErrorCode::InvalidState), facts, nested,
+                    std::move(exception)});
             };
 
             if (limits.PayloadBytes > MaxInteractionPayload || limits.BufferBytes == 0 ||
@@ -373,16 +380,17 @@ namespace ue::extension
             {
                 auto selectedResult = catalog.ConsumeAt<InteractionResult>(
                     point, selected, policies.Point,
-                    [&](const contributions::ContributionBinding& binding, const auto& renew)
-                        -> TResult<InteractionResult>
+                    [&](const contributions::ContributionBinding& binding,
+                        const auto& renew) -> TResult<InteractionResult>
                     {
                         if (!codec.CheckBinding(binding) ||
                             !detail::CodecProfile(binding.RequestedContract()) ||
                             detail::SameParticipant(binding, initiator.Binding) ||
                             detail::SameParticipant(binding, responder.Binding))
-                            return fail(Selection, std::make_error_code(std::errc::invalid_argument));
-                        const auto allowed = [&](EInteractionRole role,
-                                                  SInteractionParticipant participant)
+                            return fail(Selection,
+                                        std::make_error_code(std::errc::invalid_argument));
+                        const auto allowed =
+                            [&](EInteractionRole role, SInteractionParticipant participant)
                         {
                             return participant.Endpoint.CheckBinding(participant.Binding) &&
                                    policies.Authorize(role, participant.Binding,
@@ -393,12 +401,14 @@ namespace ue::extension
                         if (!allowed(EInteractionRole::Codec, codecParticipant) ||
                             !allowed(EInteractionRole::Initiator, initiator) ||
                             !allowed(EInteractionRole::Responder, responder))
-                            return fail(Admission, std::make_error_code(std::errc::permission_denied));
+                            return fail(Admission,
+                                        std::make_error_code(std::errc::permission_denied));
 
                         const auto check = [&](EInteractionRole role,
-                                                SInteractionParticipant participant) -> TResult<void>
+                                               SInteractionParticipant participant) -> TResult<void>
                         {
-                            if (const auto boundary = detail::InteractionBoundary(control); !boundary)
+                            if (const auto boundary = detail::InteractionBoundary(control);
+                                !boundary)
                                 return boundary;
                             if (const auto renewed = renew(); !renewed)
                                 return renewed;
@@ -409,28 +419,29 @@ namespace ue::extension
                         };
 
                         // Participant invocation produces an owned typed payload.
-                        const auto participant = [&](SInteractionParticipant target,
-                                                     EInteractionRole role,
-                                                     const InteractionBytes& value,
-                                                     invocation::SInvocationPolicy policy,
-                                                     bool& called)
+                        const auto participant =
+                            [&](SInteractionParticipant target, EInteractionRole role,
+                                const InteractionBytes& value, invocation::SInvocationPolicy policy,
+                                bool& called)
                             -> std::expected<invocation::InvocationOutputs, SInteractionFailure>
                         {
                             if (const auto admitted = check(role, target); !admitted)
                                 return std::unexpected(fail(current, admitted.error()).error());
-                            const auto& req = target.Binding.RequestedContract().Signature().Inputs().front();
+                            const auto& req =
+                                target.Binding.RequestedContract().Signature().Inputs().front();
                             const auto arg = information::SemanticValueView::Bind(
                                 *req.Representation(), information::ValueView::Borrow(value));
                             if (!arg)
                                 return std::unexpected(fail(current, arg.error()).error());
                             const std::array args{contract::SNamedArgument{"input", *arg}};
                             called = true; // conservative if a trusted callback throws
-                            auto result = invocation::Invoke(target.Binding, target.Endpoint, args, policy);
+                            auto result =
+                                invocation::Invoke(target.Binding, target.Endpoint, args, policy);
                             if (!result)
                             {
                                 called = result.error().BehaviorCalled();
-                                return std::unexpected(fail(current, result.error().Error,
-                                                            result.error()).error());
+                                return std::unexpected(
+                                    fail(current, result.error().Error, result.error()).error());
                             }
                             return std::move(*result);
                         };
@@ -439,11 +450,13 @@ namespace ue::extension
                                               std::span<const std::byte> bytes)
                             -> std::expected<invocation::InvocationOutputs, SInteractionFailure>
                         {
-                            if (const auto admitted = check(EInteractionRole::Codec, codecParticipant);
+                            if (const auto admitted =
+                                    check(EInteractionRole::Codec, codecParticipant);
                                 !admitted)
                                 return std::unexpected(fail(current, admitted.error()).error());
                             const SFrameRequest request{operation, direction, correlation, bytes};
-                            const auto& req = binding.RequestedContract().Signature().Inputs().front();
+                            const auto& req =
+                                binding.RequestedContract().Signature().Inputs().front();
                             const auto value = information::SemanticValueView::Bind(
                                 *req.Representation(), information::ValueView::Borrow(request));
                             if (!value)
@@ -455,29 +468,31 @@ namespace ue::extension
                             {
                                 if (!result.error().BehaviorCalled())
                                     --facts.CodecCalls;
-                                return std::unexpected(fail(current, result.error().Error,
-                                                            result.error()).error());
+                                return std::unexpected(
+                                    fail(current, result.error().Error, result.error()).error());
                             }
                             return std::move(*result);
                         };
 
-                        const auto bytesOf = [](const invocation::InvocationOutputs& result,
-                                                std::string_view name)
+                        const auto bytesOf =
+                            [](const invocation::InvocationOutputs& result, std::string_view name)
                         {
                             const auto* field = result.Find(name);
-                            return field == nullptr ? nullptr :
-                                field->Value.NativeView().TryGet<InteractionBytes>();
+                            return field == nullptr
+                                       ? nullptr
+                                       : field->Value.NativeView().TryGet<InteractionBytes>();
                         };
 
-                        const auto round = [&](const InteractionBytes& payload, EFrameDirection direction,
-                                               SFrameProgress& progress)
+                        const auto round = [&](const InteractionBytes& payload,
+                                               EFrameDirection direction, SFrameProgress& progress)
                             -> std::expected<InteractionBytes, SInteractionFailure>
                         {
                             const bool request = direction == EFrameDirection::Request;
                             current = request ? EncodeRequest : EncodeReply;
                             if (payload.size() > limits.PayloadBytes)
-                                return std::unexpected(fail(current,
-                                    std::make_error_code(std::errc::value_too_large)).error());
+                                return std::unexpected(
+                                    fail(current, std::make_error_code(std::errc::value_too_large))
+                                        .error());
                             const auto encoded = code(EFrameOperation::Encode, direction, payload);
                             if (!encoded)
                                 return std::unexpected(encoded.error());
@@ -486,21 +501,38 @@ namespace ue::extension
                             // bounded frames are independently refused after receipt.
                             if (frame == nullptr || frame->empty() ||
                                 frame->size() > limits.PayloadBytes + InteractionHeaderBytes)
-                                return std::unexpected(fail(current,
-                                    std::make_error_code(std::errc::invalid_argument)).error());
+                                return std::unexpected(
+                                    fail(current, std::make_error_code(std::errc::invalid_argument))
+                                        .error());
                             current = request ? TransferRequest : TransferReply;
+                            if (const auto admitted = check(EInteractionRole::Codec, codecParticipant);
+                                !admitted)
+                                return std::unexpected(fail(current, admitted.error()).error());
+                            if (const auto admitted =
+                                    request ? check(EInteractionRole::Initiator, initiator)
+                                            : check(EInteractionRole::Responder, responder);
+                                !admitted)
+                                return std::unexpected(fail(current, admitted.error()).error());
+                            if (const auto admitted =
+                                    request ? check(EInteractionRole::Responder, responder)
+                                            : check(EInteractionRole::Initiator, initiator);
+                                !admitted)
+                                return std::unexpected(fail(current, admitted.error()).error());
                             InteractionBytes received(frame->size());
                             auto stream = execution::ByteStream::Create(limits.BufferBytes);
                             if (!stream)
                                 return std::unexpected(fail(current, stream.error()).error());
-                            const auto transfer = detail::TransferFrame(**stream, *frame, received,
-                                direction, control, progress, policies.Observe, policies.Context);
+                            const auto transfer = detail::TransferFrame(
+                                **stream, *frame, received, direction, control, progress,
+                                policies.Observe, policies.Context);
                             if (!transfer)
                                 return std::unexpected(fail(current, transfer.error()).error());
                             current = request ? DecodeRequest : DecodeReply;
-                            if (!detail::ValidFrame(received, direction, correlation, payload.size()))
-                                return std::unexpected(fail(current,
-                                    std::make_error_code(std::errc::invalid_argument)).error());
+                            if (!detail::ValidFrame(received, direction, correlation,
+                                                    payload.size()))
+                                return std::unexpected(
+                                    fail(current, std::make_error_code(std::errc::invalid_argument))
+                                        .error());
                             const auto decoded = code(EFrameOperation::Decode, direction, received);
                             if (!decoded)
                                 return std::unexpected(decoded.error());
@@ -509,14 +541,16 @@ namespace ue::extension
                             // independently verify lossless coding, not merely
                             // trust the provider's claimed successful decoding.
                             if (data == nullptr || !std::ranges::equal(*data, payload))
-                                return std::unexpected(fail(current,
-                                    std::make_error_code(std::errc::invalid_argument)).error());
+                                return std::unexpected(
+                                    fail(current, std::make_error_code(std::errc::invalid_argument))
+                                        .error());
                             return *data;
                         };
 
                         current = Initiator;
-                        const auto produced = participant(initiator, EInteractionRole::Initiator,
-                            input, policies.Initiator, facts.InitiatorMayHaveRun);
+                        const auto produced =
+                            participant(initiator, EInteractionRole::Initiator, input,
+                                        policies.Initiator, facts.InitiatorMayHaveRun);
                         if (!produced)
                             return InteractionResult{std::unexpected(produced.error())};
                         const auto* request = bytesOf(*produced, "output");
@@ -526,8 +560,9 @@ namespace ue::extension
                         if (!delivered)
                             return InteractionResult{std::unexpected(delivered.error())};
                         current = Responder;
-                        const auto answered = participant(responder, EInteractionRole::Responder,
-                            *delivered, policies.Responder, facts.ResponderMayHaveRun);
+                        const auto answered =
+                            participant(responder, EInteractionRole::Responder, *delivered,
+                                        policies.Responder, facts.ResponderMayHaveRun);
                         if (!answered)
                             return InteractionResult{std::unexpected(answered.error())};
                         const auto* reply = bytesOf(*answered, "output");
@@ -537,14 +572,22 @@ namespace ue::extension
                         if (!returned)
                             return InteractionResult{std::unexpected(returned.error())};
                         current = Validation;
-                        if (const auto admitted = check(EInteractionRole::Initiator, initiator); !admitted)
+                        if (const auto admitted = check(EInteractionRole::Initiator, initiator);
+                            !admitted)
                             return fail(current, admitted.error());
                         const auto& requirement =
                             responder.Binding.RequestedContract().Signature().Outputs().front();
                         const auto valid = information::SemanticValueView::Bind(
-                            *requirement.Representation(), information::ValueView::Borrow(*returned));
+                            *requirement.Representation(),
+                            information::ValueView::Borrow(*returned));
                         if (!valid)
                             return fail(current, valid.error());
+                        const std::array replyArguments{contract::SNamedArgument{"output", *valid}};
+                        if (const auto checked = contract::ValidateOutputs(
+                                responder.Binding.RequestedContract().Signature(), replyArguments,
+                                policies.Responder.Arguments);
+                            !checked)
+                            return fail(current, checked.error());
                         if (const auto boundary = detail::InteractionBoundary(control); !boundary)
                             return fail(current, boundary.error());
                         return InteractionResult{SInteractionSuccess{std::move(*returned), facts}};

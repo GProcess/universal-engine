@@ -9,8 +9,9 @@ namespace ue::examples::framed
     {
         namespace ext = ue::extension;
         const auto* data = state.TryGet<SCodecState>();
-        const auto* request = inputs.size() == 1 ?
-            inputs.front().Value.NativeView().TryGet<ext::SFrameRequest>() : nullptr;
+        const auto* request = inputs.size() == 1
+                                  ? inputs.front().Value.NativeView().TryGet<ext::SFrameRequest>()
+                                  : nullptr;
         if (data == nullptr || request == nullptr)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         ++data->Calls;
@@ -53,7 +54,8 @@ namespace ue::examples::framed
                 bytes.front() ^= std::byte{1};
         }
         auto owned = information::SemanticValue::Bind(
-            *data->Representation, information::Value::Make<ext::InteractionBytes>(std::move(bytes)));
+            *data->Representation,
+            information::Value::Make<ext::InteractionBytes>(std::move(bytes)));
         if (!owned)
             return std::unexpected(owned.error());
         return writer.Add("bytes", std::move(*owned));
