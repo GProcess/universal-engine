@@ -151,15 +151,7 @@ namespace ue::extension
             if (RemovalStarted_)
                 return std::unexpected(detail::NativeFailure(ENativeLoadPhase::Selection,
                                                              ENativeLoadReason::SessionFailed));
-            const auto position = Loader_.LoadedCount();
-            auto loaded = Loader_.LoadNext(std::move(prepared), observed, trust, environment);
-            if (!loaded)
-                return std::unexpected(loaded.error());
-            const auto index = Loader_.Plan_.Order()[position];
-            auto& slot = Slots_[index];
-            slot.Module.emplace(std::move(*loaded));
-            SetState(slot, EActivationState::Loaded);
-            return index;
+            return LoadNextLocked(std::move(prepared), observed, trust, environment);
         }
 
         [[nodiscard]] std::expected<void, SActivationFailure>
@@ -234,6 +226,23 @@ namespace ue::extension
     private:
         friend class NativePublication;
         friend class NativeLifetime;
+        friend class ExtensionLoading;
+
+        // Both direct and extension-provided paths hold the coordinator gate.
+        [[nodiscard]] std::expected<std::size_t, SNativeLoadFailure>
+        LoadNextLocked(PreparedNativeArtifact prepared, const ExtensionMetadata& observed,
+                       STrustPolicy trust, SNativeEnvironmentPolicy environment) noexcept
+        {
+            const auto position = Loader_.LoadedCount();
+            auto loaded = Loader_.LoadNext(std::move(prepared), observed, trust, environment);
+            if (!loaded)
+                return std::unexpected(loaded.error());
+            const auto index = Loader_.Plan_.Order()[position];
+            auto& slot = Slots_[index];
+            slot.Module.emplace(std::move(*loaded));
+            SetState(slot, EActivationState::Loaded);
+            return index;
+        }
 
         struct SSlot
         {

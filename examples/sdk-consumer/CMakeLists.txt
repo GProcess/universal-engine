@@ -226,6 +226,9 @@ if(UE_BUILD_NATIVE_LOADER_EXAMPLE)
     include("${CMAKE_CURRENT_SOURCE_DIR}/NativeLifetime.cmake")
     ue_add_native_lifetime_example(ue-native-lifetime-consumer
         "${CMAKE_CURRENT_SOURCE_DIR}" "${ue_loader_includes}" ON "")
+    include("${CMAKE_CURRENT_SOURCE_DIR}/ExtensionLoading.cmake")
+    ue_add_extension_loading_example(ue-extension-loading-consumer
+        "${CMAKE_CURRENT_SOURCE_DIR}" "${ue_loader_includes}" ON "")
     include("${CMAKE_CURRENT_SOURCE_DIR}/NativeReplacement.cmake")
     ue_add_native_replacement_example(ue-native-replacement-consumer
         "${CMAKE_CURRENT_SOURCE_DIR}" "${ue_loader_includes}" ON "")

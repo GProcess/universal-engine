@@ -482,6 +482,20 @@ namespace ue::extension
             return std::forward<Operation>(operation)(selected.Binding_);
         }
 
+        // A specialized adapter can require the exact expected point, not just
+        // a structurally compatible contract at another point.
+        template <typename T, typename Operation>
+        [[nodiscard]] TResult<T> ConsumeAt(const PointHandle& point, const PointBinding& selected,
+                                           PointAdmissionOperation admit, Operation&& operation)
+        {
+            if (point.Scope_ != Scope_ || point.Scope_ != selected.Point_.Scope_ ||
+                point.Serial_ != selected.Point_.Serial_)
+            {
+                return std::unexpected(make_error_code(EErrorCode::InvalidState));
+            }
+            return Consume<T>(selected, admit, std::forward<Operation>(operation));
+        }
+
         [[nodiscard]] invocation::InvocationResult
         Invoke(const PointBinding& selected, PointAdmissionOperation admit,
                const invocation::InvocationEndpoint& endpoint,

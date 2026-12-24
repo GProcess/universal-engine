@@ -6,6 +6,10 @@
 #include <stddef.h>
 #include <stdlib.h>
 
+#if defined(UE_TEST_LOADING_TARGET)
+static void Mark(char event);
+#endif
+
 UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_query(uint32_t major, uint32_t minor,
                                                         uint32_t capacity,
                                                         ue_abi_extension_descriptor* output)
@@ -19,6 +23,12 @@ UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_query(uint32_t major, uint32_t
     output->struct_size = UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE;
     output->abi_major = UE_ABI_MAJOR;
     output->abi_minor = UE_ABI_MINOR;
+#if defined(UE_TEST_LOADING_TARGET)
+    Mark('B');
+#if defined(UE_TEST_LOADING_BAD_ABI)
+    output->struct_size = 0;
+#endif
+#endif
     return UE_ABI_OK;
 }
 
@@ -47,6 +57,9 @@ UE_ABI_API ue_abi_status UE_ABI_CALL ue_extension_activation_initialize(void** o
         return UE_ABI_RESOURCE_EXHAUSTED;
     *instance = 17;
     *output = instance;
+#if defined(UE_TEST_LOADING_TARGET)
+    Mark('A');
+#endif
 #if defined(UE_REPLACEMENT_BAD_ACTIVATE)
     return UE_ABI_INTERNAL_ERROR;
 #else
@@ -104,6 +117,24 @@ static void Mark(char event)
     }
 #endif
 }
+
+#if defined(UE_TEST_LOADING_TARGET)
+#if defined(_WIN32)
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
+{
+    (void)instance;
+    (void)reserved;
+    if (reason == DLL_PROCESS_ATTACH)
+        Mark('X');
+    return TRUE;
+}
+#else
+__attribute__((constructor)) static void OnLoad(void)
+{
+    Mark('X');
+}
+#endif
+#endif
 
 #if defined(UE_REPLACEMENT_NEW)
 #define UE_FIXTURE_INCREMENT UINT64_C(2)
