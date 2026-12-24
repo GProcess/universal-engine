@@ -210,9 +210,11 @@ records the hosted matrix and independent relocated consumer controls.
 [088.2 qualified and closed](https://github.com/GProcess/universal-engine/pull/93#issuecomment-8047371484).
 [088.3 supply chain](decisions/088-3-supply-chain.md) records the approved
 private GitHub reporting policy, scoped SBOM and dependency controls.
-Check actual reporting availability and the latest candidate evidence
-before closure. Do not infer activation from the presence of SECURITY.md.
-G08 remains open. No publication authorized.
+[088.3 qualified and closed](https://github.com/GProcess/universal-engine/pull/94#issuecomment-8048600902).
+[088.4 provenance and reproducibility](decisions/088-4-provenance.md)
+records the exact archive receipts, byte comparisons and F03 limits.
+Verify PR and main qualification before closing Task 088 and G08.
+Carry 088.1-F01/F02 into 089.1. No publication authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
