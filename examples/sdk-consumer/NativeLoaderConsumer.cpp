@@ -331,14 +331,14 @@ namespace
 #endif
     }
 
-#if defined(_WIN32) && defined(UE_NATIVE_LOADER_ALLOCATION_BENCHMARK) &&                            \
+#if defined(_WIN32) && defined(UE_NATIVE_LOADER_ALLOCATION_BENCHMARK) &&                           \
     defined(UE_ALLOCATION_FAILURE_INJECTION)
     bool WindowsAllocationRefusals(const std::filesystem::path& path,
-                                    const ExtensionMetadata& observed,
-                                    const std::filesystem::path& marker)
+                                   const ExtensionMetadata& observed,
+                                   const std::filesystem::path& marker)
     {
-        const auto copy = path.parent_path() /
-                          ("ue-loader-allocation-refusal" + path.extension().string());
+        const auto copy =
+            path.parent_path() / ("ue-loader-allocation-refusal" + path.extension().string());
         std::filesystem::copy_file(path, copy, std::filesystem::copy_options::overwrite_existing);
         const auto before = MarkerSize(marker);
         NativeLoader loader{Plan(observed)};
@@ -435,7 +435,7 @@ namespace
 #endif
         if (MarkerSize(marker) != 14)
             return false;
-#if defined(_WIN32) && defined(UE_NATIVE_LOADER_ALLOCATION_BENCHMARK) &&                            \
+#if defined(_WIN32) && defined(UE_NATIVE_LOADER_ALLOCATION_BENCHMARK) &&                           \
     defined(UE_ALLOCATION_FAILURE_INJECTION)
         return WindowsAllocationRefusals(path, observed, marker);
 #else

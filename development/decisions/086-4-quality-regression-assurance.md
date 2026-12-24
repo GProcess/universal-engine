@@ -287,23 +287,75 @@ supplemental local branch observations, not a new LLVM coverage report
 or native Windows failure result. Actual OS thread launch/Join error
 injection remains outside this evidence.
 
-## Remaining work
+## Scope disposition and final qualification boundary
 
-Obtain actual compile and execution results, extend applicable
-critical-path static analysis across project-owned code, collect
-actual line/branch coverage and map unexercised critical paths,
-run bounded coverage-guided fuzzing with documented corpus/seeds and
-reproducible limits where applicable, assess prolonged resource,
-lifetime and concurrent tests and tool/platform limitations. Do not
-adopt arbitrary coverage quotas, claim universal safety, or suppress
-findings to pass a gate. Review F013 retained evidence only where
-affected. No production contract, mandatory dependency, version,
-package membership or protection change intended.
+The approved assurance work is bounded to the current contracts, not
+a new architectural round. Retain the permanent tests and actual
+qualified configurations. Do not pursue complete branch coverage,
+additional analyzers or unrelated performance work to close this gate.
 
-Local repository retrieval is unavailable (DNS failure); exact source
-retrieval and checked text transformations are not a native build.
-Reference formatter and full candidate qualification pending. All
-applicable full PR checks, independent five outer/eleven inner archive
-audit, protected integration and exact-main qualification required.
-Parent Task 086/G06 remain open. No 086.5 or branch deletion until
-applicable gates and specific approvals are satisfied.
+The preceding exact candidate `4308b5816a2e2be3f6bb0cb8756cb44b6d341a25`
+passed the complete Windows analysis job 159650131909, including its
+clean-source-tree guard and ten policy tests. Its original Windows
+analysis artifact 17794305994, SHA-256
+`987cca561fa27cb0af52a4b7425fa3d933a3f63c87dbaddaf13a5e6938f0d881`,
+was independently verified: two exact external SDK diagnostics, zero
+unexpected diagnostics. Its coverage artifact 17792754646, SHA-256
+`72ac7df5295d80992fc0c6067269079a3c0c81377366a78c434a154b500757f9`,
+and fuzz artifact 17793297378, SHA-256
+`d37463c8564a40bc37e2107b44a2f391a15c685585131858da69c159ea0bde84`,
+also passed independent ZIP integrity and digest checks. The bounded
+fuzzer completed 50,000 runs, with 61 MiB reported peak RSS. These
+are observations of that candidate, not transferred workflow status.
+
+### Remaining critical-path coverage limitations
+
+| Critical header | Executed lines | Executed branches | Disposition of remaining paths |
+| --- | ---: | ---: | --- |
+| AuthorityGrant | 156/156 | 56/58 | Parent operation/requirement mismatch is a defensive check of privately constructed state with immutable exact association. No fabricated or corrupted state used to hit it. |
+| ProtectedInvocation | 123/129 | 32/36 | Supplemental installed-SDK probes exercised zero native error normalization, authorized retry and invalidated effect associations before callbacks. The defensive empty-error fallback in the refusal latch is not a separate public operation; supported sequential callers supply a nonzero error or preserve an existing failure. No arbitrary reentrancy claim. |
+| ExecutionWorker | 45/51 | 6/6 | Supplemental controlled allocation failures, Linux pthread-create EAGAIN interposition and synchronized self-join exercised exceptional mappings; these are not real system exhaustion, Windows system-error injection or new LLVM coverage. |
+| CompositionDefinition | 329/342 | 191/204 | Supplemental installed-SDK controls exercised missing output/identifier/property budgets, incomplete authority declarations, descriptive requirements, valid multi-predecessor joins, exact facet mismatches and invalidated borrowed representation. Sentinel-sized span and invalid internal property/requirement states are defensive limits, not permission to violate borrowing or factory contracts. |
+| Frame | 259/277 | 129/142 | Supplemental controls exercised metadata-size refusal, 19 dynamic UTF-8 boundaries and four actual allocation failures in descriptor/copy operations. Repeated identity/creation checks after canonical validation defend against invalid metadata; do not fabricate invalid internal objects. |
+
+Counts above are the actual 39-suite LLVM profile, not combined with
+the separate local probes. See the [supplemental control receipt](https://github.com/GProcess/universal-engine/pull/88#issuecomment-8043503926)
+and its preceding linked checkpoints for provenance and exact limits.
+Unprofiled native confinement continues to require actual enforcement
+and sanitizer tests, not coverage-instrumented substitutes. Linux Clang
+covers configured portable and applicable Linux roles; Windows MSVC
+covers selected native roles, both Windows fixture sources and the
+standalone probe, not every Windows compilation database entry.
+Reviewed analyzer limitations are not blanket suppression. Existing
+sanitizer configurations and synchronized prolonged tests remain
+mandatory. ThreadSanitizer is not a qualified gate in this scope;
+absence of data races, arbitrary interleavings, resource exhaustion
+on every platform and all future malformed inputs are not established.
+Do not misrepresent coverage, fuzzing or analyzers as proofs of safety.
+
+### Closure criteria
+
+F001 retains the current API regression oracles; branch deletion
+requires separate approval even after successful qualification.
+F009 requires the actual analysis, coverage, bounded fuzzing,
+negative controls and prolonged lifetime/concurrency results.
+F010 requires the existing independent installed SDK per-header matrix
+with explicit platform/profile exclusions. F013 retains the existing
+paired generic-frame and affected native allocation workload evidence;
+no timing-ratio target or unsupported optimization claim. The three
+new Windows allocation refusal controls must actually pass.
+No additional mandatory product dependency or public include path
+change. The four historical required workflows and their protection
+names remain unchanged. Quality assurance is an additional explicit
+review gate; the historical four-workflow equivalence receipt alone
+is not evidence that new assurance jobs executed. This integration
+changes qualification inputs and requires the complete exact-main
+five-workflow qualification. Do not transfer artifact or run status.
+
+Obtain the final exact candidate's successful full PR checks and
+independently verify the five outer and eleven inner distribution
+archives. Integrate only with the protected expected-head operation,
+then verify main and its full actual qualification and archives.
+Record actual receipts before marking 086.4 closed. Parent Task
+086/G06 remains open until 086.5; material public contract decisions
+and residual branch cleanup remain separate approvals.
