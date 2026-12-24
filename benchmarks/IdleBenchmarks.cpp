@@ -46,9 +46,7 @@ namespace
         Require(::GetProcessTimes(::GetCurrentProcess(), &creation, &exit, &kernel, &user) != 0,
                 "Process CPU accounting failed");
         const auto ticks = [](FILETIME time)
-        {
-            return (static_cast<std::uint64_t>(time.dwHighDateTime) << 32) | time.dwLowDateTime;
-        };
+        { return (static_cast<std::uint64_t>(time.dwHighDateTime) << 32) | time.dwLowDateTime; };
         return static_cast<double>(ticks(kernel) + ticks(user)) / 10000.0;
 #else
         timespec time{};
