@@ -154,6 +154,11 @@ The maintainer approved the [complete M08 task plan](decisions/m08-task-plan.md)
 Operational Coverage and Gap Audit. Preserve existing decisions and
 applicable evidence; detailed material choices remain separately approved.
 No future release is authorized.
+[Task 081 coverage and gap ledger](decisions/081-operational-coverage-audit.md)
+records the pinned operational coverage, historical scenario reconciliation
+and open V1 closure items G01–G10. After its qualification/integration,
+resume Task 082 — Architecture, Minimality and Dependency Audit (G01).
+No product or contract change is included.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
