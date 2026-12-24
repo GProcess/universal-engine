@@ -143,8 +143,7 @@ namespace
         Check(!MakeFrameView(moved, payload, 34));
         Check(!ValidatePayload(badSemantic, Accept) && !ValidatePayload(badRepresentation, Accept));
         const auto integer = EncodeUInt64(7);
-        Check(ValidatePayload({"x.y", UInt64Representation, {1, 0, 0}, {1, 0, 0}, integer},
-                              Accept)
+        Check(ValidatePayload({"x.y", UInt64Representation, {1, 0, 0}, {1, 0, 0}, integer}, Accept)
                   .has_value());
     }
 

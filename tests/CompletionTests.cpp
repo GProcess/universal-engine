@@ -442,8 +442,8 @@ int main()
 {
     if (!TestImmediate() || !TestMoveOnly() || !TestAbandonment() ||
         !TestVoidAndBusinessOutcome() || !TestDeferred() || !TestDeferredFailureAndAbandonment() ||
-        !TestTimedObservation() || !TestCooperativeTimedCompletion() || !TestTimedDeferredSuccess() ||
-        !TestRepeatedPayloadLifetime())
+        !TestTimedObservation() || !TestCooperativeTimedCompletion() ||
+        !TestTimedDeferredSuccess() || !TestRepeatedPayloadLifetime())
     {
         return EXIT_FAILURE;
     }

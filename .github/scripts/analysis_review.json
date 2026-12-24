@@ -5,7 +5,8 @@
     "artifact": 17785044770,
     "sha256": "a299348e9ad28b46bc481e325ac5f4b165b7813c4f21a13e6bab5dd50953a3b2",
     "initial_head": "887f896b5cc324b1dc0b72e240bf95c5f8b81633",
-    "reviewed_source_head": "5827e22e9f91c5c057f6ce0638eecdf2029d8222"
+    "reviewed_source_head": "5827e22e9f91c5c057f6ce0638eecdf2029d8222",
+    "formatter_job": 159596235511
   },
   "blobs": {
     "benchmarks/CancellationTemporalBenchmarkOperations.cpp": "04c5b908469d4559f4fa00ea30a89e9b9a11f707",
@@ -23,7 +24,7 @@
     "include/ue/extension/Metadata.hpp": "6fbdc0d690547cd8309ba509e218447b4e8b1a5f",
     "tests/AuthorityTests.cpp": "99f4c786f67f9601a3f6a4919a903d8ccf62cc09",
     "tests/CancellationTemporalTests.cpp": "0376cd5f0d3d73c0fd8b367652b4264e9d22cb36",
-    "tests/CompletionTests.cpp": "7e56221c12bef806daf18c11803ade04ad44c3fd",
+    "tests/CompletionTests.cpp": "86f6ce0a41923ad0abd91effe28c9d6333fc07b8",
     "tests/ConcurrentExecutionTests.cpp": "bc7bc85fbf9e002e06f585dc2a50a57329306273",
     "tests/ContractCompatibilityTests.cpp": "e2dead7e81c513f3a38997b6a91e0e5342d856e3",
     "tests/ContractConditionsTests.cpp": "e35d0cee133a030f71b458389a4293bdef76098a",

@@ -118,7 +118,11 @@ checker and nonzero exit. The three applicable Linux standalone source
 roles missing from the original CMake compilation database are added
 explicitly (SDK Main, isolation probe, both fuzz roles); only two foreign
 Windows fixture source files may remain unconfigured in this Linux
-profile. Windows-specific static analysis applicability remains open.
+profile. Add a separate MSVC /analyze build for Windows native targets and their
+fixture dependencies, plus the standalone Windows isolation probe. Preserve
+raw build diagnostics and actual compile inventory; unexpected warnings
+or command failure block its gate. This is native-path analysis, not a
+claim that every possible Windows role was analyzed. Actual results pending.
 The compiler/version and matching rules are intentionally conservative;
 a future diagnostic source edit or compiler change requires re-review,
 not automatic baseline regeneration. No successful review gate asserted
