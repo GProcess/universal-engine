@@ -68,6 +68,9 @@ and retained state ownership. See [Structured Control](structured-control.md).
 The recursive consumer demonstrates explicit versioned nested contributions,
 aggregate bounds and retained output ownership. See
 [Recursive Composition](recursive-composition.md).
+The point consumer introduces a typed extension point, registers compatible
+providers and demonstrates checked consumption and stale-binding refusal.
+See [Custom Extension Points](custom-extension-points.md).
 
 The installed SDK consumer also demonstrates the optional native
 execution lifecycle record, including refusal of an invalid transition.

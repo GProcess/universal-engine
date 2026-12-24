@@ -96,6 +96,8 @@ install(
         "${ue_sdk_consumer_dir}/ControlConsumer.cpp"
         "${ue_sdk_consumer_dir}/RecursiveFixture.hpp"
         "${ue_sdk_consumer_dir}/RecursiveConsumer.cpp"
+        "${ue_sdk_consumer_dir}/PointFixture.hpp"
+        "${ue_sdk_consumer_dir}/PointConsumer.cpp"
         "${ue_sdk_consumer_dir}/DynamicFoundation.hpp"
         "${ue_sdk_consumer_dir}/DynamicFoundation.cpp"
         "${ue_sdk_consumer_dir}/ExecutionInteraction.hpp"
