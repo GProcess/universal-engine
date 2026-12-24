@@ -1,9 +1,12 @@
 #include <ue/instance/detail/RemoteTls.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <iostream>
 #include <source_location>
+#include <span>
+#include <string_view>
 #include <utility>
 
 namespace
@@ -83,6 +86,57 @@ namespace
         Check(false);
         return false;
     }
+    void ConfidentialTransfer(STlsCredentials client, STlsCredentials server)
+    {
+        BIO* clientTransport = nullptr;
+        BIO* clientWire = nullptr;
+        BIO* serverTransport = nullptr;
+        BIO* serverWire = nullptr;
+        Check(BIO_new_bio_pair(&clientTransport, 16384, &clientWire, 16384) == 1);
+        Bio left{clientTransport, BIO_free_all};
+        Bio leftWire{clientWire, BIO_free_all};
+        Check(BIO_new_bio_pair(&serverTransport, 16384, &serverWire, 16384) == 1);
+        Bio right{serverTransport, BIO_free_all};
+        Bio rightWire{serverWire, BIO_free_all};
+        auto c = Take(TlsPeer::Create(std::move(left), client, false));
+        auto s = Take(TlsPeer::Create(std::move(right), server, true));
+        constexpr std::string_view sentinel = "synthetic-confidential-fixture-8317";
+        const auto plaintext = std::as_bytes(std::span{sentinel.data(), sentinel.size()});
+        std::array<std::byte, sentinel.size()> received{};
+        std::array<std::byte, 16384> wire{};
+        const auto forward = [&](BIO* from, BIO* to)
+        {
+            const auto pending = BIO_ctrl_pending(from);
+            Check(pending <= wire.size());
+            if (pending)
+            {
+                const auto count = static_cast<int>(pending);
+                Check(BIO_read(from, wire.data(), count) == count);
+                Check(BIO_write(to, wire.data(), count) == count);
+            }
+            return pending;
+        };
+        Check(!c->Write(plaintext));
+        Check(!s->Read(received));
+        Check(BIO_ctrl_pending(leftWire.get()) == 0);
+        for (int step = 0; step < 1000 && !(c->Authenticated() && s->Authenticated()); ++step)
+        {
+            Check(c->Handshake());
+            forward(leftWire.get(), rightWire.get());
+            Check(s->Handshake());
+            forward(rightWire.get(), leftWire.get());
+        }
+        Check(c->Authenticated() && s->Authenticated());
+        Check(Take(c->Write(plaintext)).Bytes == plaintext.size());
+        const auto count = forward(leftWire.get(), rightWire.get());
+        Check(count > plaintext.size());
+        const auto ciphertext = std::span{wire}.first(count);
+        Check(std::search(ciphertext.begin(), ciphertext.end(), plaintext.begin(),
+                          plaintext.end()) == ciphertext.end());
+        Check(Take(s->Read(received)).Bytes == received.size());
+        Check(std::equal(received.begin(), received.end(), plaintext.begin(), plaintext.end()));
+        std::cout << "Authenticated TLS wire confidentiality control: OK\n";
+    }
 } // namespace
 
 int main()
@@ -95,6 +149,7 @@ int main()
     const STlsCredentials s{server.Cert.get(), server.PrivateKey.get(), client.Cert.get(),
                             Take(Pin(client.Cert.get()))};
 
+    ConfidentialTransfer(c, s);
     auto pair = MakePair(c, s);
     const std::array<std::byte, 4> message{std::byte{1}, std::byte{2}, std::byte{3}, std::byte{4}};
     std::array<std::byte, 4> received{};

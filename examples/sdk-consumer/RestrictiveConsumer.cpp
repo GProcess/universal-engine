@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
+#include <thread>
 
 namespace
 {
@@ -146,6 +147,73 @@ namespace
         Require(empty && empty->empty(), "Empty subset retained");
     }
 
+    void SynchronizedRevocation()
+    {
+        // The worker is joined before the next authority observation. This
+        // exercises the documented external-synchronization contract, not
+        // unsupported simultaneous access to a grant and its revoker.
+        for (const bool revoke : {false, true})
+        {
+            demo::SFixture f;
+            if (revoke)
+                f.TargetState.Revoke = &f.Root.Revoker;
+            const auto operation = [](ue::information::ValueView state,
+                                      ue::contract::ArgumentSequenceView,
+                                      ue::invocation::ProtectedEffectAccess& access,
+                                      ue::invocation::InvocationOutputWriter&) -> ue::TResult<void>
+            {
+                const auto* target = state.TryGet<demo::STargetState>();
+                Require(target && target->Operation && target->Calls, "Exact target state");
+                ++*target->Calls;
+                if (target->Revoke)
+                {
+                    bool revoked = false;
+                    std::jthread worker([&] { revoked = target->Revoke->Revoke().has_value(); });
+                    worker.join();
+                    Require(revoked, "Synchronized ancestor revocation");
+                }
+                const int request = target->Request;
+                int response = -1;
+                const auto perform = [&]
+                {
+                    return access.Perform(*target->Operation,
+                                          ue::information::ValueView::Borrow(request),
+                                          ue::information::MutableValueView::Borrow(response));
+                };
+                const auto result = perform();
+                if (target->Revoke)
+                {
+                    Require(!result && result.error() == std::errc::permission_denied &&
+                                response == -1,
+                            "Revoked effect cannot mutate response");
+                    const auto repeated = perform();
+                    Require(!repeated && repeated.error() == std::errc::permission_denied &&
+                                response == -1,
+                            "Repeated effect remains refused");
+                    return {}; // Deliberately ignore denial; publication must still fail.
+                }
+                Require(result && response == request + 1, "Authorized effect positive control");
+                return {};
+            };
+            const auto endpoint = ue::invocation::ProtectedInvocationEndpoint::Create(
+                                      f.Effects, operation,
+                                      ue::information::ValueView::Borrow(f.TargetState))
+                                      .value();
+            const auto result = ue::invocation::InvokeProtected(
+                f.TargetBinding, endpoint, {}, f.Scope, {.Admit = demo::AdmitTarget});
+            Require(f.Calls == 1, "Entered exactly one protected operation");
+            if (revoke)
+                Require(!result && result.error().Phase == ue::invocation::EInvocationPhase::Execution &&
+                            result.error().Error == std::errc::permission_denied && f.Writes == 0 &&
+                            f.LastValue == 0,
+                        "Synchronized invalidation prevents the actual effect");
+            else
+                Require(result && f.Writes == 1 && f.LastValue == f.TargetState.Request,
+                        "Same effect succeeds without revocation");
+        }
+        std::cout << "Synchronized authority invalidation: OK\n";
+    }
+
     void RevocationAndEffects()
     {
         demo::SFixture renewed;
@@ -186,6 +254,7 @@ int main()
         AdmissionControls();
         ExactScope();
         RevocationAndEffects();
+        SynchronizedRevocation();
         std::cout << "Extension-provided authority: OK\n";
         return EXIT_SUCCESS;
     }
