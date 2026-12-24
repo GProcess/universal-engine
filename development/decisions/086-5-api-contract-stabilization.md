@@ -1,6 +1,6 @@
 # Task 086.5 — Public API and Contract Stabilization
 
-Status: API-0865-01–03 approved; stabilization candidate and qualification pending.
+Status: API-0865-01–03 approved; qualified and closed.
 Pinned integrated base `4fda110cd20a21999861e3c6f1209683f1a94823`, tree
 `ab1e972db349b0a22ccc3831654eee2a8db1f7e2`.
 
@@ -296,3 +296,12 @@ technical documentation changes are outside the conservative
 lightweight documentation allowlist; expect full qualification.
 Next task after closure is 087, with ABI/wire inventory preceding
 any new material negotiation/evolution decisions.
+
+## Qualified closure
+
+[PR 89 exact-main closure](https://github.com/GProcess/universal-engine/pull/89#issuecomment-8045929060)
+records the final documentation namespace correction, all original
+qualified candidate evidence and five matching exact-tree main impact
+receipts. Task 086.5, parent Task 086 and G06 are closed. Continue
+[087.1](087-1-binary-wire-inventory.md); no release or further ABI
+compatibility commitment follows from the C++ source inventory.
