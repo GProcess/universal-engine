@@ -154,8 +154,8 @@ namespace
             if (stage.Provider != nullptr)
             {
                 const auto nested = stage.Provider->Catalog.ResolveAutomatic(stage.Provider->Point);
-                stage.PointReentryRefused = !nested &&
-                    nested.error() == std::errc::device_or_resource_busy;
+                stage.PointReentryRefused =
+                    !nested && nested.error() == std::errc::device_or_resource_busy;
             }
             // Never replace a previously staged artifact.
             if (std::filesystem::exists(stage.Path))
@@ -257,8 +257,8 @@ namespace
         Check(!load(package, target, Evidence(target), denied));
         {
             constexpr std::array unsupported{ue::abi::SAbiVersion{99, 0}};
-            auto incompatible = Take(ExtensionMetadata::Create(
-                2, "demo.unknown_abi", {1, 0, 0}, unsupported, digest, {}));
+            auto incompatible = Take(ExtensionMetadata::Create(2, "demo.unknown_abi", {1, 0, 0},
+                                                               unsupported, digest, {}));
             ActivationCoordinator unsupportedCoordinator{MakePlan(incompatible)};
             Check(!ExtensionLoading::Load(unsupportedCoordinator, loader.Catalog, loader.Point,
                                           loader.Selected, loader.Endpoint, package, incompatible,
@@ -266,15 +266,16 @@ namespace
         }
         {
             auto prerequisite = Metadata("demo.prerequisite", digest);
-            const std::array dependencies{SDependencyDeclaration{
-                "demo.prerequisite", EDependencyKind::Required,
-                {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
+            const std::array dependencies{
+                SDependencyDeclaration{"demo.prerequisite",
+                                       EDependencyKind::Required,
+                                       {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
             auto dependent = Metadata("demo.dependent", digest, dependencies);
             const std::array assessments{Assess(dependent), Assess(prerequisite)};
             ActivationCoordinator ordered{Take(DependencyPlan::Resolve(assessments))};
             Check(!ExtensionLoading::Load(ordered, loader.Catalog, loader.Point, loader.Selected,
-                                          loader.Endpoint, package, dependent,
-                                          Evidence(dependent), policies));
+                                          loader.Endpoint, package, dependent, Evidence(dependent),
+                                          policies));
         }
         loader.Active = false;
         Check(!load(package, target, Evidence(target), policies));

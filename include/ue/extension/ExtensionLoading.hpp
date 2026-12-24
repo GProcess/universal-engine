@@ -199,8 +199,8 @@ namespace ue::extension
 
             auto result = catalog.ConsumeAt<ExtensionLoadResult>(
                 point, selected, policies.Point,
-                [&](const contributions::ContributionBinding& binding, const auto& renewPoint)
-                    -> TResult<ExtensionLoadResult>
+                [&](const contributions::ContributionBinding& binding,
+                    const auto& renewPoint) -> TResult<ExtensionLoadResult>
                 {
                     const auto provider = binding.Contribution();
                     const auto& origin = provider.Descriptor().Origin();
