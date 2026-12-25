@@ -6,6 +6,12 @@ import re
 from collections import defaultdict
 
 SHARDS = 4
+# These exact sources require the Windows SDK and are analyzed by MSVC.
+WINDOWS_ONLY_SOURCES = frozenset({
+    ".github/scripts/openssl-probe/main.cpp",
+    "examples/sdk-consumer/resource-windows-fixture/Main.cpp",
+    "examples/sdk-consumer/windows-lpac-fixture/Main.cpp",
+})
 RECEIPT = "Analyzer shard receipt: "
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
@@ -51,7 +57,8 @@ def validate_receipts(receipts, revision, count=SHARDS):
                 or any(type(n) is not int or n <= 0 for n in counts)
                 or type(row["commands"]) is not int or row["commands"] != counts[idx]
                 or type(row["configured"]) is not int or not count <= row["configured"] <= sum(counts)
-                or row["excluded"] != 2 or not isinstance(row["compiler"], str) or not row["compiler"]
+                or type(row["excluded"]) is not int or row["excluded"] != len(WINDOWS_ONLY_SOURCES)
+                or not isinstance(row["compiler"], str) or not row["compiler"]
                 or type(row["reviewed"]) is not int or row["reviewed"] < 0):
             raise ValueError("Invalid analyzer shard receipt")
         signature = (row["plan"], counts, row["configured"], row["excluded"], row["compiler"])

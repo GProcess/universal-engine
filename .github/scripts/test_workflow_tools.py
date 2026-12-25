@@ -8,7 +8,8 @@ import tempfile
 import unittest
 import zipfile
 
-from analysis_shards import collect, partition, plan_digest, validate_receipts
+from analysis_shards import (WINDOWS_ONLY_SOURCES, collect, partition, plan_digest,
+                             validate_receipts)
 from audit_distributions import (library_only_parity, read_archive, safe_path,
                                  verify_documentation_links, verify_source)
 from cache_probe import isolated_environment
@@ -237,7 +238,8 @@ class AnalysisShardTests(unittest.TestCase):
         self.receipts = [
             {"revision": "a" * 40, "index": index, "plan": plan_digest(self.tasks),
              "counts": list(map(len, groups)), "commands": len(group),
-             "configured": 5, "excluded": 2, "compiler": "clang reference", "reviewed": index}
+             "configured": 5, "excluded": len(WINDOWS_ONLY_SOURCES),
+             "compiler": "clang reference", "reviewed": index}
             for index, group in enumerate(groups)]
 
     def test_partition(self):
@@ -255,7 +257,7 @@ class AnalysisShardTests(unittest.TestCase):
         self.assertEqual(validate_receipts(self.receipts, "a" * 40)["commands"], len(self.tasks))
         for field, value in (("index", 1), ("plan", "b" * 64), ("commands", 99),
                              ("compiler", "different"), ("revision", "b" * 40),
-                             ("counts", [1, 2, 3, 4])):
+                             ("counts", [1, 2, 3, 4]), ("excluded", 2), ("excluded", 4)):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 validate_receipts([dict(self.receipts[0], **{field: value}), *self.receipts[1:]], "a" * 40)
         with self.assertRaises(ValueError):

@@ -25,7 +25,8 @@ namespace
             return false;
 
         std::array<wchar_t, 32768> path{};
-        const auto length = GetModuleFileNameW(module, path.data(), static_cast<DWORD>(path.size()));
+        const auto length =
+            GetModuleFileNameW(module, path.data(), static_cast<DWORD>(path.size()));
         if (length == 0 || length >= path.size())
             return false;
 

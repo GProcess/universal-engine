@@ -131,6 +131,13 @@ jobs:
           $probeFlags = Get-AnalysisFlags "build/assurance-windows-probe" "CXX"
           Invoke-Cmake -S probes/isolation -B build/assurance-windows-probe "-DCMAKE_CXX_FLAGS=$probeFlags"
           Invoke-Cmake --build build/assurance-windows-probe --parallel 2 --verbose
+          # The OpenSSL qualification probe is Windows-only. Analyze its
+          # actual pinned headers and import libraries with the native compiler.
+          Invoke-Cmake -S .github/scripts/openssl-probe -B build/assurance-openssl-probe -G Ninja -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Release "-DOPENSSL_ROOT_DIR=$env:UE_QUALIFICATION_OPENSSL_ROOT" -DOPENSSL_USE_STATIC_LIBS=OFF
+          $opensslFlags = Get-AnalysisFlags "build/assurance-openssl-probe" "CXX"
+          Invoke-Cmake -S .github/scripts/openssl-probe -B build/assurance-openssl-probe "-DCMAKE_CXX_FLAGS=$opensslFlags"
+          Invoke-Cmake "-DUE_OPENSSL_CACHE=build/assurance-openssl-probe/CMakeCache.txt" "-DUE_OPENSSL_ROOT=$env:UE_QUALIFICATION_OPENSSL_ROOT" -P cmake/QualificationOpenSSL.cmake
+          Invoke-Cmake --build build/assurance-openssl-probe --parallel 2 --verbose
           # /analyze:WX- preserves compiler /WX, but permits collection of
           # all analyzer warnings. The review below independently fails on
           # every warning except the exact bounded vendor SDK disposition.

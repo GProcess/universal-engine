@@ -74,6 +74,25 @@ at publication and update the pin when a maintained patch is released.
 Do not redistribute the third-party MSI, DLLs or development kit in
 Universal Engine archives. Reassess dependency and license inventory.
 
+## First hosted qualification and corrective diagnostic
+
+Initial PR 120 candidate `051370c15b910ee03043e9e4069cca97e2a4aebb`: all five workflows completed
+with failure. Linux full native and sanitizer jobs, both Linux distribution
+aggregates, critical coverage and bounded fuzzing passed. Windows refused
+the downloaded MSI after size and SHA-256 verification, at the publisher
+signature gate; no extraction or DLL execution occurred. The original
+message did not identify which signature condition failed. Retain the
+exact pinned digest and the valid expected-publisher requirement, and
+log the actual public Authenticode status, certificate subject, issuer
+and thumbprint before refusal. Do not infer the cause or accept a
+different publisher without independent evidence. The formatter reported
+one wrapping violation in the new probe. Clang static analysis correctly
+refused an unlisted Windows-specific source. Reconcile the exact named
+Windows-only inventory across shard producer and aggregate, add refusal
+controls for other counts, and include the actual probe in MSVC native
+static analysis. Existing engine diagnostic dispositions and other
+analysis gates remain unchanged.
+
 ## Required evidence
 
 Run all five full PR and main workflows because qualification inputs

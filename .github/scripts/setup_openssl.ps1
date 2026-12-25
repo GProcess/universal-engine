@@ -20,7 +20,19 @@ function Get-HostedOpenSsl {
         throw "OpenSSL development kit size or SHA-256 mismatch."
     }
     $signature = Get-AuthenticodeSignature -LiteralPath $msi
-    if ($signature.Status -ne "Valid" -or
+    # Report the public certificate identity and verification outcome even on
+    # refusal. A matching digest does not replace publisher authentication.
+    Write-Host "OpenSSL development kit verified size and SHA256=$digest"
+    Write-Host "Authenticode status=$($signature.Status); message=$($signature.StatusMessage)"
+    if ($signature.SignerCertificate) {
+        Write-Host "Authenticode subject=$($signature.SignerCertificate.Subject)"
+        Write-Host "Authenticode issuer=$($signature.SignerCertificate.Issuer)"
+        Write-Host "Authenticode thumbprint=$($signature.SignerCertificate.Thumbprint)"
+    }
+    if ($signature.TimeStamperCertificate) {
+        Write-Host "Authenticode timestamp issuer=$($signature.TimeStamperCertificate.Issuer)"
+    }
+    if ($signature.Status -ne "Valid" -or -not $signature.SignerCertificate -or
         $signature.SignerCertificate.Subject -notmatch 'Shining Light Productions') {
         throw "OpenSSL development kit publisher signature not verified."
     }
