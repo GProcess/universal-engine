@@ -1,5 +1,12 @@
 # Development workflow changelog
 
+## 2026-12-25 — Bounded historical documentation impact experiment
+
+- Retain qualified native evidence only for a distinct, bounded context note
+  on explicitly enumerated historical records; preserve original evidence.
+- Keep technical contracts, examples, membership changes and policy changes
+  in the full qualification path. Add positive and negative impact controls.
+
 ## 2026-12-25 — Linux distribution consumer parallelism experiment
 
 - Extend same-run distribution staging to separate GCC and Clang producers.

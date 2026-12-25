@@ -27,6 +27,12 @@ class ImpactTests(unittest.TestCase):
         self.write("docs/universal-vision.md", "# Vision\n")
         self.write("docs/roadmap.md", "# Roadmap\n")
         self.write("docs/native-results.md", "# Contract\n")
+        self.history = "docs/native-foundation-qualification.md"
+        self.original = ("# Evidence\n\nMeasured 123 bytes.\n\n"
+                         "| Metric | Value |\n| --- | --- |\n| Bytes | 123 |\n\n"
+                         "See [contract](native-results.md).\n\n"
+                         + chr(96) * 3 + "cpp\nint x = 1;\n" + chr(96) * 3 + "\n")
+        self.write(self.history, self.original)
         self.write("src/main.cpp", "int main() {}\n")
         self.base = self.commit()
 
@@ -77,6 +83,87 @@ class ImpactTests(unittest.TestCase):
 
     def test_contract(self):
         self.write("docs/native-results.md", "# Updated contract\n")
+        self.expect("full")
+
+    def annotate(self, source, prose="This record describes a past milestone."):
+        heading, body = source.split("\n\n", 1)
+        return (heading + "\n\n" + impact.HISTORICAL_MARKER + prose + "\n"
+                + impact.HISTORICAL_FOOTER + body)
+
+    def test_historical_context_annotation(self):
+        self.write(self.history, self.annotate(self.original))
+        self.expect("documentation")
+
+    def test_update_historical_context(self):
+        self.write(self.history, self.annotate(self.original))
+        self.base = self.commit()
+        self.write(self.history, self.annotate(
+            self.original, "This record describes a past milestone.\n> It is not a current release guide."))
+        self.expect("documentation")
+
+    def test_remove_historical_context(self):
+        self.write(self.history, self.annotate(self.original))
+        self.base = self.commit()
+        self.write(self.history, self.original)
+        self.expect("full")
+
+    def test_historical_original_must_remain_exact(self):
+        for changed in (
+            self.original.replace("123 bytes", "124 bytes"),
+            self.original.replace("# Evidence", "# Updated evidence"),
+            self.original.replace("| Bytes | 123 |", "| Bytes | 124 |"),
+            self.original.replace("native-results.md", "roadmap.md"),
+            self.original.replace("int x = 1;", "int x = 2;"),
+        ):
+            with self.subTest(changed=changed):
+                self.write(self.history, self.annotate(changed))
+                self.expect("full")
+
+    def test_historical_context_is_plain_and_bounded(self):
+        for prose in (
+            "x" * 119,
+            "A note.\n> " + "A line.\n> " * 5 + "Last line.",
+            "A new [link](native-results.md).",
+            "A new " + chr(96) + "example" + chr(96) + ".",
+            "A new <script> example.",
+        ):
+            with self.subTest(prose=prose):
+                self.write(self.history, self.annotate(self.original, prose))
+                self.expect("full")
+        self.write(self.history, self.annotate(self.original).replace(
+            impact.HISTORICAL_FOOTER, "> A different footer.\n\n"))
+        self.expect("full")
+
+    def test_historical_annotation_does_not_extend_contract_scope(self):
+        self.write("docs/native-results.md", self.annotate("# Contract\n\nAn API.\n"))
+        self.expect("full")
+
+    def test_new_historical_record_requires_full(self):
+        self.write("docs/bootstrap-qualification.md", self.annotate(self.original))
+        self.expect("full")
+
+    def test_duplicate_historical_document_requires_full(self):
+        original = "# Evidence\n\nAn old record.\n"
+        self.write(self.history, original)
+        self.base = self.commit()
+        annotated = self.annotate(original)
+        self.write(self.history, annotated)
+        self.write("docs/roadmap.md", annotated)
+        candidate = self.commit()
+        self.assertFalse(impact.distinct_document_blobs(candidate))
+        self.assertEqual(impact.classify(self.base, candidate),
+                         ("full", "Ambiguous installed documentation inventory"))
+
+    def test_historical_fixed_link_requires_roadmap(self):
+        Path("docs/roadmap.md").unlink()
+        self.base = self.commit()
+        self.write(self.history, self.annotate(self.original))
+        with self.assertRaises(ValueError):
+            impact.classify(self.base, self.commit())
+
+    def test_mixed_historical_and_source_requires_full(self):
+        self.write(self.history, self.annotate(self.original))
+        self.write("src/main.cpp", "int main() { return 1; }\n")
         self.expect("full")
 
     def test_package_membership(self):

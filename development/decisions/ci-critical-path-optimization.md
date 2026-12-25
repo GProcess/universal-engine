@@ -1,6 +1,6 @@
 # CI critical-path optimization
 
-Status: maintainer approved 2026-12-25; first experimental candidate, not qualified.
+Status: maintainer approved 2026-12-25; four native scheduling increments qualified; conservative documentation impact increment pending.
 
 [Existing OPT-01–12 plan](../workflow-optimization.md) · [Task 089 layout](089-1-documentation-layout.md) · [PR 97 evidence](https://github.com/GProcess/universal-engine/pull/97#issuecomment-8050036711)
 
@@ -155,3 +155,37 @@ Windows transport and local/library-only behavior remain intact. Full 53-job
 matrix; independently audit five final artifacts and eleven inner archives plus
 all three stage archives. Measure actual elapsed and cumulative runner times.
 No protected status names, public API, paid runner tier or release change.
+
+## Qualified native scheduling and bounded historical context experiment
+
+[PR100 main closure](https://github.com/GProcess/universal-engine/pull/100#issuecomment-8063273356)
+and [PR101 main closure](https://github.com/GProcess/universal-engine/pull/101#issuecomment-8063608580)
+establish the complete current 53-job matrix and independent final/stage
+archive audits. Main101 GCC/Clang distribution spans 348/368 seconds versus
+422/734 seconds on main100; Windows 593 seconds versus original 1059 seconds.
+Main101 observed end-to-end span 605 seconds, candidate101 599 seconds.
+The sum of main101 job durations is 9646 seconds, not billed runner minutes.
+The 5–8 minute full qualification target has not been reached consistently.
+Further splitting can increase total compilation and transfer overhead;
+preserve the current full native matrix while evaluating impact-based savings.
+
+Task 089.1 needs historical/current status distinctions in old milestone
+records. Permit only a bounded, plain-prose historical context block after
+the H1 of the seven explicitly listed existing qualification records, ending
+with the fixed link to the already installed roadmap. The original record
+must remain byte-identical after stripping that block from old/new versions.
+No modified measurement, heading, diagram, reference, example, contract,
+package membership, source, policy or configuration can use this additional
+lightweight case. Adding or removing a historical record or removing its
+annotation is full. Existing strict link/fence/whitespace/mode and successful
+preceding-main requirements apply; reject duplicate/nonregular installed
+Markdown. The new annotation is reviewable context, not new qualification
+evidence; do not infer semantic accuracy automatically. The previously
+audited SDK and Complete profiles already contain the seven records and
+roadmap; Runtime does not. Do not claim new archive bytes on a lightweight
+change. Full qualification and independent archive audit of this classifier
+change itself are mandatory, followed by a real eligible historical-context
+increment in Task 089.1 and actual PR/main skip evidence before declaring
+the additional path qualified. Keep all technical documentation changes
+and executable examples subject to existing full qualification. No generic
+Markdown waiver, public API, package layout, cache or protection change.

@@ -226,8 +226,10 @@ on 2026-12-25. Complete the active optimization experiment before further docume
 [089.1 layout main qualification closed](https://github.com/GProcess/universal-engine/pull/97#issuecomment-8050399440).
 [Clang optimization main qualification closed](https://github.com/GProcess/universal-engine/pull/98#issuecomment-8059088455).
 [Windows distribution main qualification closed](https://github.com/GProcess/universal-engine/pull/99#issuecomment-8062568189).
-[Options/benchmark pre-integration qualified](https://github.com/GProcess/universal-engine/pull/100#issuecomment-8062991938);
-complete its exact-main qualification and the Linux distribution experiment. Preserve
+[Options/benchmark main qualification closed](https://github.com/GProcess/universal-engine/pull/100#issuecomment-8063273356).
+[Linux distribution main qualification closed](https://github.com/GProcess/universal-engine/pull/101#issuecomment-8063608580).
+Complete the bounded historical-context impact experiment, then resume
+089.1 semantic review with a real eligible annotation increment. Preserve
 all native and archive checks; no publication authorized.
 Local synchronization can be grouped.
 
