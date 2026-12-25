@@ -276,10 +276,15 @@ confirms all 18 files. Latest stable remains v0.6.0.
 
 [090.1 review and 090.2 dispositions](decisions/090-1-2-rc-review.md)
 cover the published candidate and the documentation corrections.
-Verify the associated PR and main assessments before closing these gates.
-After closure, obtain the maintainer's 090.3 final version transition
-decision. Final G10 acceptance and 090.4 publication are separate.
-No further tag or release is authorized.
+[Both gates closed](https://github.com/GProcess/universal-engine/pull/121#issuecomment-8074826616)
+at `d12fefa905b1d2e52c76d45960fcedca33a3bd6a`.
+The maintainer approved [FINAL-0903-01](https://github.com/GProcess/universal-engine/pull/121#issuecomment-8075774564)
+on 2026-12-25. The 1.0.0 build uses the existing numeric version and
+empty release suffix. Preserve all API, ABI, wire and schema identities.
+Require full PR and main qualification, independent original archive
+audits, the final acceptance ledger, SBOM, notes and asset manifest.
+Resume from the actual 090.3 PR receipts. No tag, draft, asset upload
+or publication is authorized. Task 090.4 requires separate approval.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

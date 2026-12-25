@@ -8,7 +8,7 @@ project(
 )
 
 # The public release identity is distinct from the numeric CMake version.
-set(UE_RELEASE_SUFFIX "rc.1")
+set(UE_RELEASE_SUFFIX "")
 set(UE_RELEASE_VERSION "${PROJECT_VERSION}")
 if(NOT UE_RELEASE_SUFFIX STREQUAL "")
     if(NOT UE_RELEASE_SUFFIX MATCHES "^rc\\.[1-9][0-9]*$")
