@@ -169,3 +169,62 @@ and later explicit retry. The measurements are not production
 performance guarantees, and no global native safety proof is claimed.
 Full optional configurations, sanitizers, installed SDK and independent
 pre/post distribution qualification remain required.
+
+## Installed public declaration reference
+
+The replacement facade owns two independent single-extension contexts. Prepare keeps candidate publication private; Switch selects the candidate only after compatibility and explicit current evidence checks. Acquired leases retain their generation; no implicit retry, revival, state migration or rollback is provided. WithdrawCurrent and FinishInactive are explicit lifetime operations, with distinct removal results. Calls are serialized by a nonblocking gate; preserve facade and canonical host definition lifetimes.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### NativeReplacement.hpp
+
+Include `ue/extension/NativeReplacement.hpp`; namespace `ue::extension`.
+
+- `enum class EReplacementGeneration { None, Original, Candidate };`
+- `enum class EReplacementPhase { Admission, Planning, Preparation, Loading, Activation, Publication, Compatibility, Withdrawal };`
+
+**struct SReplacementFailure**
+
+- `EReplacementPhase Phase;`
+- `std::error_code Error;`
+- `std::optional<SDependencyFailure> Dependency{};`
+- `std::optional<SNativeLoadFailure> Load{};`
+- `std::optional<SActivationFailure> Activation{};`
+- `std::optional<SPublicationFailure> Publication{};`
+- `std::optional<SRemovalFailure> Removal{};`
+
+**struct SReplacementPreparationPolicy**
+
+- `STrustPolicy Trust;`
+- `SNativeEnvironmentPolicy Environment;`
+- `SActivationPolicy Activation;`
+- `SActivationPolicy Publication;`
+
+**struct SReplacementAdmission**
+
+- `STrustPolicy Trust;`
+- `SActivationPolicy Authorize;`
+
+**struct SReplacementLease**
+
+- `EReplacementGeneration Generation;`
+- `ContributionLease Lease;`
+
+**class NativeReplacement final**
+
+- `NativeReplacement() = default;`
+- `NativeReplacement(const NativeReplacement&) = delete;`
+- `NativeReplacement& operator=(const NativeReplacement&) = delete;`
+- `NativeReplacement(NativeReplacement&&) = delete;`
+- `NativeReplacement& operator=(NativeReplacement&&) = delete;`
+- `[[nodiscard]] EReplacementGeneration Current() const noexcept;`
+- `[[nodiscard]] std::expected<void, SReplacementFailure> Prepare(EReplacementGeneration generation, const ExtensionMetadata& metadata, const std::filesystem::path& path, const SHostEvidence& evidence, std::span<const contract::ContractView> contracts, SReplacementPreparationPolicy policy);`
+- `[[nodiscard]] std::expected<void, SReplacementFailure> Switch(const SHostEvidence& originalEvidence, SReplacementAdmission originalAdmission, const SHostEvidence& candidateEvidence, SReplacementAdmission candidateAdmission);`
+- `[[nodiscard]] TResult<SReplacementLease> Acquire(const information::ContributionId& id, SVersion version, const contributions::SResolutionRequirements& requirements);`
+- `[[nodiscard]] NativeInvocationResult Invoke(const contributions::ContributionBinding& binding, contract::ArgumentSequenceView inputs, const SHostEvidence& evidence, STrustPolicy trust, SActivationPolicy admission, invocation::SInvocationPolicy policy = {});`
+- `[[nodiscard]] NativeInvocationResult InvokeProtected(const contributions::ContributionBinding& binding, contract::ArgumentSequenceView inputs, const SHostEvidence& evidence, STrustPolicy trust, SActivationPolicy admission, authority::EffectBindings effects, authority::AuthorityScopeView scope, invocation::SProtectedInvocationPolicy policy = {});`
+- `[[nodiscard]] std::expected<void, SRemovalFailure> WithdrawCurrent(const SHostEvidence& evidence, STrustPolicy trust, SActivationPolicy policy);`
+- `[[nodiscard]] std::expected<SRemovalReceipt, SRemovalFailure> FinishInactive(EReplacementGeneration generation, const SHostEvidence& evidence, STrustPolicy trust, SRemovalPolicy policy);`

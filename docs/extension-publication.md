@@ -189,3 +189,60 @@ checks no partial publication and explicit retry; invocation injection
 checks actual producer entry. Producer C allocations are not fully
 instrumented. Installed SDK examples, optional configurations,
 sanitizers and full pre/post qualification remain applicable.
+
+## Installed public declaration reference
+
+Publication is explicitly admitted against an active instance and canonical host contracts. Entries and discovery are borrowed metadata snapshots, not lifetime leases or authorization. Acquire retains a scoped contribution lease; keep the coordinator and canonical definitions alive. Invocation performs fresh trust/admission checks and retains native status and conservative call facts; protected invocation uses host-owned effect mappings and current grants. External synchronization is required for owner and enumeration lifetimes.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### NativePublication.hpp
+
+Include `ue/extension/NativePublication.hpp`; namespace `ue::extension`.
+
+- `enum class EPublicationPhase { Admission, Query, Description, Validation, Commit };`
+
+**struct SPublicationFailure**
+
+- `EPublicationPhase Phase;`
+- `std::error_code Error;`
+- `bool Attempted = false;`
+- `ue_abi_status Status = UE_ABI_OK;`
+
+**struct SNativeInvocationFailure**
+
+- `invocation::SInvocationFailure Failure;`
+- `bool ProducerCalled = false;`
+- `ue_abi_status Status = UE_ABI_OK;`
+- `bool HostException = false;`
+- `using NativeInvocationResult = std::expected<invocation::InvocationOutputs, SNativeInvocationFailure>;`
+- `inline constexpr std::size_t MaxNativeContributionLeases = 4096;`
+
+**class ContributionLease final**
+
+- `ContributionLease(const ContributionLease&) = delete;`
+- `ContributionLease& operator=(const ContributionLease&) = delete;`
+- `ContributionLease(ContributionLease&&) noexcept = default;`
+- `ContributionLease& operator=(ContributionLease&&) = delete;`
+- `[[nodiscard]] std::optional<contributions::ContributionView> View() const& noexcept;`
+- `std::optional<contributions::ContributionView> View() const&& = delete;`
+
+**class NativePublication final**
+
+- `explicit NativePublication(ActivationCoordinator& coordinator);`
+- `~NativePublication();`
+- `NativePublication(const NativePublication&) = delete;`
+- `NativePublication& operator=(const NativePublication&) = delete;`
+- `NativePublication(NativePublication&&) = delete;`
+- `NativePublication& operator=(NativePublication&&) = delete;`
+- `[[nodiscard]] std::span<const contributions::SContributionRegistration> Entries() const& noexcept;`
+- `std::span<const contributions::SContributionRegistration> Entries() const&& = delete;`
+- `[[nodiscard]] TResult<std::vector<contributions::SContributionRegistration>> Discover(const contributions::SContributionQuery& query = {}) const;`
+- `[[nodiscard]] std::size_t Count() const noexcept;`
+- `[[nodiscard]] TResult<ContributionLease> Acquire(const information::ContributionId& id, SVersion version);`
+- `[[nodiscard]] std::expected<void, SPublicationFailure> Publish(std::size_t index, std::span<const contract::ContractView> contracts, const SHostEvidence& evidence, STrustPolicy trust, SActivationPolicy policy);`
+- `[[nodiscard]] NativeInvocationResult Invoke(const contributions::ContributionBinding& binding, contract::ArgumentSequenceView inputs, const SHostEvidence& evidence, STrustPolicy trust, SActivationPolicy admission, invocation::SInvocationPolicy policy = {});`
+- `[[nodiscard]] NativeInvocationResult InvokeProtected(const contributions::ContributionBinding& binding, contract::ArgumentSequenceView inputs, const SHostEvidence& evidence, STrustPolicy trust, SActivationPolicy admission, authority::EffectBindings effects, authority::AuthorityScopeView scope, invocation::SProtectedInvocationPolicy policy = {});`
