@@ -237,10 +237,11 @@ on 2026-12-25.
 Task 089.1 retains its [outstanding visual review](decisions/089-1-documentation-audit.md#installed-documentation-review-and-independent-next-work).
 [089.2 documented SDK quickstart qualified (PR 107)](https://github.com/GProcess/universal-engine/pull/107#issuecomment-8066291047).
 [089.2 API/ABI reference navigation qualified (PR 108)](https://github.com/GProcess/universal-engine/pull/108#issuecomment-8066877375).
-Prioritize the maintainer-requested [technical Markdown impact optimization](decisions/ci-critical-path-optimization.md#technical-markdown-impact-experiment--maintainer-request-2026-12-25).
-Require full policy-change qualification and actual eligible PR/main evidence;
-then continue remaining member-level reference, visual, tutorial and
-installed journey gates through 089.4.
+[Technical Markdown policy fully qualified (PR 109)](https://github.com/GProcess/universal-engine/pull/109#issuecomment-8067409555).
+[Measured technical documentation experiment and 18 member families qualified (PR 110)](https://github.com/GProcess/universal-engine/pull/110#issuecomment-8067495752).
+Continue [089.2 conversion member reference](decisions/089-2-conversion-reference.md),
+then remaining contract, contribution, execution and integration families.
+Retain visual, tutorial and independent installed journey gates through 089.4.
 Preserve all native and archive checks; no publication authorized.
 Local synchronization can be grouped.
 
