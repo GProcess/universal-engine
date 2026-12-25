@@ -98,3 +98,55 @@ bounded allocation counts and injects failure at every observed allocation
 site in a representative eight-node plan. Allocation tracking does not
 cover every allocator. No loader, confinement or operational activation
 claim.
+
+## Installed public declaration reference
+
+Resolve consumes a borrowed assessment sequence and returns an owned deterministic plan or a structured failure. Only approved candidates participate; required missing, incompatible or cyclic dependencies fail, while admissible optional omissions are recorded. Order indices address the plan's candidate inventory, not the input sequence. The plan does not load or activate code. Accessor spans are borrowed; do not retain them after owner destruction or invalidating movement.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### Dependencies.hpp
+
+Include `ue/extension/Dependencies.hpp`; namespace `ue::extension`.
+
+- `inline constexpr std::size_t MaxDependencyCandidates = 128;`
+- `enum class EDependencyError { Limit, InvalidCandidate, AmbiguousIdentity, Missing, Unapproved, IncompatibleVersion, Cycle, ResourceExhausted };`
+
+**struct SDependencyFailure**
+
+- `EDependencyError Reason;`
+- `std::array<char, MaxExtensionIdBytes + 1> Source{};`
+- `std::array<char, MaxExtensionIdBytes + 1> Target{};`
+
+**struct SResolvedDependency**
+
+- `std::size_t Source;`
+- `std::size_t Target;`
+- `EDependencyKind Kind;`
+- `[[nodiscard]] bool operator==(const SResolvedDependency&) const noexcept = default;`
+
+**struct SOmittedDependency**
+
+- `std::size_t Source;`
+- `std::size_t Declaration;`
+- `EDependencyError Reason;`
+- `[[nodiscard]] bool operator==(const SOmittedDependency&) const noexcept = default;`
+
+**class DependencyPlan final**
+
+- `DependencyPlan(const DependencyPlan&) = delete;`
+- `DependencyPlan& operator=(const DependencyPlan&) = delete;`
+- `DependencyPlan(DependencyPlan&&) noexcept = default;`
+- `DependencyPlan& operator=(DependencyPlan&&) noexcept = default;`
+- `[[nodiscard]] std::span<const ExtensionMetadata> Candidates() const& noexcept;`
+- `std::span<const ExtensionMetadata> Candidates() const&& = delete;`
+- `[[nodiscard]] std::span<const SResolvedDependency> Relations() const& noexcept;`
+- `std::span<const SResolvedDependency> Relations() const&& = delete;`
+- `[[nodiscard]] std::span<const SOmittedDependency> Omitted() const& noexcept;`
+- `std::span<const SOmittedDependency> Omitted() const&& = delete;`
+- `[[nodiscard]] std::span<const std::size_t> Order() const& noexcept;`
+- `std::span<const std::size_t> Order() const&& = delete;`
+- `[[nodiscard]] static std::expected<DependencyPlan, SDependencyFailure> Resolve(std::span<const TrustAssessment> assessments) noexcept;`

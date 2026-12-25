@@ -117,3 +117,106 @@ allocation instrumentation checks at most one C++ allocation for the
 owned identifier per discovery, with matching releases and a positive
 control. This comparison does not isolate parser cost or intercept all
 allocators. No native module loading or filesystem hashing is measured.
+
+## Installed public declaration reference
+
+Metadata discovery validates bounded canonical text and owns the parsed identity, version, ABI list, digest and declared dependencies. Exact constraints use the lower version; ranges are lower-inclusive and upper-exclusive. CompareVersions compares the complete numeric triple. Metadata cloning has explicit allocation failure. TrustAssessment evaluates independently observed metadata and artifact digest plus a host policy; matching metadata, origin and a digest alone do not authenticate a producer. Absent or invalid evidence/policy is not approval. Borrowed strings and spans require live stable owners.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### Metadata.hpp
+
+Include `ue/extension/Metadata.hpp`; namespace `ue::extension`.
+
+- `inline constexpr std::uint32_t MetadataSchemaV1 = 1;`
+- `inline constexpr std::size_t MaxMetadataBytes = 1024;`
+- `inline constexpr std::size_t MaxExtensionIdBytes = 255;`
+- `inline constexpr std::size_t MaxAbiVersions = 8;`
+- `inline constexpr std::size_t Sha256HexBytes = 64;`
+- `inline constexpr std::uint32_t MetadataSchemaV2 = 2;`
+- `inline constexpr std::size_t MaxDependencyMetadataBytes = 8192;`
+- `inline constexpr std::size_t MaxExtensionDependencies = 16;`
+- `enum class EDependencyKind { Required, Optional };`
+- `enum class EVersionConstraint { Exact, Range };`
+- `[[nodiscard]] constexpr int CompareVersions(SVersion a, SVersion b) noexcept;`
+
+**struct SVersionConstraint**
+
+- `EVersionConstraint Kind = EVersionConstraint::Exact;`
+- `SVersion Lower{};`
+- `SVersion Upper{};`
+- `[[nodiscard]] constexpr bool IsValid() const noexcept;`
+- `[[nodiscard]] constexpr bool Accepts(SVersion version) const noexcept;`
+- `[[nodiscard]] constexpr bool operator==(const SVersionConstraint& other) const noexcept;`
+
+**struct SDependencyDeclaration**
+
+- `std::string_view Id;`
+- `EDependencyKind Kind;`
+- `SVersionConstraint Constraint;`
+
+**struct SExtensionDependency**
+
+- `information::ExtensionId Id;`
+- `EDependencyKind Kind;`
+- `SVersionConstraint Constraint;`
+- `[[nodiscard]] bool operator==(const SExtensionDependency&) const noexcept = default;`
+- `enum class EMetadataError { SizeLimit, Malformed, UnsupportedSchema, InvalidIdentity, InvalidAbiVersions, InvalidDigest, ResourceExhausted, InvalidDependencies };`
+- `[[nodiscard]] constexpr bool IsSha256Hex(std::string_view value) noexcept;`
+
+**class ExtensionMetadata final**
+
+- `ExtensionMetadata(const ExtensionMetadata&) = delete;`
+- `ExtensionMetadata& operator=(const ExtensionMetadata&) = delete;`
+- `ExtensionMetadata(ExtensionMetadata&&) noexcept = default;`
+- `ExtensionMetadata& operator=(ExtensionMetadata&&) noexcept = default;`
+- `[[nodiscard]] static std::expected<ExtensionMetadata, EMetadataError> Create(std::uint32_t schema, std::string_view id, SVersion version, std::span<const abi::SAbiVersion> versions, std::string_view digest) noexcept;`
+- `[[nodiscard]] static std::expected<ExtensionMetadata, EMetadataError> Create(std::uint32_t schema, std::string_view id, SVersion version, std::span<const abi::SAbiVersion> versions, std::string_view digest, std::span<const SDependencyDeclaration> dependencies) noexcept;`
+- `[[nodiscard]] bool HasValue() const noexcept;`
+- `[[nodiscard]] std::uint32_t Schema() const noexcept;`
+- `[[nodiscard]] const information::ExtensionId& Id() const& noexcept;`
+- `const information::ExtensionId& Id() const&& = delete;`
+- `[[nodiscard]] SVersion Version() const noexcept;`
+- `[[nodiscard]] std::span<const abi::SAbiVersion> AbiVersions() const& noexcept;`
+- `std::span<const abi::SAbiVersion> AbiVersions() const&& = delete;`
+- `[[nodiscard]] std::string_view DeclaredSha256() const& noexcept;`
+- `std::string_view DeclaredSha256() const&& = delete;`
+- `[[nodiscard]] std::span<const SExtensionDependency> Dependencies() const& noexcept;`
+- `std::span<const SExtensionDependency> Dependencies() const&& = delete;`
+- `[[nodiscard]] std::expected<ExtensionMetadata, EMetadataError> Clone() const noexcept;`
+- `[[nodiscard]] bool Matches(const ExtensionMetadata& other) const noexcept;`
+- `[[nodiscard]] inline std::expected<ExtensionMetadata, EMetadataError> DiscoverExtension(std::string_view text) noexcept;`
+
+### Trust.hpp
+
+Include `ue/extension/Trust.hpp`; namespace `ue::extension`.
+
+- `enum class ETrustDecision { Approved, Denied, Undetermined };`
+- `enum class ETrustReason { PolicyDecision, InvalidCandidate, MissingEvidence, MetadataMismatch, ArtifactMismatch, MissingPolicy, InvalidPolicyDecision };`
+
+**struct SHostEvidence**
+
+- `const ExtensionMetadata* ObservedMetadata = nullptr;`
+- `std::string_view ObservedSha256;`
+- `using TrustPolicyOperation = ETrustDecision (*)(const ExtensionMetadata&, const SHostEvidence&, void*) noexcept;`
+
+**struct STrustPolicy**
+
+- `TrustPolicyOperation Evaluate = nullptr;`
+- `void* Context = nullptr;`
+
+**class TrustAssessment final**
+
+- `TrustAssessment(const TrustAssessment&) = delete;`
+- `TrustAssessment& operator=(const TrustAssessment&) = delete;`
+- `TrustAssessment(TrustAssessment&&) noexcept = default;`
+- `TrustAssessment& operator=(TrustAssessment&&) noexcept = default;`
+- `[[nodiscard]] static TrustAssessment Evaluate(ExtensionMetadata candidate, const SHostEvidence& evidence, STrustPolicy policy = {}) noexcept;`
+- `[[nodiscard]] const ExtensionMetadata& Candidate() const& noexcept;`
+- `const ExtensionMetadata& Candidate() const&& = delete;`
+- `[[nodiscard]] ETrustDecision Decision() const noexcept;`
+- `[[nodiscard]] ETrustReason Reason() const noexcept;`
+- `[[nodiscard]] bool IsApproved() const noexcept;`

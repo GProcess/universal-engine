@@ -82,3 +82,46 @@ before native attempt and verifies retry is possible. Native producer
 allocations are not comprehensively instrumented. No timing threshold
 or general rollback, memory-safety or concurrency guarantee is claimed.
 Full pre/post integration qualification remains required.
+
+## Installed public declaration reference
+
+ActivationCoordinator owns one exact dependency plan through its loader. Loading and activation are distinct; a loaded module is not an active producer. Activation requires live dependency, trust and host authorization evidence. The returned failure distinguishes attempted initialization, native status and cleanup confidence. The owner and admitted environment must outlive applicable native operations; no producer pointer is a public authority token.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### Activation.hpp
+
+Include `ue/extension/Activation.hpp`; namespace `ue::extension`.
+
+- `enum class EActivationState { Loaded = 1, Activating, Active, ActivationFailed, Quiescing, Deactivating, Retired, RemovalFailed };`
+- `enum class EActivationReason { Busy, NotLoaded, InvalidState, DependencyInactive, ResourceExhausted, TrustRefused, AuthorityRefused, InterfaceUnavailable, InvalidInterface, InitializationFailed };`
+- `enum class EActivationCleanup { NotRequired, Confirmed, Unconfirmed };`
+
+**struct SActivationFailure**
+
+- `EActivationReason Reason;`
+- `bool Attempted = false;`
+- `EActivationCleanup Cleanup = EActivationCleanup::NotRequired;`
+- `ue_abi_status Status = UE_ABI_OK;`
+- `ue_abi_status CleanupStatus = UE_ABI_OK;`
+- `using ActivationAuthorization = bool (*)(const ExtensionMetadata&, void*) noexcept;`
+
+**struct SActivationPolicy**
+
+- `ActivationAuthorization Authorize = nullptr;`
+- `void* Context = nullptr;`
+
+**class ActivationCoordinator final**
+
+- `explicit ActivationCoordinator(DependencyPlan plan) noexcept;`
+- `ActivationCoordinator(const ActivationCoordinator&) = delete;`
+- `ActivationCoordinator& operator=(const ActivationCoordinator&) = delete;`
+- `ActivationCoordinator(ActivationCoordinator&&) = delete;`
+- `ActivationCoordinator& operator=(ActivationCoordinator&&) = delete;`
+- `[[nodiscard]] std::optional<EActivationState> State(std::size_t index) const noexcept;`
+- `[[nodiscard]] std::expected<PreparedNativeArtifact, SNativeLoadFailure> PrepareNext(const std::filesystem::path& path, SNativeEnvironmentPolicy environment) noexcept;`
+- `[[nodiscard]] std::expected<std::size_t, SNativeLoadFailure> LoadNext(PreparedNativeArtifact prepared, const ExtensionMetadata& observed, STrustPolicy trust, SNativeEnvironmentPolicy environment) noexcept;`
+- `[[nodiscard]] std::expected<void, SActivationFailure> Activate(std::size_t index, const SHostEvidence& evidence, STrustPolicy trust, SActivationPolicy policy) noexcept;`
