@@ -24,7 +24,7 @@ explicitly document justified revisions.
 
 | Property | Value |
 | --- | --- |
-| Current development version | 1.0.0-rc.1 |
+| Current development version | 1.0.0 |
 | Latest published prerelease | [1.0.0-rc.1](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0-rc.1) |
 | Latest stable release | [0.6.0](https://github.com/GProcess/universal-engine/releases/tag/v0.6.0) |
 | Bootstrap | Completed |
@@ -654,7 +654,7 @@ Stable task identifiers and the initial architectural obligations remain.
 | 087 | ABI and Boundary Compatibility Stabilization | Review versioned C ABI, negotiation, layout, calling conventions, ownership/lifetime, independent native module fixtures, protocol/schema identities, compatibility and refusal. Establish evolution/deprecation and migration rules in conjunction with stable API; no universal cross-toolchain C++ ABI. | Versioned API/ABI compatibility envelope and evolution policy, executable independent producer/consumer matrix, malformed/unsupported versions refused; sub-gates 087.1–087.3. | 086 | Qualified |
 | 088 | Distribution, Supply Chain and Provenance Qualification | Review final Runtime/SDK/Complete and library-only inventories, optional dependencies, installation in clean independent Windows/Linux environments, integrity, exact dependency inventory/SBOM, licensing, vulnerabilities and reporting policy, provenance, reproducible process and controlled binary comparison as justified. | Release-ready manifests, dependency/license/SBOM and vulnerability dispositions, reporting channel, actual clean installation/consumption and independent package audits, reproducible build observations and limits; sub-gates 088.1–088.4. Recheck final documentation distribution membership in 089/090. | 082–087 | Qualified and closed |
 | 089 | Documentation, Developer Experience and Integrated Release Candidate | Refactor all product documentation around reader needs, preserve historical decisions/evidence, build complete SDK quickstart, tutorials, API/ABI reference, extension, security, architecture, deployment, performance, contribution, compatibility/migration and troubleshooting guides; test examples and independently use extracted SDK from documentation alone. Define approved prerelease identity and construct 1.0.0-rc.1 only after prior gates and documentation quality gate. | Canonical English navigable documentation and diagrams, complete stable API/ABI coverage, executable examples and independent developer journey, documentation/SDK distribution inventory and actual links/examples checks, release notes/changelog, integrated Q-01–30 and additional scenarios, exact full RC qualification/audits and receipt. Sub-gates 089.1–089.5; RC publication separately authorized. | 081–088 | Qualified and closed. RC published |
-| 090 | Final 1.0 Qualification and Publication Gate | Fresh cross-cutting review of implementation, tests, docs, SDK, distribution, security, resources and all remaining findings against every V1 criterion. Resolve RC findings and qualify exact final 1.0.0 transition; further RCs if justified; no schedule-based release. | Signed-off traceability and quality closure ledger, no unresolved blocking defect, full exact-final remote matrix and independent original archive audit, explicit maintainer publication decision and verified tag/asset receipt. Sub-gates 090.1–090.4. | 089 and all mandatory findings resolved | In progress. Final version transition pending |
+| 090 | Final 1.0 Qualification and Publication Gate | Fresh cross-cutting review of implementation, tests, docs, SDK, distribution, security, resources and all remaining findings against every V1 criterion. Resolve RC findings and qualify exact final 1.0.0 transition; further RCs if justified; no schedule-based release. | Signed-off traceability and quality closure ledger, no unresolved blocking defect, full exact-final remote matrix and independent original archive audit, explicit maintainer publication decision and verified tag/asset receipt. Sub-gates 090.1–090.4. | 089 and all mandatory findings resolved | 090.1–090.2 closed. 090.3 final qualification in progress |
 
 Execute 081–090 in order. Independent inventory, security test and
 benchmark preparation may proceed after applicable scope approval.
@@ -752,8 +752,11 @@ are reassessed at integrated candidate and final gates. Historical
 scenario statuses are reconciled during Task 081; earlier passing
 evidence is retained only when applicable.
 
-The RC authorization applies only to the published candidate. A further
-prerelease or stable release requires separate explicit authorization.
+[Tasks 090.1 and 090.2](https://github.com/GProcess/universal-engine/pull/121#issuecomment-8074826616)
+closed the candidate review and current-status correction.
+[FINAL-0903-01](https://github.com/GProcess/universal-engine/pull/121#issuecomment-8075774564)
+authorizes the 1.0.0 build identity and final qualification.
+Task 090.4 requires separate authorization for the exact release.
 
 ### 11.4. Exit Criteria
 

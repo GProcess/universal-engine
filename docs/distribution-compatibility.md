@@ -32,7 +32,7 @@ as repository material are online; historical qualification observations
 apply to the recorded revisions, not to all distributions.
 
 The earlier 0.6.0 archives used flat data-directory documentation names.
-For this candidate, `usage.md` is replaced by `docs/user-guide.md`, and
+In the 1.0.0 layout, `usage.md` is replaced by `docs/user-guide.md`, and
 `distribution-compatibility.md` and the former SDK Markdown files move
 under `docs/`. Update documentation bookmarks or scripts that locate
 those files. No old-path duplicate copies are installed. This changes

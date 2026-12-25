@@ -66,7 +66,8 @@ is available for compatibility and deployment testing. Use the
 [SDK guide](docs/sdk-integration.md#minimal-cmake-project) to select its
 full identity explicitly. The [publication receipt](https://github.com/GProcess/universal-engine/pull/120#issuecomment-8074715743)
 lists the nine archives and their SHA-256 sidecars. M08 has completed
-Tasks 081–089. Final qualification and stable publication remain open.
+Tasks 081–089. The current build identifies itself as `1.0.0` for final
+qualification. Official publication requires a separate decision.
 
 The shipped standalone application is a small CLI, not a general-purpose
 daemon or service. The SDK provides the foundation mechanisms for compatible
@@ -174,7 +175,9 @@ does not throw exceptions.
 CMake consumers can link against the `ue::core` target when the
 project is included in their build.
 
-Public interfaces remain subject to evolution before version 1.0.0.
+See the [V1 source contract](docs/sdk-integration.md#v1-public-source-contract)
+and [ABI policy](docs/abi-compatibility.md#v1-compatibility-and-evolution-policy)
+for the scope of compatibility from the 1.0.0 release onward.
 
 ## Installation and Distribution
 
