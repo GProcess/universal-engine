@@ -30,6 +30,49 @@ class ReleaseIdentityTests(unittest.TestCase):
                 release_identity(numeric + suffix + "\n")
 
 
+class OpenSSLQualificationCacheTests(unittest.TestCase):
+    def test_exact_root_and_refusals(self):
+        helper = Path(__file__).resolve().parents[2] / "cmake/QualificationOpenSSL.cmake"
+        with tempfile.TemporaryDirectory(prefix="ue openssl ") as directory:
+            work = Path(directory)
+            root = work / "qualified"
+            root.mkdir()
+            sibling = work / "qualified-other"
+            sibling.mkdir()
+            outside = sibling / "libcrypto.lib"
+            outside.touch()
+            cache = work / "CMakeCache.txt"
+            paths = {}
+            for name in ("OPENSSL_INCLUDE_DIR", "LIB_EAY_DEBUG", "LIB_EAY_RELEASE",
+                         "SSL_EAY_DEBUG", "SSL_EAY_RELEASE"):
+                path = root / name
+                if name == "OPENSSL_INCLUDE_DIR":
+                    path.mkdir()
+                else:
+                    path.touch()
+                paths[name] = path
+
+            def check(entries, expected):
+                cache.write_text("\n".join(f"{key}:FILEPATH={value.as_posix()}"
+                                           for key, value in entries) + "\n", encoding="utf-8")
+                result = subprocess.run(
+                    ["cmake", f"-DUE_OPENSSL_CACHE={cache}", f"-DUE_OPENSSL_ROOT={root}",
+                     "-P", str(helper)], capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode == 0, expected,
+                                 result.stdout + result.stderr)
+
+            check(paths.items(), True)
+            check((paths | {"LIB_EAY_RELEASE": outside}).items(), False)
+            check((paths | {"SSL_EAY_DEBUG": root / "missing.lib"}).items(), False)
+            check([(key, value) for key, value in paths.items() if key != "LIB_EAY_DEBUG"], False)
+            check([*paths.items(), ("SSL_EAY_RELEASE", paths["SSL_EAY_RELEASE"])], False)
+            check((paths | {"OPENSSL_INCLUDE_DIR": root}).items(), False)
+            if os.name != "nt":
+                link = root / "escape.lib"
+                link.symlink_to(outside)
+                check((paths | {"LIB_EAY_RELEASE": link}).items(), False)
+
+
 class ArchiveTests(unittest.TestCase):
     def archive(self, names):
         buffer = io.BytesIO()

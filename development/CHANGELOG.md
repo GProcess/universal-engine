@@ -1,5 +1,15 @@
 # Development workflow changelog
 
+## 2026-12-25 — RC OpenSSL qualification maintenance
+
+- Pin the full Windows OpenSSL 3.5.10 LTS development kit by provider
+  SHA-256 and verify publisher signature before isolated extraction.
+- Check actual Debug/Release header, import library and loaded DLL
+  provenance; verify hosted native and independent SDK CMake caches.
+- Retain the Ubuntu USN-9466-1 threshold and existing package verification;
+  document the December 22 advisory disposition and fresh RC gates.
+  See [RC-0895-02](decisions/089-5-openssl-maintenance.md).
+
 ## 2026-12-25 — Prerelease identity qualification
 
 - RC-0895-01 extends the existing numeric product version with explicit
