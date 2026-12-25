@@ -139,6 +139,99 @@ new compatibility claims require matching executable evidence.
 Do not infer binary compatibility from identical headers, source
 versions, compiler names or a shared language standard.
 
+## C ABI entry-point reference
+
+All four installed C headers can be used from C11 or C++23. Each
+interface independently implements ABI 1.0; the product release
+number is not an ABI selector. The C++ declarations use C linkage
+and noexcept, with UE_ABI_CALL for the platform calling convention.
+On qualified Windows x64, the calling convention is cdecl. Use the
+declared UE_ABI_API import/export configuration for the appropriate
+producer or consumer. Do not define both import and export macros.
+
+| Interface | Header | Descriptor and other fixed-size data |
+| --- | --- | --- |
+| Base query | `ue/abi/Extension.h` | `ue_abi_extension_descriptor`: 12 bytes, alignment 4 |
+| Activation | `ue/abi/Activation.h` | `ue_activation_descriptor`: 12 bytes, alignment 4 |
+| Contribution | `ue/abi/Contribution.h` | `ue_contribution_query_result`: 16 bytes; `ue_contribution_description`: 416 bytes; scalar: 8 bytes |
+| Lifetime | `ue/abi/Lifetime.h` | `ue_lifetime_descriptor`: 16 bytes |
+
+These sizes apply to the qualified native ABI, not a portable wire
+encoding. Use the declared structure types, exact version constants
+and capacity constants rather than hard-coding layout or casting
+arbitrary bytes. Natural alignment is required. The contribution
+effect bridge contains native pointers, not serializable data.
+
+### Canonical producer exports
+
+Each returns `ue_abi_status`. The typedef in the same row defines the
+function-pointer signature; consult the installed header for exact
+parameter types and calling convention. The final column links to
+the full contract, including admission, validation and failure rules.
+This table is an index, not permission to call a module directly.
+
+| Export | Function pointer type | Interface | Call-specific obligation | Detailed contract |
+| --- | --- | --- | --- | --- |
+| `ue_extension_query` | `ue_abi_extension_query_fn` | Base | Requested major/minor, capacity and descriptor. On failure preserve valid output; no allocation or retained pointer. | [Specification](native-c-abi.md) |
+| `ue_extension_activation_query` | `ue_activation_query_fn` | Activation | Separate exact version and descriptor; must not create an instance or retain output. | [Specification](extension-activation.md) |
+| `ue_extension_activation_initialize` | `ue_activation_initialize_fn` | Activation | Host-owned output initially null; successful instance must be non-null. Producer allocates state and returns any partial state on failure. | [Specification](extension-activation.md) |
+| `ue_extension_activation_cleanup` | `ue_activation_cleanup_fn` | Activation | Exactly once after failed initialization, including null state; never for successfully activated instance. No retry on failure. | [Specification](extension-activation.md) |
+| `ue_extension_contribution_query` | `ue_contribution_query_fn` | Contribution | Exact active instance, requested version, capacity and query result. No publication or invocation; valid failed output unchanged. | [Specification](extension-publication.md) |
+| `ue_extension_contribution_describe` | `ue_contribution_describe_fn` | Contribution | Exact active instance and validated index; caller-owned description unchanged on failure. | [Specification](extension-publication.md) |
+| `ue_extension_contribution_invoke` | `ue_contribution_invoke_fn` | Contribution | Exact active instance and index, scalar input, capacity, output and written count initially zero. Success reports eight bytes. Failure leaves output and written unchanged. Scoped bridge only. | [Specification](extension-publication.md) |
+| `ue_extension_lifetime_query` | `ue_lifetime_query_fn` | Lifetime | Exact quiescing instance, version and capacity. Unknown flags invalid; valid failed output unchanged. | [Specification](extension-lifetime.md) |
+| `ue_extension_lifetime_deactivate` | `ue_lifetime_deactivate_fn` | Lifetime | Synchronously stop and drain instance activity and unregister producer callbacks. Success does not free the instance. | [Specification](extension-lifetime.md) |
+| `ue_extension_lifetime_release` | `ue_lifetime_release_fn` | Lifetime | Only after successful deactivation; producer allocator releases instance. Success invalidates instance; failure terminal, no retry. | [Specification](extension-lifetime.md) |
+
+### Contribution effect callback
+
+`ue_contribution_effect_fn` is the synchronous, host-supplied callback
+inside `ue_contribution_effect_bridge`, not an eleventh producer export.
+It receives the borrowed context, effect ordinal zero, a uint64_t
+request, capacity and a caller-owned uint64_t response. A failed
+callback preserves valid response storage. The bridge is null for
+`UE_CONTRIBUTION_SCALAR` and invocation-scoped for
+`UE_CONTRIBUTION_PROTECTED_SCALAR`. The host checks the exact protected
+effect, current authority and mapping; the producer receives no grant
+or raw host resource. Never retain the context, callback or output
+pointer, invoke asynchronously, or throw across the ABI.
+See [publication and invocation](extension-publication.md).
+
+### Shared status, bounds and lifetime rules
+
+- The status type is uint32_t. UE_ABI_OK is zero. The known failures
+  are INVALID_ARGUMENT (1), INCOMPATIBLE_VERSION (2),
+  INSUFFICIENT_CAPACITY (3), RESOURCE_EXHAUSTED (4) and INTERNAL_ERROR
+  (5), using the UE_ABI_ prefix. An unknown nonzero value is failure.
+  Preserve raw failure status in host diagnostics when the adapter
+  exposes it. A successful status still requires validation of output.
+- The contribution query admits 1 through UE_CONTRIBUTION_MAX_COUNT
+  (64) descriptions. Its three identifier arrays each have
+  UE_CONTRIBUTION_ID_CAPACITY (128) bytes; require a canonical ID,
+  NUL and zero padding. Only the two declared scalar profiles are
+  supported. The lifetime flags permit only
+  UE_LIFETIME_MODULE_RELEASE_ELIGIBLE; eligibility alone is not
+  permission to release an OS loader reference.
+- Caller-owned output buffers must be live, writable, naturally aligned
+  and cover the accurately stated capacities. Failed query/description
+  outputs are unchanged; invocation outputs and written count are
+  unchanged on failure. Initialization is the explicit partial-state
+  exception, with one cleanup attempt. Do not interpret invalid
+  pointers or overlapping incompatible objects as supported inputs.
+- Producer instance allocation and release remain paired within the
+  producer. No caller frees opaque producer state. Keep module,
+  instance, callback context and borrowed host definitions alive for
+  every applicable call. Respect the host adapter's synchronization,
+  admission and quiescence rules, including leases and external
+  synchronization; the C ABI itself supplies no general race freedom.
+- Structural validation, native provenance, trust and operational
+  authority are independent checks. Loading or resolving a symbol
+  may itself execute native code. These are trusted native contracts,
+  not a sandbox. Cleanup, deactivation, release and OS-reference
+  results do not prove rollback, absence of external effects or
+  physical module unmapping. Follow the documented terminal-failure
+  rules rather than replaying native operations.
+
 ## Qualification
 
 The installed example separately compiles the existing C producer and
