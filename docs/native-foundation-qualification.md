@@ -1,5 +1,9 @@
 # Native Foundation Qualification
 
+> **Historical context:** This record documents M02 at its original qualification stage.
+> Version statements, results and limitations below describe that historical stage, not the current release.
+> For current status, see the [roadmap](roadmap.md).
+
 ## 1. Purpose
 
 Task 030 qualifies the initial native Universal Engine

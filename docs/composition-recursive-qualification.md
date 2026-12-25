@@ -1,5 +1,9 @@
 # Composition and recursive extension qualification
 
+> **Historical context:** This record documents M07 at its original qualification stage.
+> Version statements, results and limitations below describe that historical stage, not the current release.
+> For current status, see the [roadmap](roadmap.md).
+
 Task 080 is the integrated M07 development candidate 0.6.0. The official
 release remains v0.5.0 until separately approved and published.
 The qualified scope is representative trusted-native interoperability
