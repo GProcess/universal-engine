@@ -222,6 +222,22 @@ major, minor and patch version (for example `Universal Engine 0.6.0`).
 Compare it with the selected package version. An incompatible exact
 package version must be rejected during configuration.
 
+### Product version reference
+
+Include `ue/Version.hpp` and link the installed `ue::core` target.
+
+| Declaration | Contract |
+| --- | --- |
+| `ue::SVersion` | Aggregate value with three public uint32_t members: Major, Minor and Patch, each default-initialized to zero. |
+| `ue::GetVersion() noexcept` | Returns an SVersion by value with the product version compiled into the linked core. The nodiscard declaration makes an ignored result diagnosable. |
+
+A default-constructed SVersion is not a version query. The return value
+contains the three numeric components, not a package-location receipt,
+pre-release label, native ABI identity or wire/schema version. The query
+requires no input, authority grant, native adapter or borrowed owner.
+Compare the complete value against the selected package's version, and
+apply the separate [ABI compatibility policy](abi-compatibility.md).
+
 The following overview introduces selected public C++ interfaces.
 The V1 public source contract below contains the broader installed
 interface inventory:
@@ -463,7 +479,7 @@ change. Do not remove required transitive implementation dependencies.
 | Installed public C++ header | Public namespace | Supported interface family | Contract boundary | Detailed contract |
 | --- | --- | --- | --- | --- |
 | `ue/Version.hpp` | `ue` | SVersion, GetVersion | Product version value and query; not a substitute for independent contract versioning. | [Version query](#public-interface) |
-| `ue/abi/Compatibility.hpp` | `ue::abi` | SAbiVersion, AbiV1, SAbiFailure, SAbiNegotiation, IsKnownAbiVersion, ValidateAbiDescriptor, NegotiateAbi | Known explicit version negotiation; validate size and identity; no automatic conversion or binary compatibility inference. | [ABI negotiation](abi-compatibility.md) |
+| `ue/abi/Compatibility.hpp` | `ue::abi` | SAbiVersion, AbiV1, EAbiFailurePhase, EAbiFailureReason, SAbiFailure, SAbiNegotiation, AbiNegotiationResult, IsKnownAbiVersion, ValidateAbiDescriptor, NegotiateAbi | Known explicit version negotiation; validate size and identity; no automatic conversion or binary compatibility inference. | [ABI negotiation](abi-compatibility.md) |
 | `ue/authority/AuthorityGrant.hpp` | `ue::authority` | AuthorityGrant, AuthorityRevoker, SAuthorityRestrictions, SControlledAuthority, AuthorityScopeView, CheckAuthority | Explicit direct/controlled issuance, exact association, restrictions, delegation and revocation; borrowed scopes require live owners. | [Grant lifetime and revocation](delegation-restriction-revocation.md) |
 | `ue/authority/EffectBindings.hpp` | `ue::authority` | EffectBindings, SEffectBinding, AuthorityRequirementView, EffectBindingSequenceView | Exact complete effect/requirement association; no authority substitution or execution. | [Protected effects](authority-enforcement.md) |
 | `ue/authority/FileReadAccess.hpp` | `ue::authority` | FileReadAccess, GrantFileRead | Explicit host-acquired move-only file access; checked reads, lifetime and native error behavior. | [File access](initial-authority.md) |
@@ -514,7 +530,7 @@ change. Do not remove required transitive implementation dependencies.
 | `ue/extension/NativePublication.hpp` | `ue::extension` | NativePublication, ContributionLease, NativeInvocationResult, publication/invocation failures and lease bound | Published contribution lifetime, explicit invocation and lease ownership; retain module while required. | [Publication and invocation](extension-publication.md) |
 | `ue/extension/NativeReplacement.hpp` | `ue::extension` | NativeReplacement, replacement generation/phase/failure/preparation/admission/lease types | Explicit generations and admitted replacement, old lease behavior and no implicit unload. | [Replacement](extension-replacement.md) |
 | `ue/extension/Trust.hpp` | `ue::extension` | TrustAssessment, ETrustDecision, ETrustReason, SHostEvidence, TrustPolicyOperation, STrustPolicy | Explicit host evidence and decision; approval does not grant loading or operational authority. | [Declarations and trust](extension-discovery.md) |
-| `ue/foundation/Error.hpp` | `ue` | EErrorCode and error-category/error-code operations | Typed project and native error semantics; no inference that error values alone establish effects. | [Error identity](error-semantics.md) |
+| `ue/foundation/Error.hpp` | `ue` | EErrorCode, make_error_code, std::is_error_code_enum specialization | Typed project and native error semantics; no inference that error values alone establish effects. | [Error identity](error-semantics.md) |
 | `ue/foundation/Result.hpp` | `ue` | TResult | std::expected with std::error_code; typed value or explicit error. | [Result and ownership](native-results.md) |
 | `ue/information/Compatibility.hpp` | `ue::information` | ECompatibility, SRepresentationComparison, VersionsEqual, CompareRepresentations | Explicit representation compatibility; no implicit conversion. | [Conversion and compatibility](conversion-compatibility.md) |
 | `ue/information/ConversionChain.hpp` | `ue::information` | ConversionPathView, AssessConversionPath, ConvertChain | Borrowed explicit conversion path, required guarantees and owned intermediate values. | [Conversion and compatibility](conversion-compatibility.md) |

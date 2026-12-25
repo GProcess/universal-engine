@@ -4,6 +4,47 @@ Task 052, M05. The optional C++23 header `ue/abi/Compatibility.hpp`
 adapts the unchanged [C ABI foundation](native-c-abi.md).
 It does not load modules, establish trust or grant authority.
 
+## Public C++ negotiation reference
+
+Include `ue/abi/Compatibility.hpp`. All declarations below are in
+ue::abi; the underlying C descriptor and callback types are declared
+in ue/abi/Extension.h. These are native C++ declarations, not exported
+C ABI structures.
+
+| Declaration | Members or exact call shape |
+| --- | --- |
+| SAbiVersion | Major and Minor are uint32_t; defaulted constexpr noexcept equality compares both. |
+| AbiV1 | Inline constexpr SAbiVersion with the base ABI major and minor constants. |
+| SAbiFailure | Phase, Reason, optional Requested version, optional raw Status and uint32_t Attempts. |
+| SAbiNegotiation | Owned ue_abi_extension_descriptor Descriptor and uint32_t Attempts. |
+| AbiNegotiationResult | std::expected<SAbiNegotiation, SAbiFailure>. |
+| IsKnownAbiVersion | SAbiVersion by value; constexpr noexcept bool, true only for AbiV1. |
+| ValidateAbiDescriptor | SAbiVersion requested, uint32_t capacity, const ue_abi_extension_descriptor&; constexpr noexcept std::expected<void, EAbiFailureReason>. |
+| NegotiateAbi | ue_abi_extension_query_fn and std::span<const SAbiVersion>; noexcept AbiNegotiationResult. |
+
+The three functions and equality comparison are nodiscard. No
+negotiation operation retains the preference span, entry point or
+descriptor reference. The caller establishes the live, readable
+objects and trusted native code lifetime; capacity is a byte count,
+not a pointer-validation mechanism.
+
+| EAbiFailurePhase | Applicable EAbiFailureReason values |
+| --- | --- |
+| Selection | MissingQuery, NoKnownVersion |
+| Query | IncompatibleVersion, ProducerFailure, UnknownStatus |
+| Validation | ModifiedFailureOutput, InsufficientCapacity, InvalidSize, VersionMismatch |
+
+Direct descriptor validation may additionally return NoKnownVersion.
+NegotiateAbi checks a null query before preferences; a selection
+failure has no Requested or Status and zero Attempts. Once a producer
+has been called, failures preserve the requested version and raw
+status, even zero when the returned success descriptor is malformed.
+A successful negotiation reports one attempt. The current negotiation
+always supplies the known descriptor capacity, so InsufficientCapacity
+is a direct-validation refusal rather than an expected negotiation
+failure with the current profile. These aggregates do not encode a
+portable binary layout or guarantee producer trust.
+
 ## Selection and validation
 
 The caller supplies an ordered, borrowed span of acceptable versions

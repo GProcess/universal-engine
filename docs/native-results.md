@@ -117,6 +117,25 @@ uninitialized or indeterminate operation.
 
 ## 4. Result Access
 
+Include `ue/foundation/Result.hpp`. TResult is an alias, not a wrapper:
+the declarations, overloads, constraints and exception specifications
+are those of std::expected<ValueType, std::error_code> in the selected
+compatible C++23 standard library. There is no engine-specific member
+API beyond that alias.
+
+| Operation family | Usage boundary |
+| --- | --- |
+| has_value, explicit bool | Inspect the active alternative, not the truthiness of the stored value or numeric error. |
+| operator*, operator-> | Observe the value with the successful-result precondition and the applicable non-void specialization. |
+| value | Checked access; failure throws the standard bad_expected_access error. |
+| error | Observe the error only with the failed-result precondition. |
+| Construction, assignment, emplace, swap | Use the operations available for the actual specialization and obey standard-library constraints and ownership rules. |
+| value_or, error_or and monadic operations | Use only the operations provided for the selected specialization and standard-library version; no new engine-specific guarantee or independent exhaustive qualification follows from the alias. |
+
+References and pointers obtained from an alternative borrow its lifetime.
+Changing the active alternative or destroying the result can invalidate
+them. The alias supplies no synchronization around caller-owned state.
+
 The result state can be inspected through has_value() or
 the explicit boolean conversion.
 
@@ -293,20 +312,14 @@ and its monadic operations.
 Individual monadic operations are not qualified by the
 initial result tests.
 
-The CI Clang compiler is upgraded from version 18 to
-version 19 to address compatibility with std::expected
-and libstdc++.
-
-The workflow retains its existing eight job names,
-Ubuntu 24.04 environment, GCC 14 configuration and
-reference formatter.
-
-Clang installation is limited to the applicable CI jobs.
-
-No additional third-party runtime dependency is introduced.
-
-Actual compatibility of the updated CI toolchain must be
-confirmed by successful compilation and testing.
+During Task 023, the CI Clang compiler was upgraded from version 18
+to version 19 to address compatibility with std::expected and
+libstdc++. The eight named jobs, Ubuntu 24.04 environment, GCC 14
+configuration and reference formatter described that historical change.
+For current SDK requirements, see [SDK distribution](sdk-distribution.md).
+The result alias itself introduces no additional third-party runtime
+dependency. Actual compatibility remains dependent on the selected
+compiler and standard library, and requires applicable qualification.
 
 ## 11. Validation
 
