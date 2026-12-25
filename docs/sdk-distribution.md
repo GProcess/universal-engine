@@ -91,7 +91,9 @@ configurable.
 
 ## 5. Native SDK
 
-The SDK provides the public native C++ interface.
+The SDK provides the supported native C++ interfaces and the installed
+headers required to consume them. The separate native extension C ABI
+is described below.
 
 The exported CMake target retains the ue::core
 identity through EXPORT_NAME and namespace export.
@@ -117,7 +119,9 @@ flowchart TD
     Target --> Library
 ```
 
-Private implementation headers are not required.
+Source-tree-only implementation headers are not required. The installed
+SDK includes necessary detail headers; their presence does not make them
+independent public source contracts. See the [V1 public source contract](sdk-integration.md#v1-public-source-contract).
 
 The package uses ExactVersion compatibility.
 

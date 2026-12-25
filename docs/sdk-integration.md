@@ -2,9 +2,12 @@
 
 ## Overview
 
-The Universal Engine native C++ SDK provides the public
-headers, compiled static library and CMake package required
-by compatible external applications.
+The Universal Engine native SDK provides the installed headers,
+compiled static library and CMake package for compatible external
+C++ applications. The separate [native extension C ABI](native-c-abi.md)
+provides versioned C interfaces. The [V1 public source contract](#v1-public-source-contract)
+distinguishes supported interface families from installed implementation
+details.
 
 The standalone application is not required for SDK
 consumption.
@@ -167,7 +170,9 @@ int main()
 }
 ```
 
-The initial public SDK provides:
+The following overview introduces selected public C++ interfaces.
+The V1 public source contract below contains the broader installed
+interface inventory:
 
 | Header | Responsibility |
 | --- | --- |
@@ -209,52 +214,39 @@ The initial public SDK provides:
 | ue/authority/EffectBindings.hpp | Complete effect mapping and authority checks |
 | ue/invocation/ProtectedInvocation.hpp | Mediated protected invocation and effect access |
 
-The information representation, dynamic contract and contribution headers are introduced
-during development toward version 0.2.0.
-
-They are not present in the original published 0.1.0 SDK.
+The information representation, dynamic contract and contribution headers
+were introduced during development toward version 0.2.0. They are not
+present in the original published 0.1.0 SDK.
 
 Native dynamic information requires compatible C++ RTTI,
 lifetime management and ABI environments.
 
-See docs/dynamic-information.md in the source repository
-or the Complete distribution for applicable contracts
-and limitations.
+The following technical references are included with the SDK and Complete
+profiles under the same documentation hierarchy:
 
-See docs/representation-extension.md in the source
-repository or the Complete distribution for semantic
-identity, association, validation and lifetime contracts.
+- [Dynamic information](dynamic-information.md): native information
+  contracts and limitations.
+- [Representation extension](representation-extension.md): semantic
+  identity, association, validation and lifetime.
+- [Conversion compatibility](conversion-compatibility.md): conversion
+  policies, conditional guarantees, composition and lifetime.
+- [Dynamic contracts](dynamic-contracts.md): definitions, validation,
+  declarations, composition and lifetime.
+- [Contribution discovery](contribution-discovery.md): scoped
+  registration, availability, discovery and lifetime.
+- [Resolution and binding](resolution-binding.md): comparison,
+  selection, policies, binding and lifetime.
+- [Dynamic invocation](dynamic-invocation.md): executable association,
+  admission, owned outputs, invocation, composition and lifetime.
+- [Authority enforcement](authority-enforcement.md): protected operations,
+  held authority, effect mappings, composition, enforcement and lifetime.
+- [Delegation, restriction and revocation](delegation-restriction-revocation.md):
+  controlled grants, separate revokers, bounded delegation, expiry,
+  ancestry checks and synchronization.
 
-See docs/conversion-compatibility.md in the source
-repository or the Complete distribution for compatibility,
-conversion policies, conditional guarantees, composition
-and applicable lifetime contracts.
-
-See docs/dynamic-contracts.md in the source repository or
-the Complete distribution for dynamic contract definitions,
-validation, declarations, composition and lifetime requirements.
-
-See docs/contribution-discovery.md in the source repository
-or the Complete distribution for scoped registration,
-discovery, reported availability and lifetime requirements.
-
-See docs/resolution-binding.md in the source repository or the Complete
-distribution for comparison, selection, policies, binding and lifetime limits.
-
-See docs/dynamic-invocation.md in the source repository or the Complete
-distribution for executable association, admission, owned outputs,
-checked invocation, composition and lifetime requirements.
-
-See docs/authority-enforcement.md in the source repository or the Complete
-distribution for protected operations, held authority, effect mappings,
-explicit composition, current enforcement and lifetime requirements.
-
-See docs/delegation-restriction-revocation.md in the source repository or
-the Complete distribution for controlled grants, separate revokers,
-bounded delegation, expiry, current ancestry checks and synchronization
-requirements.
-
-Private implementation headers are not part of the SDK.
+Source-tree-only implementation headers are not part of the SDK.
+Required detail headers are installed for the supported interfaces;
+installation alone does not make them independent public contracts.
 
 ## Integration Architecture
 
@@ -370,8 +362,13 @@ borrowed scope and current authorization of each mapped effect.
 The included example uses two independently acquired files and verifies
 that grants for one do not authorize the other.
 
-The SDK does not provide effective isolation against hostile
-native code.
+Native code executing inside the trusted host is not confined by the
+SDK. Trusted process separation is not confinement either. For an
+untrusted external executable, select an applicable native isolation
+profile only when its required guarantees are established; otherwise
+refuse execution. See [Windows LPAC](windows-lpac.md),
+[Linux native isolation](linux-native-isolation.md) and
+[isolation admission](isolation-admission.md).
 
 ## V1 Public Source Contract
 
@@ -611,7 +608,8 @@ The optional [trusted external process example](external-process.md) is
 independent of the native extension loader. Configure with
 `-DUE_BUILD_EXTERNAL_PROCESS_EXAMPLE=ON` and build
 `ue-external-process-consumer-run`. The child fixture is independently
-compiled and does not link the engine. No untrusted integration is supported.
+compiled and does not link the engine. This trusted process example
+does not support untrusted execution or establish confinement.
 
 Boundary framing is exercised by `ue-boundary-frame-consumer`.
 With `UE_BUILD_EXTERNAL_PROCESS_EXAMPLE=ON`, the
@@ -636,3 +634,16 @@ and `ole32` when calling it. It is not a substitute for the strict
 portable profile. The independent installed SDK target
 `ue-windows-job-consumer-run` exercises the supported native path on
 Windows and portable refusal semantics on other platforms.
+
+The optional [Linux native isolation profile](linux-native-isolation.md)
+uses a distinct explicitly selected native contract and requires its
+own documented runtime and host conditions. The [resource control
+profiles](resource-control.md) add separately mediated read contracts.
+Neither native profile establishes every strict portable guarantee.
+
+For authenticated instance interaction, see [local multi-instance
+interaction](local-multi-instance.md) and [remote distributed
+interaction](remote-distributed-interaction.md). Remote consumers
+request the CMake `remote` component explicitly for `ue::remote`;
+core-only package discovery does not require OpenSSL. See the
+[SDK distribution contract](sdk-distribution.md) for target dependencies.
