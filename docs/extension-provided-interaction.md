@@ -91,7 +91,13 @@ See [Custom Extension Points](custom-extension-points.md),
 
 ## Installed public declaration reference
 
-The selected codec, initiator and responder are independently admitted trusted participants. Frame direction, operation, correlation and size are explicit; the bounded byte stream admits prefixes, not remote delivery or arbitrary serialization. Progress and participant execution facts remain distinct. The default unsupported profile and absent authorization refuse; no fallback to weaker isolation, implicit retry or effect compensation. Keep callback owners and participants live throughout the synchronous exchange.
+The selected codec, initiator and responder are independently admitted trusted
+participants. Frame direction, operation, correlation and size are explicit;
+the bounded byte stream admits prefixes, not remote delivery or arbitrary
+serialization. Progress and participant execution facts remain distinct. The
+default unsupported profile and absent authorization refuse; no fallback to
+weaker isolation, implicit retry or effect compensation. Keep callback owners
+and participants live throughout the synchronous exchange.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -128,6 +134,9 @@ Include `ue/extension/ExtensionInteraction.hpp`; namespace `ue::extension`.
 - `std::size_t BufferBytes;`
 - `std::size_t Exchanges;`
 - `bool RequireIsolation = false;`
+
+**Namespace declarations (continued)**
+
 - `enum class EInteractionRole { Codec, Initiator, Responder };`
 - `enum class EInteractionProfile { Unsupported, TrustedPureNative };`
 - `enum class EInteractionPhase { Selection, Admission, Initiator, EncodeRequest, TransferRequest, DecodeRequest, Responder, EncodeReply, TransferReply, DecodeReply, Validation, Exception };`
@@ -147,6 +156,9 @@ Include `ue/extension/ExtensionInteraction.hpp`; namespace `ue::extension`.
 - `bool InitiatorMayHaveRun = false;`
 - `bool ResponderMayHaveRun = false;`
 - `std::size_t CodecCalls = 0;`
+
+**Namespace declarations (continued)**
+
 - `using InteractionAuthorization = bool (*)(EInteractionRole, const contributions::ContributionBinding&, const invocation::InvocationEndpoint&, std::uint64_t, void*) noexcept;`
 - `using InteractionProgressObserver = void (*)(EFrameDirection, const SFrameProgress&, void*) noexcept;`
 
@@ -178,6 +190,9 @@ Include `ue/extension/ExtensionInteraction.hpp`; namespace `ue::extension`.
 
 - `InteractionBytes Reply;`
 - `SInteractionFacts Facts;`
+
+**Namespace declarations (continued)**
+
 - `using InteractionResult = std::expected<SInteractionSuccess, SInteractionFailure>;`
 
 **class ExtensionInteraction final**

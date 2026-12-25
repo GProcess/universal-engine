@@ -87,7 +87,13 @@ See [Native loading](native-extension-loading.md),
 
 ## Installed public declaration reference
 
-The provider supplies an owned artifact byte result within a bounded package profile; staging is explicit host policy, not native execution admission. Provider authorization, target evidence, digest verification, preparation, native loading and activation remain separate gates. The returned load failure distinguishes provider execution and whether target native code may have run. The default unsupported profile is not permission to load or select a weaker path.
+The provider supplies an owned artifact byte result within a bounded package
+profile; staging is explicit host policy, not native execution admission.
+Provider authorization, target evidence, digest verification, preparation,
+native loading and activation remain separate gates. The returned load failure
+distinguishes provider execution and whether target native code may have run.
+The default unsupported profile is not permission to load or select a weaker
+path.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -110,6 +116,9 @@ Include `ue/extension/ExtensionLoading.hpp`; namespace `ue::extension`.
 
 - `LoaderProviderAuthorization Authorize = nullptr;`
 - `void* Context = nullptr;`
+
+**Namespace declarations (continued)**
+
 - `using LoaderStagingOperation = TResult<std::filesystem::path> (*)( const ExtensionMetadata&, std::span<const unsigned char>, void*);`
 
 **struct SLoaderStaging**
@@ -127,6 +136,9 @@ Include `ue/extension/ExtensionLoading.hpp`; namespace `ue::extension`.
 - `SNativeEnvironmentPolicy Environment;`
 - `SLoaderStaging Staging;`
 - `ELoaderTarget Target = ELoaderTarget::Untrusted;`
+
+**Namespace declarations (continued)**
+
 - `enum class EExtensionLoadPhase { Selection, ProviderAdmission, Preparation, Integrity, Staging, TargetAdmission, NativeLoad };`
 
 **struct SExtensionLoadFailure**
@@ -137,6 +149,9 @@ Include `ue/extension/ExtensionLoading.hpp`; namespace `ue::extension`.
 - `std::optional<invocation::SInvocationFailure> Invocation;`
 - `std::optional<SNativeLoadFailure> Native;`
 - `[[nodiscard]] bool TargetCodeMayHaveRun() const noexcept;`
+
+**Namespace declarations (continued)**
+
 - `using ExtensionLoadResult = std::expected<std::size_t, SExtensionLoadFailure>;`
 
 **class ExtensionLoading final**

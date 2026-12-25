@@ -62,7 +62,18 @@ native qualification before being considered integrated.
 
 ## Installed public declaration reference
 
-The public CertificatePin alias is an array<unsigned char, 32>. STlsCredentials contains borrowed X509* LocalCertificate, EVP_PKEY* LocalKey, X509* TrustAnchor (all default null) and CertificatePin PeerPin (zero by default). These aliases expose the selected OpenSSL dependency; detail implementation types are not independent extension points. The endpoint and listener declarations are available under the supported native platform guards. Numeric addresses only; port zero is an ephemeral listener request. TLS credential validation and exact pin checks establish transport evidence, not business authority. The session owns its endpoint, negotiates exact identities and selected contract with explicit limits and live authorization; ServeOne applies local protected authority. Serialize use, preserve owners, and do not retry an uncertain invocation as though no effect occurred.
+The public CertificatePin alias is an array<unsigned char, 32>. STlsCredentials
+contains borrowed X509* LocalCertificate, EVP_PKEY* LocalKey, X509* TrustAnchor
+(all default null) and CertificatePin PeerPin (zero by default). These aliases
+expose the selected OpenSSL dependency; detail implementation types are not
+independent extension points. The endpoint and listener declarations are
+available under the supported native platform guards. Numeric addresses only;
+port zero is an ephemeral listener request. TLS credential validation and exact
+pin checks establish transport evidence, not business authority. The session
+owns its endpoint, negotiates exact identities and selected contract with
+explicit limits and live authorization; ServeOne applies local protected
+authority. Serialize use, preserve owners, and do not retry an uncertain
+invocation as though no effect occurred.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -123,7 +134,6 @@ Include `ue/instance/RemoteSession.hpp`; namespace `ue::instance::remote`.
 **Namespace declarations (continued)**
 
 - `[[nodiscard]] inline TResult<SRemoteIdentity> NewIdentity(Identity logical, X509* certificate) noexcept;`
-
 - `using RemoteAuthorize = bool (*)(const SRemoteIdentity&, const SRemoteIdentity&, const wire::SDescriptionView&, EPhase, void*) noexcept;`
 
 **struct SRemotePolicy**

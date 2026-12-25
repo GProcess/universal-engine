@@ -131,7 +131,15 @@ References: [Windows CNG HMAC](https://learn.microsoft.com/en-us/windows/win32/a
 
 ## Installed public declaration reference
 
-Publication is bounded rendezvous metadata, not authenticated identity or permission. The listener consumes its rendezvous on all Accept outcomes. The session binds exact distinct local and peer identities, a selected contract description, pairwise authentication, finite request/deadline limits and fresh host authorization. Open consumes the endpoint. Invoke and ServeOne are serialized synchronous operations; the server's local protected invocation and grants remain authoritative. Failure distinguishes known refusal/completion from uncertain outcome; do not replay an effect on an invalidated channel. Keep borrowed definitions and policy context alive.
+Publication is bounded rendezvous metadata, not authenticated identity or
+permission. The listener consumes its rendezvous on all Accept outcomes. The
+session binds exact distinct local and peer identities, a selected contract
+description, pairwise authentication, finite request/deadline limits and fresh
+host authorization. Open consumes the endpoint. Invoke and ServeOne are
+serialized synchronous operations; the server's local protected invocation and
+grants remain authoritative. Failure distinguishes known refusal/completion
+from uncertain outcome; do not replay an effect on an invalidated channel. Keep
+borrowed definitions and policy context alive.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -209,8 +217,6 @@ Include `ue/instance/LocalSession.hpp`; namespace `ue::instance`.
 
 - `std::uint64_t Request;`
 - `EOutcome Outcome;`
-
-
 
 **class LocalSession final**
 

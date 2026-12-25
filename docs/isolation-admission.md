@@ -131,7 +131,14 @@ refuse an unsupported launch. Never fall back to trusted execution.
 
 ## Installed public declaration reference
 
-The simulated profile records exact subject, requested guarantees, resource mediation and limits. It requires positive initial/final authorization and matching preparation evidence across verification, with no silent downgrade. Backend capability and preparation operations must satisfy the declared nonthrowing contract. SSimulatedAdmission is a simulation receipt, not an actual native sandbox or launch. Mask and version helpers are value operations. The named required guarantee and resource masks describe this versioned profile only.
+The simulated profile records exact subject, requested guarantees, resource
+mediation and limits. It requires positive initial/final authorization and
+matching preparation evidence across verification, with no silent downgrade.
+Backend capability and preparation operations must satisfy the declared
+nonthrowing contract. SSimulatedAdmission is a simulation receipt, not an
+actual native sandbox or launch. Mask and version helpers are value operations.
+The named required guarantee and resource masks describe this versioned profile
+only.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -176,6 +183,9 @@ Include `ue/isolation/Admission.hpp`; namespace `ue::isolation`.
 - `SAccessPolicy Access;`
 - `SResourceLimits Limits;`
 - `[[nodiscard]] constexpr bool operator==(const SProtectionProfile& other) const noexcept;`
+
+**Namespace declarations (continued)**
+
 - `using SubjectIdentity = std::array<std::byte, 32>;`
 
 **struct SIsolationSubject**
@@ -205,6 +215,9 @@ Include `ue/isolation/Admission.hpp`; namespace `ue::isolation`.
 - `std::uint64_t EnvironmentRevision = 0;`
 - `bool ExactPreparationPinned = false;`
 - `bool operator==(const SProtectionEvidence&) const = default;`
+
+**Namespace declarations (continued)**
+
 - `enum class EAdmissionPhase { Request, InitialAuthority, Capability, Preparation, Verification, FinalAuthority, FinalVerification };`
 - `enum class EAdmissionReason { InvalidRequest, UnsupportedProfile, MissingGuarantees, UnsupportedMediation, AuthorityDenied, BackendFailure, EvidenceMismatch, ChangedPreparation };`
 
@@ -218,10 +231,16 @@ Include `ue/isolation/Admission.hpp`; namespace `ue::isolation`.
 **struct SSimulatedAdmission**
 
 - `SProtectionEvidence Evidence;`
+
+**Namespace declarations (continued)**
+
 - `using IsolationAuthorize = bool (*)(const SIsolationRequest&, EAdmissionPhase, void*) noexcept;`
 
 **struct SIsolationPolicy**
 
 - `IsolationAuthorize Authorize = nullptr;`
 - `void* Context = nullptr;`
+
+**Namespace declarations (continued)**
+
 - `template <typename BackendType> [[nodiscard]] std::expected<SSimulatedAdmission, SAdmissionFailure> SimulateAdmission(SIsolationRequest request, SIsolationPolicy policy, BackendType& backend) noexcept;`
