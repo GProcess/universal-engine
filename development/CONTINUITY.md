@@ -234,7 +234,7 @@ on 2026-12-25.
 [Architecture, native and dynamic review qualified](https://github.com/GProcess/universal-engine/pull/104#issuecomment-8064891682).
 [Execution through composition review qualified and integrated (PR 105)](https://github.com/GProcess/universal-engine/pull/105#issuecomment-8065154453).
 [SDK terminology and installed navigation qualified (PR 106)](https://github.com/GProcess/universal-engine/pull/106#issuecomment-8065631242).
-Task 089.1 retains its [outstanding visual review](decisions/089-1-documentation-audit.md#installed-documentation-review-and-independent-next-work).
+The earlier [visual review requirement](decisions/089-1-documentation-audit.md#installed-documentation-review-and-independent-next-work) is addressed by the actual renders and PR 117 receipt below.
 [089.2 documented SDK quickstart qualified (PR 107)](https://github.com/GProcess/universal-engine/pull/107#issuecomment-8066291047).
 [089.2 API/ABI reference navigation qualified (PR 108)](https://github.com/GProcess/universal-engine/pull/108#issuecomment-8066877375).
 [Technical Markdown policy fully qualified (PR 109)](https://github.com/GProcess/universal-engine/pull/109#issuecomment-8067409555).
@@ -243,21 +243,24 @@ Task 089.1 retains its [outstanding visual review](decisions/089-1-documentation
 [089.2 contract and contribution reference qualified (PR 112)](https://github.com/GProcess/universal-engine/pull/112#issuecomment-8067729327).
 [089.2 execution and composition qualified (PR 113)](https://github.com/GProcess/universal-engine/pull/113#issuecomment-8067873293).
 [089.2 complete 84-header reference inventory and protocol navigation qualified (PR 114)](https://github.com/GProcess/universal-engine/pull/114#issuecomment-8068374058).
-The inventory covers 84/84 public C++ header families; retain final
-independent semantic and visual checks before closure.
+The inventory covers 84/84 public C++ header families.
 [089.3 guided installed examples qualified (PR 115)](https://github.com/GProcess/universal-engine/pull/115#issuecomment-8068541676).
 [089.4 independent SDK journey](decisions/089-4-independent-sdk-journey.md)
 records the actual archive-based Linux GCC consumer and runtime checks,
-including a native isolation environment refusal. Retain the final
-current-archive, semantic, visual and remaining platform/native checks
-before closing 089.1–089.4.
+including a native isolation environment refusal. Preserve that historical
+observation separately from the later successful hosted native evidence.
 [Exact-current Distribution 315 final receipt](https://github.com/GProcess/universal-engine/pull/116#issuecomment-8069721867)
 records all 16 successful jobs and the independent final audit of nine
 archives; the [declaration review](https://github.com/GProcess/universal-engine/pull/116#issuecomment-8069744203)
 checks 387 detailed declarations. The [actual 181-diagram review](https://github.com/GProcess/universal-engine/pull/116#issuecomment-8069971476)
-identifies two readability corrections; qualify their revised renders.
+identifies two readability corrections, both [rendered and qualified in PR 117](https://github.com/GProcess/universal-engine/pull/117#issuecomment-8070175108).
 [Authorized remote branch cleanup completed](https://github.com/GProcess/universal-engine/pull/116#issuecomment-8070019530).
-Preserve all native and archive checks; no publication authorized.
+[089.1–089.4 closure reconciliation](decisions/089-1-4-pre-rc-closure.md)
+records the exact retained evidence, final documentation correction and
+unpublished release-note scope. Upon qualified integration, the next
+collaborative gate is the detailed technical prerelease identity under
+089.5. G09 remains open until that gate; G10 remains open through RC and
+final qualification. No version change, tag or publication authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

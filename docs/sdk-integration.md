@@ -751,8 +751,9 @@ Preserve existing error, identity, lifetime, authority and threading
 semantics. ExactVersion package selection remains unchanged; rebuild
 and qualify against the selected compatible SDK and environment.
 Versioned ABI, protocol and schema identities remain independently
-meaningful. Detailed ABI and evolution qualification follows the
-corresponding contract work; no release is authorized by this inventory.
+meaningful. The [ABI and evolution policy](abi-compatibility.md#v1-compatibility-and-evolution-policy)
+and its scoped qualification establish the current compatibility
+baseline, not a new binary compatibility or release claim.
 
 ## Version and ABI Stability
 
