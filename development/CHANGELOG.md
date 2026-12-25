@@ -1,5 +1,13 @@
 # Development workflow changelog
 
+## 2026-12-25 — Same-run Windows distribution experiment
+
+- Separate the native Windows distribution producer and all three existing SDK
+  consumer roles without changing published binary/profile membership.
+- Preserve the original named fail-closed aggregate and qualified artifact
+  identity; require same-run original-byte receipts and all consumer jobs.
+- Preserve local defaults and full independent pre/post archive qualification.
+
 ## 2026-12-25 — Parallel qualification experiment
 
 - Maintainer approved critical-path optimization; split Clang analysis into

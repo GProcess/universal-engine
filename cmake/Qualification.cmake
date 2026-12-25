@@ -7,6 +7,13 @@ endif()
 if(NOT UE_QUALIFICATION MATCHES "^(full|without-tests|without-app|library-only|sanitizers|benchmarks)$")
     message(FATAL_ERROR "Unknown qualification mode: ${UE_QUALIFICATION}")
 endif()
+if(UE_CI_DEFER_SDK AND
+   (NOT UE_QUALIFICATION STREQUAL "full" OR NOT CMAKE_HOST_WIN32
+    OR NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true"
+    OR NOT "$ENV{RUNNER_ENVIRONMENT}" STREQUAL "github-hosted"
+    OR NOT "$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON"))
+    message(FATAL_ERROR "Only the hosted Windows distribution producer may defer SDK execution.")
+endif()
 get_filename_component(UE_BUILD_DIR "${UE_BUILD_DIR}" ABSOLUTE)
 if(NOT EXISTS "${UE_BUILD_DIR}/CMakeCache.txt")
     message(FATAL_ERROR "Missing CMake cache")
@@ -266,8 +273,19 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_process_benchmarks)
     ue_run("${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_idle_benchmarks)
 elseif(testing)
-    ue_run("${CMAKE_CTEST_COMMAND}" --test-dir "${UE_BUILD_DIR}" --output-on-failure --no-tests=error)
+    if(UE_CI_DEFER_SDK)
+        # Exact full inventory has already been checked above. The one deferred
+        # installed SDK role must pass on its own consumer before publication.
+        ue_run("${CMAKE_CTEST_COMMAND}" --test-dir "${UE_BUILD_DIR}"
+            -E "^ue[.]sdk[.]installed$" --output-on-failure --no-tests=error)
+    else()
+        ue_run("${CMAKE_CTEST_COMMAND}" --test-dir "${UE_BUILD_DIR}" --output-on-failure --no-tests=error)
+    endif()
 elseif(app)
     ue_run("${executable}" --version)
 endif()
-message(STATUS "Qualification (${UE_QUALIFICATION}): OK")
+if(UE_CI_DEFER_SDK)
+    message(STATUS "Native producer qualification: installed SDK deferred; NOT FULLY QUALIFIED")
+else()
+    message(STATUS "Qualification (${UE_QUALIFICATION}): OK")
+endif()

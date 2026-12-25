@@ -16,6 +16,21 @@ foreach(variable IN ITEMS
     endif()
 endforeach()
 
+if(UE_CI_HANDOFF)
+    if(NOT CMAKE_HOST_WIN32 OR NOT UE_CONFIG STREQUAL "Release"
+       OR NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true"
+       OR NOT "$ENV{RUNNER_ENVIRONMENT}" STREQUAL "github-hosted"
+       OR NOT "$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON")
+        message(FATAL_ERROR "Invalid CI SDK handoff environment.")
+    endif()
+    if((DEFINED UE_CI_INSTALLED_PREFIX AND DEFINED UE_SDK_PREFIX) OR
+       (NOT DEFINED UE_CI_INSTALLED_PREFIX AND NOT DEFINED UE_SDK_PREFIX))
+        message(FATAL_ERROR "A CI handoff must identify exactly one SDK role.")
+    endif()
+elseif(DEFINED UE_CI_INSTALLED_PREFIX)
+    message(FATAL_ERROR "An installed SDK handoff requires explicit CI mode.")
+endif()
+
 unset(ENV{DESTDIR})
 set(ENV{CMAKE_INSTALL_MODE} "COPY")
 
@@ -91,21 +106,31 @@ if(DEFINED UE_SDK_PREFIX)
         )
     endif()
 else()
-    RunChecked(
-        "${CMAKE_COMMAND}"
-        --install "${UE_BUILD_DIR}"
-        --config "${UE_CONFIG}"
-        --prefix "${original_prefix}"
-        --component Common
-    )
+    if(UE_CI_HANDOFF)
+        # This is the original independently installed prefix from the producer,
+        # not a configured build directory or a reused consumer build.
+        set(original_prefix "${UE_CI_INSTALLED_PREFIX}")
+        if(NOT IS_ABSOLUTE "${original_prefix}" OR NOT IS_DIRECTORY "${original_prefix}"
+           OR IS_SYMLINK "${original_prefix}")
+            message(FATAL_ERROR "Invalid original installed SDK handoff.")
+        endif()
+    else()
+        RunChecked(
+            "${CMAKE_COMMAND}"
+            --install "${UE_BUILD_DIR}"
+            --config "${UE_CONFIG}"
+            --prefix "${original_prefix}"
+            --component Common
+        )
 
-    RunChecked(
-        "${CMAKE_COMMAND}"
-        --install "${UE_BUILD_DIR}"
-        --config "${UE_CONFIG}"
-        --prefix "${original_prefix}"
-        --component SDK
-    )
+        RunChecked(
+            "${CMAKE_COMMAND}"
+            --install "${UE_BUILD_DIR}"
+            --config "${UE_CONFIG}"
+            --prefix "${original_prefix}"
+            --component SDK
+        )
+    endif()
 
     file(
         RENAME
@@ -169,10 +194,16 @@ file(APPEND "${consumer_source}/CMakeLists.txt"
     "\ninclude(\"\${CMAKE_CURRENT_LIST_DIR}/HeaderChecks.cmake\")\n")
 
 set(remote_example OFF)
-file(STRINGS "${UE_BUILD_DIR}/CMakeCache.txt" remote_cache
-    REGEX "^UE_BUILD_REMOTE_INTERACTION:BOOL=")
-if("$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON" OR remote_cache MATCHES "=ON$")
+if(UE_CI_HANDOFF)
+    # Producer and consumer are remote-enabled by the checked CI contract.
+    # No producer CMake cache is transferred.
     set(remote_example ON)
+else()
+    file(STRINGS "${UE_BUILD_DIR}/CMakeCache.txt" remote_cache
+        REGEX "^UE_BUILD_REMOTE_INTERACTION:BOOL=")
+    if("$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON" OR remote_cache MATCHES "=ON$")
+        set(remote_example ON)
+    endif()
 endif()
 
 RunChecked(

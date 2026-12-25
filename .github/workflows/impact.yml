@@ -30,6 +30,7 @@ jobs:
           python3 -B .github/scripts/test_impact.py
           python3 -B .github/scripts/test_reuse_qualification.py
           python3 -B .github/scripts/test_workflow_tools.py
+          python3 -B .github/scripts/test_windows_distribution.py
       - name: Classify exact candidate
         id: classify
         env:

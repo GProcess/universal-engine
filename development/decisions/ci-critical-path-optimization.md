@@ -59,3 +59,39 @@ policy changes. Record actual partition coverage, warning equivalence, job
 times, longest workflow path, queue time and aggregate runner duration against
 the baseline; if no benefit or coverage gap, correct the experiment before
 adopting it. Task 089.1 main qualification remains a dependency.
+
+## First candidate observed result and second experiment
+
+[PR 98 pre-integration qualification](https://github.com/GProcess/universal-engine/pull/98#issuecomment-8050486665):
+451 commands, 178 files, 61 reviewed occurrences, zero unexpected diagnostics.
+Four workers plus the aggregate took 430 seconds elapsed, versus 1107 seconds
+in the original job (61.2% observed reduction); summed worker duration 1183 s
+versus 1107 s (+6.9%). Main qualification at 7aff2bea17c163281c86ae43474bc5e0b465fc3b
+is pending at the next candidate's preparation. These are shared-runner observations.
+
+Windows normal distribution now has an experimental same-run staged producer
+and three independent installed/SDK/Complete consumer workers. Preserve full
+CTest inventory and run every native test except the explicitly deferred installed
+SDK role on the single original Release producer. The producer's staging target
+retains original packaging inventories, archive extraction, content checks and
+Runtime/Complete CLI execution, but does not publish or claim qualified output.
+It independently installs the original SDK using the existing components and
+requires its bytes to match the SDK profile. Transfer only original distribution
+ZIPs, sidecars and installed SDK bytes plus an exact source/run/attempt manifest,
+never producer CMake caches or a cross-run object cache. Provider artifact ID and
+SHA-256, safe ZIP handling, exact member hashes and metadata are checked by every
+consumer and the original named aggregate. Each consumer verifies hosted image,
+MSVC toolset/SDK/environment identity, selected compiler/build-tool hashes and
+OpenSSL development/runtime hashes, then builds and executes the original full
+SDK suite in its separate worktree. The installed role retains relocation.
+No claim of bit-identical runner systems; each worker supplies fresh execution.
+The aggregate requires every role's successful provider job and exact receipt,
+and only then republishes the three original archive bytes and sidecars under
+the existing qualified artifact name. Five final provider artifacts and eleven
+independent inner archives remain mandatory. Local/default and Linux package
+paths and library-only packaging retain their original synchronous behavior.
+Missing, corrupt, duplicate, wrong-role, wrong-run or mismatched toolchain
+inputs fail; no fallback to skipping consumer validation. Full PR/main matrix
+now has 40 jobs. No change to public release, protected status names or paid
+runner tier. Measure actual end-to-end span and summed runner time before
+claiming benefit. Existing 10m44s MSVC options path remains a separate target.
