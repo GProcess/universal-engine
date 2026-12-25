@@ -101,7 +101,13 @@ claim.
 
 ## Installed public declaration reference
 
-Resolve consumes a borrowed assessment sequence and returns an owned deterministic plan or a structured failure. Only approved candidates participate; required missing, incompatible or cyclic dependencies fail, while admissible optional omissions are recorded. Order indices address the plan's candidate inventory, not the input sequence. The plan does not load or activate code. Accessor spans are borrowed; do not retain them after owner destruction or invalidating movement.
+Resolve consumes a borrowed assessment sequence and returns an owned
+deterministic plan or a structured failure. Only approved candidates
+participate; required missing, incompatible or cyclic dependencies fail, while
+admissible optional omissions are recorded. Order indices address the plan's
+candidate inventory, not the input sequence. The plan does not load or activate
+code. Accessor spans are borrowed; do not retain them after owner destruction
+or invalidating movement.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations

@@ -463,7 +463,18 @@ The Task 037 results alone do not establish binary reproducibility.
 
 ## Installed public declaration reference
 
-Endpoints borrow the exact contribution, native callback and optional state. Creation and binding are structural, not admission. Lookup refuses ambiguity and missing matches. Native invocation requires complete empty effect and authority declarations, structural input checks and positive admission; protected invocation instead requires the exact effect mapping and current authority. Output writers consume submitted values even on refusal and retain their first construction failure; only the builder finalizes structural output validation. The returned owner borrows canonical names and representations, and its rvalue view access is deleted. Trusted callbacks may throw. A failure phase distinguishes behavior entry from admission, but does not prove rollback. ProtectedEffectAccess is scoped to the synchronous call and retains failure; it cannot issue authority or be retained.
+Endpoints borrow the exact contribution, native callback and optional state.
+Creation and binding are structural, not admission. Lookup refuses ambiguity
+and missing matches. Native invocation requires complete empty effect and
+authority declarations, structural input checks and positive admission;
+protected invocation instead requires the exact effect mapping and current
+authority. Output writers consume submitted values even on refusal and retain
+their first construction failure; only the builder finalizes structural output
+validation. The returned owner borrows canonical names and representations, and
+its rvalue view access is deleted. Trusted callbacks may throw. A failure phase
+distinguishes behavior entry from admission, but does not prove rollback.
+ProtectedEffectAccess is scoped to the synchronous call and retains failure; it
+cannot issue authority or be retained.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -488,6 +499,9 @@ Include `ue/invocation/InvocationEndpoint.hpp`; namespace `ue::invocation`.
 - `[[nodiscard]] information::ValueView State() const noexcept;`
 - `[[nodiscard]] TResult<void> CheckAssociations() const noexcept;`
 - `[[nodiscard]] TResult<void> CheckBinding(const contributions::ContributionBinding& binding) const noexcept;`
+
+**Namespace declarations (continued)**
+
 - `[[nodiscard]] inline TResult<InvocationEndpoint> FindInvocationEndpoint(const contributions::ContributionBinding& binding, std::span<const InvocationEndpoint> endpoints) noexcept;`
 - `using InvocationAdmissionOperation = TResult<void> (*)(const contributions::ContributionBinding&, const InvocationEndpoint&, contract::ArgumentSequenceView, contract::SArgumentValidationPolicy);`
 - `[[nodiscard]] inline TResult<void> CheckInvocationAdmission( const contributions::ContributionBinding& binding, const InvocationEndpoint& endpoint, contract::ArgumentSequenceView inputs, InvocationAdmissionOperation admit = nullptr, contract::SArgumentValidationPolicy policy = {});`
@@ -539,6 +553,9 @@ Include `ue/invocation/Invocation.hpp`; namespace `ue::invocation`.
 - `EInvocationPhase Phase;`
 - `std::error_code Error;`
 - `[[nodiscard]] bool BehaviorCalled() const noexcept;`
+
+**Namespace declarations (continued)**
+
 - `using InvocationResult = std::expected<InvocationOutputs, SInvocationFailure>;`
 - `using InvocationPropertyAssessmentOperation = TResult<contract::SPropertyAssessment> (*)( const InvocationEndpoint&, const contract::ContractDescriptor&, const contract::ContractProperty&, contract::ArgumentSequenceView);`
 
@@ -547,6 +564,9 @@ Include `ue/invocation/Invocation.hpp`; namespace `ue::invocation`.
 - `InvocationAdmissionOperation Admit = nullptr;`
 - `InvocationPropertyAssessmentOperation AssessProperty = nullptr;`
 - `contract::SArgumentValidationPolicy Arguments = {};`
+
+**Namespace declarations (continued)**
+
 - `[[nodiscard]] inline InvocationResult Invoke(const contributions::ContributionBinding& binding, const InvocationEndpoint& endpoint, contract::ArgumentSequenceView inputs, SInvocationPolicy policy = {});`
 
 ### ProtectedInvocation.hpp
@@ -566,6 +586,9 @@ Include `ue/invocation/ProtectedInvocation.hpp`; namespace `ue::invocation`.
 - `const authority::EffectBindings& Effects() const&& = delete;`
 - `[[nodiscard]] ProtectedInvocationOperation Operation() const noexcept;`
 - `[[nodiscard]] information::ValueView State() const noexcept;`
+
+**Namespace declarations (continued)**
+
 - `using ProtectedInvocationAdmissionOperation = TResult<void> (*)(const contributions::ContributionBinding&, const ProtectedInvocationEndpoint&, contract::ArgumentSequenceView, authority::AuthorityScopeView, contract::SArgumentValidationPolicy);`
 - `using ProtectedInvocationPropertyAssessmentOperation = TResult<contract::SPropertyAssessment> (*)(const ProtectedInvocationEndpoint&, const contract::ContractDescriptor&, const contract::ContractProperty&, contract::ArgumentSequenceView);`
 
@@ -582,4 +605,7 @@ Include `ue/invocation/ProtectedInvocation.hpp`; namespace `ue::invocation`.
 - `ProtectedEffectAccess& operator=(const ProtectedEffectAccess&) = delete;`
 - `ProtectedEffectAccess& operator=(ProtectedEffectAccess&&) = delete;`
 - `[[nodiscard]] TResult<void> Perform(const authority::ProtectedOperation& operation, information::ValueView request, information::MutableValueView response);`
+
+**Namespace declarations (continued)**
+
 - `[[nodiscard]] inline InvocationResult InvokeProtected(const contributions::ContributionBinding& binding, const ProtectedInvocationEndpoint& endpoint, contract::ArgumentSequenceView inputs, authority::AuthorityScopeView scope, SProtectedInvocationPolicy policy = {});`

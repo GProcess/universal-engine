@@ -120,7 +120,15 @@ allocators. No native module loading or filesystem hashing is measured.
 
 ## Installed public declaration reference
 
-Metadata discovery validates bounded canonical text and owns the parsed identity, version, ABI list, digest and declared dependencies. Exact constraints use the lower version; ranges are lower-inclusive and upper-exclusive. CompareVersions compares the complete numeric triple. Metadata cloning has explicit allocation failure. TrustAssessment evaluates independently observed metadata and artifact digest plus a host policy; matching metadata, origin and a digest alone do not authenticate a producer. Absent or invalid evidence/policy is not approval. Borrowed strings and spans require live stable owners.
+Metadata discovery validates bounded canonical text and owns the parsed
+identity, version, ABI list, digest and declared dependencies. Exact
+constraints use the lower version; ranges are lower-inclusive and
+upper-exclusive. CompareVersions compares the complete numeric triple. Metadata
+cloning has explicit allocation failure. TrustAssessment evaluates
+independently observed metadata and artifact digest plus a host policy;
+matching metadata, origin and a digest alone do not authenticate a producer.
+Absent or invalid evidence/policy is not approval. Borrowed strings and spans
+require live stable owners.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -164,6 +172,9 @@ Include `ue/extension/Metadata.hpp`; namespace `ue::extension`.
 - `EDependencyKind Kind;`
 - `SVersionConstraint Constraint;`
 - `[[nodiscard]] bool operator==(const SExtensionDependency&) const noexcept = default;`
+
+**Namespace declarations (continued)**
+
 - `enum class EMetadataError { SizeLimit, Malformed, UnsupportedSchema, InvalidIdentity, InvalidAbiVersions, InvalidDigest, ResourceExhausted, InvalidDependencies };`
 - `[[nodiscard]] constexpr bool IsSha256Hex(std::string_view value) noexcept;`
 
@@ -188,6 +199,9 @@ Include `ue/extension/Metadata.hpp`; namespace `ue::extension`.
 - `std::span<const SExtensionDependency> Dependencies() const&& = delete;`
 - `[[nodiscard]] std::expected<ExtensionMetadata, EMetadataError> Clone() const noexcept;`
 - `[[nodiscard]] bool Matches(const ExtensionMetadata& other) const noexcept;`
+
+**Namespace declarations (continued)**
+
 - `[[nodiscard]] inline std::expected<ExtensionMetadata, EMetadataError> DiscoverExtension(std::string_view text) noexcept;`
 
 ### Trust.hpp
@@ -201,6 +215,9 @@ Include `ue/extension/Trust.hpp`; namespace `ue::extension`.
 
 - `const ExtensionMetadata* ObservedMetadata = nullptr;`
 - `std::string_view ObservedSha256;`
+
+**Namespace declarations (continued)**
+
 - `using TrustPolicyOperation = ETrustDecision (*)(const ExtensionMetadata&, const SHostEvidence&, void*) noexcept;`
 
 **struct STrustPolicy**

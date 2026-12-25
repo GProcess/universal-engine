@@ -85,7 +85,12 @@ Full pre/post integration qualification remains required.
 
 ## Installed public declaration reference
 
-ActivationCoordinator owns one exact dependency plan through its loader. Loading and activation are distinct; a loaded module is not an active producer. Activation requires live dependency, trust and host authorization evidence. The returned failure distinguishes attempted initialization, native status and cleanup confidence. The owner and admitted environment must outlive applicable native operations; no producer pointer is a public authority token.
+ActivationCoordinator owns one exact dependency plan through its loader.
+Loading and activation are distinct; a loaded module is not an active producer.
+Activation requires live dependency, trust and host authorization evidence. The
+returned failure distinguishes attempted initialization, native status and
+cleanup confidence. The owner and admitted environment must outlive applicable
+native operations; no producer pointer is a public authority token.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -107,6 +112,9 @@ Include `ue/extension/Activation.hpp`; namespace `ue::extension`.
 - `EActivationCleanup Cleanup = EActivationCleanup::NotRequired;`
 - `ue_abi_status Status = UE_ABI_OK;`
 - `ue_abi_status CleanupStatus = UE_ABI_OK;`
+
+**Namespace declarations (continued)**
+
 - `using ActivationAuthorization = bool (*)(const ExtensionMetadata&, void*) noexcept;`
 
 **struct SActivationPolicy**
