@@ -23,10 +23,18 @@ flowchart TD
 ```
 
 The example is linked to a known shared library at build time.
-Platform loading, discovery, trust evaluation, metadata, interfaces,
-activation and lifetime management belong to later tasks. Loading
-an arbitrary native module may execute code before its query can be
-called. A valid ABI response does not establish trust or confinement.
+A native module can execute code during loading, before its query
+can be called. A valid ABI response establishes neither trust nor
+confinement.
+
+For a dynamically loaded extension, review [discovery and trust](extension-discovery.md)
+and [dependency planning](extension-dependencies.md) before
+[native loading](native-extension-loading.md). The host checks
+[ABI compatibility](abi-compatibility.md) separately. Follow
+[activation](extension-activation.md) and [publication](extension-publication.md)
+for the transition to callable contributions. Before withdrawing or
+replacing them, verify [lifetime and removal](extension-lifetime.md)
+and [controlled replacement](extension-replacement.md).
 
 ## Binary representation
 

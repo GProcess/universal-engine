@@ -78,7 +78,7 @@ flowchart TD
     Match -->|Match| Policy["Explicit host policy"]
     Policy -->|Approved| Record["Owned assessment of exact candidate"]
     Policy -->|Denied or Undetermined| Refuse
-    Record -.-> Future["Later loader must preserve binding through actual load"]
+    Record -.-> Future["Preserve binding through native loading"]
 ```
 
 Missing candidate, evidence or policy yields Undetermined; contradictory
@@ -89,8 +89,8 @@ metadata and digest evaluated; the other evidence used by a host policy
 is not persisted by this adapter. Moving the result invalidates its
 source approval. Only Approved is an affirmative policy outcome.
 No result permits loading by path, assigns engine authority, establishes
-confinement, or guarantees that evidence remains current. Task 055 must
-preserve the actual content binding through loading, including prevention
+confinement, or guarantees that evidence remains current. The [native loader](native-extension-loading.md)
+must preserve the actual content binding through loading, including prevention
 of replacement between verification and execution. If it cannot do so,
 native loading must be refused. Trust is distinct from ABI compatibility
 and dependency satisfaction. Host policy code must already be trusted;

@@ -72,8 +72,9 @@ the reason and canonical source/target identities where applicable.
 No borrowed pointer is retained. Views are valid only during the
 unchanged plan lifetime. The plan is not a loader permit, trust token,
 actual ABI negotiation result or operational availability guarantee.
-Task 055 must preserve the exact binding and independently enforce
-current trust and compatibility before native execution.
+The [native loader](native-extension-loading.md) must preserve the exact
+binding and independently enforce current trust and compatibility
+before native execution.
 
 The iterative graph uses bounded bitsets and transitive closure, with
 worst-case cubic scalar traversal for the required closure and bounded

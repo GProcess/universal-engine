@@ -230,10 +230,12 @@ on 2026-12-25.
 [Linux distribution main qualification closed](https://github.com/GProcess/universal-engine/pull/101#issuecomment-8063608580).
 [Historical-context classifier main qualification closed](https://github.com/GProcess/universal-engine/pull/102#issuecomment-8064161467).
 [Historical annotations and CI experiment closed](https://github.com/GProcess/universal-engine/pull/103#issuecomment-8064359673).
-Task 089.1 continues with the [architecture, native and dynamic guidance review](decisions/089-1-documentation-audit.md#architecture-native-and-dynamic-guidance).
-Verify full technical-documentation qualification and actual distributions,
-including the seven historical annotations. Continue the remaining semantic
-review and 089.2–089.4 examples and independent developer journey.
+[Historical impact logs confirmed](https://github.com/GProcess/universal-engine/pull/103#issuecomment-8064560976).
+[Architecture, native and dynamic review qualified](https://github.com/GProcess/universal-engine/pull/104#issuecomment-8064891682).
+Task 089.1 continues with the [execution through composition review](decisions/089-1-documentation-audit.md#execution-through-composition).
+Verify technical documentation, full qualification and actual distributions.
+Retain outstanding visual checks, SDK examples and the independent installed
+journey through 089.2–089.4.
 Preserve all native and archive checks; no publication authorized.
 Local synchronization can be grouped.
 

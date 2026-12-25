@@ -135,4 +135,5 @@ cmake --build build/benchmarks --target ue_run_flow_control_allocation_benchmark
 ```
 
 [Round 46](https://github.com/GProcess/universal-engine/blob/main/development/decisions/049-flow-control.md)
-records the approved contract. No version advance.
+records the approved contract. The [integrated execution example](execution-interaction-qualification.md)
+illustrates progressive transfer, cancellation and draining after closure.

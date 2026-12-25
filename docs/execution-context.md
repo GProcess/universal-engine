@@ -154,7 +154,9 @@ installed SDK tests. Four empty inventories and three benchmark build
 regressions passed. Five packaging operations produced eleven archives
 with successful profile and SDK checks. These are local results; remote
 qualification and independent archive audit are separate integration gates.
-Q-13, Q-14 and Q-15 are not qualified by Task 042 alone.
+For a worked example of moving an owned command across a thread boundary
+while keeping the context view local, see [M04 scenario EI-01](execution-interaction-qualification.md).
+The Task 042 checks alone do not qualify Q-13, Q-14 or Q-15.
 
 ## 6. Approved decisions
 
