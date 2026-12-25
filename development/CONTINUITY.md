@@ -221,6 +221,10 @@ implements shared installed paths, profile-specific entry points and
 relative link controls. Require full qualification and independent archive
 audit before claiming closure of its packaging findings. Carry remaining
 088.1-F01/F02 obligations through 089.4. No publication authorized.
+The maintainer approved [CI critical-path optimization](decisions/ci-critical-path-optimization.md)
+on 2026-12-25. Complete the active optimization experiment and pending
+089.1 layout main qualification before further documentation changes. Preserve
+all native and archive checks; no publication authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

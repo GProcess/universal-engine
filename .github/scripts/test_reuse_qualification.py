@@ -92,7 +92,7 @@ class ProviderTests(unittest.TestCase):
         p = self.verify()
         self.assertEqual(p["tested"], MERGE)
         self.assertEqual(p["integrated"], MAIN)
-        self.assertEqual(sum(r["jobs"] for r in p["runs"]), 27)
+        self.assertEqual(sum(r["jobs"] for r in p["runs"]), 36)
         self.assertEqual(sum(len(r["artifacts"]) for r in p["runs"]), 5)
 
     def test_wrong_tree(self):

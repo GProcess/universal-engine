@@ -76,11 +76,11 @@ Measure performance and allocations with equivalent standard/reference workloads
 
 ## 5. Existing coverage and transition safeguards
 
-Repository-native development changes ownership and scheduling of work, not the technical quality bar. Existing CI files, protection settings and required checks remain unchanged at migration. The existing per-candidate baseline is six full MSVC/GCC/Clang Debug/Release builds; nine optional builds (without-app, without-tests, library-only on all three); three sanitizer builds, three benchmark configurations, installed SDK tests, five package operations (three normal Release plus MSVC/GCC library-only), eleven profiles/archives in total. Distinguish this overall coverage from the 17 native/format/package gates and four lightweight impact assessments in a full PR/main phase. Use actual matrices rather than hardcoded historic test counts.
+Repository-native development changes ownership and scheduling of work, not the technical quality bar. Existing CI files, protection settings and required checks remain unchanged at migration. The existing per-candidate baseline is six full MSVC/GCC/Clang Debug/Release builds; nine optional builds (without-app, without-tests, library-only on all three); three sanitizer builds, three benchmark configurations, installed SDK tests, five package operations (three normal Release plus MSVC/GCC library-only), eleven profiles/archives in total. Distinguish this overall coverage from the current native/format/package/assurance job inventory and five lightweight impact assessments in a full PR/main phase. Use actual matrices rather than hardcoded historic test counts.
 
 Remote coverage includes six normal builds, all three without-tests/without-app/library-only and benchmark gates, sanitizers, three complete distribution builds and MSVC/GCC library-only packaging with extracted SDK qualification. Task 045 adds the previously local-only configuration and library-only archive gates to existing remote jobs. Relevant new timing paths run on remote runners with separate allocation instrumentation; these measurements are not controlled local timing evidence. For changes requiring local environment-specific or controlled timing guarantees, obtain that evidence through a necessary consolidated local handoff. Do not silently drop required evidence. For governance-only changes, justify which unchanged product/configuration proofs remain valid and check that operational files do not enter runtime or SDK packaging.
 
-Impact-based qualification is approved. The shared [impact assessment](../.github/workflows/impact.yml) compares exact candidate and base trees. The lightweight path is deliberately conservative: README.md, AGENTS.md, Markdown under development/ and modifications to the existing strategic vision and roadmap documents, with unchanged non-Mermaid fenced examples and regular file modes. It checks relative link targets, fence closure and diff whitespace. It requires successful push runs of all four workflows for the exact preceding main revision. Unknown events, manual dispatch, absent baseline evidence, technical contract documents, source/build/CI changes, package membership changes, changed examples, removals and mixed changes retain full qualification. Malformed eligible documentation fails the assessment. This is a limited syntactic check, not semantic review or Mermaid rendering.
+Impact-based qualification is approved. The shared [impact assessment](../.github/workflows/impact.yml) compares exact candidate and base trees. The lightweight path is deliberately conservative: README.md, AGENTS.md, Markdown under development/ and modifications to the existing strategic vision and roadmap documents, with unchanged non-Mermaid fenced examples and regular file modes. It checks relative link targets, fence closure and diff whitespace. It requires successful push runs of all five workflows for the exact preceding main revision. Unknown events, manual dispatch, absent baseline evidence, technical contract documents, source/build/CI changes, package membership changes, changed examples, removals and mixed changes retain full qualification. Malformed eligible documentation fails the assessment. This is a limited syntactic check, not semantic review or Mermaid rendering.
 
 For a verified documentation-only change, retain the previous native qualification evidence: no native build, sanitizer, allocation benchmark, distribution reconstruction or independent archive audit is required on either phase. The existing Complete documentation content may change; do not claim new archive bytes or publish a release. The next actual distribution build must include and qualify the updated content. Changing package membership or rules requires the full distribution gates. The eight existing required status names remain intact as individually named conditional jobs, so valid documentation-only changes skip native runner allocation. A failed or invalid impact assessment cannot satisfy the required CI checks.
 
@@ -103,6 +103,16 @@ local worktree and the exact formatter are available. For connector-only work,
 record this limitation rather than claim a local check. Stop redundant status
 polling at a genuine external dependency; record the exact continuation gate.
 
+The Clang static analyzer uses four independently configured source-group
+workers under the existing named aggregate gate. All command roles of each
+source stay on one worker, preserving exact per-source diagnostic limits.
+Each worker retains positive/negative controls and raw logs. The aggregate
+requires the same exact checkout, compiler identity and complete command-plan
+digest, all four disjoint partitions and matching provider job receipts.
+Unknown, failed, missing or inconsistent receipts cannot pass. All five
+workflows, including assurance, participate in prior-base and exact-tree
+proof. See [parallel qualification experiment](decisions/ci-critical-path-optimization.md).
+
 ### 5.2. Exact-tree integration equivalence
 
 On a non-forced main push, the impact policy may retain the full PR
@@ -111,7 +121,7 @@ Require a single integration commit with the exact preceding main
 parent, one associated merged same-repository PR with the exact target
 and base, matching original PR head and tested merge trees, and tested
 merge parents equal to the exact base and head. Require the latest
-successful full attempts of all four PR workflows, all named native
+successful full attempts of all five PR workflows, all named native
 and impact jobs and successful applicable steps completed before merge.
 Use provider-owned impact logs to identify the actual tested merge
 revision across all workflows; the PR head SHA alone is insufficient.
@@ -132,11 +142,11 @@ proving equal binaries, runner environments or arbitrary program
 semantics. Existing build-info.txt source revision belongs to the actual
 PR build; never relabel it as main. Retain the original audited
 artifact hashes and evidence, and the per-workflow equivalence proof.
-On main, the four impact jobs validate the same exact proof independently;
+On main, the five impact jobs validate the same exact proof independently;
 the original named native checks may be skipped only with a successful
 assessment. Missing/expired/truncated/failed or inconsistent evidence
 falls back to the full native matrix. A failed impact assessment itself
-cannot satisfy qualification. If the four assessments disagree, obtain
+cannot satisfy qualification. If the five assessments disagree, obtain
 complete applicable evidence before closure; do not infer missing jobs.
 
 Version-transition qualification and official publication retain full

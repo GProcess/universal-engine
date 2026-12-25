@@ -12,7 +12,7 @@ from pathlib import Path
 from markdown_links import FENCE, LINK, markdown
 from reuse_qualification import try_reuse
 
-WORKFLOWS = {"ci.yml", "distribution.yml", "sanitizers.yml", "qualification.yml"}
+WORKFLOWS = {"ci.yml", "distribution.yml", "sanitizers.yml", "qualification.yml", "assurance.yml"}
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 
 
