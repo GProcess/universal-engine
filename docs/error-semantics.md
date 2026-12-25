@@ -135,7 +135,7 @@ Custom categories must satisfy the same lifetime requirements.
 Independent copies of a statically linked implementation must
 not be assumed to provide identical category instances.
 
-Future dynamic integration mechanisms must preserve category
+Dynamic integration mechanisms must preserve category
 and implementation lifetimes or explicitly convert errors
 before releasing the originating implementation.
 
@@ -152,8 +152,11 @@ The following properties must not be assumed portable:
 - Category addresses.
 - Category identity across independent binaries.
 
-Future C ABI and communication boundaries must define
-explicit compatible error representations and conversions.
+Each binary or communication contract defines its own representation.
+For example, the [extension query ABI](native-c-abi.md) returns a
+fixed-width `ue_abi_status`. [Boundary framing](boundary-representation.md)
+defines how to carry a payload. It does not specify a portable encoding
+of `std::error_code`.
 
 Native error information should be preserved whenever its
 semantics can be represented safely.

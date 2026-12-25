@@ -124,9 +124,13 @@ The initial behavior implementation is synchronous.
 It executes in the calling thread without introducing an
 additional execution scheduler.
 
-Asynchronous execution, cancellation, deadlines and
-alternative execution mechanisms will be introduced when
-required by subsequent implementation tasks.
+The SDK also provides an [execution lifecycle](execution-lifecycle.md),
+[asynchronous completion](asynchronous-completion.md) and
+[cooperative cancellation and deadlines](cancellation-temporal-semantics.md).
+A completion channel lets a producer publish an outcome for an observer.
+Creating the channel starts no worker. A timeout ends a wait without
+stopping the underlying work. These mechanisms do not change the
+synchronous contract of `ReadUpTo`.
 
 Synchronous invocation does not imply bounded execution
 time or absence of blocking.
@@ -422,11 +426,13 @@ flowchart TD
     Behavior --> Outcome
 ```
 
-This diagram represents the intended protected invocation
-path for a subsequent implementation task.
-
-It does not describe an already implemented authority
-enforcement mechanism.
+Task 026 implemented the direct path in [Initial Authority](initial-authority.md).
+The trusted host calls `GrantFileRead` to open a binary stream.
+`FileReadAccess::Read` checks that the stream is open before calling
+`ReadUpTo`. A closed capability rejects the read. The separate
+[mediated invocation path](authority-enforcement.md) checks declared
+effects and grants. The diagram does not imply a policy check inside
+`ReadUpTo`.
 
 Private headers and internal implementation namespaces
 are not security isolation boundaries against hostile

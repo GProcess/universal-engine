@@ -743,11 +743,10 @@ for arbitrary consumers.
 Task 032 establishes the initial native implementation
 of these decisions.
 
-Catalog registration, contribution discovery and
-resolution remain subsequent implementation tasks.
-
-Contextual validation and generalized non-native
-representation mechanisms are not yet established.
+For a catalog of contributions, follow [registration and discovery](contribution-discovery.md)
+and [resolution and binding](resolution-binding.md). Task 032 alone
+does not provide contextual validation or generalized non-native
+representation mechanisms.
 
 Approval of an extension requirement does not imply
 its complete operational implementation.

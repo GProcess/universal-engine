@@ -5,6 +5,17 @@
 This document establishes the initial standalone application
 implemented by Task 027.
 
+**Running the application today.** With no arguments or `--version`,
+the program prints its identity and version. Use `--help` for syntax
+or `read <path>` to stream a file to standard output. See the
+[command grammar and failure cases](initial-cli.md). Runtime and
+Complete also include a user guide under `docs/user-guide.md`.
+
+The lifecycle diagram, argument rejection, diagnostics, test inventory
+and measurements below describe the original Task 027 executable.
+Task 028 added the command parser and the Windows wide-character entry
+point. The host still owns command selection and process outcomes.
+
 The application demonstrates native consumption of the public
 Universal Engine C++ interface through an independent executable.
 
@@ -173,10 +184,8 @@ The application terminates after displaying its identity.
 
 ## 7. Command-Line Boundary
 
-Additional command-line arguments are not supported by
-the initial standalone application.
-
-An invocation with additional arguments is rejected.
+Task 027 rejected every additional argument. The diagnostic below
+applies to that implementation only.
 
 Representative diagnostic:
 
@@ -184,16 +193,10 @@ Representative diagnostic:
 Error: command-line arguments are not supported.
 ```
 
-The initial application does not interpret argument contents.
-
-Command syntax, argument encoding and representative
-functional commands will be introduced by Task 028.
-
-The application does not yet expose file access through
-the command line.
-
-No additional resource authority is granted by the
-initial application.
+Task 028 replaced this check with exact command and argument-count
+validation. Its `read` command requests [file read access](initial-authority.md)
+for the supplied path. A successful grant allows the application to
+read the opened stream. It provides no filesystem confinement.
 
 ## 8. Process Outcome Semantics
 
@@ -395,7 +398,7 @@ by the current build configurations.
 They do not include separate debug symbol files, shared
 libraries, runtime dependencies or distribution metadata.
 
-The application currently invokes only the public engine
+The measured Task 027 application invoked only the public engine
 version mechanism.
 
 Static library linking does not imply that every compiled
@@ -442,15 +445,11 @@ The standalone application is operational.
 The independent application and library build
 configurations are operational.
 
-Independent external SDK consumption and full command-line
-functionality remain subject to subsequent tasks.
-
-Complete milestone qualification remains open.
-
-The current CI job structure is unchanged.
-
-Application-disabled configurations are initially
-qualified through local validation.
+Task 028 added the [CLI](initial-cli.md), Task 029 established
+[external SDK consumption](sdk-distribution.md) and Task 030 recorded
+[native foundation qualification](native-foundation-qualification.md).
+The application-disabled results above came from local validation
+with the CI configuration in place at Task 027.
 
 ## 16. Technical Decisions
 

@@ -5,8 +5,8 @@
 Task 036 establishes native contract comparison, explicit and automatic
 contribution resolution, and direct structural binding. These mechanisms
 are independent of any mandatory catalog, invocation engine or authority
-service. Development distributions retain version 0.1.0; the M03 target
-is 0.2.0.
+service. For integrated M03 results see the [dynamic foundation
+qualification](dynamic-foundation-qualification.md).
 
 ```mermaid
 flowchart LR
@@ -353,8 +353,8 @@ The library-only SDK archives measure 120751 bytes (MSVC) and
 41227 bytes (GCC) in that snapshot. SHA-256 values were emitted for
 all eleven archives. These are reported local measurements, not
 independent archive inspection or a reproducibility guarantee.
-The final documentation update requires refreshed regular archives.
-The published version remains 0.1.0.
+The Task 036 snapshot predates the final documentation update.
+The published version at that point was 0.1.0.
 
 ## 12. Technical Decisions
 

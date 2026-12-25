@@ -376,8 +376,10 @@ The initial mechanism does not provide:
 - Concurrent revocation guarantees.
 - Withdrawal of previously disclosed information.
 
-These responsibilities remain applicable to future
-authority mechanisms when required by their contracts.
+The separate [mediated authority model](delegation-restriction-revocation.md)
+supports expiry, delegation and issuer-controlled revocation within
+its trusted synchronous boundary. Those controls do not apply
+retroactively to an open `FileReadAccess`.
 
 ## 11. Result and Error Contracts
 

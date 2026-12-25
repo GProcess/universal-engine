@@ -117,3 +117,26 @@ historical diagnostics and measurements while adding clear current guidance.
 Align executable examples to the actual package identity and test the
 documented consumer under 089.2–089.4. Technical documentation and changed
 examples retain full qualification. No release publication authorized.
+
+## Architecture, native and dynamic guidance
+
+Base `b1e3033d18879b4dfc26ba2ee58f8535c2ee96b5`. The [historical annotations and CI experiment](https://github.com/GProcess/universal-engine/pull/103#issuecomment-8064359673)
+are closed. This increment addresses part of F01/F05. It preserves the
+original milestone records, decision tables, diagrams, examples, numerical
+observations and public contracts.
+
+| Reader question | Evidence checked | Disposition |
+| --- | --- | --- |
+| Which design choices are still open? | Fundamental model §18, operational architecture §13, Task 081 ledger and Tasks 082–088 receipts | Separate design scope from implementation references and current G09/G10 work. |
+| What does the executable accept? | app/Main.cpp, tests/StandaloneTests.cmake, cmake/Install.cmake | Preserve the Task 027 diagnostic in context and point to Task 028. The SDK can link to initial-cli.md. Only Runtime and Complete include user-guide.md. |
+| What grants access and what can block? | src/authority/FileReadAccess.cpp, src/behavior/ReadUpTo.cpp, execution lifecycle, completion, cancellation and temporal headers | Distinguish the open stream from mediated authority and waiting from stopping a synchronous operation. |
+| How do declarations become effects? | Information, contribution resolution, invocation and authority headers and M03 qualification | Link the separate mechanisms and scope old version statements to their task snapshots. |
+| What crosses a binary boundary? | ue/abi/Extension.h, ue/boundary/Frame.hpp and cmake/UniversalEngineConfig.cmake.in | Distinguish native errors, query status, framing, package identity and optional remote dependencies. |
+
+Technical changes require the full PR matrix and independent archive audit.
+Check the new text and the seven PR 103 notes in SDK and Complete, with
+Runtime retaining its own guide. Apply the actual main classification.
+No changed product mechanism calls for new controlled local timing.
+Further work includes the remaining technical families, diagram and
+fragment checks, F04 example versions, and the independent installed
+journey. No Task 089.1 closure or release claim.

@@ -6,6 +6,12 @@ Task 029 establishes the initial installable,
 relocatable and distributable Universal Engine
 native C++ foundation.
 
+For current consumption, start with [SDK integration](sdk-integration.md)
+and [distribution compatibility](distribution-compatibility.md).
+Sections 11–15 record the original delivery pipeline, measurements
+and limits of Task 029. Use the [roadmap](roadmap.md) for the status
+of later qualification.
+
 The distribution architecture reuses the existing
 engine and application implementations.
 
@@ -121,8 +127,14 @@ Compatible compiler, standard library, runtime,
 architecture and build configuration requirements
 remain applicable.
 
-The native C++ API and future versioned C ABI
-remain separate integration mechanisms.
+The native C++ API and the [versioned extension C ABI](native-c-abi.md)
+are separate integration mechanisms. The extension query uses ABI 1.0,
+independent of the CMake package version.
+
+The optional `remote` component adds `ue::remote` on Windows and Linux.
+It requires OpenSSL 3.0 or later with SSL and Crypto and links Winsock
+on Windows. Consumers that request only `ue::core` do not need OpenSSL
+for package discovery.
 
 ## 6. Relocation Qualification
 
@@ -307,8 +319,8 @@ to the expected digest, not publisher authentication.
 
 ## 11. Automated Delivery
 
-The existing CI workflow retains its eight jobs
-and existing required check identities.
+At Task 029 the CI workflow retained its eight jobs and required
+check identities. The diagram summarizes that delivery path.
 
 The new SDK test is included automatically in
 applicable CTest executions.
@@ -448,11 +460,10 @@ Task 029 provides additional evidence for:
 - Q-27: Standalone executable and CLI.
 - Q-29: Multiplatform operation.
 
-Complete milestone qualification remains subject
-to Task 030.
+Task 030 recorded the [native foundation qualification](native-foundation-qualification.md).
 
-The current implementation does not establish
-the following additional guarantees:
+The original Task 029 checks alone did not establish the following
+additional guarantees.
 
 - Universal binary compatibility.
 - Operation on every clean target installation.

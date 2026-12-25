@@ -647,8 +647,10 @@ do not confer resource authority.
 
 Task 033 introduces no additional authority grant.
 
-Effective isolation and generalized invocation
-authority enforcement remain subsequent mechanisms.
+Conversion checks alone provide neither isolation nor invocation
+authority. See [authority enforcement](authority-enforcement.md)
+and [isolation admission](isolation-admission.md) for the applicable
+boundaries.
 
 Untrusted callers must not gain access to protected
 operations merely through a conversion declaration.
@@ -1009,9 +1011,9 @@ snapshot before final documentation completion.
 They do not establish deterministic archive sizes
 or reproducible binary output across environments.
 
-Development distributions retain version 0.1.0.
-
-The published version 0.1.0 release remains unchanged.
+The development archives measured here carried version 0.1.0.
+These observations concern that snapshot. See the [roadmap](roadmap.md)
+for current release status.
 
 ### Documentation Qualification
 
@@ -1045,10 +1047,11 @@ complete successfully.
 Task 033 establishes the initial native implementation
 of these decisions.
 
-Generalized compatibility relations, contextual
-requirements, automatic resolution, external conversion
-mechanisms and effective untrusted execution remain
-subsequent implementation requirements.
+Task 033 leaves generalized compatibility relations, contextual
+requirements, automatic conversion path selection, external conversion
+mechanisms and untrusted execution outside its scope. Automatic
+[contribution resolution](resolution-binding.md) selects among
+contributions and does not search for a chain of conversions.
 
 ## 25. Qualification Traceability
 
