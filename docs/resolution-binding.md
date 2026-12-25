@@ -38,6 +38,78 @@ interface remains available. ContributionCatalog and SContributionQuery
 provide registration enumeration and reusable query criteria.
 The stable engine error category additionally provides Ambiguous (4).
 
+### Installed comparison, binding and resolution declarations
+
+Include ue/contract/ContractCompatibility.hpp. SContractComparison
+contains five bool fields, default false: SameSignature,
+SameConditions, SameDeclarations, IdentityMatches and VersionMatches.
+InputCompatibility, OutputCompatibility and DirectCompatibility are
+information::ECompatibility fields defaulting to Undetermined.
+HasMatchingAssociations is a const noexcept bool over the first three
+flags; HasMatchingMetadata is a const noexcept bool over the identity
+and version flags. CompareContracts takes requested and offered
+ContractView values and returns noexcept TResult<SContractComparison>.
+It checks live associations and named requirements before comparison;
+no callback executes. Invalid definitions propagate their error.
+An incompatible result is a successful comparison, not an error.
+
+Include ue/contributions/ContributionBinding.hpp. ContributionBinding
+is a borrowed structural value, noexcept copy/move constructible,
+not default constructible or assignable.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| Create | Requested ContractView and ContributionView by value; noexcept TResult<ContributionBinding>. |
+| RequestedContract, Contribution | noexcept copies of borrowed views. |
+| CheckAssociations | noexcept TResult<void>; validates requested contract, contribution and exact direct contract compatibility. |
+
+Missing offered contract or non-Compatible direct comparison is
+operation_not_supported. Other structural errors propagate. Binding
+does not retain catalog entries or establish availability, mandatory
+property satisfaction, authorization or execution readiness.
+
+Include ue/contributions/ContributionResolution.hpp. The remaining
+declarations are in ue::contributions.
+
+| Declaration | Values or fields |
+| --- | --- |
+| EResolutionEligibility | Undetermined, Eligible, CriteriaMismatch, Unavailable, MissingContract, IncompatibleContract, AdaptationRequired, UnsatisfiedProperties. |
+| ResolutionPropertyAssessmentOperation | Function pointer TResult<contract::SPropertyAssessment>(const SContributionRegistration&, const contract::ContractDescriptor&, const contract::ContractProperty&). |
+| SResolutionRequirements | Contract (ContractView), Query (SContributionQuery, default empty), AssessProperty (callback, default null). |
+| ResolutionPreferenceOperation | Function pointer TResult<std::weak_ordering>(const SContributionRegistration&, const SContributionRegistration&). Greater means first candidate preferred; successful policy must define a stable strict weak ordering. |
+
+| Public function | Inputs and outcome |
+| --- | --- |
+| AssessContribution | Const registration and const requirements references; TResult<EResolutionEligibility>. |
+| ResolveExplicit | Span<const SContributionRegistration>, const ContributionId&, SVersion, const requirements reference; TResult<SContributionRegistration>. |
+| ResolveAutomatic | Same candidate span and requirements reference, optional preference callback (null); TResult<SContributionRegistration>. |
+
+Assessment validates requirements and candidate before matching
+criteria, requiring Available, an offered contract, Compatible direct
+comparison and satisfied mandatory properties. Null property assessor
+supplies no positive evidence. Ineligibility is an enum result, while
+invalid structure or callback failure is an error.
+
+Explicit resolution validates all candidates, rejects repeated exact
+selected keys as Ambiguous before assessment, returns NotFound for
+a missing key and operation_not_supported for a selected ineligible
+candidate. It never substitutes another registration. Automatic
+resolution validates all candidate associations first, then assesses
+each in supplied order. No criteria match is NotFound; matches but
+no eligible candidate is operation_not_supported. Multiple eligible
+candidates without a unique preferred maximum are Ambiguous. A
+strictly better candidate replaces the current best and clears its
+previous tie; an equivalent candidate marks a tie. Invalid queries
+or absent explicit IDs are invalid_argument; invalid candidate
+availability is InvalidState. Errors propagate rather than being
+treated as a negative preference or ineligibility.
+
+Resolution callbacks may throw; the functions are not noexcept.
+Returned registrations copy borrowed definitions and availability
+snapshots. Keep scope, associations and callback code live and stable.
+Selection does not reserve a provider, grant authority or execute
+business behavior.
+
 ## 3. Contract Comparison
 
 CompareContracts(requested, offered) returns TResult<SContractComparison>.

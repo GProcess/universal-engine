@@ -63,6 +63,72 @@ Dependencies and environmental prerequisites may be described
 by future specialized definitions; no dependency resolver
 or manifest parser is introduced here.
 
+### Installed public declaration reference
+
+All declarations below are in ue::contributions. Use
+ContributionDescriptor.hpp, ContributionView.hpp, ContributionQuery.hpp
+and ContributionCatalog.hpp from the installed include tree.
+
+| ContributionDescriptor operation | Inputs and outcome |
+| --- | --- |
+| Create | ContributionId, SVersion, ContributionKindId and optional ExtensionId origin (absent by default), all by value; TResult<ContributionDescriptor>. Absent required ID or present-but-empty origin is invalid_argument. |
+| HasValue | noexcept bool, both IDs present and optional origin valid. |
+| Id, Kind, Origin | noexcept borrowed const references on const lvalues; const rvalue overloads deleted. |
+| Version | noexcept SVersion by value. |
+
+The descriptor owns metadata. It supports copy construction and
+noexcept move construction, but not assignment or default construction.
+The construction-key constructor is an implementation mechanism
+requiring the private key; use Create. Moving invalidates the source
+IDs and resets its optional origin.
+
+| ContributionView operation | Inputs and outcome |
+| --- | --- |
+| Create | Const ContributionDescriptor reference wrapper and optional ContractView (absent by default); noexcept TResult<ContributionView>. Invalid associations are invalid_argument. |
+| Descriptor | noexcept const descriptor reference. |
+| Contract | noexcept optional ContractView by value. |
+| CheckAssociations | noexcept TResult<void>, InvalidState for detectable invalid descriptor or contract. |
+
+The view is copyable and assignable, without owning definitions; no
+public default constructor is exposed. ContractView copies retain
+borrowed associations, not independent definition copies.
+
+EContributionAvailability has Unknown, Unavailable and Available
+values. SContributionQuery has six optional fields, all absent by
+default: Id, Kind and ContractIdentity borrow their respective const
+typed IDs through reference wrappers; Version and ContractVersion
+hold SVersion values; Availability holds EContributionAvailability.
+Supplied criteria are conjunctive exact matches. A contract criterion
+requires a contract. Unknown availability is not Available.
+
+SContributionRegistration contains a ContributionView Contribution
+and EContributionAvailability Availability (Unknown by default).
+The registration is a value snapshot, not an independent owner of
+the descriptor or contract.
+
+| ContributionCatalog operation | Inputs and outcome |
+| --- | --- |
+| Default construction | Empty catalog. Copy/move construction and assignment deleted. |
+| Register | ContributionView and optional availability (Unknown); TResult<void>. Validates associations and uniqueness of exact ID/version. |
+| Find | const ContributionId& and SVersion; noexcept TResult<SContributionRegistration>, checked borrowed-definition snapshot. |
+| Remove | Same key; noexcept TResult<void>. Removes registration without destroying borrowed definitions. |
+| SetAvailability | Same key plus EContributionAvailability; noexcept TResult<void>. Checks associations before updating. |
+| Discover | Optional const SContributionQuery&; TResult<vector<SContributionRegistration>>, owns result array but not referenced definitions. |
+| Entries | noexcept span<const SContributionRegistration> on const lvalues, const rvalue overload deleted. |
+
+Invalid key or query/availability input is invalid_argument, duplicate
+registration is AlreadyExists, missing key is NotFound. A detectable
+invalid catalog descriptor or applicable association is InvalidState.
+FindIndex validates descriptor presence throughout the catalog;
+Discover checks all associations, even entries that do not match.
+Discover returns matches in registration order, including an empty
+successful vector. Register and Discover may allocate and throw.
+Successful mutation invalidates prior enumeration views. Remove
+preserves the relative order of remaining registrations. Access
+requires external synchronization and stable borrowed definitions.
+Registration, discovery and availability neither activate a provider
+nor authenticate its origin or establish eligibility or authority.
+
 ## 4. Associations and Extensibility
 
 ContributionView borrows a descriptor and optionally
