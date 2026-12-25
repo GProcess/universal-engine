@@ -1,5 +1,13 @@
 # Development workflow changelog
 
+## 2026-12-25 — Integrated task branch hygiene
+
+- Review obsolete remote refs at task closure; reconcile divergent histories
+  against qualified integrations and preserve unique history where needed.
+- Require specific authorization and guarded deletion, then verify remote
+  inventory. Preserve protected main, tags and unrelated local work.
+- See [completed cleanup receipt](https://github.com/GProcess/universal-engine/pull/116#issuecomment-8070019530).
+
 ## 2026-12-25 — Technical Markdown impact experiment
 
 - Maintainer requested lightweight qualification for existing technical prose.

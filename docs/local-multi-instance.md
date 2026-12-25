@@ -51,17 +51,17 @@ not store it or retain authorization callback context.
 
 ```mermaid
 sequenceDiagram
-    participant C as Independent client
-    participant S as Independent server
-    Note over C,S: Exact expected descriptors, native peer checks, initial local admission
+    participant C as Independent<br/>client
+    participant S as Independent<br/>server
+    Note over C,S: Exact expected descriptors,<br/>native peer checks,<br/>initial local admission
     C->>S: Hello: fresh client nonce
-    S->>C: Challenge: fresh server nonce and server MAC
-    C->>S: Client proof MAC after local authorization
-    S->>C: Finish MAC after local authorization
-    Note over C,S: Exact capability and version bound to both authenticated incarnations
+    S->>C: Challenge: fresh server nonce<br/>and server MAC
+    C->>S: Client proof MAC<br/>after local authorization
+    S->>C: Finish MAC<br/>after local authorization
+    Note over C,S: Exact capability and version<br/>bound to both authenticated<br/>incarnations
     C->>S: Correlated scalar invocation
-    S->>S: Current local policy, M03 binding and protected effect authorization
-    S->>C: Validated result or explicit failure
+    S->>S: Current local policy,<br/>M03 binding and protected<br/>effect authorization
+    S->>C: Validated result<br/>or explicit failure
 ```
 
 All messages use the existing bounded UEBF frame, semantic identity

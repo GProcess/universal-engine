@@ -219,3 +219,27 @@ current environment; retain the outstanding visual review rather than
 waiving it. The PR 105 visual sample remains applicable. Advance the
 independent, already approved minimal SDK example work under 089.2 in
 parallel; do not mark 089.1 closed merely because this work advances.
+
+## Exact-current rendering and readability correction
+
+The [actual render review](https://github.com/GProcess/universal-engine/pull/116#issuecomment-8069971476)
+uses all 181 diagrams from the independently audited Complete archive
+at a1077971310bc9b6541df76d2b0754c73fed69a7. All images decoded, none
+blank or clipped at an image boundary. Two presentation observations:
+small labels in the twelve-dimension overview (diagram 175), and
+text extending beyond colored boxes in the local authentication
+sequence (diagram 113). Use left-to-right layout for the former and
+explicit line breaks for the latter. Preserve every dimension, edge,
+participant, message, note and authorization step. Require actual
+rendered review of the two changed diagrams before integration; retain
+the unchanged 179 original renders. This is not a new engine contract,
+new archive, or exhaustive semantic proof.
+
+The [exact-main manual Distribution receipt](https://github.com/GProcess/universal-engine/pull/116#issuecomment-8069721867)
+records 16/16 jobs and independent original final archives across all
+three toolchains. Independent installed reference checks cover 252
+named C++ references, ten C ABI signature pairs, and
+[387 declaration bullets](https://github.com/GProcess/universal-engine/pull/116#issuecomment-8069744203).
+Retain applicable native evidence under the technical Markdown impact
+policy; do not claim new archive bytes. Remaining semantic closure
+and the separately approved RC identity are not implied.
