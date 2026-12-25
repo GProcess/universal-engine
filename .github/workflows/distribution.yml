@@ -37,11 +37,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: Windows
-            runner: windows-2025
-            toolchain: MSVC
-            compiler: cl
-
           - platform: Linux
             runner: ubuntu-24.04
             toolchain: GCC
@@ -68,50 +63,10 @@ jobs:
         shell: pwsh
         run: .github/scripts/setup_openssl.ps1
 
-      - name: Build, test and package Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          $PSNativeCommandUseErrorActionPreference = $true
-
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} `
-            "Microsoft Visual Studio/Installer/vswhere.exe"
-
-          $installationPath = & $vswhere `
-            -latest `
-            -products "*" `
-            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
-            -property installationPath
-
-          if (-not $installationPath) {
-              throw "Visual Studio installation not found."
-          }
-
-          $devShell = Join-Path $installationPath `
-            "Common7/Tools/Launch-VsDevShell.ps1"
-
-          & $devShell -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
-
-          cmake -S . -B build/ci-distribution -G Ninja `
-            -DCMAKE_BUILD_TYPE=Release `
-            -DCMAKE_CXX_COMPILER=cl `
-            -DUE_BUILD_APP=ON `
-            -DUE_BUILD_REMOTE_INTERACTION=ON `
-            -DBUILD_TESTING=ON `
-            -DUE_WARNINGS_AS_ERRORS=ON
-
-          cmake --build build/ci-distribution
-
-          cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
-
-          cmake --build build/ci-distribution --target ue_package
-
       # Disposable GitHub-hosted VM only: RLIMIT_CORE is ignored by piped
       # core collectors. Use a file pattern so the backend's zero limit
       # is effective. Builds, tests and the backend remain unprivileged.
       - name: Provision Linux native isolation qualification
-        if: runner.os == 'Linux'
         shell: bash
         run: |
           set -euo pipefail
@@ -125,7 +80,6 @@ jobs:
           printf 'Qualification host: uid=%s; non-piped core pattern\n' "$(id -u)"
 
       - name: Build, test and package Linux
-        if: runner.os == 'Linux'
         shell: bash
         env:
           UE_COMPILER: ${{ matrix.compiler }}
@@ -216,6 +170,109 @@ jobs:
         with:
           name: universal-engine-${{ matrix.platform }}-${{ matrix.toolchain }}-${{ github.run_attempt }}
           path: build/ci-distribution/distribution/Release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  windows-producer:
+    needs: impact
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: Distribution work / Windows / MSVC / producer
+    runs-on: windows-2025
+    timeout-minutes: 20
+    outputs:
+      artifact-id: ${{ steps.stage.outputs.artifact-id }}
+      artifact-digest: ${{ steps.stage.outputs.artifact-digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+      - name: Build native producer and stage distributions
+        shell: pwsh
+        run: |
+          . .github/scripts/setup_msvc.ps1
+          cmake -S . -B build/ci-distribution -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_CXX_COMPILER=cl `
+            -DUE_BUILD_APP=ON `
+            -DUE_BUILD_REMOTE_INTERACTION=ON `
+            -DBUILD_TESTING=ON `
+            -DUE_WARNINGS_AS_ERRORS=ON
+
+          cmake --build build/ci-distribution
+
+          cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -DUE_CI_DEFER_SDK=ON -P cmake/Qualification.cmake
+
+          cmake --build build/ci-distribution --target ue_ci_stage_package
+          python -B .github/scripts/windows_distribution.py prepare build/ci-distribution build/windows-distribution-stage
+      - name: Upload unqualified same-run stage
+        id: stage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-distribution-stage-${{ github.run_attempt }}
+          path: build/windows-distribution-stage/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  windows-consumers:
+    needs: [impact, windows-producer]
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: Distribution work / Windows / MSVC / ${{ matrix.role }}
+    runs-on: windows-2025
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [installed, sdk, complete]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+      - name: Qualify staged SDK
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_ID: ${{ needs.windows-producer.outputs.artifact-id }}
+          STAGE_DIGEST: ${{ needs.windows-producer.outputs.artifact-digest }}
+          SDK_ROLE: ${{ matrix.role }}
+        run: |
+          . .github/scripts/setup_msvc.ps1
+          python -B .github/scripts/windows_distribution.py consume $env:SDK_ROLE $env:STAGE_ID $env:STAGE_DIGEST build/windows-sdk-consumer
+
+  windows-package:
+    needs: [impact, windows-producer, windows-consumers]
+    if: ${{ always() && needs.impact.outputs.full != 'false' }}
+    name: Distribution / Windows / MSVC
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require complete consumer evidence and original archive bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_ID: ${{ needs.windows-producer.outputs.artifact-id }}
+          STAGE_DIGEST: ${{ needs.windows-producer.outputs.artifact-digest }}
+          IMPACT_RESULT: ${{ needs.impact.result }}
+          PRODUCER_RESULT: ${{ needs.windows-producer.result }}
+          CONSUMERS_RESULT: ${{ needs.windows-consumers.result }}
+        run: python3 -B .github/scripts/windows_distribution.py finalize "$STAGE_ID" "$STAGE_DIGEST" build/qualified-windows-distribution
+      - name: Upload qualified distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: universal-engine-Windows-MSVC-${{ github.run_attempt }}
+          path: build/qualified-windows-distribution/
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

@@ -26,7 +26,9 @@ EXPECTED = {
                *(f'Windows / MSVC / {m}' for m in ('debug', 'release'))},
     'sanitizers.yml': {IMPACT, *(f'Sanitizers / {c}' for c in ('MSVC', 'GCC', 'Clang'))},
     'distribution.yml': {IMPACT, 'Distribution / Windows / MSVC',
-                         'Distribution / Linux / GCC', 'Distribution / Linux / Clang'},
+                         'Distribution / Linux / GCC', 'Distribution / Linux / Clang',
+                         *(f'Distribution work / Windows / MSVC / {role}' for role in
+                           ('producer', 'installed', 'sdk', 'complete'))},
     'qualification.yml': {IMPACT, *(f'Qualification / {c}' for c in ('MSVC', 'GCC', 'Clang')),
                           *(f'Qualification work / {c} / {m}' for c in ('MSVC', 'GCC', 'Clang')
                             for m in ('options', 'benchmarks'))},

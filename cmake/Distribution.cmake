@@ -127,8 +127,19 @@ if(NOT ue_archive_format STREQUAL "")
         set(ue_package_app_name "$<TARGET_FILE_NAME:ue_app>")
     endif()
 
-    add_custom_target(
-        ue_package
+    set(ue_package_targets ue_package)
+    if(WIN32 AND UE_BUILD_APP AND "$ENV{GITHUB_ACTIONS}" STREQUAL "true"
+       AND "$ENV{RUNNER_ENVIRONMENT}" STREQUAL "github-hosted")
+        list(APPEND ue_package_targets ue_ci_stage_package)
+    endif()
+
+    foreach(ue_package_target IN LISTS ue_package_targets)
+        set(ue_ci_stage_only OFF)
+        if(ue_package_target STREQUAL "ue_ci_stage_package")
+            set(ue_ci_stage_only ON)
+        endif()
+        add_custom_target(
+        ${ue_package_target}
         COMMAND "${CMAKE_COMMAND}"
             "-DUE_SOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
             "-DUE_BUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
@@ -147,9 +158,11 @@ if(NOT ue_archive_format STREQUAL "")
             "-DUE_LIBRARY_NAME=$<TARGET_FILE_NAME:ue_core>"
             "-DUE_APP_NAME=${ue_package_app_name}"
             "-DUE_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"
+            "-DUE_CI_STAGE_ONLY=${ue_ci_stage_only}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Package.cmake"
         DEPENDS ${ue_package_dependencies}
         VERBATIM
         USES_TERMINAL
-    )
+        )
+    endforeach()
 endif()

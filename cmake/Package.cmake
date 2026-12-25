@@ -48,6 +48,14 @@ if(
     )
 endif()
 
+if(UE_CI_STAGE_ONLY AND
+   (NOT CMAKE_HOST_WIN32 OR NOT UE_PLATFORM STREQUAL "windows"
+    OR UE_APP_NAME STREQUAL "" OR NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true"
+    OR NOT "$ENV{RUNNER_ENVIRONMENT}" STREQUAL "github-hosted"
+    OR NOT "$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON"))
+    message(FATAL_ERROR "CI-only staged distribution is not an ordinary package.")
+endif()
+
 unset(ENV{DESTDIR})
 set(ENV{CMAKE_INSTALL_MODE} "COPY")
 
@@ -140,6 +148,10 @@ set(work_dir
 set(distribution_dir
     "${UE_BUILD_DIR}/distribution/${UE_CONFIG}"
 )
+
+if(UE_CI_STAGE_ONLY)
+    set(distribution_dir "${UE_BUILD_DIR}/ue-distribution-staged/${UE_CONFIG}")
+endif()
 
 set(artifact_dir "${work_dir}/artifacts")
 
@@ -573,7 +585,7 @@ foreach(profile IN LISTS profiles)
         endforeach()
     endif()
 
-    if(profile STREQUAL "sdk" OR profile STREQUAL "complete")
+    if((profile STREQUAL "sdk" OR profile STREQUAL "complete") AND NOT UE_CI_STAGE_ONLY)
         RunChecked(
             "${probe_dir}"
             "${CMAKE_COMMAND}"
@@ -597,7 +609,11 @@ foreach(profile IN LISTS profiles)
     message(STATUS "Archive size: ${archive_size} bytes")
     message(STATUS "Installed files: ${file_count}")
     message(STATUS "SHA-256: ${archive_hash}")
-    message(STATUS "Profile ${profile}: OK")
+    if(UE_CI_STAGE_ONLY)
+        message(STATUS "Profile ${profile}: staged; full consumer qualification pending")
+    else()
+        message(STATUS "Profile ${profile}: OK")
+    endif()
 endforeach()
 
 get_filename_component(
@@ -614,4 +630,8 @@ file(RENAME
 )
 
 message(STATUS "Distribution directory: ${distribution_dir}")
-message(STATUS "Distribution qualification: OK")
+if(UE_CI_STAGE_ONLY)
+    message(STATUS "Distribution staged only: NOT QUALIFIED")
+else()
+    message(STATUS "Distribution qualification: OK")
+endif()
