@@ -132,12 +132,37 @@ scenario also runs in the independent SDK consumer.
 A compatible independent project can consume the installed
 SDK through find_package.
 
+Save the following as `CMakeLists.txt` in a new directory outside the
+installation. Use the exact version and package directory from the
+selected SDK, not a version inferred from its major number.
+
+### Minimal CMake project
+
 ```cmake
 cmake_minimum_required(VERSION 3.25)
 
 project(ExternalApplication LANGUAGES CXX)
 
-find_package(UniversalEngine 0.4.0 EXACT CONFIG REQUIRED)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(NOT DEFINED UE_REQUIRED_VERSION OR UE_REQUIRED_VERSION STREQUAL "")
+    message(FATAL_ERROR "Set UE_REQUIRED_VERSION to the selected SDK version.")
+endif()
+
+if(NOT DEFINED UE_SDK_CONFIG_DIR OR UE_SDK_CONFIG_DIR STREQUAL "")
+    message(FATAL_ERROR "Set UE_SDK_CONFIG_DIR to the SDK package directory.")
+endif()
+
+find_package(UniversalEngine "${UE_REQUIRED_VERSION}" EXACT CONFIG REQUIRED
+    PATHS "${UE_SDK_CONFIG_DIR}"
+    NO_DEFAULT_PATH
+)
+
+file(REAL_PATH "${UniversalEngine_CONFIG}" actual_config)
+file(REAL_PATH "${UE_SDK_CONFIG_DIR}/UniversalEngineConfig.cmake" expected_config)
+if(NOT actual_config STREQUAL expected_config)
+    message(FATAL_ERROR "Unexpected Universal Engine package location.")
+endif()
 
 add_executable(external_app Main.cpp)
 
@@ -146,29 +171,56 @@ target_link_libraries(external_app PRIVATE
 )
 ```
 
-The example version must be replaced with the exact version
-required by the consumer.
-
-Specify the installation prefix using CMAKE_PREFIX_PATH.
-
-Alternatively, set UniversalEngine_DIR to the directory
-containing UniversalEngineConfig.cmake.
-
 The imported target supplies the public include directories,
-compiled library location and C++ language requirements.
+compiled library location and C++ language requirements. This example
+restricts package discovery to the designated installation. For other
+projects, CMake also supports `CMAKE_PREFIX_PATH` and
+`UniversalEngine_DIR`.
 
 ## Public Interface
 
+Save the following as `Main.cpp` beside `CMakeLists.txt`.
+
+### Minimal program
+
 ```cpp
 #include <ue/Version.hpp>
+
+#include <iostream>
 
 int main()
 {
     const auto version = ue::GetVersion();
 
-    return version.Major == 0 ? 0 : 1;
+    std::cout << "Universal Engine " << version.Major << '.'
+              << version.Minor << '.' << version.Patch << '\n';
+
+    return 0;
 }
 ```
+
+### Configure, build and run
+
+Use a compatible toolchain and Ninja. On Windows, initialize the
+matching MSVC developer environment first. From the directory containing
+the two files, configure a Release consumer, for example with SDK 0.6.0:
+
+```shell
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUE_REQUIRED_VERSION=0.6.0 -DUE_SDK_CONFIG_DIR="/path/to/sdk/lib/cmake/UniversalEngine"
+cmake --build build
+```
+
+Replace the directory and version with those of the selected SDK. The
+package directory contains `UniversalEngineConfig.cmake`; the library
+installation directory may differ from `lib`. Match the SDK build
+configuration and compiler rather than assuming Debug/Release or
+cross-toolchain binary compatibility.
+
+Run `./build/external_app` on Linux or `.\build\external_app.exe` in
+PowerShell on Windows. The program prints the linked engine's complete
+major, minor and patch version (for example `Universal Engine 0.6.0`).
+Compare it with the selected package version. An incompatible exact
+package version must be rejected during configuration.
 
 The following overview introduces selected public C++ interfaces.
 The V1 public source contract below contains the broader installed
@@ -322,13 +374,13 @@ For example:
 ```shell
 cmake -S consumer-source -B consumer-build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DUE_REQUIRED_VERSION=0.4.0 \
+    -DUE_REQUIRED_VERSION=0.6.0 \
     -DUE_SDK_CONFIG_DIR=/path/to/sdk/lib/cmake/UniversalEngine
 
 cmake --build consumer-build
 ```
 
-Adapt the paths, toolchain and build configuration to the
+Adapt the paths, exact version, toolchain and build configuration to the
 actual SDK installation.
 
 The library installation directory may differ from lib.

@@ -181,6 +181,74 @@ foreach(required_file IN ITEMS
     endif()
 endforeach()
 
+# Compile the literal minimal project delivered in the SDK guide. Keep this
+# separate from the comprehensive consumer and its private test module.
+file(READ "${data_dir}/docs/sdk-integration.md" sdk_guide)
+string(REPLACE "\r\n" "\n" sdk_guide "${sdk_guide}")
+string(REGEX MATCH
+    "### Minimal CMake project\n\n```cmake\n([^`]+)\n```"
+    guide_cmake_match "${sdk_guide}"
+)
+if(NOT guide_cmake_match)
+    message(FATAL_ERROR "Missing minimal CMake project in the SDK guide.")
+endif()
+set(guide_cmake "${CMAKE_MATCH_1}")
+string(REGEX MATCH
+    "### Minimal program\n\n```cpp\n([^`]+)\n```"
+    guide_cpp_match "${sdk_guide}"
+)
+if(NOT guide_cpp_match)
+    message(FATAL_ERROR "Missing minimal C++ program in the SDK guide.")
+endif()
+set(guide_cpp "${CMAKE_MATCH_1}")
+
+set(guide_source "${test_dir}/guide-source")
+set(guide_build "${test_dir}/guide-build")
+file(MAKE_DIRECTORY "${guide_source}")
+file(WRITE "${guide_source}/CMakeLists.txt" "${guide_cmake}\n")
+file(WRITE "${guide_source}/Main.cpp" "${guide_cpp}\n")
+
+set(guide_configure
+    "${CMAKE_COMMAND}"
+    -S "${guide_source}"
+    -G Ninja
+    "-DCMAKE_CXX_COMPILER=${UE_COMPILER}"
+    "-DCMAKE_BUILD_TYPE=${UE_CONFIG}"
+    "-DUE_SDK_CONFIG_DIR=${package_dir}"
+)
+RunChecked(${guide_configure} -B "${guide_build}"
+    "-DUE_REQUIRED_VERSION=${UE_EXPECTED_VERSION}")
+RunChecked("${CMAKE_COMMAND}" --build "${guide_build}" --config "${UE_CONFIG}")
+
+execute_process(
+    COMMAND "${guide_build}/external_app${UE_EXECUTABLE_SUFFIX}"
+    RESULT_VARIABLE guide_exit
+    OUTPUT_VARIABLE guide_stdout
+    ERROR_VARIABLE guide_stderr
+    TIMEOUT 10
+)
+string(REPLACE "\r\n" "\n" guide_stdout "${guide_stdout}")
+if(NOT "${guide_exit}" STREQUAL "0"
+   OR NOT guide_stdout STREQUAL "Universal Engine ${UE_EXPECTED_VERSION}\n"
+   OR NOT guide_stderr STREQUAL "")
+    message(FATAL_ERROR "Documented minimal SDK program failed: ${guide_exit}\n${guide_stdout}\n${guide_stderr}")
+endif()
+
+execute_process(
+    COMMAND ${guide_configure} -B "${test_dir}/guide-incompatible"
+        "-DUE_REQUIRED_VERSION=999.0.0"
+    RESULT_VARIABLE guide_rejected
+    OUTPUT_VARIABLE guide_rejected_stdout
+    ERROR_VARIABLE guide_rejected_stderr
+    TIMEOUT 120
+)
+if(NOT guide_rejected MATCHES "^[1-9][0-9]*$"
+   OR NOT guide_rejected_stderr MATCHES "UniversalEngineConfig\\.cmake"
+   OR NOT guide_rejected_stderr MATCHES "999\\.0\\.0")
+    message(FATAL_ERROR "Documented minimal SDK project did not demonstrate exact version refusal: ${guide_rejected}\n${guide_rejected_stdout}\n${guide_rejected_stderr}")
+endif()
+message(STATUS "Documented minimal SDK project and version refusal: OK")
+
 file(
     COPY
     "${data_dir}/examples/sdk-consumer/"
