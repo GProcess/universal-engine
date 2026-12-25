@@ -35,6 +35,53 @@ Both require an explicit node admission callback; outer admission
 and assessment are independent. None of these structural checks
 establishes runtime availability, authority or trust.
 
+## Installed ordered sequence declarations
+
+Include ue/composition/SequencePlan.hpp.
+
+| Declaration | Public fields or call shape |
+| --- | --- |
+| SNativeSequenceEndpoint | Const InvocationEndpoint reference wrapper Endpoint and SInvocationPolicy Policy. |
+| SProtectedSequenceEndpoint | Const ProtectedInvocationEndpoint reference wrapper Endpoint, AuthorityScopeView Authority and SProtectedInvocationPolicy Policy. |
+| SSequenceStep | size_t Node, const ContributionBinding reference wrapper Binding, variant of the two endpoint descriptors. |
+| SequenceAuthorityScopes | span<const AuthorityScopeView>, one per node index. |
+| SequenceAdmissionOperation | Function pointer TResult<void>(const CompositionDefinition&, ArgumentSequenceView). |
+| SSequencePolicy | Admit and AssessProperty callbacks default null, SArgumentValidationPolicy Arguments default empty. |
+| SSequenceControl | stop_token Stop default empty, OptionalDeadline Deadline default absent. |
+| ESequencePhase | Preflight, Admission, MandatoryProperties, BeforeExecution, Boundary, NodeInvocation, AfterExecution. |
+| SSequenceFailure | Phase, error_code Error, size_t CompletedNodes and Node, optional SInvocationFailure Invocation. |
+
+SequencePlan owns copied step entries but borrows the graph and its
+bindings, endpoints and scope storage. It is noexcept move
+constructible, neither copyable nor assignable nor default constructible.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| Create | Const CompositionDefinition reference wrapper, span<const SSequenceStep>; static TResult<SequencePlan>. Checks shape, every node once, bindings and dependency order. |
+| HasValue, Interface | noexcept bool and optional ContractView. |
+| Steps | noexcept span<const SSequenceStep> on const lvalues, empty if invalid; const rvalue deleted. |
+| CheckAssociations | noexcept TResult<void>, checks current shape and steps without callbacks. |
+| CheckScopes | SequenceAuthorityScopes; noexcept TResult<void>, requires one scope per node and empty native-node scopes. |
+| Execute | ArgumentSequenceView inputs, explicit SSequencePolicy, optional SSequenceControl; SequenceResult. |
+| ExecuteScoped | Same inputs/policy with explicit SequenceAuthorityScopes before optional control; SequenceResult. |
+
+Explicit scoped execution does not consult captured grants. Create
+and execution may allocate; exceptions follow trusted invocation
+boundaries. SequenceResult aliases expected<SequenceOutputs,
+SSequenceFailure>. The output owner is noexcept move constructible,
+neither copyable nor assignable nor publicly default constructible.
+Arguments returns a const-lvalue noexcept ArgumentSequenceView; Find
+takes string_view and returns const SNamedArgument* or null. Both
+const-rvalue overloads are deleted. Owners release in reverse
+execution order. Output views may not directly alias composite input
+values; embedded references retain original lifetime rules.
+
+Failure preserves phase, error, completed successful node invocations
+and selected node (NoNode outside a node), including nested invocation
+failure when applicable. It publishes no partial output. Stop and
+deadline observations do not force interruption or undo native effects.
+Keep borrowed definitions and callback code live and synchronized.
+
 ## Values and lifetime
 
 External inputs are read-only named borrowed values for the synchronous

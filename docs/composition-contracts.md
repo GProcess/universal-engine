@@ -42,6 +42,48 @@ conditions, declarations, representations and their owners must remain
 stable and alive. This is native trusted object lifetime, not a way to
 validate dangling pointers or to pin modules automatically.
 
+## Installed structural composition declarations
+
+Include ue/composition/CompositionDefinition.hpp. The declarations
+belong to ue::composition. EPortRole contains CompositionInput,
+CompositionOutput, NodeInput and NodeOutput. NoNode is inline
+constexpr size_t equal to numeric_limits<size_t>::max().
+
+| Aggregate | Public members |
+| --- | --- |
+| SCompositionLimits | size_t MaxNodes, MaxConnections, MaxPorts, MaxIdentifierBytes, MaxProperties. |
+| SNodeSpec | string_view Name, ContractView Contract. |
+| SPortReference | EPortRole Role, string_view Node and Port. |
+| SConnectionSpec | SPortReference Source and Target. |
+| SCompositionNode | Owned string Name, borrowed ContractView Contract. |
+| SResolvedPort | EPortRole Role, size_t Node and Port. |
+| SCompositionConnection | SResolvedPort Source and Target. |
+
+CompositionDefinition owns copied names and resolved connections,
+borrowing exact contracts. It is noexcept move constructible, not
+copyable, assignable or default constructible. Moving marks the source
+invalid.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| Create | Static TResult<CompositionDefinition> from ContractView interface, spans of const SNodeSpec and SConnectionSpec, and explicit SCompositionLimits. |
+| HasValue | noexcept bool, structural validity flag. |
+| Interface | noexcept optional ContractView; absent for moved-from definition. |
+| Nodes, Connections | noexcept spans of const owned elements on const lvalues, empty if invalid; const rvalue overloads deleted. |
+| CheckBinding | size_t node, const ContributionBinding&; noexcept TResult<void>. |
+
+Create charges supplied limits, checks exact association and declaration
+coverage, canonical unique node names, port roles and types, required
+presence, single incoming link per sink and acyclicity. Size excess is
+value_too_large, duplicate nodes or sinks AlreadyExists, invalid
+structure invalid_argument, unsupported associations or coverage
+operation_not_supported. Lookup/association errors propagate. Creation
+may allocate and throw. CheckBinding returns InvalidState for invalid
+definition, NotFound for out-of-range node, operation_not_supported
+for distinct requested facets, otherwise delegates binding checks.
+No callbacks, resolution, schedule, grant or behavior are established
+by the structural graph. Borrowed definitions must remain stable.
+
 ## Validation, limits and bindings
 
 The caller explicitly provides node, connection, total port, identifier

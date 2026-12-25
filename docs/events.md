@@ -17,6 +17,37 @@ flowchart LR
     S --> C["Subscriber C FIFO"]
 ```
 
+## Installed event declarations
+
+Include ue/execution/EventSource.hpp. CEventPayload requires a complete
+non-array object with nothrow destruction. TEventSource<T>::Event
+aliases shared_ptr<const T>. The nested Subscription is a copyable
+opaque identity, default constructible noexcept as absent. It owns
+neither source nor pending events; destruction does not unsubscribe.
+The source is noncopyable and nonmovable with no public default
+constructor. All source operations below are noexcept.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| Create | Static TResult<unique_ptr<TEventSource<T>>> from size_t maxSubscriptions and per-subscription capacity. Zero is invalid_argument; overflow/length refusal value_too_large; allocation failure not_enough_memory. |
+| Subscribe | TResult<Subscription>; admits an independent bounded queue. |
+| Unsubscribe | Const Subscription&; TResult<size_t> discarded pending count. Invalid, foreign or stale subscription is InvalidState. |
+| TryPublish | Const Event&; TResult<size_t> number of admitted subscriptions. |
+| TryReceive | Const Subscription&; TResult<Event> oldest queued event for that subscription. |
+| Close | TResult<bool>; first permanent closure true, subsequent false. |
+
+Null or non-owning alias publication is invalid_argument. Owning
+aliases must preserve the referenced object's lifetime. Full
+subscription capacity refuses publication to all current subscribers
+with no_buffer_space; zero subscribers is successful zero delivery.
+Subscribe also refuses exhausted slots with no_buffer_space.
+Closed publication and subscription admission return broken_pipe;
+empty open receives report resource_unavailable_try_again and closed
+drained receives broken_pipe. Retiring a subscription releases
+its pending shared ownership outside the mutex. Published objects and
+borrowed state must remain stable; close does not discard queued
+events. End concurrent use before destroying the source.
+
 ## 2. Payload and subscription identity
 
 TEventSource<T> accepts complete non-array objects with nonthrowing

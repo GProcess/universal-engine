@@ -27,6 +27,45 @@ flowchart TD
     T --> L["Externally synchronized lifecycle"]
 ```
 
+## Installed concurrency declarations
+
+Include ue/execution/ExecutionWorker.hpp. CExecutionCallable requires
+a complete decayed callable, nothrow construction from the supplied
+argument, nothrow move construction and destruction, and noexcept
+invocation of its lvalue with a moved std::stop_token returning void.
+
+ExecutionWorker is default constructible noexcept and nonjoinable,
+move constructible noexcept, neither copyable nor assignable.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| Start | Static constrained template accepting forwarding reference; noexcept TResult<ExecutionWorker>. Launches owned jthread; system_error code or not_enough_memory on failure. |
+| IsJoinable | noexcept bool, native joinability. |
+| GetToken | noexcept std::stop_token, empty when nonjoinable. |
+| RequestStop | noexcept TResult<bool>; InvalidState when nonjoinable, otherwise first-request indication. |
+| Join | noexcept TResult<void>; InvalidState when nonjoinable, preserves system_error code. Success observes native termination and establishes visibility. |
+
+The callable can start before Start returns. Launch failure does not
+restore a moved callable. Join does not request stop. Destruction of a
+joinable owner requests stop and joins, potentially indefinitely.
+Do not concurrently mutate or destroy the owner, or destroy it from
+its own worker. Native termination is distinct from a business result.
+
+Include ue/execution/ConditionWait.hpp. CConditionPredicate requires
+std::invoke of a predicate lvalue to be noexcept and return bool.
+WaitForCondition takes condition_variable_any&, unique_lock<mutex>&,
+stop_token by value, const OptionalDeadline& and constrained predicate
+forwarding reference, returning TResult<void> (not noexcept).
+
+The calling thread must own the lock; all predicate state uses the
+same mutex. The predicate must not block, relock or invalidate state.
+An absent or unowned lock returns InvalidState. A satisfied predicate
+takes precedence over stop and expiry; otherwise stop is
+operation_canceled, expiry is timed_out. A successful wait observes
+readiness under the lock without consuming an item. System errors
+and bad_alloc are mapped to their codes and not_enough_memory.
+Caller owns the condition, lock and predicate state throughout.
+
 ## 2. Native worker ownership
 
 ExecutionWorker owns at most one standard jthread. Empty construction

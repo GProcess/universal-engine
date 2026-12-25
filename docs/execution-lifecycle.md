@@ -8,6 +8,31 @@ Direct native behavior and existing dynamic invocation remain unchanged.
 The trusted mechanism responsible for the execution establishes the facts
 recorded here.
 
+## Installed lifecycle declarations
+
+Include ue/execution/ExecutionLifecycle.hpp. EExecutionState is a
+scoped uint8_t enum: Requested, Accepted, Pending, Running, Rejected,
+Terminated. ExecutionLifecycle is default constructible noexcept in
+Requested state and is neither copyable nor movable nor assignable.
+
+| Public operation | Result or permitted transition |
+| --- | --- |
+| State | noexcept EExecutionState by value. |
+| IsTerminal | noexcept bool, true for Rejected or Terminated. |
+| Accept | Requested to Accepted. |
+| Reject | Requested to Rejected. |
+| MarkPending | Accepted to Pending. |
+| Start | Accepted or Pending to Running. |
+| Terminate | Accepted, Pending or Running to Terminated. |
+
+Every transition returns noexcept TResult<void>; other source states
+return InvalidState without changing the state. The object records
+facts supplied by the responsible mechanism, not ownership or execution
+of work. Terminate requires the actual end of the work, not simply
+a stop request or timed-out observation. Concurrent access involving
+a write requires external synchronization. Terminal state does not
+establish business success or effect rollback.
+
 ## 2. State and transitions
 
 The initial state is Requested. Rejected and Terminated are terminal.

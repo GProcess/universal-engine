@@ -7,6 +7,28 @@ qualification infrastructure. Direct native calls, execution lifecycle
 records and existing dynamic invocation remain independent. Context is not
 a scheduler, registry, ambient thread-local state or authentication token.
 
+## Installed execution context declarations
+
+Include ue/execution/ExecutionContextView.hpp. ExecutionContextView
+is a copyable non-owning synchronous value. Default construction is
+noexcept with absent information and an empty authority scope.
+The two-argument noexcept constructor accepts information::ValueView
+and authority::AuthorityScopeView by value.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| Information | noexcept copy of the borrowed ValueView. |
+| Authority | noexcept copy of the borrowed AuthorityScopeView. |
+| Restrict | Selected AuthorityScopeView and explicit ValueView (absent by default); noexcept TResult<ExecutionContextView>. |
+
+Restrict checks exact grant object addresses against the held scope.
+Any missing address returns permission_denied; a successful selection
+returns the supplied scope and supplied information, not an inherited
+information value. It is not grant issuance, delegation, current
+eligibility checking or a grant lifetime extension. Keep all referenced
+objects and scope arrays alive and stable and externally synchronize
+applicable access. Existing protected effect gates remain authoritative.
+
 ## 2. Representation and lifetime
 
 Include `ue/execution/ExecutionContextView.hpp` and use

@@ -25,6 +25,65 @@ Waiting calls retain the supplied owner/buffer only for the call;
 caller handles, identities and external storage must remain valid
 and synchronized. No implicit cancellation, join or closure.
 
+## Installed waiting and progress declarations
+
+Include ue/execution/FlowControl.hpp. The three waiting owners
+privately own their direct mechanisms, are noncopyable and
+nonmovable, and expose no public default construction. All
+operations in the following tables are noexcept. Waiting operations
+take a stop_token by value and const OptionalDeadline& in addition
+to the payload or subscription where applicable. These arguments
+are explicit, not defaulted.
+
+| TWaitingMessageChannel<T> operation | Contract |
+| --- | --- |
+| Pointer | Alias of TMessageChannel<T>::Pointer. |
+| Create(capacity) | Static TResult<unique_ptr<TWaitingMessageChannel<T>>>. |
+| Capacity | size_t slot count. |
+| TrySend(Pointer&), Send(Pointer&, token, deadline) | TResult<void>, preserve owner on failure. |
+| TryReceive(), Receive(token, deadline) | TResult<Pointer>, transfer oldest item. |
+| Close | TResult<bool>, permanent send closure. |
+
+| TWaitingEventSource<T> operation | Contract |
+| --- | --- |
+| Event, Subscription | Corresponding TEventSource<T> aliases. |
+| Create(maxSubscriptions, capacity) | Static TResult<unique_ptr<TWaitingEventSource<T>>>. |
+| Subscribe | TResult<Subscription>, immediate admission, not a wait. |
+| Unsubscribe(const Subscription&) | TResult<size_t>, discarded pending count; invalidates and notifies before retiring payload ownership. |
+| TryPublish(const Event&), Publish(const Event&, token, deadline) | TResult<size_t>, atomic admission to current subscriber queues. |
+| TryReceive(const Subscription&), Receive(const Subscription&, token, deadline) | TResult<Event>, transfer oldest event. |
+| Close | TResult<bool>, permanent publication closure. |
+
+| WaitingByteStream operation | Contract |
+| --- | --- |
+| Create(capacity) | Static TResult<unique_ptr<WaitingByteStream>>. |
+| Capacity | size_t byte capacity. |
+| TryWrite(span<const byte>), Write(span<const byte>, token, deadline) | TResult<size_t>, admitted prefix. |
+| TryRead(span<byte>), Read(span<byte>, token, deadline) | TResult<size_t>, received prefix or permanent EOF. |
+| WriteAll(span<const byte>, token, deadline), ReadAll(span<byte>, token, deadline) | STransferProgress, aggregate confirmed prefixes; empty aggregate request completes without waiting. |
+| Close | TResult<bool>, permanent write closure. |
+
+Direct refusal semantics remain those of the underlying mechanisms.
+Readiness and mutation use the same lock; successful operations notify
+waiters. Readiness takes precedence over stop and expiry at each
+wait observation; stop and expiry failures are operation_canceled
+and timed_out respectively. No fairness, exact timeout scheduling,
+automatic cancellation of previously admitted items or atomic aggregate
+transfer is implied. End all operations and waits before destruction.
+
+ETransferStop has Completed, EndOfStream, Failed, Cancelled, Expired.
+STransferProgress contains size_t Transferred (zero), ETransferStop Stop
+(Completed) and error_code Error (empty). ReadAll reports EndOfStream
+when a zero read occurs before filling the requested span. Aggregate
+failure retains prior exact local progress; it is not rollback.
+
+EObservedOutcome has Success, Failure, Partial, Cancelled, Expired,
+Indeterminate. EObservedEffects has None, Applied, Partial,
+Indeterminate. SInteractionObservation contains Outcome and Effects
+(both Indeterminate), plus error_code Diagnostic (empty).
+These are separate caller-established observations, not a mandatory
+result envelope or an automatic inference from transfer progress.
+
 ## 2. Readiness and admission
 
 ```mermaid

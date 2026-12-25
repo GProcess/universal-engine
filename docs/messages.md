@@ -17,6 +17,31 @@ flowchart LR
     Q --> C2["Consumer B"]
 ```
 
+## Installed message channel declarations
+
+Include ue/execution/MessageChannel.hpp. CMessagePayload requires a
+complete non-array object with nothrow destruction.
+TMessageChannel<T>::Pointer aliases unique_ptr<T>. The owner itself
+is noncopyable and nonmovable, with no public default constructor.
+All operations below are noexcept.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| Create | Static TResult<unique_ptr<TMessageChannel<T>>> from size_t capacity. Zero is invalid_argument, excessive capacity value_too_large, allocation failure not_enough_memory. |
+| Capacity | size_t immutable slot count. |
+| TrySend | Pointer&; TResult<void>. Success empties the owner, failure preserves it. Null is invalid_argument. |
+| TryReceive | TResult<Pointer>; transfers ownership of oldest queued message. |
+| Close | TResult<bool>; true on first permanent close, false thereafter. |
+
+Full open channel returns no_buffer_space; empty open receive returns
+resource_unavailable_try_again. Closed sends and drained closed receives
+return broken_pipe. Closing leaves previously admitted messages available.
+The mutex protects queue state, not arbitrary caller-owned payloads or
+the supplied pointer owner. Only pointer ownership moves under the
+mutex; do not concurrently access that owner. End all concurrent use
+before destruction. No remote delivery, acknowledgement or durable
+persistence is implied.
+
 ## 2. Payload and ownership
 
 TMessageChannel<T> accepts a complete non-array object type with an
