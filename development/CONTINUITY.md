@@ -228,9 +228,12 @@ on 2026-12-25. Complete the active optimization experiment before further docume
 [Windows distribution main qualification closed](https://github.com/GProcess/universal-engine/pull/99#issuecomment-8062568189).
 [Options/benchmark main qualification closed](https://github.com/GProcess/universal-engine/pull/100#issuecomment-8063273356).
 [Linux distribution main qualification closed](https://github.com/GProcess/universal-engine/pull/101#issuecomment-8063608580).
-Complete the bounded historical-context impact experiment, then resume
-089.1 semantic review with a real eligible annotation increment. Preserve
-all native and archive checks; no publication authorized.
+[Historical-context classifier main qualification closed](https://github.com/GProcess/universal-engine/pull/102#issuecomment-8064161467).
+Task 089.1 resumes with the seven historical qualification records annotated
+without altering original evidence. Verify actual lightweight PR/main results
+before closing the CI experiment. Continue technical semantic review and
+089.2–089.4 examples and developer journey under their applicable full gates.
+Preserve all native and archive checks; no publication authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

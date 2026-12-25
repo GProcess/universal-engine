@@ -1,5 +1,9 @@
 # Isolation and Distributed Interaction Qualification
 
+> **Historical context:** This record documents M06 at its original qualification stage.
+> Version statements, results and limitations below describe that historical stage, not the current release.
+> For current status, see the [roadmap](roadmap.md).
+
 Task 070 integrates the approved M06 scope after the exact candidate-specific
 evidence is recorded. Development candidate: 0.5.0. Official publication
 remains separately authorized. Technical contract versions do not change.

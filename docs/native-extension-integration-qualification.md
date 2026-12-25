@@ -1,5 +1,9 @@
 # Native Extension and Integration Qualification
 
+> **Historical context:** This record documents M05 at its original qualification stage.
+> Version statements, results and limitations below describe that historical stage, not the current release.
+> For current status, see the [roadmap](roadmap.md).
+
 Task 060 closes the approved M05 scope after candidate-specific evidence is
 recorded. Development candidate: 0.4.0. Official publication is separately
 authorized. The product version does not advance the individual technical

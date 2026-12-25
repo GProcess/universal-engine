@@ -96,3 +96,24 @@ only if the active policy confirms eligibility. The changed roadmap would
 appear in a later Complete build. Do not claim a new archive audit or close
 089.1 on this initial record. The full product documentation and independent
 consumer gates remain mandatory before 1.0.0-rc.1.
+
+## Historical-context increment
+
+The seven existing milestone qualification records M00 and M02–M07 receive
+a separate historical context annotation after their H1. Preserve every byte
+of the original records, including claims, dates, version statements,
+measurements, examples, diagrams and references. The annotation directs the
+reader to the existing roadmap for current status. No installed path or
+package membership change. This addresses part of F01/F05, not their complete
+closure. The [qualified impact classifier](https://github.com/GProcess/universal-engine/pull/102#issuecomment-8064161467)
+permits this narrow change only when actual PR/main classifications retain
+the preceding native baseline. No new archive bytes are claimed; the next
+full distribution must contain the annotations and verify their links.
+
+Remaining semantic findings include the Task 027 standalone application's
+superseded argument restrictions (Task 028 and the current user guide are
+the relevant current guidance) and both exact 0.4.0 SDK examples. Preserve
+historical diagnostics and measurements while adding clear current guidance.
+Align executable examples to the actual package identity and test the
+documented consumer under 089.2–089.4. Technical documentation and changed
+examples retain full qualification. No release publication authorized.

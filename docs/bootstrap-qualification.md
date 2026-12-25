@@ -1,5 +1,9 @@
 # Bootstrap Qualification
 
+> **Historical context:** This record documents M00 at its original qualification stage.
+> Version statements, results and limitations below describe that historical stage, not the current release.
+> For current status, see the [roadmap](roadmap.md).
+
 ## 1. Purpose
 
 This document records the qualification of Milestone 00 — Bootstrap.
