@@ -135,6 +135,8 @@ if("$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON")
     ue_require_cache(UE_BUILD_REMOTE_INTERACTION "${testing}")
 endif()
 if(remote AND testing)
+    include("${CMAKE_CURRENT_LIST_DIR}/QualificationOpenSSL.cmake")
+    ue_verify_hosted_openssl("${UE_BUILD_DIR}")
     list(APPEND native_names ue.remote_tls ue.remote_instance)
 endif()
 

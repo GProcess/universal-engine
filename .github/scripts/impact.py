@@ -87,7 +87,7 @@ def distinct_document_blobs(candidate):
 # The installed SDK test reads literal snippets from the guide. If that
 # consumer changes, review its extraction contract before allowing a
 # prose-only change to the guide to reuse earlier native evidence.
-SDK_TESTS_BLOB = "e1f6f2e415b743bd50405e3e2064656e42b6c65d"
+SDK_TESTS_BLOB = "98cb4e02306b95af8768466d415d8d41481dc947"
 SDK_GUIDE = "docs/sdk-integration.md"
 SDK_SNIPPETS = (("Minimal CMake project", "cmake"), ("Minimal program", "cpp"))
 

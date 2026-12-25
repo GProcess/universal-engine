@@ -10,7 +10,7 @@ import subprocess
 import sys
 import os
 
-from analysis_shards import RECEIPT, SHARDS, partition, plan_digest
+from analysis_shards import RECEIPT, SHARDS, WINDOWS_ONLY_SOURCES, partition, plan_digest
 from review_analysis import load_review, reference_controls, review_warnings
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -104,11 +104,7 @@ def analyze(build, results, shard=None):
             unique[(str(ROOT), args)] = source
     if not unique:
         raise ValueError("No project-owned compile commands selected")
-    excluded = {
-        "examples/sdk-consumer/resource-windows-fixture/Main.cpp",
-        "examples/sdk-consumer/windows-lpac-fixture/Main.cpp",
-    }
-    if tracked - configured != excluded:
+    if tracked - configured != WINDOWS_ONLY_SOURCES:
         raise ValueError(f"Unexpected unconfigured source inventory: {sorted(tracked - configured)}")
     reference_controls(results)
     tasks = sorted((directory, args, source) for (directory, args), source in unique.items())

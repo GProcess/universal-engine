@@ -332,6 +332,11 @@ RunChecked(
     "-DUE_BUILD_REMOTE_EXAMPLE=${remote_example}"
 )
 
+if(remote_example)
+    include("${CMAKE_CURRENT_LIST_DIR}/../cmake/QualificationOpenSSL.cmake")
+    ue_verify_hosted_openssl("${consumer_build}")
+endif()
+
 # Building the complete independent SDK consumer suite is a growing
 # compilation workload, not a runtime test. Keep its watchdog separate
 # from individual consumer execution and all other command watchdogs.

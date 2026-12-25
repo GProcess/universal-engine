@@ -259,9 +259,16 @@ identifies two readability corrections, both [rendered and qualified in PR 117](
 records the exact retained evidence, final documentation correction and
 unpublished release-note scope. [089.1–089.4 qualified and closed](https://github.com/GProcess/universal-engine/pull/118#issuecomment-8070361559).
 The maintainer approved [RC-0895-01](decisions/089-5-rc-identity.md).
-Construct and fully qualify the candidate; G09 identity implementation
-and G10 integrated RC/final acceptance remain subject to actual evidence.
-No tag or publication authorized.
+[RC implementation and PR qualification](https://github.com/GProcess/universal-engine/pull/119#issuecomment-8071006252)
+integrated at 733d3c7413256d4fedce45cad234e5e9f038d3bd. Preserve its
+original exact-main results separately from the next candidate.
+[RC-0895-02](decisions/089-5-openssl-maintenance.md) is approved: refresh
+the Windows LTS qualification input, retain Ubuntu security-patched
+packages, and requalify before finalizing the RC supply-chain receipt.
+RC-0895-03 supersedes unsigned MSI sourcing with authenticated official
+source builds and exact same-run qualification kit handoff.
+G10 integrated RC/final acceptance remains open. No tag or publication
+authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

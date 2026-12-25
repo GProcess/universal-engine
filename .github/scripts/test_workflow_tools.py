@@ -8,7 +8,8 @@ import tempfile
 import unittest
 import zipfile
 
-from analysis_shards import collect, partition, plan_digest, validate_receipts
+from analysis_shards import (WINDOWS_ONLY_SOURCES, collect, partition, plan_digest,
+                             validate_receipts)
 from audit_distributions import (library_only_parity, read_archive, safe_path,
                                  verify_documentation_links, verify_source)
 from cache_probe import isolated_environment
@@ -28,6 +29,132 @@ class ReleaseIdentityTests(unittest.TestCase):
                        'set(UE_RELEASE_SUFFIX "rc.1" CACHE STRING "bad")'):
             with self.subTest(suffix=suffix), self.assertRaises(ValueError):
                 release_identity(numeric + suffix + "\n")
+
+
+class OpenSSLArtifactTests(unittest.TestCase):
+    def test_signature_identity(self):
+        from openssl_artifact import FINGERPRINT, check_signature
+        signer = "A" * 40
+        status = (f"[GNUPG:] GOODSIG {signer[-16:]} OpenSSL\n"
+                  f"[GNUPG:] VALIDSIG {signer} 2026-12-01 1 0 4 0 1 10 00 {FINGERPRINT}\n")
+        self.assertEqual(check_signature(status), signer)
+        for rejected in (status.replace(FINGERPRINT, "B" * 40),
+                         status + "[GNUPG:] REVKEYSIG X\n",
+                         status + status, status.splitlines()[1], ""):
+            with self.subTest(rejected=rejected), self.assertRaises(ValueError):
+                check_signature(rejected)
+
+    def test_exact_kit(self):
+        from openssl_artifact import (FLAGS, FINGERPRINT, REQUIRED, SIGNATURE, SOURCE, VERSION,
+                                      digest, json_bytes, validate)
+        revision = "a" * 40
+        files = {name: name.encode() for name in REQUIRED}
+        manifest = {"schema": 1, "revision": revision, "run": "1", "attempt": "2",
+                    "version": VERSION, "source": SOURCE, "signature": SIGNATURE,
+                    "primary_key": FINGERPRINT, "signing_key": "A" * 40,
+                    "flags": FLAGS, "compiler": "19.51.1.0",
+                    "files": {name: digest(blob) for name, blob in files.items()}}
+        payload = files | {"openssl.json": json_bytes(manifest)}
+        self.assertEqual(validate(payload, revision, "1", "2")[1], files)
+        for rejected in (payload | {"bin/openssl.exe": b"changed"},
+                         payload | {"bin/unexpected.exe": b"unexpected"},
+                         payload | {"../escape": b"escape"},
+                         {name: blob for name, blob in payload.items() if name != "LICENSE.txt"},
+                         payload | {"openssl.json": json_bytes(manifest | {"attempt": "3"})}):
+            with self.subTest(keys=sorted(rejected)), self.assertRaises(ValueError):
+                validate(rejected, revision, "1", "2")
+
+
+    def test_same_run_provider_handoff(self):
+        from unittest.mock import patch
+        import openssl_artifact as kit
+        from windows_distribution import make_zip
+
+        revision = "a" * 40
+        files = {name: name.encode() for name in kit.REQUIRED}
+        manifest = {"schema": 1, "revision": revision, "run": "1", "attempt": "2",
+                    "version": kit.VERSION, "source": kit.SOURCE, "signature": kit.SIGNATURE,
+                    "primary_key": kit.FINGERPRINT, "signing_key": "A" * 40,
+                    "flags": kit.FLAGS, "compiler": "19.51.1.0",
+                    "files": {name: kit.digest(blob) for name, blob in files.items()}}
+        inner = make_zip(files | {"openssl.json": kit.json_bytes(manifest)})
+        outer = make_zip({"openssl-kit.zip": inner})
+        digest = kit.digest(outer)
+        artifact = {"name": "openssl-windows-2", "id": 7, "expired": False,
+                    "digest": "sha256:" + digest}
+
+        class Response(io.BytesIO):
+            def geturl(self):
+                return "https://example.invalid/zip"
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def consume(rows, blob, target, requested=digest):
+                with patch.object(kit, "context", return_value=(revision, "1", "2")), \
+                     patch.dict(os.environ, {"GITHUB_REPOSITORY": "example/repo"}), \
+                     patch.object(kit, "data", return_value={"total_count": len(rows),
+                                                           "artifacts": rows}), \
+                     patch.object(kit, "request", side_effect=lambda path: Response(blob)):
+                    kit.consume("7", requested, target)
+
+            consume([artifact], outer, root / "valid")
+            self.assertEqual({name: (root / "valid" / name).read_bytes() for name in files}, files)
+            cases = [
+                ([artifact | {"name": "openssl-windows-1"}], outer, digest),
+                ([artifact | {"id": 8}], outer, digest),
+                ([artifact | {"expired": True}], outer, digest),
+                ([artifact, artifact], outer, digest),
+                ([artifact], outer + b"bad", digest),
+                ([artifact], outer, "f" * 64),
+            ]
+            for index, (rows, blob, requested) in enumerate(cases):
+                target = root / str(index)
+                with self.subTest(index=index), self.assertRaises(ValueError):
+                    consume(rows, blob, target, requested)
+                self.assertFalse(target.exists())
+
+
+class OpenSSLQualificationCacheTests(unittest.TestCase):
+    def test_exact_root_and_refusals(self):
+        helper = Path(__file__).resolve().parents[2] / "cmake/QualificationOpenSSL.cmake"
+        with tempfile.TemporaryDirectory(prefix="ue openssl ") as directory:
+            work = Path(directory)
+            root = work / "qualified"
+            root.mkdir()
+            sibling = work / "qualified-other"
+            sibling.mkdir()
+            outside = sibling / "libcrypto.lib"
+            outside.touch()
+            cache = work / "CMakeCache.txt"
+            paths = {}
+            for name in ("OPENSSL_INCLUDE_DIR", "LIB_EAY_DEBUG", "LIB_EAY_RELEASE",
+                         "SSL_EAY_DEBUG", "SSL_EAY_RELEASE"):
+                path = root / name
+                if name == "OPENSSL_INCLUDE_DIR":
+                    path.mkdir()
+                else:
+                    path.touch()
+                paths[name] = path
+
+            def check(entries, expected):
+                cache.write_text("\n".join(f"{key}:FILEPATH={value.as_posix()}"
+                                           for key, value in entries) + "\n", encoding="utf-8")
+                result = subprocess.run(
+                    ["cmake", f"-DUE_OPENSSL_CACHE={cache}", f"-DUE_OPENSSL_ROOT={root}",
+                     "-P", str(helper)], capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode == 0, expected,
+                                 result.stdout + result.stderr)
+
+            check(paths.items(), True)
+            check((paths | {"LIB_EAY_RELEASE": outside}).items(), False)
+            check((paths | {"SSL_EAY_DEBUG": root / "missing.lib"}).items(), False)
+            check([(key, value) for key, value in paths.items() if key != "LIB_EAY_DEBUG"], False)
+            check([*paths.items(), ("SSL_EAY_RELEASE", paths["SSL_EAY_RELEASE"])], False)
+            check((paths | {"OPENSSL_INCLUDE_DIR": root}).items(), False)
+            if os.name != "nt":
+                link = root / "escape.lib"
+                link.symlink_to(outside)
+                check((paths | {"LIB_EAY_RELEASE": link}).items(), False)
 
 
 class ArchiveTests(unittest.TestCase):
@@ -173,7 +300,7 @@ class CurrentTreeTests(unittest.TestCase):
             build(rev, providers[:-1], reference)
 
     def test_provider_guards(self):
-        self.assertEqual(sum(map(len, EXPECTED.values())), 53)
+        self.assertEqual(sum(map(len, EXPECTED.values())), 58)
         self.assertIn('assurance.yml', EXPECTED)
         self.assertEqual(complete_list({'total_count': 1, 'jobs': [1]}, 'jobs'), [1])
         with self.assertRaises(ValueError):
@@ -194,7 +321,8 @@ class AnalysisShardTests(unittest.TestCase):
         self.receipts = [
             {"revision": "a" * 40, "index": index, "plan": plan_digest(self.tasks),
              "counts": list(map(len, groups)), "commands": len(group),
-             "configured": 5, "excluded": 2, "compiler": "clang reference", "reviewed": index}
+             "configured": 5, "excluded": len(WINDOWS_ONLY_SOURCES),
+             "compiler": "clang reference", "reviewed": index}
             for index, group in enumerate(groups)]
 
     def test_partition(self):
@@ -212,7 +340,7 @@ class AnalysisShardTests(unittest.TestCase):
         self.assertEqual(validate_receipts(self.receipts, "a" * 40)["commands"], len(self.tasks))
         for field, value in (("index", 1), ("plan", "b" * 64), ("commands", 99),
                              ("compiler", "different"), ("revision", "b" * 40),
-                             ("counts", [1, 2, 3, 4])):
+                             ("counts", [1, 2, 3, 4]), ("excluded", 2), ("excluded", 4)):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 validate_receipts([dict(self.receipts[0], **{field: value}), *self.receipts[1:]], "a" * 40)
         with self.assertRaises(ValueError):

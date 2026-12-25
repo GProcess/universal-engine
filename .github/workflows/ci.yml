@@ -25,6 +25,11 @@ jobs:
   impact:
     uses: ./.github/workflows/impact.yml
 
+  openssl:
+    needs: impact
+    if: ${{ needs.impact.result == 'success' && needs.impact.outputs.full == 'true' }}
+    uses: ./.github/workflows/openssl-windows.yml
+
   formatting:
     name: Formatting
     needs: impact
@@ -65,7 +70,7 @@ jobs:
 
   msvc-debug:
     name: Windows / MSVC / debug
-    needs: impact
+    needs: [impact, openssl]
     if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
     runs-on: windows-2025
     timeout-minutes: 15
@@ -83,6 +88,10 @@ jobs:
 
       - name: Verify OpenSSL development installation
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UE_OPENSSL_ARTIFACT_ID: ${{ needs.openssl.outputs.artifact-id }}
+          UE_OPENSSL_ARTIFACT_DIGEST: ${{ needs.openssl.outputs.artifact-digest }}
         run: .github/scripts/setup_openssl.ps1
 
       - name: Configure, build and test
@@ -122,7 +131,7 @@ jobs:
 
   msvc-release:
     name: Windows / MSVC / release
-    needs: impact
+    needs: [impact, openssl]
     if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
     runs-on: windows-2025
     timeout-minutes: 15
