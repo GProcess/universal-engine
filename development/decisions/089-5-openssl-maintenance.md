@@ -93,11 +93,58 @@ controls for other counts, and include the actual probe in MSVC native
 static analysis. Existing engine diagnostic dispositions and other
 analysis gates remain unchanged.
 
+## RC-0895-03 — Authenticated official source
+
+The second candidate `98815e110699d7c65d1500b16400cff87c224b4c` confirmed NotSigned on
+all inspected MSI downloads after the correct hash, with no extraction
+or execution. Formatting and Linux analyzer corrections passed. The
+maintainer [approved RC-0895-03](https://github.com/GProcess/universal-engine/pull/120#issuecomment-8072130916)
+on 2026-12-25. The MSI acquisition path above is superseded, not a
+permitted fallback. Use the official 3.5.10 source release:
+
+- https://github.com/openssl/openssl/releases/tag/openssl-3.5.10
+- Tarball: 53337293 bytes, SHA-256 `809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03`.
+- Detached signature: 931 bytes, SHA-256 `4e5d2a47208b18db1859b1c612bdb09b57a53c2941b643ace215081a0582798d`.
+- [Canonical primary signing fingerprint](https://www.openssl-library.org/source/):
+  `B146647E45A7B33947AB226B2A2C87D161692D40`. Import official
+  pubkeys.asc into a fresh isolated keyring; require successful GnuPG
+  verification, one valid signature linked to the pinned primary key,
+  and no expiry/revocation/error status before source extraction.
+
+One bounded Windows x64 producer per full workflow builds official
+VC-WIN64A, shared Release with native Perl, NASM, MSVC and nmake. Use
+no-tests to build the qualification dependency, not the upstream test
+suite; no claim that upstream's exhaustive tests were executed. Actual
+engine Debug and Release link to the same built shared runtime and
+import libraries (OpenSSL-owned objects use the OpenSSL release API
+for allocation and destruction). Verify runtime location and exact
+header/version in each consumer. Retain upstream config, license and
+applicable dynamic modules; set explicit relocated configuration/module
+paths for CI. No product dependency or installed distribution membership
+changes.
+
+Producer and consumer receipts identify exact GitHub revision, run,
+attempt, authenticated source, signer and compiler. Transfer only
+bounded regular-file kit inventory, with per-file hashes and the
+provider's original ZIP digest checked before safe extraction. No
+shared cache, cross-run or previous-attempt fallback. Existing native
+and independent SDK checks remain mandatory; failed producer prevents
+Windows qualification and required gates passing. Existing Linux work
+retains its own package gate. The additional producer is recorded in
+each full workflow inventory, giving 58 jobs rather than 53. Required
+named protection gates are unchanged. Dependency and workflow changes
+require full PR and full main qualification, not exact-tree reuse.
+
+No new OpenSSL binaries enter the engine's nine publishable archives.
+The CI-only kit includes the upstream license. Record actual producer
+and consumer evidence, original kit bytes and final engine distribution
+audits before SBOM/release preparation.
+
 ## Required evidence
 
 Run all five full PR and main workflows because qualification inputs
-and scripts change. Inspect actual Windows acquisition, signature,
-administrative extraction, Debug and Release probes, cache receipts
+and scripts change. Inspect actual official Windows source acquisition, signature,
+MSVC build, same-run original kit, Debug and Release probes, cache receipts
 and real native/installed remote TLS and independent-process controls.
 Verify Linux package revisions, no-app/library-only, native confinement,
 sanitizers and analysis, benchmark/coverage gates. Require all applicable

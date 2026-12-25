@@ -23,9 +23,14 @@ jobs:
   impact:
     uses: ./.github/workflows/impact.yml
 
-  work:
+  openssl:
     needs: impact
-    if: ${{ needs.impact.outputs.full != 'false' }}
+    if: ${{ needs.impact.result == 'success' && needs.impact.outputs.full == 'true' }}
+    uses: ./.github/workflows/openssl-windows.yml
+
+  work:
+    needs: [impact, openssl]
+    if: ${{ always() && needs.impact.outputs.full != 'false' }}
     name: Qualification work / ${{ matrix.toolchain }} / ${{ matrix.mode }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
@@ -116,6 +121,10 @@ jobs:
 
       - name: Verify OpenSSL development installation
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UE_OPENSSL_ARTIFACT_ID: ${{ needs.openssl.outputs.artifact-id }}
+          UE_OPENSSL_ARTIFACT_DIGEST: ${{ needs.openssl.outputs.artifact-digest }}
         run: .github/scripts/setup_openssl.ps1
 
       - name: Configure, build and qualify

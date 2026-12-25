@@ -1,5 +1,15 @@
 # Development workflow changelog
 
+## 2026-12-25 — Authenticated OpenSSL source qualification
+
+- RC-0895-03 supersedes the refused unsigned MSI with exact upstream
+  SHA-256/PGP verification and bounded native Windows source builds.
+- One producer per full workflow; fail-closed same-run provider ZIP and
+  kit inventory verification, no cross-run cache. Preserve all required
+  gate names and native/installed consumer checks.
+- Full qualification job inventory adds five authenticated producers.
+  See [approved sourcing](decisions/089-5-openssl-maintenance.md).
+
 ## 2026-12-25 — RC OpenSSL qualification maintenance
 
 - Pin the full Windows OpenSSL 3.5.10 LTS development kit by provider

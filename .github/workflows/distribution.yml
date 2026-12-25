@@ -25,6 +25,11 @@ jobs:
   impact:
     uses: ./.github/workflows/impact.yml
 
+  openssl:
+    needs: impact
+    if: ${{ needs.impact.result == 'success' && needs.impact.outputs.full == 'true' }}
+    uses: ./.github/workflows/openssl-windows.yml
+
   linux-gcc-producer:
     needs: impact
     if: ${{ needs.impact.outputs.full != 'false' }}
@@ -324,8 +329,8 @@ jobs:
           retention-days: 14
 
   windows-producer:
-    needs: impact
-    if: ${{ needs.impact.outputs.full != 'false' }}
+    needs: [impact, openssl]
+    if: ${{ always() && needs.impact.outputs.full != 'false' }}
     name: Distribution work / Windows / MSVC / producer
     runs-on: windows-2025
     timeout-minutes: 20
@@ -339,6 +344,10 @@ jobs:
           persist-credentials: false
       - name: Verify OpenSSL development installation
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UE_OPENSSL_ARTIFACT_ID: ${{ needs.openssl.outputs.artifact-id }}
+          UE_OPENSSL_ARTIFACT_DIGEST: ${{ needs.openssl.outputs.artifact-digest }}
         run: .github/scripts/setup_openssl.ps1
       - name: Build native producer and stage distributions
         shell: pwsh
@@ -369,7 +378,7 @@ jobs:
           retention-days: 14
 
   windows-consumers:
-    needs: [impact, windows-producer]
+    needs: [impact, openssl, windows-producer]
     if: ${{ needs.impact.outputs.full != 'false' }}
     name: Distribution work / Windows / MSVC / ${{ matrix.role }}
     runs-on: windows-2025
@@ -385,6 +394,10 @@ jobs:
           persist-credentials: false
       - name: Verify OpenSSL development installation
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UE_OPENSSL_ARTIFACT_ID: ${{ needs.openssl.outputs.artifact-id }}
+          UE_OPENSSL_ARTIFACT_DIGEST: ${{ needs.openssl.outputs.artifact-digest }}
         run: .github/scripts/setup_openssl.ps1
       - name: Qualify staged SDK
         shell: pwsh

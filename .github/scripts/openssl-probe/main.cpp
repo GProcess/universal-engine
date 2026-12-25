@@ -5,7 +5,6 @@
 #include <openssl/crypto.h>
 #include <openssl/ssl.h>
 
-#include <array>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -24,14 +23,15 @@ namespace
         if (!module)
             return false;
 
-        std::array<wchar_t, 32768> path{};
+        std::wstring path(32768, L'\0');
         const auto length =
             GetModuleFileNameW(module, path.data(), static_cast<DWORD>(path.size()));
         if (length == 0 || length >= path.size())
             return false;
 
         std::error_code error;
-        const auto loaded = std::filesystem::path(std::wstring(path.data(), length));
+        path.resize(length);
+        const auto loaded = std::filesystem::path(path);
         return std::filesystem::equivalent(loaded, bin / name, error) && !error;
     }
 } // namespace

@@ -3,63 +3,22 @@ $PSNativeCommandUseErrorActionPreference = $true
 
 function Get-HostedOpenSsl {
     if ($env:RUNNER_ARCH -ne "X64" -or -not [Environment]::Is64BitOperatingSystem -or
-        -not $env:RUNNER_TEMP -or -not $env:GITHUB_ENV -or -not $env:GITHUB_PATH) {
-        throw "Expected a hosted x64 Windows qualification runner."
+        -not $env:RUNNER_TEMP -or -not $env:GITHUB_ENV -or -not $env:GITHUB_PATH -or
+        -not $env:UE_OPENSSL_ARTIFACT_ID -or -not $env:UE_OPENSSL_ARTIFACT_DIGEST) {
+        throw "Expected exact same-run hosted Windows OpenSSL artifact."
     }
-
-    # Full x64 development kit, not the Light edition. The publisher's hash
-    # inventory is recorded in the RC-0895-02 decision. No mutable latest URL.
-    $expectedHash = "de2ed29c29fc2ad9ebfc2dc8cc76f1e4a4c413a265e49bec2532b49f21719042"
-    $work = Join-Path $env:RUNNER_TEMP "ue-openssl-$([guid]::NewGuid().ToString('N'))"
-    $image = Join-Path $work "image"
-    New-Item -ItemType Directory -Path $image | Out-Null
-    $msi = Join-Path $work "Win64OpenSSL-3_5_10.msi"
-    Invoke-WebRequest -Uri "https://slproweb.com/download/Win64OpenSSL-3_5_10.msi" -OutFile $msi -TimeoutSec 120 -MaximumRetryCount 1
-    $digest = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
-    if ((Get-Item -LiteralPath $msi).Length -ne 297844736 -or $digest -ne $expectedHash) {
-        throw "OpenSSL development kit size or SHA-256 mismatch."
-    }
-    $signature = Get-AuthenticodeSignature -LiteralPath $msi
-    # Report the public certificate identity and verification outcome even on
-    # refusal. A matching digest does not replace publisher authentication.
-    Write-Host "OpenSSL development kit verified size and SHA256=$digest"
-    Write-Host "Authenticode status=$($signature.Status); message=$($signature.StatusMessage)"
-    if ($signature.SignerCertificate) {
-        Write-Host "Authenticode subject=$($signature.SignerCertificate.Subject)"
-        Write-Host "Authenticode issuer=$($signature.SignerCertificate.Issuer)"
-        Write-Host "Authenticode thumbprint=$($signature.SignerCertificate.Thumbprint)"
-    }
-    if ($signature.TimeStamperCertificate) {
-        Write-Host "Authenticode timestamp issuer=$($signature.TimeStamperCertificate.Issuer)"
-    }
-    if ($signature.Status -ne "Valid" -or -not $signature.SignerCertificate -or
-        $signature.SignerCertificate.Subject -notmatch 'Shining Light Productions') {
-        throw "OpenSSL development kit publisher signature not verified."
-    }
-    Write-Host "OpenSSL development kit SHA256=$digest; signer=$($signature.SignerCertificate.Subject)"
-
-    # An administrative image is extracted into the disposable job directory.
-    # Do not install, uninstall, or alter machine-wide OpenSSL configuration.
-    $log = Join-Path $work "extract.log"
-    $arguments = @("/a", ('"{0}"' -f $msi), "/qn", "/norestart",
-        ('TARGETDIR="{0}"' -f $image), "/l*v", ('"{0}"' -f $log))
-    $process = Start-Process -FilePath (Join-Path $env:SystemRoot "System32/msiexec.exe") -ArgumentList $arguments -Wait -PassThru
-    if ($process.ExitCode -ne 0) {
-        throw "OpenSSL administrative extraction failed: $($process.ExitCode)"
-    }
-
-    $roots = @(Get-ChildItem -LiteralPath $image -File -Recurse -Filter "ssl.h" |
-        Where-Object { $_.Directory.Name -eq "openssl" -and $_.Directory.Parent.Name -eq "include" } |
-        ForEach-Object { $_.Directory.Parent.Parent.FullName } |
-        Where-Object { Test-Path -LiteralPath (Join-Path $_ "bin/openssl.exe") -PathType Leaf } |
-        Sort-Object -Unique)
-    if ($roots.Count -ne 1) { throw "Expected one extracted OpenSSL development root." }
-    return $roots[0]
+    $root = Join-Path $env:RUNNER_TEMP "ue-ossl-$([guid]::NewGuid().ToString('N').Substring(0,8))"
+    python -B (Join-Path $PSScriptRoot "openssl_artifact.py") consume $env:UE_OPENSSL_ARTIFACT_ID $env:UE_OPENSSL_ARTIFACT_DIGEST $root | Write-Host
+    Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
+    return $root
 }
 
 function Test-HostedOpenSsl($root) {
     $bin = Join-Path $root "bin"
     $env:OPENSSL_ROOT_DIR = $root
+    $env:OPENSSL_CONF = Join-Path $root "ssl/openssl.cnf"
+    $env:OPENSSL_MODULES = Join-Path $root "lib/ossl-modules"
+    $env:OPENSSL_ENGINES = Join-Path $root "lib/engines-3"
     $env:PATH = "$bin;$env:PATH"
 
     $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio/Installer/vswhere.exe"
@@ -80,6 +39,9 @@ function Test-HostedOpenSsl($root) {
         "UE_QUALIFICATION_OPENSSL_PROBE_$($config.ToUpperInvariant())=$executable" >> $env:GITHUB_ENV
     }
     "UE_QUALIFICATION_OPENSSL_ROOT=$root" >> $env:GITHUB_ENV
+    "OPENSSL_CONF=$env:OPENSSL_CONF" >> $env:GITHUB_ENV
+    "OPENSSL_MODULES=$env:OPENSSL_MODULES" >> $env:GITHUB_ENV
+    "OPENSSL_ENGINES=$env:OPENSSL_ENGINES" >> $env:GITHUB_ENV
 }
 
 if ($IsWindows) {
@@ -116,6 +78,7 @@ if ($IsWindows) {
         }
     }
 } elseif ($IsLinux) {
+    Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
     if ($env:GITHUB_ACTIONS -eq "true" -and $env:RUNNER_ENVIRONMENT -eq "github-hosted") {
         bash (Join-Path $PSScriptRoot "install_ubuntu_packages.sh") openssl
     }

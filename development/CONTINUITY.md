@@ -265,6 +265,8 @@ original exact-main results separately from the next candidate.
 [RC-0895-02](decisions/089-5-openssl-maintenance.md) is approved: refresh
 the Windows LTS qualification input, retain Ubuntu security-patched
 packages, and requalify before finalizing the RC supply-chain receipt.
+RC-0895-03 supersedes unsigned MSI sourcing with authenticated official
+source builds and exact same-run qualification kit handoff.
 G10 integrated RC/final acceptance remains open. No tag or publication
 authorized.
 Local synchronization can be grouped.

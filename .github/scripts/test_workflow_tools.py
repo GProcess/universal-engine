@@ -31,6 +31,89 @@ class ReleaseIdentityTests(unittest.TestCase):
                 release_identity(numeric + suffix + "\n")
 
 
+class OpenSSLArtifactTests(unittest.TestCase):
+    def test_signature_identity(self):
+        from openssl_artifact import FINGERPRINT, check_signature
+        signer = "A" * 40
+        status = (f"[GNUPG:] GOODSIG {signer[-16:]} OpenSSL\n"
+                  f"[GNUPG:] VALIDSIG {signer} 2026-12-01 1 0 4 0 1 10 00 {FINGERPRINT}\n")
+        self.assertEqual(check_signature(status), signer)
+        for rejected in (status.replace(FINGERPRINT, "B" * 40),
+                         status + "[GNUPG:] REVKEYSIG X\n",
+                         status + status, status.splitlines()[1], ""):
+            with self.subTest(rejected=rejected), self.assertRaises(ValueError):
+                check_signature(rejected)
+
+    def test_exact_kit(self):
+        from openssl_artifact import (FLAGS, FINGERPRINT, REQUIRED, SIGNATURE, SOURCE, VERSION,
+                                      digest, json_bytes, validate)
+        revision = "a" * 40
+        files = {name: name.encode() for name in REQUIRED}
+        manifest = {"schema": 1, "revision": revision, "run": "1", "attempt": "2",
+                    "version": VERSION, "source": SOURCE, "signature": SIGNATURE,
+                    "primary_key": FINGERPRINT, "signing_key": "A" * 40,
+                    "flags": FLAGS, "compiler": "19.51.1.0",
+                    "files": {name: digest(blob) for name, blob in files.items()}}
+        payload = files | {"openssl.json": json_bytes(manifest)}
+        self.assertEqual(validate(payload, revision, "1", "2")[1], files)
+        for rejected in (payload | {"bin/openssl.exe": b"changed"},
+                         payload | {"bin/unexpected.exe": b"unexpected"},
+                         payload | {"../escape": b"escape"},
+                         {name: blob for name, blob in payload.items() if name != "LICENSE.txt"},
+                         payload | {"openssl.json": json_bytes(manifest | {"attempt": "3"})}):
+            with self.subTest(keys=sorted(rejected)), self.assertRaises(ValueError):
+                validate(rejected, revision, "1", "2")
+
+
+    def test_same_run_provider_handoff(self):
+        from unittest.mock import patch
+        import openssl_artifact as kit
+        from windows_distribution import make_zip
+
+        revision = "a" * 40
+        files = {name: name.encode() for name in kit.REQUIRED}
+        manifest = {"schema": 1, "revision": revision, "run": "1", "attempt": "2",
+                    "version": kit.VERSION, "source": kit.SOURCE, "signature": kit.SIGNATURE,
+                    "primary_key": kit.FINGERPRINT, "signing_key": "A" * 40,
+                    "flags": kit.FLAGS, "compiler": "19.51.1.0",
+                    "files": {name: kit.digest(blob) for name, blob in files.items()}}
+        inner = make_zip(files | {"openssl.json": kit.json_bytes(manifest)})
+        outer = make_zip({"openssl-kit.zip": inner})
+        digest = kit.digest(outer)
+        artifact = {"name": "openssl-windows-2", "id": 7, "expired": False,
+                    "digest": "sha256:" + digest}
+
+        class Response(io.BytesIO):
+            def geturl(self):
+                return "https://example.invalid/zip"
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def consume(rows, blob, target, requested=digest):
+                with patch.object(kit, "context", return_value=(revision, "1", "2")), \
+                     patch.dict(os.environ, {"GITHUB_REPOSITORY": "example/repo"}), \
+                     patch.object(kit, "data", return_value={"total_count": len(rows),
+                                                           "artifacts": rows}), \
+                     patch.object(kit, "request", side_effect=lambda path: Response(blob)):
+                    kit.consume("7", requested, target)
+
+            consume([artifact], outer, root / "valid")
+            self.assertEqual({name: (root / "valid" / name).read_bytes() for name in files}, files)
+            cases = [
+                ([artifact | {"name": "openssl-windows-1"}], outer, digest),
+                ([artifact | {"id": 8}], outer, digest),
+                ([artifact | {"expired": True}], outer, digest),
+                ([artifact, artifact], outer, digest),
+                ([artifact], outer + b"bad", digest),
+                ([artifact], outer, "f" * 64),
+            ]
+            for index, (rows, blob, requested) in enumerate(cases):
+                target = root / str(index)
+                with self.subTest(index=index), self.assertRaises(ValueError):
+                    consume(rows, blob, target, requested)
+                self.assertFalse(target.exists())
+
+
 class OpenSSLQualificationCacheTests(unittest.TestCase):
     def test_exact_root_and_refusals(self):
         helper = Path(__file__).resolve().parents[2] / "cmake/QualificationOpenSSL.cmake"
@@ -217,7 +300,7 @@ class CurrentTreeTests(unittest.TestCase):
             build(rev, providers[:-1], reference)
 
     def test_provider_guards(self):
-        self.assertEqual(sum(map(len, EXPECTED.values())), 53)
+        self.assertEqual(sum(map(len, EXPECTED.values())), 58)
         self.assertIn('assurance.yml', EXPECTED)
         self.assertEqual(complete_list({'total_count': 1, 'jobs': [1]}, 'jobs'), [1])
         with self.assertRaises(ValueError):

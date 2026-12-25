@@ -42,6 +42,9 @@ EXPECTED = {
                       'Critical-path coverage', 'Bounded boundary fuzzing',
                       *(f'Clang static analysis / shard {i}' for i in range(4))},
 }
+OPENSSL_PRODUCER = 'openssl / Build authenticated OpenSSL'
+for names in EXPECTED.values():
+    names.add(OPENSSL_PRODUCER)
 MAX_ZIP = 512 * 1024 * 1024
 
 
