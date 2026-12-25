@@ -30,6 +30,9 @@ EXPECTED = {
     'qualification.yml': {IMPACT, *(f'Qualification / {c}' for c in ('MSVC', 'GCC', 'Clang')),
                           *(f'Qualification work / {c} / {m}' for c in ('MSVC', 'GCC', 'Clang')
                             for m in ('options', 'benchmarks'))},
+    'assurance.yml': {IMPACT, 'Clang static analysis', 'MSVC native static analysis',
+                      'Critical-path coverage', 'Bounded boundary fuzzing',
+                      *(f'Clang static analysis / shard {i}' for i in range(4))},
 }
 MAX_ZIP = 512 * 1024 * 1024
 
@@ -83,7 +86,8 @@ def collect(repository, head, revision, event, runs, directory):
                 git('rev-parse', head + '^{tree}') == git('rev-parse', revision + '^{tree}'),
                 'PR source tree differs from exact candidate')
     prefix = f'/repos/{repository}/actions'
-    require(len(set(runs.values())) == 4, 'Duplicate run identity')
+    require(set(runs) == set(EXPECTED) and len(set(runs.values())) == len(EXPECTED),
+            'Missing or duplicate run identity')
     reports, artifacts = [], []
     for workflow, run_id in runs.items():
         run = data(f'{prefix}/runs/{run_id}')

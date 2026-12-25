@@ -8,6 +8,7 @@ import tempfile
 import unittest
 import zipfile
 
+from analysis_shards import collect, partition, plan_digest, validate_receipts
 from audit_distributions import (library_only_parity, read_archive, safe_path,
                                  verify_documentation_links, verify_source)
 from cache_probe import isolated_environment
@@ -159,7 +160,8 @@ class CurrentTreeTests(unittest.TestCase):
             build(rev, providers[:-1], reference)
 
     def test_provider_guards(self):
-        self.assertEqual(sum(map(len, EXPECTED.values())), 27)
+        self.assertEqual(sum(map(len, EXPECTED.values())), 36)
+        self.assertIn('assurance.yml', EXPECTED)
         self.assertEqual(complete_list({'total_count': 1, 'jobs': [1]}, 'jobs'), [1])
         with self.assertRaises(ValueError):
             complete_list({'total_count': 2, 'jobs': [1]}, 'jobs')
@@ -167,6 +169,65 @@ class CurrentTreeTests(unittest.TestCase):
         self.assertEqual(seconds('2026-01-01T00:00:00Z', '2026-01-01T00:00:05Z'), 5)
         with self.assertRaises(ValueError):
             seconds('2026-01-01T00:00:05Z', '2026-01-01T00:00:00Z')
+
+
+class AnalysisShardTests(unittest.TestCase):
+    def setUp(self):
+        self.tasks = [("/build", ("clang++-19", f"-DROLE={role}", name), name)
+                      for name, count in (("a.cpp", 5), ("b.cpp", 3), ("c.cpp", 2),
+                                          ("d.cpp", 2), ("e.cpp", 1))
+                      for role in range(count)]
+        groups = partition(self.tasks)
+        self.receipts = [
+            {"revision": "a" * 40, "index": index, "plan": plan_digest(self.tasks),
+             "counts": list(map(len, groups)), "commands": len(group),
+             "configured": 5, "excluded": 2, "compiler": "clang reference", "reviewed": index}
+            for index, group in enumerate(groups)]
+
+    def test_partition(self):
+        groups = partition(self.tasks)
+        self.assertEqual(groups, partition(list(reversed(self.tasks))))
+        self.assertEqual(sorted(self.tasks), sorted(task for group in groups for task in group))
+        sources = [{task[2] for task in group} for group in groups]
+        self.assertEqual(sum(map(len, sources)), len(set.union(*sources)))
+        with self.assertRaises(ValueError):
+            partition(self.tasks + [self.tasks[0]])
+        with self.assertRaises(ValueError):
+            partition(self.tasks, 6)
+
+    def test_complete_receipts(self):
+        self.assertEqual(validate_receipts(self.receipts, "a" * 40)["commands"], len(self.tasks))
+        for field, value in (("index", 1), ("plan", "b" * 64), ("commands", 99),
+                             ("compiler", "different"), ("revision", "b" * 40),
+                             ("counts", [1, 2, 3, 4])):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                validate_receipts([dict(self.receipts[0], **{field: value}), *self.receipts[1:]], "a" * 40)
+        with self.assertRaises(ValueError):
+            validate_receipts(self.receipts[:-1], "a" * 40)
+
+    def test_provider_shard_gate(self):
+        import json
+        jobs = [{"name": f"Clang static analysis / shard {i}", "id": i + 1,
+                 "status": "completed", "conclusion": "success",
+                 "steps": [{"name": name, "conclusion": "success"} for name in
+                           ("Analyze distinct compilation commands", "Preserve static analysis evidence")]}
+                for i in range(4)]
+        def read(path):
+            return {"total_count": len(jobs), "jobs": jobs}
+        def log(path):
+            index = int(path.split("/")[-2]) - 1
+            return "2026-12-25T00:00:00.1Z Analyzer shard receipt: " + json.dumps(self.receipts[index])
+        self.assertEqual(collect("example/repo", "1", "1", "a" * 40, read, log)["commands"],
+                         len(self.tasks))
+        jobs[0]["conclusion"] = "skipped"
+        with self.assertRaises(ValueError):
+            collect("example/repo", "1", "1", "a" * 40, read, log)
+        jobs[0]["conclusion"] = "success"
+        with self.assertRaises(ValueError):
+            collect("example/repo", "1", "1", "a" * 40, read, lambda path: log(path) + "\n" + log(path))
+        jobs.pop()
+        with self.assertRaises(ValueError):
+            collect("example/repo", "1", "1", "a" * 40, read, log)
 
 
 class InventoryTests(unittest.TestCase):

@@ -1,5 +1,14 @@
 # Development workflow changelog
 
+## 2026-12-25 — Parallel qualification experiment
+
+- Maintainer approved critical-path optimization; split Clang analysis into
+  four source-group workers with the original fail-closed aggregate gate.
+- Include Quality assurance in baseline and exact-tree provider checks;
+  preserve native diagnostics, archive requirements and protection settings.
+- Full pre/post qualification, independent archives and measured comparison
+  required. See [optimization record](decisions/ci-critical-path-optimization.md).
+
 Workflow revisions are identified by Git commits and dated entries, not independent version numbers. See [unified versioning](VERSIONING.md).
 
 ## 2026-12-23 — Exact-tree integration qualification

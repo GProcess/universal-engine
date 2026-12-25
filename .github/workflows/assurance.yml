@@ -20,12 +20,16 @@ jobs:
   impact:
     uses: ./.github/workflows/impact.yml
 
-  analyze:
+  analysis-shards:
     needs: impact
     if: ${{ needs.impact.outputs.full != 'false' }}
-    name: Clang static analysis
+    name: Clang static analysis / shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,15 +48,33 @@ jobs:
       - name: Test exact diagnostic disposition policy
         run: python3 -B .github/scripts/review_analysis_tests.py
       - name: Analyze distinct compilation commands
-        run: python3 -B .github/scripts/quality_assurance.py analyze build/assurance-analysis build/assurance-results/analysis
+        run: python3 -B .github/scripts/quality_assurance.py analyze build/assurance-analysis build/assurance-results/analysis --shard ${{ matrix.shard }}
       - name: Preserve static analysis evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: assurance-analysis-${{ github.run_attempt }}
+          name: assurance-analysis-shard-${{ matrix.shard }}-${{ github.run_attempt }}
           path: build/assurance-results/analysis/
           if-no-files-found: error
           retention-days: 14
+
+  analyze:
+    needs: [impact, analysis-shards]
+    if: ${{ always() && needs.impact.outputs.full != 'false' }}
+    name: Clang static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require complete analysis shard evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMPACT_RESULT: ${{ needs.impact.result }}
+          SHARDS_RESULT: ${{ needs.analysis-shards.result }}
+        run: python3 -B .github/scripts/analysis_shards.py
 
   windows-analyze:
     needs: impact

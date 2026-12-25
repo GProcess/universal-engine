@@ -193,7 +193,7 @@ def verify(repo, base, candidate, tree, read=data, read_logs=logs):
                 "Missing successful impact checks")
         # A provider-owned log records the actual checkout GITHUB_SHA, not
         # merely the PR head exposed by the workflow run API. Require the
-        # same full classification and exact base/test-merge across all four.
+        # same full classification and exact base/test-merge across all five.
         log = read_logs(f"{prefix}/actions/jobs/{impact['id']}/logs")
         rows = [line for line in log.splitlines() if re.search(r"\bImpact: ", line)]
         require(len(rows) == 1, "Missing or ambiguous impact receipt")

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import os
 
+from analysis_shards import RECEIPT, SHARDS, partition, plan_digest
 from review_analysis import load_review, reference_controls, review_warnings
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -70,7 +71,7 @@ def analyzer_args(entry):
     return tuple(filtered + ["--analyze", "-Xanalyzer", "-analyzer-output=text", "-o", os.devnull])
 
 
-def analyze(build, results):
+def analyze(build, results, shard=None):
     database = json.loads((build / "compile_commands.json").read_text(encoding="utf-8"))
     tracked = tracked_sources()
     unique = {}
@@ -111,6 +112,9 @@ def analyze(build, results):
         raise ValueError(f"Unexpected unconfigured source inventory: {sorted(tracked - configured)}")
     reference_controls(results)
     tasks = sorted((directory, args, source) for (directory, args), source in unique.items())
+    groups = partition(tasks) if shard is not None else [tasks]
+    digest = plan_digest(tasks)
+    selected = groups[shard] if shard is not None else tasks
 
     def inspect(index_task):
         index, (directory, args, source) = index_task
@@ -128,12 +132,15 @@ def analyze(build, results):
                 "returncode": status, "warnings": warnings}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
-        records = list(executor.map(inspect, enumerate(tasks)))
+        records = list(executor.map(inspect, enumerate(selected)))
     report = {"configured_sources": sorted(configured),
               "not_configured": sorted(tracked - configured),
               "commands": records}
     write_json(results / "analysis.json", report)
     compiler = run(["clang++-19", "--version"], text=True, stdout=subprocess.PIPE).stdout.splitlines()[0]
+    manifest = load_review()
+    if compiler != manifest["compiler"]:
+        raise ValueError("Unexpected analyzer compiler identity")
     blobs = {}
 
     def blob(path):
@@ -142,7 +149,7 @@ def analyze(build, results):
                               stdout=subprocess.PIPE).stdout.strip()
         return blobs[path]
 
-    review = review_warnings(records, results, ROOT, load_review(), compiler, blob)
+    review = review_warnings(records, results, ROOT, manifest, compiler, blob)
     write_json(results / "diagnostic-review.json", review)
     failed = len(review["unexpected"])
     print(f"Static analysis: {len(records)} distinct commands; {len(configured)} files; "
@@ -150,6 +157,17 @@ def analyze(build, results):
           f"{len(tracked - configured)} unconfigured files")
     if failed:
         raise RuntimeError("Static analysis findings require review")
+    if shard is not None:
+        receipt = {"revision": run(["git", "rev-parse", "HEAD"], text=True,
+                                   stdout=subprocess.PIPE).stdout.strip(),
+                   "index": shard, "plan": digest, "counts": list(map(len, groups)),
+                   "commands": len(records), "configured": len(configured),
+                   "excluded": len(tracked - configured), "compiler": compiler,
+                   "reviewed": len(review["reviewed"])}
+        if receipt["revision"] != os.environ["GITHUB_SHA"]:
+            raise ValueError("Unexpected analyzer checkout")
+        write_json(results / "shard-receipt.json", receipt)
+        print(RECEIPT + json.dumps(receipt, sort_keys=True))
 
 
 def coverage(build, results):
@@ -205,9 +223,15 @@ def main():
     parser.add_argument("mode", choices=("analyze", "coverage"))
     parser.add_argument("build", type=Path)
     parser.add_argument("results", type=Path)
+    parser.add_argument("--shard", type=int, choices=range(SHARDS))
     args = parser.parse_args()
+    if args.mode != "analyze" and args.shard is not None:
+        parser.error("--shard is only valid for analyze")
     args.results.mkdir(parents=True, exist_ok=False)
-    (analyze if args.mode == "analyze" else coverage)(args.build.resolve(), args.results.resolve())
+    if args.mode == "analyze":
+        analyze(args.build.resolve(), args.results.resolve(), args.shard)
+    else:
+        coverage(args.build.resolve(), args.results.resolve())
 
 
 if __name__ == "__main__":
