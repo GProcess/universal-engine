@@ -233,10 +233,12 @@ on 2026-12-25.
 [Historical impact logs confirmed](https://github.com/GProcess/universal-engine/pull/103#issuecomment-8064560976).
 [Architecture, native and dynamic review qualified](https://github.com/GProcess/universal-engine/pull/104#issuecomment-8064891682).
 [Execution through composition review qualified and integrated (PR 105)](https://github.com/GProcess/universal-engine/pull/105#issuecomment-8065154453).
-Task 089.1 continues with [SDK terminology and installed navigation](decisions/089-1-documentation-audit.md#sdk-terminology-and-installed-navigation).
-Verify technical documentation, full qualification and actual distributions.
-Retain outstanding visual checks, SDK examples and the independent installed
-journey through 089.2–089.4.
+[SDK terminology and installed navigation qualified (PR 106)](https://github.com/GProcess/universal-engine/pull/106#issuecomment-8065631242).
+Task 089.1 retains its [outstanding visual review](decisions/089-1-documentation-audit.md#installed-documentation-review-and-independent-next-work).
+Advance the independent [089.2 documented SDK quickstart](decisions/089-2-sdk-quickstart.md)
+with executable controls. Verify full qualification and actual distributions;
+retain the remaining reference, visual, tutorial and installed journey gates
+through 089.4.
 Preserve all native and archive checks; no publication authorized.
 Local synchronization can be grouped.
 

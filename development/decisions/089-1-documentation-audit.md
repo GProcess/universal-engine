@@ -200,3 +200,22 @@ is retained; no additional rendering is claimed here. The remaining
 fragment/visual review and independent installed journey are outstanding.
 Technical document changes require full PR qualification and an independent
 archive audit; apply the actual integration classification on main.
+
+## Installed documentation review and independent next work
+
+[PR 106 is qualified and integrated](https://github.com/GProcess/universal-engine/pull/106#issuecomment-8065631242)
+at 82381d4f98e1b4bad081354d57d9aabee913395d. Its independent archive
+receipt and [source fragment review](https://github.com/GProcess/universal-engine/pull/106#issuecomment-8065362916)
+establish the corrected SDK navigation and four relative fragment
+occurrences, all matching the existing public-source-contract heading.
+No new rendered-anchor or visual proof is implied.
+
+Rechecked the original GCC Complete artifact 17847177397 against its
+provider SHA-256 and inner sidecar, then inventoried its 70 product
+documents and 181 Mermaid blocks in 62 documents: 159 flowcharts,
+13 state diagrams and nine sequence diagrams. This is an inventory,
+not a new rendering claim. Browser navigation is unavailable in the
+current environment; retain the outstanding visual review rather than
+waiving it. The PR 105 visual sample remains applicable. Advance the
+independent, already approved minimal SDK example work under 089.2 in
+parallel; do not mark 089.1 closed merely because this work advances.
