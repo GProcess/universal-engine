@@ -25,6 +25,47 @@ The arrows represent relationships, not automatic transitions.
 A request, acknowledgement, readiness, business outcome, and actual
 termination are separate facts.
 
+## Installed cancellation and time declarations
+
+All declarations below are in ue::execution. CancellationSource
+(ue/execution/Cancellation.hpp) owns a standard shared stop state, not
+a worker. Default construction is noexcept and absent. Move construction
+and assignment are noexcept; copying is deleted.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| CancellationSource::Create | Static noexcept TResult<CancellationSource>; allocation failure is not_enough_memory. |
+| IsValid | noexcept bool, stop_possible of the owned source. |
+| GetToken | noexcept std::stop_token by value. |
+| RequestStop | noexcept TResult<bool>; true on first request, false if already requested, InvalidState if absent. |
+
+Standard stop callbacks can execute synchronously inside RequestStop.
+Do not move or destroy the source during an active operation.
+
+CancellationAcknowledgement is a separate execution-side record.
+Default construction uses an empty token; explicit construction takes
+std::stop_token by value. Both constructors are noexcept. Copying,
+moving and assignment are deleted. IsStopRequested and IsAcknowledged
+are noexcept bool observations. Acknowledge returns noexcept
+TResult<bool>: InvalidState before a request, true for the first
+acknowledgement, false thereafter. The caller establishes the fact of
+handling; any concurrent access involving a write requires external
+synchronization. Neither request nor acknowledgement proves termination.
+
+Include ue/execution/Temporal.hpp. MonotonicClock aliases steady_clock;
+MonotonicDuration aliases its duration, Deadline its time_point, and
+OptionalDeadline is optional<Deadline>.
+
+| Function | Contract |
+| --- | --- |
+| MakeDeadline | Template constrained to exact Deadline and MonotonicDuration types by value; noexcept TResult<Deadline>. Negative duration is invalid_argument, overflow is value_too_large. |
+| IsExpired | Deadline and current Deadline by value; constexpr noexcept bool, true at equality or later. |
+| IsExpired | Const OptionalDeadline reference and current Deadline; constexpr noexcept bool, false for absence. |
+
+Perform unit conversion safely before MakeDeadline. The maximum
+time point remains a real deadline, not absence. The clock is local
+and monotonic, not a wall-clock or portable serialized instant.
+
 ## 2. Cancellation ownership and request semantics
 
 CancellationSource owns one standard stop source. Default construction

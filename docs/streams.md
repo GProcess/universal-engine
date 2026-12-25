@@ -19,6 +19,29 @@ flowchart LR
     Q -->|"Drain then EOF"| C
 ```
 
+## Installed byte stream declarations
+
+Include ue/execution/ByteStream.hpp. ByteStream is a noncopyable,
+nonmovable bounded native owner with no public default constructor.
+All operations below are noexcept.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| Create | Static TResult<unique_ptr<ByteStream>> from size_t capacity. Zero is invalid_argument, capacity exceeding ptrdiff_t max or length limit is value_too_large, allocation failure not_enough_memory. |
+| Capacity | size_t immutable byte capacity. |
+| TryWrite | span<const byte>; TResult<size_t> admitted nonempty prefix. Failure admits no bytes. |
+| TryRead | span<byte>; TResult<size_t> bytes copied into only the returned prefix. |
+| Close | TResult<bool>; first permanent write closure true, subsequent false. |
+
+Empty spans are invalid_argument for both direct transfers. A full
+open stream returns no_buffer_space on write; empty open read returns
+resource_unavailable_try_again. A closed write returns broken_pipe;
+closed readers drain admitted bytes, then read succeeds with zero
+(permanent EOF). System errors preserve native codes. Keep caller
+buffers live and appropriately synchronized during transfer.
+End all concurrent use before destruction. A prefix is not a message,
+frame, all-or-nothing transaction or evidence of remote consumption.
+
 ## 2. Ownership and capacity
 
 ByteStream is a stable noncopyable and nonmovable object. Create

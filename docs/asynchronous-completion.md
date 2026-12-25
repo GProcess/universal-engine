@@ -15,6 +15,43 @@ flowchart LR
     O --> R[Typed observation result]
 ```
 
+## Installed completion declarations
+
+Include ue/execution/Completion.hpp. CCompletionPayload permits void,
+or a complete cv-unqualified non-array object, excluding in_place_t,
+unexpect_t and unexpected specializations, with nothrow move
+construction and destruction. The channel does not schedule work.
+
+TCompletionChannel<T> is an aggregate of Producer
+(TCompletionProducer<T>) and Observer (TCompletionObserver<T>).
+Its static Create returns TResult<TCompletionChannel<T>>; shared
+state allocation can fail with not_enough_memory, and future_error
+codes are preserved. Endpoints are absent by default, noncopyable,
+noexcept movable and move assignable.
+
+| Producer operation | Inputs and outcome |
+| --- | --- |
+| IsValid | noexcept bool, promise present. |
+| Publish | T&& of the exact non-void payload type, or no arguments for void; TResult<void>. Successful publication consumes the producer. |
+
+| Observer operation | Inputs and outcome |
+| --- | --- |
+| IsValid | noexcept bool, future valid. |
+| IsReady | TResult<bool>, non-consuming readiness observation. |
+| Wait | TResult<void>, unbounded non-consuming wait. |
+| WaitUntil | Exact Deadline by value; TResult<void>, checks readiness before expiry. |
+| WaitFor | Exact MonotonicDuration by value; TResult<void>, derives checked absolute deadline. |
+| Consume | TResult<T>, waits if needed and consumes future state. For void, successful result has no payload. |
+
+Except for presence observers, these methods are not declared
+noexcept. Invalid endpoints report InvalidState; waiting may report
+timed_out and future errors preserve the standard error code. Destroying
+or replacing an unpublished producer can make the observer ready with
+broken_promise; readiness is not success. Consume retains a nested
+business result as a payload rather than flattening it. Distinct
+endpoints can be used on separate threads; calls on the same endpoint
+must not overlap. No implicit cancellation, join or execution outcome.
+
 ## 2. Ownership and representation
 
 `ue::execution::TCompletionChannel<T>::Create()` returns a TResult of

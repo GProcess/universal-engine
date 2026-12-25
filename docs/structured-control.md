@@ -66,6 +66,48 @@ applicable. These are local progress facts, not proof of external effects.
 Exceptions follow the existing trusted invocation boundary. No partial
 result, forced interruption, implicit retry, compensation or rollback.
 
+## Installed structured control declarations
+
+Include ue/composition/ControlPlan.hpp.
+
+| Declaration | Public fields or call shape |
+| --- | --- |
+| SControlChild | Const SequencePlan reference wrapper Plan and SSequencePolicy Policy. |
+| ControlAdmissionOperation | Function pointer TResult<void>(ContractView, ArgumentSequenceView). |
+| SControlPolicy | Admit and AssessProperty default null; SArgumentValidationPolicy Arguments default empty. |
+| SControlScopes | SequenceAuthorityScopes Predicate, First, Second. |
+| SControlLimits | size_t MaxIterations and MaxInvocations. |
+| EControlPhase | Preflight, Admission, MandatoryProperties, BeforeExecution, Boundary, Predicate, Branch, Limit, Body, Finalizer, AfterExecution. |
+| SControlFailure | Phase, error_code Error, size_t CompletedIterations and CompletedInvocations, optional<bool> Branch, optional<SSequenceFailure> Child. |
+
+ControlPlan is noexcept copy/move constructible, neither assignable
+nor default constructible. Factories and structural operations
+are noexcept; execution is not.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| CreateConditional | ContractView interface, SControlChild predicate/whenTrue/whenFalse, const NativeRepresentation reference wrapper boolean, size_t maxInvocations; static TResult<ControlPlan>. |
+| CreateRepetition | Same interface/predicate, body and finalizer children, exact boolean association and SControlLimits; static TResult<ControlPlan>. |
+| CheckAssociations | TResult<void>; checks all children, admission callback presence, exact ports, bool predicate profile, coverage and budget. |
+| Interface | ContractView copy. |
+| ChargeExpansion | size_t& activations, size_t& invocations; TResult<void>. Charges conservative child/block and leaf budgets, including both conditional branches or bounded repeated children. Failure can leave earlier budget deductions applied. |
+| CheckScopes | SControlScopes; TResult<void>, checks all three scope shapes, even unselected children. |
+| Execute | ArgumentSequenceView, SControlPolicy, optional SSequenceControl; ControlResult. |
+| ExecuteScoped | Same inputs/policy with SControlScopes before optional control; ControlResult. |
+
+Missing child admission is permission_denied; unsupported shape or
+coverage is operation_not_supported; budget exhaustion value_too_large.
+Structural errors propagate. ControlResult aliases expected<ControlOutputs,
+SControlFailure>. The output owner is noexcept move constructible,
+neither copyable nor assignable nor publicly default constructible.
+Arguments returns noexcept ArgumentSequenceView on const lvalues
+(const rvalue deleted); CompletedIterations and CompletedInvocations
+return noexcept size_t, SelectedBranch returns noexcept optional<bool>.
+Retained body and final result owners release in reverse order.
+Callbacks and borrowed definitions remain trusted and live; the
+result neither proves effect rollback nor owns referenced external
+state.
+
 ## Qualification
 
 The independent native and installed SDK consumer exercises both branches,
