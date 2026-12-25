@@ -28,6 +28,53 @@ object types.
 They do not require inheritance from an engine-defined
 base class.
 
+### Installed public declarations
+
+All declarations below are in ue::information. Include the indicated
+installed header rather than relying on transitive includes.
+
+The concept CNativeObject in `ue/information/ValueView.hpp` requires
+an object type identical to its cv-unqualified type and for which sizeof
+is valid. It does not impose a semantic identity, trivial copyability,
+or copy construction.
+
+| Public operation | ValueView and MutableValueView |
+| --- | --- |
+| Default construction | noexcept; absent object and native type. |
+| Borrow | Static noexcept typed borrowing of a live lvalue. ValueView accepts const or mutable compatible objects; MutableValueView accepts mutable compatible objects only. ValueView's const rvalue overload is deleted. |
+| HasValue | noexcept bool observing whether the object pointer is present. |
+| NativeType | noexcept pointer to const std::type_info; null for an absent view. |
+| TryGet | noexcept typed pointer, const for ValueView and mutable for MutableValueView; null on absent or different native type. No conversion. |
+| MutableValueView::AsReadOnly | noexcept ValueView borrowing the same object and type, or an absent view. |
+
+The views are copyable and assignable without copying the object. The
+caller owns the object and preserves its lifetime and applicable access
+rules. RTTI and the typed pointer are native implementation information,
+not portable identities or independently verified provenance.
+
+Include `ue/information/Value.hpp` for exclusive ownership. Value is
+default constructible (absent), move constructible and move assignable,
+all noexcept; copying is deleted. Destruction releases owned storage.
+
+| Public operation | Contract |
+| --- | --- |
+| Make<T> | Static Value; forwards construction arguments to a newly owned compatible non-array object. No clone operation is enabled. |
+| MakeCopyable<T> | Static Value; additionally requires construction from const T& and enables explicit cloning. |
+| HasValue, NativeType | noexcept presence and native RTTI pointer observations. |
+| CanClone | noexcept bool; true only when an object and its explicit copy operation exist. |
+| Clone | TResult<Value>; independent owned copy through the enabled copy operation. Absent is InvalidState; no copy operation is operation_not_supported. |
+| AsReadOnly | noexcept const-lvalue-qualified ValueView; const rvalue overload deleted. |
+| AsMutable | noexcept lvalue-qualified MutableValueView. |
+| Reset | noexcept void, destroys held storage. |
+
+Make, MakeCopyable and Clone are not noexcept; allocation and applicable
+object construction/copy exceptions can propagate. Explicit cloning follows
+the stored type's copy semantics, not an engine-defined deep-copy rule.
+An absent owner produces absent views. Preserve the actual object's
+lifetime and native operation code across every borrowed use; reset,
+replacement and destruction can invalidate views. The owner and views
+supply no automatic concurrency control.
+
 ## 3. Representation Architecture
 
 ```mermaid
