@@ -195,7 +195,13 @@ reuse its native instance, catalog or lease anchor.
 
 ## Installed public declaration reference
 
-Quiesce closes admission and withdraws publication batches subject to dependencies and live authorization. Finish does not wait for outstanding leases. Instance release and module disposition are independently reported. Unload requires a separate positive host attestation covering external users, callbacks, imports and native threads through destruction. ReferenceReleased is not a general proof of OS unmapping. The coordinator must remain live; destructors do not initiate native lifecycle work.
+Quiesce closes admission and withdraws publication batches subject to
+dependencies and live authorization. Finish does not wait for outstanding
+leases. Instance release and module disposition are independently reported.
+Unload requires a separate positive host attestation covering external users,
+callbacks, imports and native threads through destruction. ReferenceReleased is
+not a general proof of OS unmapping. The coordinator must remain live;
+destructors do not initiate native lifecycle work.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -218,6 +224,9 @@ Include `ue/extension/NativeLifetime.hpp`; namespace `ue::extension`.
 - `ue_abi_status Status = UE_ABI_OK;`
 - `ENativeErrorDomain Domain = ENativeErrorDomain::None;`
 - `std::uint64_t NativeCode = 0;`
+
+**Namespace declarations (continued)**
+
 - `enum class EModuleDisposition { RetainedLoadOnly, RetainedUntrackedBorrow, RetainedProducerPolicy, RetainedHostPolicy, ReferenceReleased };`
 
 **struct SRemovalReceipt**

@@ -192,7 +192,13 @@ sanitizers and full pre/post qualification remain applicable.
 
 ## Installed public declaration reference
 
-Publication is explicitly admitted against an active instance and canonical host contracts. Entries and discovery are borrowed metadata snapshots, not lifetime leases or authorization. Acquire retains a scoped contribution lease; keep the coordinator and canonical definitions alive. Invocation performs fresh trust/admission checks and retains native status and conservative call facts; protected invocation uses host-owned effect mappings and current grants. External synchronization is required for owner and enumeration lifetimes.
+Publication is explicitly admitted against an active instance and canonical
+host contracts. Entries and discovery are borrowed metadata snapshots, not
+lifetime leases or authorization. Acquire retains a scoped contribution lease;
+keep the coordinator and canonical definitions alive. Invocation performs fresh
+trust/admission checks and retains native status and conservative call facts;
+protected invocation uses host-owned effect mappings and current grants.
+External synchronization is required for owner and enumeration lifetimes.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -218,6 +224,9 @@ Include `ue/extension/NativePublication.hpp`; namespace `ue::extension`.
 - `bool ProducerCalled = false;`
 - `ue_abi_status Status = UE_ABI_OK;`
 - `bool HostException = false;`
+
+**Namespace declarations (continued)**
+
 - `using NativeInvocationResult = std::expected<invocation::InvocationOutputs, SNativeInvocationFailure>;`
 - `inline constexpr std::size_t MaxNativeContributionLeases = 4096;`
 

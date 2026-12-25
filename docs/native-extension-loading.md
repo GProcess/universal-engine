@@ -137,7 +137,14 @@ allocators are not exhaustively intercepted.
 
 ## Installed public declaration reference
 
-The load phases separate selection, environment, preparation, integrity, trust, retention, native loading, symbol and ABI checks. NativeCodeMayHaveRun is conservative for load/symbol/ABI phases. Preparation pins and verifies the selected artifact; successful loading negotiates ABI but does not initialize an instance. A PreparedNativeArtifact is consumed by LoadNext, and native retention is bounded. Keep the loader, loaded module and borrowed metadata stable; destruction is not automatic proof of safe unload. Platform-specific implementation names in namespace detail are not supported public entry points.
+The load phases separate selection, environment, preparation, integrity, trust,
+retention, native loading, symbol and ABI checks. NativeCodeMayHaveRun is
+conservative for load/symbol/ABI phases. Preparation pins and verifies the
+selected artifact; successful loading negotiates ABI but does not initialize an
+instance. A PreparedNativeArtifact is consumed by LoadNext, and native
+retention is bounded. Keep the loader, loaded module and borrowed metadata
+stable; destruction is not automatic proof of safe unload. Platform-specific
+implementation names in namespace detail are not supported public entry points.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -164,6 +171,9 @@ Include `ue/extension/NativeLoadTypes.hpp`; namespace `ue::extension`.
 - `std::array<char, 256> Diagnostic{};`
 - `std::optional<abi::SAbiFailure> AbiFailure;`
 - `[[nodiscard]] bool NativeCodeMayHaveRun() const noexcept;`
+
+**Namespace declarations (continued)**
+
 - `enum class ENativeEnvironmentStage { Prepare, Load };`
 - `using NativeEnvironmentOperation = bool (*)(ENativeEnvironmentStage, const ExtensionMetadata&, const std::filesystem::path&, void*) noexcept;`
 

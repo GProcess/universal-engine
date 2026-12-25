@@ -97,7 +97,13 @@ same host and invocation policies, without a dynamic association list.
 
 ## Installed public declaration reference
 
-Point handles and bindings are scoped identities, not owners of point definitions or evidence of current eligibility. Register, associate, mutation, withdrawal and consumption have explicit host admission. Resolution yields a selected binding; consumption checks current association and admission again before the supplied operation. Maintain stable point and contribution definitions, respect catalog limits and do not reenter conflicting mutation. Selection alone neither invokes behavior nor grants authority.
+Point handles and bindings are scoped identities, not owners of point
+definitions or evidence of current eligibility. Register, associate, mutation,
+withdrawal and consumption have explicit host admission. Resolution yields a
+selected binding; consumption checks current association and admission again
+before the supplied operation. Maintain stable point and contribution
+definitions, respect catalog limits and do not reenter conflicting mutation.
+Selection alone neither invokes behavior nor grants authority.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -116,6 +122,9 @@ Include `ue/extension/ExtensionPoints.hpp`; namespace `ue::extension`.
 - `const contributions::ContributionView Owner;`
 - `const contract::ContractView Contract;`
 - `[[nodiscard]] TResult<void> CheckAssociations() const noexcept;`
+
+**Namespace declarations (continued)**
+
 - `enum class EPointAction { RegisterPoint, Associate, SetAvailability, WithdrawAssociation, WithdrawPoint, Consume };`
 - `using PointAdmissionOperation = TResult<void> (*)( EPointAction, const SPointDefinition&, const contributions::SContributionRegistration*);`
 

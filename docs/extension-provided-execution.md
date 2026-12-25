@@ -87,7 +87,14 @@ See [Custom Extension Points](custom-extension-points.md),
 
 ## Installed public declaration reference
 
-DeferredSubmission is a one-shot borrowed capability valid only within the synchronous trusted provider call. It may not be retained, transferred across threads or invoked by validators. Host policy independently admits the provider and selected target at applicable stages. The current supported profile is explicitly trusted pure native, not isolation. Execute owns worker and completion observation, joins before returning and preserves facts for launch, entry, delivery, expiry and stop. A timeout does not prove target termination or rollback.
+DeferredSubmission is a one-shot borrowed capability valid only within the
+synchronous trusted provider call. It may not be retained, transferred across
+threads or invoked by validators. Host policy independently admits the provider
+and selected target at applicable stages. The current supported profile is
+explicitly trusted pure native, not isolation. Execute owns worker and
+completion observation, joins before returning and preserves facts for launch,
+entry, delivery, expiry and stop. A timeout does not prove target termination
+or rollback.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -112,6 +119,9 @@ Include `ue/extension/ExtensionExecution.hpp`; namespace `ue::extension`.
 - `DeferredSubmission& operator=(const DeferredSubmission&) = delete;`
 - `[[nodiscard]] TResult<void> Launch() const noexcept;`
 - `[[nodiscard]] const SDeferredControl& Control() const noexcept;`
+
+**Namespace declarations (continued)**
+
 - `enum class EDeferredAdmissionStage { Submit, Release };`
 - `enum class EDeferredTarget { Unsupported, TrustedPureNative };`
 - `using DeferredProviderAuthorization = bool (*)(EDeferredAdmissionStage, contributions::ContributionView, const contributions::ContributionBinding&, void*) noexcept;`
@@ -132,6 +142,9 @@ Include `ue/extension/ExtensionExecution.hpp`; namespace `ue::extension`.
 - `std::size_t MaxWorkers;`
 - `std::size_t MaxArguments;`
 - `bool RequireIsolation = false;`
+
+**Namespace declarations (continued)**
+
 - `enum class EDeferredPhase { Selection, Admission, Submission, Launch, Release, Observation, Join, Target, Exception };`
 
 **struct SDeferredFacts**
@@ -157,6 +170,9 @@ Include `ue/extension/ExtensionExecution.hpp`; namespace `ue::extension`.
 
 - `invocation::InvocationOutputs Outputs;`
 - `SDeferredFacts Facts;`
+
+**Namespace declarations (continued)**
+
 - `using DeferredResult = std::expected<SDeferredSuccess, SDeferredFailure>;`
 
 **class ExtensionExecution final**

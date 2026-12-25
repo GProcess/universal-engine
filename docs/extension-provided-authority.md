@@ -86,7 +86,13 @@ See [Custom Extension Points](custom-extension-points.md),
 
 ## Installed public declaration reference
 
-This profile selects a subset of the host's existing scope by index, not by exposing raw grants or operation handles to the policy provider. Host authorization and live leases apply independently to the policy and target; selected indices are checked and authority is renewed before protected invocation. The unsupported/default profile refuses, and requiring unavailable isolation is not a fallback. Failure retains stage and conservative policy/target execution facts, not proof of effects or rollback.
+This profile selects a subset of the host's existing scope by index, not by
+exposing raw grants or operation handles to the policy provider. Host
+authorization and live leases apply independently to the policy and target;
+selected indices are checked and authority is renewed before protected
+invocation. The unsupported/default profile refuses, and requiring unavailable
+isolation is not a fallback. Failure retains stage and conservative
+policy/target execution facts, not proof of effects or rollback.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
@@ -123,6 +129,9 @@ Include `ue/extension/ExtensionAuthority.hpp`; namespace `ue::extension`.
 - `std::string_view Context;`
 - `std::span<const SPolicyRequirement> Requirements;`
 - `std::span<const SPolicyGrant> Grants;`
+
+**Namespace declarations (continued)**
+
 - `using AuthoritySelection = std::vector<std::size_t>;`
 - `enum class EAuthorityPolicyStage { Select, Invoke };`
 - `enum class EAuthorityPolicyProfile { Unsupported, TrustedNative };`
@@ -146,6 +155,9 @@ Include `ue/extension/ExtensionAuthority.hpp`; namespace `ue::extension`.
 
 - `invocation::InvocationOutputs Outputs;`
 - `SAuthorityPolicyFacts Facts;`
+
+**Namespace declarations (continued)**
+
 - `using AuthorityPolicyResult = std::expected<SAuthorityPolicySuccess, SAuthorityPolicyFailure>;`
 - `using AuthorityPolicyAuthorization = bool (*)(EAuthorityPolicyStage, const contributions::ContributionBinding&, const invocation::InvocationEndpoint&, const contributions::ContributionBinding&, const invocation::ProtectedInvocationEndpoint&, void*) noexcept;`
 

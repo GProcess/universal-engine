@@ -172,7 +172,13 @@ pre/post distribution qualification remain required.
 
 ## Installed public declaration reference
 
-The replacement facade owns two independent single-extension contexts. Prepare keeps candidate publication private; Switch selects the candidate only after compatibility and explicit current evidence checks. Acquired leases retain their generation; no implicit retry, revival, state migration or rollback is provided. WithdrawCurrent and FinishInactive are explicit lifetime operations, with distinct removal results. Calls are serialized by a nonblocking gate; preserve facade and canonical host definition lifetimes.
+The replacement facade owns two independent single-extension contexts. Prepare
+keeps candidate publication private; Switch selects the candidate only after
+compatibility and explicit current evidence checks. Acquired leases retain
+their generation; no implicit retry, revival, state migration or rollback is
+provided. WithdrawCurrent and FinishInactive are explicit lifetime operations,
+with distinct removal results. Calls are serialized by a nonblocking gate;
+preserve facade and canonical host definition lifetimes.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
