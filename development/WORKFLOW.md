@@ -87,13 +87,30 @@ listed in the classifier. The bounded plain-prose block has a fixed roadmap
 link and must preserve every byte of the original historical record, including
 measurements, examples, diagrams, references and headings. New, removed or
 nonregular documents, duplicate installed Markdown content and any alteration
-outside that annotation do not qualify for this additional case. Technical
-contract documents remain full. Annotation accuracy still requires review;
-the classifier cannot establish semantic truth. Existing archive membership
-and build inputs are unchanged. It requires successful push runs of all five
-workflows for the exact preceding main revision. Unknown events, manual dispatch, absent baseline evidence, technical contract documents, source/build/CI changes, package membership changes, changed examples, removals and mixed changes retain full qualification. Malformed eligible documentation fails the assessment. This is a limited syntactic check, not semantic review or Mermaid rendering.
+outside that annotation do not qualify for this additional case. Annotation accuracy still requires review;
+the classifier cannot establish semantic truth.
 
-For a verified documentation-only change, retain the previous native qualification evidence: no native build, sanitizer, allocation benchmark, distribution reconstruction or independent archive audit is required on either phase. The existing Complete documentation content may change; do not claim new archive bytes or publish a release. The next actual distribution build must include and qualify the updated content. Changing package membership or rules requires the full distribution gates. The eight existing required status names remain intact as individually named conditional jobs, so valid documentation-only changes skip native runner allocation. A failed or invalid impact assessment cannot satisfy the required CI checks.
+The maintainer-approved technical Markdown impact experiment extends the
+lightweight path to modifications of existing regular product Markdown only.
+Preserve non-Mermaid fenced blocks byte for byte, including their delimiters;
+keep the seven historical records under their separate strict policy. Derive
+installed Markdown membership from the unchanged canonical installation and
+package lists; check ordinary relative links in every affected profile, fence
+closure, whitespace and duplicate/nonregular documents. The SDK guide's exact
+minimal CMake/C++ selectors and extracted content must remain unchanged, and
+the consuming test script must match its reviewed Git blob. A changed or
+unknown consumer requires full qualification until its extraction contract is
+reviewed. Any new code that consumes documentation must extend the impact
+policy and controls before claiming lightweight reuse. Mermaid changes still
+require applicable visual/semantic review; no rendering proof follows from
+skipped compilation. This is not a generic Markdown waiver. It requires
+successful push runs of all five workflows for the exact preceding main
+revision. Unknown events, manual dispatch, absent baseline evidence,
+source/build/CI changes, package membership changes, changed examples,
+removals, ambiguous inputs and mixed native changes retain full qualification.
+Malformed eligible documentation fails assessment.
+
+For a verified documentation-only change, retain the previous native qualification evidence: no native build, sanitizer, allocation benchmark, distribution reconstruction or independent archive audit is required on either phase. Existing installed documentation content may change in Runtime, SDK or Complete; do not claim new archive bytes or publish a release. The next actual distribution build must include and qualify the updated content. Changing package membership or rules requires the full distribution gates. The eight existing required status names remain intact as individually named conditional jobs, so valid documentation-only changes skip native runner allocation. A failed or invalid impact assessment cannot satisfy the required CI checks.
 
 For other changes preserve the existing full pre-integration qualification and applicable local-only guarantees. Apply the approved [exact-tree integration equivalence](decisions/integration-equivalence.md) on main only when all checks below succeed; otherwise retain full post-integration qualification. Under AUTO-01 and AUTO-02, the qualified remote matrix is the primary release evidence; do not routinely repeat equivalent qualification on the maintainer's machine. Record the applicability and reason for any indispensable local evidence. No required protection setting is changed. Future CI consolidation or evidence reuse beyond this policy must demonstrate equivalent coverage and provenance; do not silently reduce guarantees.
 

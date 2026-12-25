@@ -215,3 +215,65 @@ Neither produced distributions. The receipt records the attempt-specific
 evidence and raw log limitation. Retain the PR 102 main native baseline.
 This closes the experiment for the approved scope. These observations
 do not establish a faster full matrix or a guaranteed elapsed time.
+
+## Technical Markdown impact experiment — maintainer request, 2026-12-25
+
+The maintainer explicitly requested removal of unnecessary full native
+qualification for documentation-only changes. PR 108 changes only
+existing SDK/ABI reference prose, tables and navigation plus development
+Markdown, yet the existing classifier selects the complete 53-job matrix.
+Do not cancel or reinterpret that already running qualification.
+
+Extend the existing documentation path to modifications of regular
+product Markdown, preserving raw non-Mermaid fenced blocks, exact
+historical annotation rules, package membership and successful prior
+main evidence. Validate links within each affected installed profile
+against the two canonical CMake lists, retaining existing repository
+link, fence, whitespace and duplicate checks. The SDK guide is an
+executable test input since PR 107; compare its exact selected snippets
+and refuse ambiguous or changed selectors. Bind this eligibility to
+the reviewed SdkTests.cmake Git blob. Unknown consumers, examples,
+new/deleted/renamed documents, nonregular modes, source or policy
+changes and any uncertain membership retain the full path. Mermaid
+and prose semantic/visual review remain independently required.
+No native/ABI contract, package layout, required status name, workflow
+matrix or release policy changes. New archive bytes are not qualified
+by this path; the next actual distribution or release qualification
+must include the updated documentation.
+
+The classifier change itself requires the full current PR matrix,
+independent original-byte archive audit and actual main integration
+qualification. Follow with a real eligible technical documentation
+candidate and measure both PR/main job inventories, elapsed span and
+retained evidence before declaring this optimization qualified. Expected
+eligible path: five impact jobs, 26 conditional skips and no native
+build or distribution generation. These are policy expectations,
+not measured results.
+
+### Focused development evidence
+
+[PR 108 integration](https://github.com/GProcess/universal-engine/pull/108#issuecomment-8066877375)
+qualified the previous reference increment. The policy files were
+prepared independently at dc27ce0dc467c71026cc69c7c455e4a8868c0c53;
+all five baseline policy paths are unchanged on integrated
+fdcad116eefe369522ab963305c2d8203977b1e8. Preserve the prepared branch.
+
+Reconstructed the exact candidate impact.py, test_impact.py and
+markdown_links.py in an isolated Python environment and verified
+their Git blob IDs against the repository. All 47 impact tests
+passed (31 retained, 16 new; observed 4.585 seconds). The
+reuse_qualification import was an inert stub; no provider reuse
+or hosted workflow qualification is claimed by this isolated test.
+
+Retrospective product-document replay used the two actual hash-verified
+PR 107/108 Complete archives and original SDK membership; 70 Complete
+and 68 SDK Markdown paths. The actual literal CMake installation and
+package SDK lists matched. Reconstructed just those lists in a disposable
+Git repository with original documents, supplied the actual reviewed
+SDK test blob identity from the pinned repository, and ran the exact
+candidate classifier. The PR 108 technical-document delta classified
+documentation; all six non-Mermaid SDK guide fences and the two extracted
+snippets are unchanged, ABI guide has no non-Mermaid fence. Changed
+SDK selector classified full. This is a retrospective focused control,
+not a hosted PR or complete source-tree replay. Full policy qualification
+and a real eligible PR/main experiment remain outstanding.

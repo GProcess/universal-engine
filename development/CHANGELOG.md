@@ -1,5 +1,14 @@
 # Development workflow changelog
 
+## 2026-12-25 — Technical Markdown impact experiment
+
+- Maintainer requested lightweight qualification for existing technical prose.
+- Preserve executable fences, actual SDK snippet selectors and reviewed consumer,
+  installed profile link membership and the historical evidence restrictions.
+- Retain the full matrix for changed/uncertain native inputs or package membership.
+- Full policy-change qualification and actual eligible PR/main evidence required.
+  See [optimization record](decisions/ci-critical-path-optimization.md).
+
 ## 2026-12-25 — Bounded historical documentation impact experiment
 
 - Retain qualified native evidence only for a distinct, bounded context note

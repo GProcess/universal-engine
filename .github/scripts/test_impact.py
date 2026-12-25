@@ -27,6 +27,25 @@ class ImpactTests(unittest.TestCase):
         self.write("docs/universal-vision.md", "# Vision\n")
         self.write("docs/roadmap.md", "# Roadmap\n")
         self.write("docs/native-results.md", "# Contract\n")
+        self.write("docs/distribution-compatibility.md", "# Distribution\n")
+        self.write("docs/user-guide.md", "# User guide\n")
+        self.write("docs/complete-only.md", "# Complete only\n")
+        self.write("docs/abi-compatibility.md", "# ABI\n")
+        self.guide = ("# SDK guide\n\n### Minimal CMake project\n\n"
+                      "```cmake\nproject(Example)\n```\n\n"
+                      "### Minimal program\n\n```cpp\nint main() {}\n```\n")
+        self.write(impact.SDK_GUIDE, self.guide)
+        self.write("LICENSE", "License\n")
+        sdk = ("native-results.md", "sdk-integration.md", "abi-compatibility.md")
+        self.write("cmake/Install.cmake", "set(ue_sdk_documents\n"
+                   + "".join(f'    "{name}"\n' for name in sdk) + ")\n")
+        self.write("cmake/Package.cmake",
+                   'set(common_files\n    "${UE_DATA_INSTALL_DIR}/docs/distribution-compatibility.md"\n)\n'
+                   'set(runtime_files\n    "${UE_DATA_INSTALL_DIR}/docs/user-guide.md"\n)\n'
+                   "set(sdk_files\n"
+                   + "".join('    "${UE_DATA_INSTALL_DIR}/docs/' + name + '"\n'
+                             for name in sdk) + ")\n")
+        self.write("tests/SdkTests.cmake", "# Reviewed snippet consumer\n")
         self.history = "docs/native-foundation-qualification.md"
         self.original = ("# Evidence\n\nMeasured 123 bytes.\n\n"
                          "| Metric | Value |\n| --- | --- |\n| Bytes | 123 |\n\n"
@@ -35,6 +54,10 @@ class ImpactTests(unittest.TestCase):
         self.write(self.history, self.original)
         self.write("src/main.cpp", "int main() {}\n")
         self.base = self.commit()
+        guard = patch.object(impact, "SDK_TESTS_BLOB",
+                             self.git("rev-parse", "HEAD:tests/SdkTests.cmake"))
+        guard.start()
+        self.addCleanup(guard.stop)
 
     def git(self, *args):
         return subprocess.check_output(["git", *args]).decode().strip()
@@ -83,6 +106,81 @@ class ImpactTests(unittest.TestCase):
 
     def test_contract(self):
         self.write("docs/native-results.md", "# Updated contract\n")
+        self.expect("documentation")
+
+    def test_technical_table_and_link(self):
+        self.write("docs/abi-compatibility.md",
+                   "# ABI\n\n| Contract | Reference |\n| --- | --- |\n"
+                   "| Native | [Results](native-results.md) |\n")
+        self.expect("documentation")
+
+    def test_technical_changed_example(self):
+        self.write("docs/native-results.md", "# Contract\n\n```cpp\nint x;\n```\n")
+        self.base = self.commit()
+        self.write("docs/native-results.md", "# Contract\n\n```cpp\nint y;\n```\n")
+        self.expect("full")
+
+    def test_technical_fence_delimiter_change(self):
+        self.write("docs/native-results.md", "# Contract\n\n```cpp\nint x;\n```\n")
+        self.base = self.commit()
+        self.write("docs/native-results.md", "# Contract\n\n~~~~cpp\nint x;\n~~~~\n")
+        self.expect("full")
+
+    def test_technical_mermaid_only(self):
+        self.write("docs/native-results.md",
+                   "# Contract\n\n```mermaid\nflowchart TD\n A --> B\n```\n")
+        self.expect("documentation")
+
+    def test_technical_profile_link(self):
+        self.write("docs/native-results.md", "# Contract\n\n[Complete](complete-only.md)\n")
+        self.expect("full")
+
+    def test_runtime_profile_link(self):
+        self.write("docs/user-guide.md", "# User guide\n\n[SDK](sdk-integration.md)\n")
+        self.expect("full")
+
+    def test_complete_profile_link(self):
+        self.write("docs/complete-only.md", "# Complete\n\n[SDK](sdk-integration.md)\n")
+        self.expect("documentation")
+
+    def test_technical_unknown_url_scheme(self):
+        self.write("docs/native-results.md", "# Contract\n\n[Local](file:///tmp/test)\n")
+        self.expect("full")
+
+    def test_technical_duplicate_document(self):
+        self.write("docs/native-results.md", "# ABI\n")
+        self.expect("full")
+
+    def test_technical_uncertain_membership(self):
+        self.write("cmake/Install.cmake", "# Unreviewed inventory\n")
+        self.base = self.commit()
+        self.write("docs/native-results.md", "# Updated contract\n")
+        self.expect("full")
+
+    def test_sdk_guide_prose(self):
+        self.write(impact.SDK_GUIDE, self.guide + "\n[ABI](abi-compatibility.md)\n")
+        self.expect("documentation")
+
+    def test_sdk_guide_changed_selector(self):
+        self.write(impact.SDK_GUIDE, self.guide.replace("### Minimal program", "### Example"))
+        self.expect("full")
+
+    def test_sdk_guide_duplicate_selector(self):
+        self.write(impact.SDK_GUIDE, self.guide + "\n### Minimal program\n")
+        self.expect("full")
+
+    def test_sdk_guide_selector_spacing(self):
+        self.write(impact.SDK_GUIDE, self.guide.replace("### Minimal program\n\n", "### Minimal program\n"))
+        self.expect("full")
+
+    def test_sdk_guide_changed_consumer(self):
+        self.write("tests/SdkTests.cmake", "# Unknown consumer\n")
+        self.base = self.commit()
+        self.write(impact.SDK_GUIDE, self.guide + "\nUpdated prose.\n")
+        self.expect("full")
+
+    def test_sdk_guide_changed_program(self):
+        self.write(impact.SDK_GUIDE, self.guide.replace("int main() {}", "int main() { return 1; }"))
         self.expect("full")
 
     def annotate(self, source, prose="This record describes a past milestone."):
