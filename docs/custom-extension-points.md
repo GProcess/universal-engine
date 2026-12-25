@@ -6,6 +6,13 @@ It is not a loader, executable endpoint, authority issuer or mandatory
 global registry. A contribution can introduce several points, and
 compatible providers can associate with more than one point.
 
+| Selected contribution | Host responsibility |
+| --- | --- |
+| [Loading](extension-provided-loading.md) | Verify the returned artifact and control staging and native admission. |
+| [Execution](extension-provided-execution.md) | Own the pending worker and renew admission before releasing it. |
+| [Interaction](extension-provided-interaction.md) | Own the directional streams and check the exchange. |
+| [Authority](extension-provided-authority.md) | Check the selected subset of live grants and enforce authority at the effect. |
+
 ```mermaid
 flowchart TD
     O["Introducing contribution"] --> P["Versioned point definition"]

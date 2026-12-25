@@ -129,7 +129,7 @@ sequenceDiagram
     C->>Q: TryReceive()
     Q-->>C: Unique payload or explicit failure
     C->>C: Validate contract and applicable authority
-    C->>C: Process or reject; publish outcome separately
+    C->>C: Process or reject, then publish the outcome separately
 ```
 
 FIFO is the order of actual admission under the mutex, not the
@@ -188,6 +188,10 @@ The [Round 43 record](https://github.com/GProcess/universal-engine/blob/main/dev
 contains MSG-43-01 through MSG-43-12. This is a representative
 implementation of explicit native interaction, not the universal
 message abstraction. Other topologies, payload ownership models,
-transports and synchronization strategies remain possible. Advanced
-waits, backpressure and failure semantics are deferred to Task 049;
-no new version, service, dependency or post-V1 product is required.
+transports and synchronization strategies remain possible.
+
+Use the direct channel for immediate attempts. If a producer must
+wait for space or a consumer must wait for a message, choose
+[TWaitingMessageChannel](flow-control.md) and supply the appropriate
+stop token and deadline. Successful admission still says nothing about
+the recipient's processing outcome.

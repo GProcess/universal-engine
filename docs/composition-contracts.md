@@ -59,9 +59,12 @@ validators execute during construction.
 existing `ContributionBinding` with the exact requested signature and
 facets. It rechecks structural binding associations, not availability,
 admission, authority or execution. There is no implicit lookup,
-substitution or repair. The executor and owned intermediate/output
-values are deferred to Task 072. Borrowed inputs and owned outputs
-must remain live through dependent calls; no hidden clone.
+substitution or repair.
+
+For an explicit execution order and owned intermediate values,
+see [sequence composition](sequence-composition.md). Keep borrowed inputs
+and owned outputs live through all dependent calls. The engine does
+not clone them implicitly.
 
 ## Effects and authority
 

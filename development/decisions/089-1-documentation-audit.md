@@ -140,3 +140,36 @@ No changed product mechanism calls for new controlled local timing.
 Further work includes the remaining technical families, diagram and
 fragment checks, F04 example versions, and the independent installed
 journey. No Task 089.1 closure or release claim.
+
+## Execution through composition
+
+The [PR 104 qualification](https://github.com/GProcess/universal-engine/pull/104#issuecomment-8064891682)
+verified the seven historical annotations and the architecture, native and
+dynamic guidance in actual SDK and Complete archives. The [PR 104 review](https://github.com/GProcess/universal-engine/pull/104#issuecomment-8064669888)
+also identified a message sequence parse failure. This increment continues
+F01/F05 at `c996a2d0c7cac540ddb818dba47a33f09b067e51`.
+
+| Topic | What the reader needs to distinguish |
+| --- | --- |
+| M04 execution | A lifecycle record reports state. A worker runs code. A completion observer may see a result before worker exit. Context views borrow their inputs. |
+| M04 interaction | Direct attempts and waiting variants have separate storage and behavior. Message admission does not report processing success. |
+| M05 native extensions | Discovery, dependency planning and ABI compatibility each have limited scope. Trust must precede execution, including native load. |
+| M06 isolation | Task 064 describes portable admission. A simulation cannot confine a child. Tasks 065 and 066 provide distinct, explicitly selected native profiles. |
+| M07 composition | Validation, ordered execution, structured control and recursive execution are separate. A selected extension does not acquire the host's responsibilities. |
+
+Checked the relevant public headers and integrated scenario records.
+The sequence in [Messages](../../docs/messages.md) now uses one message
+label without a statement separator. The discovery flowchart labels
+the existing load-time obligation. The local grammar check covers 181
+Mermaid blocks in 62 documents. It uses sequence parsing and a syntax-only
+pass for flow and state diagrams without their semantic actions. This
+does not establish rendering, layout or visual correctness. Retain the
+visual review and documented example checks. No change to contracts,
+installed paths, executable examples or qualification history.
+
+The [PR 103 raw log supplement](https://github.com/GProcess/universal-engine/pull/103#issuecomment-8064560976)
+resolved the earlier temporary provider log limitation. The separate
+PR 104 GCC retrieval failure required a complete new Distribution attempt
+because the producer and consumers share an attempt-specific manifest.
+The other four successful workflow results were retained. No CI policy
+change follows from that incident.

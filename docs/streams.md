@@ -148,5 +148,6 @@ cmake --build build/benchmarks --target ue_run_streams_allocation_benchmarks
 ```
 
 The [Round 45 record](https://github.com/GProcess/universal-engine/blob/main/development/decisions/048-streams.md)
-contains STR-45-01 through STR-45-12. Task 049 addresses advanced
-flow control, waiting and failure semantics. No version advance.
+contains STR-45-01 through STR-45-12. For waiting transfers, see
+[WaitingByteStream](flow-control.md). Check the transferred count and
+stop reason before deciding whether to continue a partial transfer.

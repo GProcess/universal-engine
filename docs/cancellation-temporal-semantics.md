@@ -218,10 +218,12 @@ SDK tests. Six empty inventories passed. Five packaging operations
 produced eleven archives with successful profile and SDK checks.
 Remote qualification and independent archive audit remain separate
 integration gates. No TSan claim, general data-race freedom
-or universal memory safety follows from this evidence. Stop-aware
-waiting on other primitives, parent-child propagation and broader
-concurrency are deferred to concrete mechanisms. Q-14 is not fully
-qualified by Task 044 alone.
+or universal memory safety follows from this evidence. For stop-aware
+condition waits, see [concurrent execution](concurrent-execution.md).
+The [waiting channel variants](flow-control.md) accept an explicit
+stop token and deadline. This does not add automatic propagation or
+stop-aware waits to a completion observer. See the [M04 scenarios](execution-interaction-qualification.md)
+for integrated evidence beyond Task 044.
 
 ## 8. Approved decisions
 

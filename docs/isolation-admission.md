@@ -14,7 +14,7 @@ limits make the default request invalid. Trusted classification is
 explicit and does not waive any requirement of this isolation profile.
 Ordinary trusted launch remains a separate contract.
 
-| Guarantee | Required meaning for a future native backend |
+| Guarantee | Required meaning for a backend implementing this profile |
 | --- | --- |
 | PreExecution | Establish and verify the protections before subject code executes. |
 | PinnedLaunch | Bind the exact executable, launch plan and prepared native resources; no path-only recheck. |
@@ -70,7 +70,8 @@ They represent the exact executable and complete launch specification,
 including arguments, environment, dependencies and resource selection.
 This contract does not hash files, authenticate identities, pin paths or
 claim that comparing two caller-supplied values proves integrity.
-Only a future qualified backend can establish those native facts.
+The enforcing backend must establish those facts for the actual
+launch. A successful simulation supplies no native evidence.
 
 Capabilities describe what a backend claims to support; they never
 establish protections for an instance. A move-only preparation owns
@@ -121,7 +122,9 @@ and exercise a nonzero byte at every identity position through admission.
 
 ## Separate native profiles
 
-The explicitly selected [Windows LPAC profile](windows-lpac.md) defines
-different, narrowly specified native protections and resource accounting.
-It cannot satisfy or replace this strict portable profile. Strict
-admission and simulation retain their original semantics and types.
+The caller can explicitly select the [Windows LPAC profile](windows-lpac.md)
+or the [Linux native profile](linux-native-isolation.md) when its
+documented protections meet the application requirements. The profiles
+use distinct request and receipt types. Neither satisfies or replaces
+the strict portable profile. If the caller requires that profile,
+refuse an unsupported launch. Never fall back to trusted execution.

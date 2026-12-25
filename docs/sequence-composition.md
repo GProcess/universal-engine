@@ -80,8 +80,9 @@ Optional standard stop tokens and monotonic deadlines are observed
 before outer callbacks, between nodes, before final output validation
 and before publication. Cancellation takes precedence when both are
 observed. Neither interrupts an already entered synchronous callback
-or proves effect rollback. Conditional/repetition budgets and general
-execution control are separate Task 073 decisions.
+or proves effect rollback. For conditional branches and bounded repetition, see
+[structured control](structured-control.md). For a graph that invokes
+other composed endpoints, see [recursive composition](recursive-composition.md).
 
 ## Qualification
 

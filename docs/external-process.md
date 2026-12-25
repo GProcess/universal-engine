@@ -170,8 +170,13 @@ Further references: [CreateProcessW](https://learn.microsoft.com/en-us/windows/w
 [Windows handle inheritance](https://learn.microsoft.com/en-us/windows/win32/procthread/inheritance),
 [posix_spawn](https://man7.org/linux/man-pages/man3/posix_spawn.3.html),
 [pidfd_open](https://man7.org/linux/man-pages/man2/pidfd_open.2.html).
-IPC, portable representations and external contribution invocation
-belong to Tasks 062–063. Effective untrusted confinement begins at Task 064.
+
+This launch API is for trusted processes. Task 064 defines
+[admission requirements](isolation-admission.md). Passing a simulated
+admission check does not confine a child process. Review the separate
+[Windows LPAC](windows-lpac.md) and [Linux native](linux-native-isolation.md)
+profiles for the protections each can enforce. Refuse execution when
+the required guarantees cannot be met.
 
 Task 062 adds explicit trusted child endpoint transfer; see the
 [boundary representation and local transport](boundary-representation.md)

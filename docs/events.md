@@ -179,5 +179,6 @@ cmake --build build/benchmarks --target ue_run_events_allocation_benchmarks
 
 The [Round 44 record](https://github.com/GProcess/universal-engine/blob/main/development/decisions/047-events.md)
 contains EVT-44-01 through EVT-44-12. This is a representative
-mechanism, not a universal event protocol. Streams and advanced
-flow control are separate; no product version advance.
+mechanism. To wait for publication or reception, see
+[TWaitingEventSource](flow-control.md). For ordered bytes, see
+[streams](streams.md).

@@ -65,9 +65,12 @@ of effects. A cancellation request or expired wait does not establish
 actual termination. Acceptance does not grant authority. Existing protected
 effect admission and enforcement mechanisms remain applicable.
 
-Completion, cancellation, temporal constraints, concurrency and interactions
-are separate concerns for subsequent M04 tasks. No asynchronous execution
-or Q-13, Q-14 or Q-15 qualification is claimed by this record alone.
+To run work on a thread, use an [execution worker](concurrent-execution.md).
+To observe a result, use a [completion channel](asynchronous-completion.md).
+To request a stop or bound a wait, see [cancellation and deadlines](cancellation-temporal-semantics.md).
+Changing a lifecycle record alone performs none of those operations.
+The [integrated M04 scenarios](execution-interaction-qualification.md)
+exercise these mechanisms together, including completion before worker exit.
 
 ## 5. Qualification
 
