@@ -7,8 +7,8 @@ owned named outputs and explicit composition. Direct native mechanisms
 remain independent. The initial dynamic path admits only explicitly
 trusted native operations with complete coverage and no declared
 effects or authority requirements. It does not establish effective
-authority or isolation. Development distributions retain version 0.1.0;
-M03 targets 0.2.0.
+authority or isolation. For operations with protected effects, see
+[authority enforcement](authority-enforcement.md).
 
 ```mermaid
 flowchart LR
@@ -406,8 +406,9 @@ will include the completed report. These results do not establish
 independent archive inspection, authenticity, deterministic archive
 sizes or reproducible binary output across environments.
 
-Development distributions retain version 0.1.0.
-The published version 0.1.0 release remains unchanged.
+The development archives measured here carried version 0.1.0.
+These observations concern that snapshot. See the [roadmap](roadmap.md)
+for current release status.
 
 ### Documentation Qualification
 
@@ -445,9 +446,8 @@ Existing direct native protected-access mechanisms are unchanged.
 Task 038 adds a distinct mediated protected invocation path; see
 [Authority Enforcement](authority-enforcement.md). Task 039 extends it with
 [Delegation, Restriction and Revocation](delegation-restriction-revocation.md).
-Task 040 qualifies and consolidates the dynamic foundation.
-No final milestone or reproducibility claim is made. The official version
-remains 0.1.0.
+Task 040 records the [integrated M03 qualification](dynamic-foundation-qualification.md).
+The Task 037 results alone do not establish binary reproducibility.
 
 ## 14. References
 

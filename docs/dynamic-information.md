@@ -75,9 +75,9 @@ Native identity does not establish semantic identity.
 Type names, RTTI addresses and type hash codes must not
 be treated as portable persistent identifiers.
 
-Dynamic semantic descriptors and explicit associations
-between native and semantic representations are introduced
-by subsequent implementation tasks.
+To associate a native representation with a semantic descriptor,
+see [Semantic Types and Representation Extension](representation-extension.md).
+A borrowed view alone does not establish that association.
 
 ## 5. Borrowed Representations
 

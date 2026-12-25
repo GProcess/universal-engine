@@ -203,3 +203,15 @@ the seven bounded context notes and these development records. Require real
 PR and main classification, preserved named status inventory and verified
 absence of native allocations or new distributions before closure. Keep the
 full matrix for all technical contract, source, example and policy changes.
+
+## Measured historical-context result
+
+[PR 103 and main](https://github.com/GProcess/universal-engine/pull/103#issuecomment-8064359673)
+qualified the bounded annotation path. First impact start to last job
+completion took 11 s on the PR and 10 s on main. Summed allocated job
+durations were 44 s and 41 s respectively. Each phase ran five impact
+jobs and skipped 26 conditional jobs including all eight protected names.
+Neither produced distributions. The receipt records the attempt-specific
+evidence and raw log limitation. Retain the PR 102 main native baseline.
+This closes the experiment for the approved scope. These observations
+do not establish a faster full matrix or a guaranteed elapsed time.

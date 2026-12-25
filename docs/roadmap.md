@@ -41,8 +41,8 @@ foundation, including typed results, resource ownership,
 native behavior, initial authority enforcement, a standalone
 CLI, an installable C++ SDK and distributable artifacts.
 
-The initial native dynamic representation mechanisms
-are implemented during development toward version 0.2.0.
+M03 introduced native dynamic representations during development
+of version 0.2.0.
 
 The initial semantic type and native representation extension
 mechanisms are implemented, including explicit associations
@@ -644,8 +644,8 @@ Stable task identifiers and the initial architectural obligations remain.
 
 | Task | Responsibility | Objective and scope | Expected deliverable and qualification evidence | Prerequisites | Status |
 | --- | --- | --- | --- | --- | --- |
-| 081 | Operational Coverage and Gap Audit | Map 10 fundamental responsibilities, all 40 operational inventory rows, all Q-01–30, and AR-01–10 to actual code, tests, receipts, conditions; distinguish stale roadmap statuses from gaps. No speculative mechanisms. | Complete traceability ledger with evidence identity, applicability, severity, owner task and closure criteria; missing mandatory coverage becomes blocking. | M07 closure and M08 approved plan | Audit recorded |
-| 082 | Architecture, Minimality and Dependency Audit | Inspect module and public include/link dependencies, bootstrap, ownership, direct paths, optional separation and existing core autonomy. Correct only justified structural gaps. | Dependency map, architecture risk disposition, minimal/complete and library-only checks; review exact affected source/test evidence. | 081 | Audit recorded |
+| 081 | Operational Coverage and Gap Audit | Map 10 fundamental responsibilities, all 40 operational inventory rows, all Q-01–30, and AR-01–10 to actual code, tests, receipts, conditions; distinguish stale roadmap statuses from gaps. No speculative mechanisms. | Complete traceability ledger with evidence identity, applicability, severity, owner task and closure criteria; missing mandatory coverage becomes blocking. | M07 closure and M08 approved plan | Qualified and closed |
+| 082 | Architecture, Minimality and Dependency Audit | Inspect module and public include/link dependencies, bootstrap, ownership, direct paths, optional separation and existing core autonomy. Correct only justified structural gaps. | Dependency map, architecture risk disposition, minimal/complete and library-only checks; review exact affected source/test evidence. | 081 | Qualified and closed |
 | 083 | Security, Privacy and Failure Containment Qualification | Threat model, authorization/effect-time/revocation, trust, loader/lifetime/replacement, malformed boundaries, Windows/Linux isolation, resource limits, refusal and Q-28; inspect actual prohibited effects, confidentiality and no telemetry. | Adversarial positive/negative tests, static analysis/sanitizer/fuzzing where appropriate, finding dispositions, explicit trust/profile limitations; mandatory findings closed, not waived. | 081; 082 boundary inventory; independent security test design can proceed | Qualified |
 | 084 | Windows and Linux Complete Platform Qualification | Map applicable native/remote, isolated and optional profiles to MSVC/GCC/Clang, supported environments, fail-closed unsupported cases and independent SDK; no unsupported blanket platform claims. | Platform support/guarantee matrix and exact configuration evidence, actual OS behavior and failure/refusal observations; smallest indispensable local handoff only. | 081–083 | Qualified |
 | 085 | Resource and Performance Qualification | Inventory native/dynamic, memory/startup/idle CPU, allocations, transport, storage, concurrency and isolation workloads; use existing paired methodology; derive evidence-backed budgets where justified, investigate regressions. | Reproducible measurement protocol and baseline, actual samples, reference workloads, regression disposition; controlled measurements when indispensable, no universal timing promise. | 081–084; benchmark design may proceed independently | Qualified |
@@ -682,11 +682,14 @@ plan amendment. Final exact-release qualification is mandatory.
 
 The [Task 081 coverage and gap ledger (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/081-operational-coverage-audit.md)
 records all 10 fundamental responsibilities, 40 operational obligations,
-30 scenarios and 10 architecture risks. Its open closure items G01–G10
-are assigned to Tasks 082–090; none is a waiver of V1 acceptance.
+30 scenarios and 10 architecture risks. Tasks 082–088 closed G01–G08
+within their qualified scopes. G09 and G10 remain open for the candidate
+and final qualification work. All V1 acceptance criteria still apply.
+[Task 081 closure](https://github.com/GProcess/universal-engine/pull/79#issuecomment-8032766985)
+confirms the original inventory.
 [Task 082 architecture audit (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/082-architecture-minimality-audit.md)
 records G01 structural closure, dependency evidence and the security
-boundary inventory; G02–G10 remain open.
+boundary inventory. See the [Task 082 closure](https://github.com/GProcess/universal-engine/pull/80#issuecomment-8033232850).
 [Task 083 security qualification (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/083-security-privacy-qualification.md)
 records the threat model, targeted adversarial controls and Q-28
 privacy evidence; [Task 083 closure](https://github.com/GProcess/universal-engine/pull/81#issuecomment-8034295380)
@@ -732,7 +735,11 @@ compares the two hosted builds and a controlled local build pair.
 [Task 088 and G08 qualified and closed](https://github.com/GProcess/universal-engine/pull/95#issuecomment-8048892083).
 [Task 089.1 documentation audit (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/089-1-documentation-audit.md)
 records the pinned inventory and initial repository navigation increment.
-Installed navigation, packaging and the full documentation qualification remain open.
+The [shared documentation layout](https://github.com/GProcess/universal-engine/pull/97#issuecomment-8050399440)
+and [historical annotations](https://github.com/GProcess/universal-engine/pull/103#issuecomment-8064359673)
+are integrated. Technical review, tested examples and independent
+consumption of the delivered SDK remain open. Recheck installed navigation
+and archive content on the applicable candidates.
 Q-28 is assigned to 083, Q-29 to 084 and Q-30 to 085. All Q-01–30
 are reassessed at integrated candidate and final gates. Historical
 scenario statuses are reconciled during Task 081; earlier passing
@@ -861,8 +868,9 @@ fundamental mechanisms already establish its integration path.
 
 ## 14. Development Workflow
 
-Implementation proceeds manually through integrated functional
-increments.
+Implementation proceeds through integrated functional increments.
+The [development workflow (repository)](https://github.com/GProcess/universal-engine/blob/b1e3033d18879b4dfc26ba2ee58f8535c2ee96b5/development/WORKFLOW.md)
+defines approval, qualification, evidence reuse and protected integration.
 
 Detailed tasks should be established progressively according to:
 
@@ -890,7 +898,7 @@ are satisfied:
 - [ ] Technical decisions justified.
 - [ ] Implementation conforms to coding standards.
 - [ ] Representative positive and negative tests provided.
-- [ ] Local builds and tests succeed.
+- [ ] Applicable builds and tests succeed, including local checks where required.
 - [ ] Resource consumption measured where relevant.
 - [ ] Documentation and necessary visual explanations provided.
 - [ ] Changes reviewed.
@@ -973,8 +981,9 @@ domain extension is included.
 
 ### 16.3. Distribution Evolution
 
-The concrete packaging formats should be selected when actual
-distributable components exist.
+The [distribution profiles](sdk-distribution.md) use ZIP on Windows
+and TAR.GZ on Linux. See [distribution compatibility](distribution-compatibility.md)
+for the supported toolchains, runtime requirements and installed paths.
 
 Distribution profiles must reuse the same architecture rather
 than introduce independent implementations.

@@ -4,9 +4,8 @@
 
 Task 038 establishes mediated protected effects within the trusted synchronous
 native boundary. The direct native file-read and conservative effect-free
-invocation paths remain available. Development distributions retain version
-0.1.0; M03 targets 0.2.0. No new dependency or universal permission taxonomy
-is introduced.
+invocation paths remain available. Task 038 added no dependency or
+universal permission taxonomy.
 This document records the Task 038 foundation and its qualification.
 Task 039 extends the authority model; see
 [Delegation, Restriction and Revocation](delegation-restriction-revocation.md).
@@ -305,8 +304,8 @@ consumptions and eight SDK version validations.
 These local measurements describe the qualification snapshot before
 final documentation completion. They do not establish independent
 archive inspection, authenticity, deterministic archive sizes or
-reproducible binary output. Development distributions retain version
-0.1.0; the published release remains unchanged.
+reproducible binary output. The Task 038 development archives carried
+version 0.1.0.
 
 ### Documentation qualification
 
@@ -343,8 +342,8 @@ with controlled issuance, delegation, restriction and revocation; see
 [Delegation, Restriction and Revocation](delegation-restriction-revocation.md).
 No external authentication, concurrent revocation, general filesystem
 confinement, distributed authority, automatic delegation or rollback
-is established. Task 040 qualifies and consolidates M03. The published
-version 0.1.0 release remains unchanged.
+is established by Task 038. For integrated evidence see the
+[Task 040 qualification](dynamic-foundation-qualification.md).
 
 ## 12. References
 

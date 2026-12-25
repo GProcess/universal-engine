@@ -1720,7 +1720,8 @@ convention.
 
 ## 13. Remaining Architecture Responsibilities
 
-The operational architecture does not yet establish:
+Tasks 014–017 left the following choices to implementation design
+and qualification. The list records the scope of those tasks.
 
 - Final implementation primitive boundaries.
 - Concrete dependency organization.
@@ -1739,11 +1740,21 @@ The operational architecture does not yet establish:
 - Complete implementation acceptance criteria.
 - Final implementation order.
 
-These responsibilities will be refined through architecture
-synthesis, validation and implementation planning.
+Use the following references to check how each responsibility is
+implemented and where its guarantees end.
 
-Detailed implementation decisions should be introduced when
-their requirements and dependencies are sufficiently established.
+| Question | Implementation references |
+| --- | --- |
+| What does a consumer link and own? | [SDK integration](sdk-integration.md), [native lifetimes](native-resources.md) and [dynamic information](dynamic-information.md) |
+| How does a host select an implementation? | [Discovery](contribution-discovery.md), [binding](resolution-binding.md), [C ABI](native-c-abi.md) and [native loading](native-extension-loading.md) |
+| What authorizes an effect? | [Authority enforcement](authority-enforcement.md) and [delegation and revocation](delegation-restriction-revocation.md) |
+| Which execution boundary applies? | [Isolation admission](isolation-admission.md), [Windows LPAC](windows-lpac.md), [Linux native isolation](linux-native-isolation.md) and [local transport](boundary-representation.md) |
+| How does work finish or compose? | [Completion](asynchronous-completion.md) and [composition contracts](composition-contracts.md) |
+| What has been qualified? | [Roadmap](roadmap.md) for milestones, scenarios and outstanding V1 criteria |
+
+A host must select a supported isolation profile explicitly. The native
+profiles have distinct guarantees. Neither substitutes for a requested
+strict portable profile.
 
 ## 14. Conclusion
 

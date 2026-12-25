@@ -6,8 +6,9 @@ Task 039 extends the exact native protected-operation/requirement grant
 introduced in Task 038. Controlled issuance, delegation, restriction,
 expiry and issuer-controlled revocation operate within the trusted
 synchronous native boundary. Direct issuance, direct native access and
-effect-free invocation remain available. Development distributions retain
-version 0.1.0; M03 targets 0.2.0.
+effect-free invocation remain available. For the distinction between
+direct file access and mediated grants, see [initial authority](initial-authority.md)
+and [authority enforcement](authority-enforcement.md).
 
 No global registry, permission hierarchy, persistent token, external
 authentication, hostile-code isolation or new dependency is introduced.
@@ -447,7 +448,9 @@ synchronization. No concurrent revocation guarantee, authentication,
 hostile native isolation, distributed or persistent authority,
 general filesystem confinement, automatic cancellation, transaction
 rollback or final milestone reproducibility guarantee is established.
-The official 0.1.0 release remains unchanged.
+The published version at Task 039 was 0.1.0. See the
+[M03 qualification](dynamic-foundation-qualification.md) for integrated
+evidence and the [roadmap](roadmap.md) for current status.
 
 ## 12. References
 

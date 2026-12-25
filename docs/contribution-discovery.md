@@ -403,8 +403,9 @@ snapshot before final documentation completion. They do
 not establish deterministic archive sizes, authenticity
 or reproducible binary output across environments.
 
-Development distributions retain version 0.1.0.
-The published version 0.1.0 release remains unchanged.
+The development archives measured here carried version 0.1.0.
+These observations concern that snapshot. See the [roadmap](roadmap.md)
+for current release status.
 
 ### Documentation Qualification
 
@@ -441,9 +442,10 @@ publication, discovery, extensibility, explicit lifetimes,
 resource efficiency and external native SDK integration.
 Initial native resolution and direct structural binding are described in
 [Resolution and Binding](resolution-binding.md).
-Invocation and authority enforcement remain subsequent tasks.
-Binary reproducibility and final milestone qualification
-are separate from the current local archive checks.
+Use [dynamic invocation](dynamic-invocation.md) for checked execution
+and [authority enforcement](authority-enforcement.md) for mediated effects.
+The local Task 035 archive checks alone establish neither binary
+reproducibility nor [milestone qualification](dynamic-foundation-qualification.md).
 
 ## 14. References
 

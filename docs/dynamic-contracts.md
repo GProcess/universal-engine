@@ -504,8 +504,9 @@ snapshot before final documentation completion. They do
 not establish deterministic archive sizes, authenticity
 or reproducible binary output across environments.
 
-Development distributions retain version 0.1.0.
-The published version 0.1.0 release remains unchanged.
+The development archives measured here carried version 0.1.0.
+These observations concern that snapshot. See the [roadmap](roadmap.md)
+for current release status.
 
 ### Documentation Qualification
 
@@ -536,8 +537,9 @@ Git whitespace validation complete successfully.
 | DC-31-12 | Separate definition, argument, constraint, resolution, authority, invocation and outcome validation responsibilities. |
 
 Task 034 establishes the initial native mechanisms of these
-decisions. Generalized binding, invocation and authority
-enforcement remain subsequent implementation requirements.
+decisions. To use a declaration, see [binding](resolution-binding.md),
+[checked invocation](dynamic-invocation.md) and [authority enforcement](authority-enforcement.md).
+Declaring an effect does not authorize it.
 
 ## 14. Qualification Traceability
 

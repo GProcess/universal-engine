@@ -717,11 +717,10 @@ The application demonstrates native integration of
 the version, result, resource, behavior and authority
 mechanisms.
 
-Complete external SDK consumption remains subject
-to Task 029.
-
-Complete native foundation qualification remains
-subject to Task 030.
+For the subsequent evidence, see the [SDK distribution](sdk-distribution.md)
+introduced in Task 029 and the [native foundation qualification](native-foundation-qualification.md)
+recorded in Task 030. The CLI measurements and test inventory above
+belong to Task 028.
 
 General delegation, issuer-controlled revocation,
 effective hostile-code isolation and advanced execution

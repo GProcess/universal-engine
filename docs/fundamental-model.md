@@ -830,8 +830,9 @@ These criteria require operational evidence.
 An architecture diagram, interface declaration or hypothetical
 implementation is insufficient on its own.
 
-The criteria will be refined into specific acceptance tests during
-architecture validation and implementation planning.
+The [roadmap](roadmap.md) maps these criteria to qualification
+scenarios and milestone exit criteria. Final acceptance still requires
+evidence for the release candidate and the final revision.
 
 ## 17. Approved Decisions
 
@@ -898,7 +899,9 @@ decision within that round.
 
 ## 18. Open Architecture Responsibilities
 
-The fundamental model does not yet establish:
+The following items were open when Tasks 011–013 defined the model.
+They mark the limits of this design document. For implementation
+status, follow the references below.
 
 - Concrete fundamental contracts.
 - Final implementation primitive boundaries.
@@ -914,8 +917,11 @@ The fundamental model does not yet establish:
 - Concrete performance requirements.
 - Complete version 1.0 acceptance tests.
 
-These responsibilities will be addressed by subsequent architecture
-and implementation tasks.
+The [operational architecture](operational-architecture.md) assigns
+responsibilities. The [implementation architecture](implementation-architecture.md)
+describes component boundaries. For concrete interfaces and supported
+configurations, start with [SDK integration](sdk-integration.md) and
+[distribution compatibility](distribution-compatibility.md).
 
 ## 19. Conclusion
 

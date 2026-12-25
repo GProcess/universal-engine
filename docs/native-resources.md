@@ -311,9 +311,10 @@ within a trusted test environment.
 They do not establish security isolation, filesystem
 confinement or a general file authorization mechanism.
 
-Effective protection for initially managed effects will
-be introduced and qualified by the applicable subsequent
-implementation tasks.
+For an operation that needs a resource, distinguish the lifetime of
+the object from the caller's right to use it. See [file read access](initial-authority.md)
+for the trusted host's direct grant and [authority enforcement](authority-enforcement.md)
+for mediated effects. Neither mechanism isolates arbitrary in-process code.
 
 ## 12. Resource Characteristics
 

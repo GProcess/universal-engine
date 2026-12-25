@@ -222,17 +222,18 @@ relative link controls. Require full qualification and independent archive
 audit before claiming closure of its packaging findings. Carry remaining
 088.1-F01/F02 obligations through 089.4. No publication authorized.
 The maintainer approved [CI critical-path optimization](decisions/ci-critical-path-optimization.md)
-on 2026-12-25. Complete the active optimization experiment before further documentation changes.
+on 2026-12-25.
 [089.1 layout main qualification closed](https://github.com/GProcess/universal-engine/pull/97#issuecomment-8050399440).
 [Clang optimization main qualification closed](https://github.com/GProcess/universal-engine/pull/98#issuecomment-8059088455).
 [Windows distribution main qualification closed](https://github.com/GProcess/universal-engine/pull/99#issuecomment-8062568189).
 [Options/benchmark main qualification closed](https://github.com/GProcess/universal-engine/pull/100#issuecomment-8063273356).
 [Linux distribution main qualification closed](https://github.com/GProcess/universal-engine/pull/101#issuecomment-8063608580).
 [Historical-context classifier main qualification closed](https://github.com/GProcess/universal-engine/pull/102#issuecomment-8064161467).
-Task 089.1 resumes with the seven historical qualification records annotated
-without altering original evidence. Verify actual lightweight PR/main results
-before closing the CI experiment. Continue technical semantic review and
-089.2–089.4 examples and developer journey under their applicable full gates.
+[Historical annotations and CI experiment closed](https://github.com/GProcess/universal-engine/pull/103#issuecomment-8064359673).
+Task 089.1 continues with the [architecture, native and dynamic guidance review](decisions/089-1-documentation-audit.md#architecture-native-and-dynamic-guidance).
+Verify full technical-documentation qualification and actual distributions,
+including the seven historical annotations. Continue the remaining semantic
+review and 089.2–089.4 examples and independent developer journey.
 Preserve all native and archive checks; no publication authorized.
 Local synchronization can be grouped.
 
