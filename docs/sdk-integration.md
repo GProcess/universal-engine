@@ -145,15 +145,17 @@ project(ExternalApplication LANGUAGES CXX)
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-if(NOT DEFINED UE_REQUIRED_VERSION OR UE_REQUIRED_VERSION STREQUAL "")
-    message(FATAL_ERROR "Set UE_REQUIRED_VERSION to the selected SDK version.")
+if(NOT UE_REQUIRED_VERSION MATCHES "^([0-9]+\\.[0-9]+\\.[0-9]+)(-rc\\.[1-9][0-9]*)?$")
+    message(FATAL_ERROR "Set UE_REQUIRED_VERSION to the complete SDK version.")
 endif()
+set(ue_required_numeric_version "${CMAKE_MATCH_1}")
+set(UniversalEngine_REQUIRED_RELEASE_VERSION "${UE_REQUIRED_VERSION}")
 
 if(NOT DEFINED UE_SDK_CONFIG_DIR OR UE_SDK_CONFIG_DIR STREQUAL "")
     message(FATAL_ERROR "Set UE_SDK_CONFIG_DIR to the SDK package directory.")
 endif()
 
-find_package(UniversalEngine "${UE_REQUIRED_VERSION}" EXACT CONFIG REQUIRED
+find_package(UniversalEngine "${ue_required_numeric_version}" EXACT CONFIG REQUIRED
     PATHS "${UE_SDK_CONFIG_DIR}"
     NO_DEFAULT_PATH
 )
@@ -190,10 +192,7 @@ Save the following as `Main.cpp` beside `CMakeLists.txt`.
 
 int main()
 {
-    const auto version = ue::GetVersion();
-
-    std::cout << "Universal Engine " << version.Major << '.'
-              << version.Minor << '.' << version.Patch << '\n';
+    std::cout << "Universal Engine " << ue::GetVersionString() << '\n';
 
     return 0;
 }
@@ -203,10 +202,10 @@ int main()
 
 Use a compatible toolchain and Ninja. On Windows, initialize the
 matching MSVC developer environment first. From the directory containing
-the two files, configure a Release consumer, for example with SDK 0.6.0:
+the two files, configure a Release consumer, for example with the 1.0.0-rc.1 candidate SDK:
 
 ```shell
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUE_REQUIRED_VERSION=0.6.0 -DUE_SDK_CONFIG_DIR="/path/to/sdk/lib/cmake/UniversalEngine"
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUE_REQUIRED_VERSION=1.0.0-rc.1 -DUE_SDK_CONFIG_DIR="/path/to/sdk/lib/cmake/UniversalEngine"
 cmake --build build
 ```
 
@@ -218,7 +217,7 @@ cross-toolchain binary compatibility.
 
 Run `./build/external_app` on Linux or `.\build\external_app.exe` in
 PowerShell on Windows. The program prints the linked engine's complete
-major, minor and patch version (for example `Universal Engine 0.6.0`).
+release identity (for example `Universal Engine 1.0.0-rc.1`).
 Compare it with the selected package version. An incompatible exact
 package version must be rejected during configuration.
 
@@ -229,13 +228,14 @@ Include `ue/Version.hpp` and link the installed `ue::core` target.
 | Declaration | Contract |
 | --- | --- |
 | `ue::SVersion` | Aggregate value with three public uint32_t members: Major, Minor and Patch, each default-initialized to zero. |
-| `ue::GetVersion() noexcept` | Returns an SVersion by value with the product version compiled into the linked core. The nodiscard declaration makes an ignored result diagnosable. |
+| `ue::GetVersion() noexcept` | Returns an SVersion by value with the numeric product version compiled into the linked core. The nodiscard declaration makes an ignored result diagnosable. |
+| `ue::GetVersionString() noexcept` | Returns an immutable std::string_view of the complete release identity with static backing storage; no allocation or authority required. |
 
 A default-constructed SVersion is not a version query. The return value
 contains the three numeric components, not a package-location receipt,
 pre-release label, native ABI identity or wire/schema version. The query
 requires no input, authority grant, native adapter or borrowed owner.
-Compare the complete value against the selected package's version, and
+Compare GetVersionString() against the selected package's full identity, and
 apply the separate [ABI compatibility policy](abi-compatibility.md).
 
 The following overview introduces selected public C++ interfaces.
@@ -390,7 +390,7 @@ For example:
 ```shell
 cmake -S consumer-source -B consumer-build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DUE_REQUIRED_VERSION=0.6.0 \
+    -DUE_REQUIRED_VERSION=1.0.0-rc.1 \
     -DUE_SDK_CONFIG_DIR=/path/to/sdk/lib/cmake/UniversalEngine
 
 cmake --build consumer-build
@@ -616,7 +616,7 @@ change. Do not remove required transitive implementation dependencies.
 
 | Installed public C++ header | Public namespace | Supported interface family | Contract boundary | Detailed contract |
 | --- | --- | --- | --- | --- |
-| `ue/Version.hpp` | `ue` | SVersion, GetVersion | Product version value and query; not a substitute for independent contract versioning. | [Version query](#public-interface) |
+| `ue/Version.hpp` | `ue` | SVersion, GetVersion, GetVersionString | Product version value and query; not a substitute for independent contract versioning. | [Version query](#public-interface) |
 | `ue/abi/Compatibility.hpp` | `ue::abi` | SAbiVersion, AbiV1, EAbiFailurePhase, EAbiFailureReason, SAbiFailure, SAbiNegotiation, AbiNegotiationResult, IsKnownAbiVersion, ValidateAbiDescriptor, NegotiateAbi | Known explicit version negotiation; validate size and identity; no automatic conversion or binary compatibility inference. | [ABI negotiation](abi-compatibility.md) |
 | `ue/authority/AuthorityGrant.hpp` | `ue::authority` | AuthorityGrant, AuthorityRevoker, SAuthorityRestrictions, SControlledAuthority, AuthorityScopeView, CheckAuthority | Explicit direct/controlled issuance, exact association, restrictions, delegation and revocation; borrowed scopes require live owners. | [Grant lifetime and revocation](delegation-restriction-revocation.md) |
 | `ue/authority/EffectBindings.hpp` | `ue::authority` | EffectBindings, SEffectBinding, AuthorityRequirementView, EffectBindingSequenceView | Exact complete effect/requirement association; no authority substitution or execution. | [Protected effects](authority-enforcement.md) |
@@ -757,8 +757,14 @@ baseline, not a new binary compatibility or release claim.
 
 ## Version and ABI Stability
 
-The initial CMake package uses the ExactVersion compatibility
-policy.
+The CMake package retains numeric ExactVersion compatibility and
+additionally checks complete release identity. A prerelease requires
+explicit UniversalEngine_REQUIRED_RELEASE_VERSION and a matching
+numeric EXACT find_package request. Without explicit identity, a
+prerelease is refused; stable SDKs reject a different explicitly
+requested identity. UniversalEngine_RELEASE_VERSION reports the
+complete identity of the selected SDK. CMake does not accept a
+SemVer suffix directly in its numeric version argument.
 
 Consumers should explicitly request the required version.
 

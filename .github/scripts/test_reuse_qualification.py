@@ -255,6 +255,22 @@ class ChangeTests(unittest.TestCase):
         self.write("CMakeLists.txt", "project(Test\n    VERSION 0.6.0\n)\n")
         self.expect(False)
 
+    def test_prerelease_transitions(self):
+        numeric = "project(Test\n    VERSION 1.0.0\n)\n"
+        self.write("CMakeLists.txt", numeric + 'set(UE_RELEASE_SUFFIX "rc.1")\n')
+        self.base = self.commit()
+        self.write("CMakeLists.txt", numeric + 'set(UE_RELEASE_SUFFIX "rc.2")\n')
+        self.expect(False)
+        self.base = self.git("rev-parse", "HEAD")
+        self.write("CMakeLists.txt", numeric + 'set(UE_RELEASE_SUFFIX "")\n')
+        self.expect(False)
+
+    def test_unchanged_prerelease(self):
+        self.write("CMakeLists.txt", 'project(Test\n    VERSION 1.0.0\n)\nset(UE_RELEASE_SUFFIX "rc.1")\n')
+        self.base = self.commit()
+        self.write("src/main.cpp", "int main() { return 1; }\n")
+        self.expect(True)
+
     def test_policy_change(self):
         self.write(".github/workflows/ci.yml", "name: CI\n")
         self.expect(False)

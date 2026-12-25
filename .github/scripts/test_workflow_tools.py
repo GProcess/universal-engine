@@ -12,9 +12,22 @@ from analysis_shards import collect, partition, plan_digest, validate_receipts
 from audit_distributions import (library_only_parity, read_archive, safe_path,
                                  verify_documentation_links, verify_source)
 from cache_probe import isolated_environment
-from build_audit_manifest import build, package_groups, platform_inventory
+from build_audit_manifest import build, package_groups, platform_inventory, release_identity
 from qualification_inventory import inventory
 from provider_receipt import EXPECTED, complete_list, seconds
+
+
+class ReleaseIdentityTests(unittest.TestCase):
+    def test_complete_identity(self):
+        numeric = "project(Test\n    VERSION 1.0.0\n)\n"
+        self.assertEqual(release_identity(numeric), "1.0.0")
+        self.assertEqual(release_identity(numeric + 'set(UE_RELEASE_SUFFIX "")\n'), "1.0.0")
+        self.assertEqual(release_identity(numeric + 'set(UE_RELEASE_SUFFIX "rc.1")\n'), "1.0.0-rc.1")
+        for suffix in ('set(UE_RELEASE_SUFFIX "rc.0")', 'set(UE_RELEASE_SUFFIX "rc.01")',
+                       'set(UE_RELEASE_SUFFIX "rc.1")\nset(UE_RELEASE_SUFFIX "")',
+                       'set(UE_RELEASE_SUFFIX "rc.1" CACHE STRING "bad")'):
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                release_identity(numeric + suffix + "\n")
 
 
 class ArchiveTests(unittest.TestCase):

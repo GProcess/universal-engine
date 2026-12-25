@@ -2,7 +2,6 @@
 #include <ue/authority/FileReadAccess.hpp>
 
 #include <array>
-#include <cinttypes>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -51,10 +50,11 @@ namespace
 
     int PrintVersion()
     {
-        const auto version = ue::GetVersion();
+        const auto version = ue::GetVersionString();
 
-        if (std::printf("Universal Engine %" PRIu32 ".%" PRIu32 ".%" PRIu32 "\n", version.Major,
-                        version.Minor, version.Patch) < 0)
+        if (std::fputs("Universal Engine ", stdout) == EOF ||
+            std::fwrite(version.data(), 1, version.size(), stdout) != version.size() ||
+            std::fputc('\n', stdout) == EOF)
         {
             return Fail("Error: failed to write standard output.\n");
         }

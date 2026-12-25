@@ -1,5 +1,15 @@
 # Development workflow changelog
 
+## 2026-12-25 — Prerelease identity qualification
+
+- RC-0895-01 extends the existing numeric product version with explicit
+  source-controlled RC identity; full qualification applies to suffix changes.
+- Reconcile the reviewed SDK guide extraction guard with the actual updated
+  consumer test blob; retain all existing policy controls.
+- Stage and audit full release identities without weakening original-byte,
+  exact revision, same-run or consumer receipt requirements.
+  See [approved identity](decisions/089-5-rc-identity.md).
+
 ## 2026-12-25 — Integrated task branch hygiene
 
 - Review obsolete remote refs at task closure; reconcile divergent histories

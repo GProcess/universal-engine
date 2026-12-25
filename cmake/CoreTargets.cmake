@@ -25,6 +25,7 @@ target_compile_definitions(ue_core PRIVATE
     UE_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
     UE_VERSION_MINOR=${PROJECT_VERSION_MINOR}
     UE_VERSION_PATCH=${PROJECT_VERSION_PATCH}
+    "UE_VERSION_STRING=\"${UE_RELEASE_VERSION}\""
 )
 
 ue_enable_warnings(ue_core)

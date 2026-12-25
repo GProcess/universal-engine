@@ -257,10 +257,11 @@ identifies two readability corrections, both [rendered and qualified in PR 117](
 [Authorized remote branch cleanup completed](https://github.com/GProcess/universal-engine/pull/116#issuecomment-8070019530).
 [089.1–089.4 closure reconciliation](decisions/089-1-4-pre-rc-closure.md)
 records the exact retained evidence, final documentation correction and
-unpublished release-note scope. Upon qualified integration, the next
-collaborative gate is the detailed technical prerelease identity under
-089.5. G09 remains open until that gate; G10 remains open through RC and
-final qualification. No version change, tag or publication authorized.
+unpublished release-note scope. [089.1–089.4 qualified and closed](https://github.com/GProcess/universal-engine/pull/118#issuecomment-8070361559).
+The maintainer approved [RC-0895-01](decisions/089-5-rc-identity.md).
+Construct and fully qualify the candidate; G09 identity implementation
+and G10 integrated RC/final acceptance remain subject to actual evidence.
+No tag or publication authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).

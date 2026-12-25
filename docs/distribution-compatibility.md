@@ -147,7 +147,10 @@ Relevant compatibility dimensions include:
 - ABI-affecting compilation options.
 - Public interface version.
 
-The CMake package uses ExactVersion compatibility.
+The CMake package uses numeric ExactVersion compatibility and strict
+release identity selection. A prerelease requires explicit selection
+of its full identity as described in the SDK integration guide
+(online: https://github.com/GProcess/universal-engine/blob/main/docs/sdk-integration.md).
 
 Version matching alone does not establish ABI
 compatibility.
@@ -178,7 +181,7 @@ operating environments.
 
 Each profile includes build-info.txt.
 
-This file identifies the engine version, source revision
+This file identifies the complete engine release identity, source revision
 when available, source state, target environment, compiler,
 compiler version and build configuration.
 

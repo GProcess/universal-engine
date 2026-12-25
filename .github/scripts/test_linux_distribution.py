@@ -22,9 +22,11 @@ def archive(files):
 
 
 class LinuxStageTests(unittest.TestCase):
+    version = "0.6.0"
+
     def setUp(self):
         meta = ("\n".join(f"{key}={value}" for key, value in {
-            "product": "Universal Engine", "version": "0.6.0", "source_revision": REV,
+            "product": "Universal Engine", "version": self.version, "source_revision": REV,
             "source_state": "clean", "source_metadata_scope": "configure-time snapshot",
             "system": "Linux", "system_version": "6", "architecture": "x64", "configuration": "Release",
             "compiler": "GNU", "compiler_version": "14", "cmake_version": "3.31",
@@ -34,12 +36,12 @@ class LinuxStageTests(unittest.TestCase):
         self.sdk = {stage.META: (meta, 0o644), "lib/libue_core.a": (b"lib", 0o644)}
         self.payload = {}
         for role, files in (("runtime", self.runtime), ("sdk", self.sdk), ("complete", {**self.runtime, **self.sdk})):
-            name = stage.archive_name("0.6.0", "gcc", role)
+            name = stage.archive_name(self.version, "gcc", role)
             self.payload[name] = archive(files)
             self.payload[name + ".sha256"] = f"{stage.digest(self.payload[name])}  {name}\n".encode()
         self.payload["installed-sdk.tar.gz"] = archive(self.sdk)
         self.manifest = {"schema": 1, "revision": REV, "run": "17", "attempt": "1",
-                         "version": "0.6.0", "compiler": "gcc", "toolchain": {"test": "test"}}
+                         "version": self.version, "compiler": "gcc", "toolchain": {"test": "test"}}
 
     def sign(self, payload):
         manifest = dict(self.manifest, members={n: stage.digest(b) for n, b in payload.items()})
@@ -89,7 +91,7 @@ class LinuxStageTests(unittest.TestCase):
         wrong = self.sign({**self.payload, "installed-sdk.tar.gz": archive({"extra": (b"x", 0o644)})})
         with self.assertRaises(ValueError):
             stage.validate_stage(wrong, REV, "17", "1", "gcc")
-        name = stage.archive_name("0.6.0", "gcc", "complete")
+        name = stage.archive_name(self.version, "gcc", "complete")
         wrong = self.sign({**self.payload, name: archive(self.sdk),
                            name + ".sha256": f"{stage.digest(archive(self.sdk))}  {name}\n".encode()})
         with self.assertRaises(ValueError):
@@ -112,6 +114,15 @@ class LinuxStageTests(unittest.TestCase):
                 stage.require_consumers(wrong, logs, "22", "b" * 64, manifest)
         with self.assertRaises(ValueError):
             stage.require_consumers(jobs, lambda jid: logs(jid).replace('"gcc"', '"clang"'), "22", "b" * 64, manifest)
+
+    def test_invalid_release_identities(self):
+        for identity in ("1.0.0-rc.0", "1.0.0-rc.01", "1.0.0-rc.1/extra", "1.0.0-rc", "1.0.0+build"):
+            with self.subTest(identity=identity), self.assertRaises(ValueError):
+                stage.archive_name(identity, "gcc", "sdk")
+
+
+class ReleaseCandidateTests(LinuxStageTests):
+    version = "1.0.0-rc.1"
 
 
 if __name__ == "__main__":

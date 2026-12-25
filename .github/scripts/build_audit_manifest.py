@@ -125,15 +125,15 @@ def platform_inventory(groups, tree, platform, generated):
             'complete': common | runtime | sdk | docs}
 
 
-def build(revision, artifacts, generated):
+def release_identity(cmake):
+    versions = re.findall(r'(?m)^\s+VERSION (\d+\.\d+\.\d+)\s*
     require(SHA.fullmatch(revision), 'Supply an exact Git commit SHA')
     actual = git('rev-parse', '--verify', revision + '^{commit}').decode().strip()
     require(actual == revision, 'Unexpected source revision')
     tree = inventory(revision)
     package = git('show', revision + ':cmake/Package.cmake').decode('utf-8')
     cmake = git('show', revision + ':CMakeLists.txt').decode('utf-8')
-    versions = re.findall(r'(?m)^\s+VERSION (\d+\.\d+\.\d+)\s*$', cmake)
-    require(len(versions) == 1, 'Cannot establish exact product version')
+    version = release_identity(cmake)
     groups = package_groups(package)
     required = {('gcc', False), ('clang', False), ('msvc', False), ('gcc', True), ('msvc', True)}
     keys = [(a['compiler'], a['library_only']) for a in artifacts]
@@ -143,7 +143,100 @@ def build(revision, artifacts, generated):
         require(HASH.fullmatch(artifact['sha256']), 'Missing provider SHA-256')
         require(safe_path(artifact['file']) == artifact['file'] and '/' not in artifact['file'],
                 'Invalid artifact filename')
-    return {'schema': 1, 'revision': revision, 'version': versions[0], 'artifacts': artifacts,
+    return {'schema': 1, 'revision': revision, 'version': version, 'artifacts': artifacts,
+            'inventories': {p: platform_inventory(groups, tree, p, generated)
+                            for p in ('linux', 'windows')}}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('revision')
+    parser.add_argument('provider', type=Path)
+    parser.add_argument('generated_reference', type=Path)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    try:
+        manifest = build(args.revision, json.loads(args.provider.read_text(encoding='utf-8')),
+                         json.loads(args.generated_reference.read_text(encoding='utf-8')))
+        args.output.write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as error:
+        print(f'Manifest refused: {error}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+, cmake)
+    declarations = re.findall(r'(?m)^set\(UE_RELEASE_SUFFIX[^\n]*
+    require(SHA.fullmatch(revision), 'Supply an exact Git commit SHA')
+    actual = git('rev-parse', '--verify', revision + '^{commit}').decode().strip()
+    require(actual == revision, 'Unexpected source revision')
+    tree = inventory(revision)
+    package = git('show', revision + ':cmake/Package.cmake').decode('utf-8')
+    cmake = git('show', revision + ':CMakeLists.txt').decode('utf-8')
+    version = release_identity(cmake)
+    groups = package_groups(package)
+    required = {('gcc', False), ('clang', False), ('msvc', False), ('gcc', True), ('msvc', True)}
+    keys = [(a['compiler'], a['library_only']) for a in artifacts]
+    require(len(keys) == len(required) and set(keys) == required, 'Incomplete provider inventory')
+    require(len({a['file'] for a in artifacts}) == len(keys), 'Duplicate provider filenames')
+    for artifact in artifacts:
+        require(HASH.fullmatch(artifact['sha256']), 'Missing provider SHA-256')
+        require(safe_path(artifact['file']) == artifact['file'] and '/' not in artifact['file'],
+                'Invalid artifact filename')
+    return {'schema': 1, 'revision': revision, 'version': version, 'artifacts': artifacts,
+            'inventories': {p: platform_inventory(groups, tree, p, generated)
+                            for p in ('linux', 'windows')}}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('revision')
+    parser.add_argument('provider', type=Path)
+    parser.add_argument('generated_reference', type=Path)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    try:
+        manifest = build(args.revision, json.loads(args.provider.read_text(encoding='utf-8')),
+                         json.loads(args.generated_reference.read_text(encoding='utf-8')))
+        args.output.write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as error:
+        print(f'Manifest refused: {error}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+, cmake)
+    require(len(versions) == 1, "Cannot establish exact numeric product version")
+    if not declarations and "UE_RELEASE_SUFFIX" not in cmake:
+        return versions[0]  # Historical numeric-only revisions.
+    require(len(declarations) == 1, "Cannot establish exact release suffix")
+    suffix = re.fullmatch(r'set\(UE_RELEASE_SUFFIX "((?:rc\.[1-9][0-9]*)?)"\)', declarations[0])
+    require(suffix is not None, "Invalid release suffix")
+    return versions[0] + ("-" + suffix[1] if suffix[1] else "")
+
+
+def build(revision, artifacts, generated):
+    require(SHA.fullmatch(revision), 'Supply an exact Git commit SHA')
+    actual = git('rev-parse', '--verify', revision + '^{commit}').decode().strip()
+    require(actual == revision, 'Unexpected source revision')
+    tree = inventory(revision)
+    package = git('show', revision + ':cmake/Package.cmake').decode('utf-8')
+    cmake = git('show', revision + ':CMakeLists.txt').decode('utf-8')
+    version = release_identity(cmake)
+    groups = package_groups(package)
+    required = {('gcc', False), ('clang', False), ('msvc', False), ('gcc', True), ('msvc', True)}
+    keys = [(a['compiler'], a['library_only']) for a in artifacts]
+    require(len(keys) == len(required) and set(keys) == required, 'Incomplete provider inventory')
+    require(len({a['file'] for a in artifacts}) == len(keys), 'Duplicate provider filenames')
+    for artifact in artifacts:
+        require(HASH.fullmatch(artifact['sha256']), 'Missing provider SHA-256')
+        require(safe_path(artifact['file']) == artifact['file'] and '/' not in artifact['file'],
+                'Invalid artifact filename')
+    return {'schema': 1, 'revision': revision, 'version': version, 'artifacts': artifacts,
             'inventories': {p: platform_inventory(groups, tree, p, generated)
                             for p in ('linux', 'windows')}}
 
