@@ -145,7 +145,12 @@ alone cannot satisfy both controls; an early exit is not a timeout pass.
 
 ## Installed public declaration reference
 
-The distinct Windows LPAC profile requires the exact artifact and requested identity, restrictions, limits and host evidence before execution. RunWindowsLpac reports the phase, native error and cleanup or execution facts. Unsupported or unavailable protection refuses; no fallback to an ordinary process. The receipt is bounded to the selected profile, not a general security certification or authority grant.
+The distinct Windows LPAC profile requires the exact artifact and requested
+identity, restrictions, limits and host evidence before execution.
+RunWindowsLpac reports the phase, native error and cleanup or execution facts.
+Unsupported or unavailable protection refuses; no fallback to an ordinary
+process. The receipt is bounded to the selected profile, not a general security
+certification or authority grant.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations

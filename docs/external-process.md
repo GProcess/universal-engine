@@ -194,7 +194,14 @@ readability under the exclusive-collection precondition.
 
 ## Installed public declaration reference
 
-PreparedProcess owns a validated specification and is consumed at launch. Trust, environment, authorization and abandonment evidence are independently required; LaunchWithEndpoint consumes the exact endpoint even on refusal and separately authorizes transfer. ExternalProcess owns a trusted direct child, not a sandbox or descendant supervisor. Observe and Wait report actual known exit or absence; termination requires live policy, cleanup and release are explicit. Destruction may block while terminating or collecting an abandoned child. Preserve exclusive native collection and serialize operations.
+PreparedProcess owns a validated specification and is consumed at launch.
+Trust, environment, authorization and abandonment evidence are independently
+required; LaunchWithEndpoint consumes the exact endpoint even on refusal and
+separately authorizes transfer. ExternalProcess owns a trusted direct child,
+not a sandbox or descendant supervisor. Observe and Wait report actual known
+exit or absence; termination requires live policy, cleanup and release are
+explicit. Destruction may block while terminating or collecting an abandoned
+child. Preserve exclusive native collection and serialize operations.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations

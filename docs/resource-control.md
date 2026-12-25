@@ -51,7 +51,16 @@ outside the measured scope; seven interleaved pairs follow two warmups.
 
 ## Installed public declaration reference
 
-The read protocol binds session, resource and request labels to bounded byte counts; reply views borrow the encoded frame. ReadSession owns its endpoint and limits, borrows the exact protected operation, and may serve only through the synchronous ProtectedEffectAccess. Limits reserve request and byte budgets; partial/uncertain results are not retried. Close is quiescent channel cleanup, not subject termination. Linux and Windows read profiles are separate explicit native admissions with exact host-selected resource, positive authorization and environment evidence; no fallback from the closed isolation profiles. Receipts and failures preserve native and read usage facts without granting arbitrary filesystem access.
+The read protocol binds session, resource and request labels to bounded byte
+counts; reply views borrow the encoded frame. ReadSession owns its endpoint and
+limits, borrows the exact protected operation, and may serve only through the
+synchronous ProtectedEffectAccess. Limits reserve request and byte budgets;
+partial/uncertain results are not retried. Close is quiescent channel cleanup,
+not subject termination. Linux and Windows read profiles are separate explicit
+native admissions with exact host-selected resource, positive authorization and
+environment evidence; no fallback from the closed isolation profiles. Receipts
+and failures preserve native and read usage facts without granting arbitrary
+filesystem access.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations

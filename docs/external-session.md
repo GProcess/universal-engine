@@ -171,7 +171,15 @@ evidence and limitations.
 
 ## Installed public declaration reference
 
-The wire profile uses bounded exact message and description encodings; decode views borrow supplied storage, and callers provide the required scratch/output storage. Structural decoding is not authentication or permission. ExternalSession owns the child and channel, publishes only selected supported contracts, and admits each invocation under fresh session and local contract policy. Protected effects remain host-side with explicit grants. Failure distinguishes remote outcome and local invocation errors; uncertain transfer or protocol failure invalidates the session rather than authorizing replay. Close, exit observation and wait are separate from business success.
+The wire profile uses bounded exact message and description encodings; decode
+views borrow supplied storage, and callers provide the required scratch/output
+storage. Structural decoding is not authentication or permission.
+ExternalSession owns the child and channel, publishes only selected supported
+contracts, and admits each invocation under fresh session and local contract
+policy. Protected effects remain host-side with explicit grants. Failure
+distinguishes remote outcome and local invocation errors; uncertain transfer or
+protocol failure invalidates the session rather than authorizing replay. Close,
+exit observation and wait are separate from business success.
 
 The following signatures are taken from the installed public headers;
 implementation bodies, private members and internal detail declarations
