@@ -151,6 +151,9 @@ Include `ue/instance/LocalInstance.hpp`; namespace `ue::instance`.
 - `Identity Incarnation{};`
 - `std::uint64_t Process = 0;`
 - `bool operator==(const SInstance&) const = default;`
+
+**Namespace declarations (continued)**
+
 - `[[nodiscard]] inline TResult<SInstance> NewInstance(const Identity& logical) noexcept;`
 - `inline constexpr std::size_t PublicationSize = 80;`
 - `using Publication = std::array<std::byte, PublicationSize>;`
@@ -167,11 +170,46 @@ Include `ue/instance/LocalInstance.hpp`; namespace `ue::instance`.
 - `[[nodiscard]] static TResult<LocalListener> Open(const SInstance& local) noexcept;`
 - `[[nodiscard]] TResult<SInstance> Publish() const noexcept;`
 - `[[nodiscard]] TResult<boundary::LocalEndpoint> Accept(const SInstance& peer, execution::Deadline deadline) noexcept;`
+
+**Namespace declarations (continued)**
+
 - `[[nodiscard]] inline TResult<boundary::LocalEndpoint> Connect(const SInstance& local, const SInstance& published, execution::Deadline deadline) noexcept;`
 
 ### LocalSession.hpp
 
 Include `ue/instance/LocalSession.hpp`; namespace `ue::instance`.
+
+- `namespace wire = process::interaction;`
+- `inline constexpr SVersion LocalProfileV1{1, 0, 0};`
+- `inline constexpr std::uint32_t MaximumRequests = 64;`
+- `inline constexpr auto MaximumSessionDuration = std::chrono::seconds{60};`
+- `enum class EPhase { Initial, Authenticated, Invocation };`
+- `using LocalAuthorize = bool (*)(const SInstance&, const SInstance&, const wire::SDescriptionView&, EPhase, void*) noexcept;`
+
+**struct SLocalPolicy**
+
+- `LocalAuthorize Authorize = nullptr;`
+- `void* Context = nullptr;`
+
+**struct SLocalLimits**
+
+- `std::uint32_t Requests = 0;`
+- `execution::Deadline Deadline{};`
+
+**Namespace declarations (continued)**
+
+- `enum class EOutcome { NotDispatched, ConfirmedSuccess, Indeterminate };`
+
+**struct SLocalFailure**
+
+- `EOutcome Outcome;`
+- `std::error_code Error;`
+
+**struct SServeReceipt**
+
+- `std::uint64_t Request;`
+- `EOutcome Outcome;`
+
 
 
 **class LocalSession final**

@@ -110,6 +110,20 @@ Include `ue/instance/RemoteEndpoint.hpp`; namespace `ue::instance::remote`.
 
 Include `ue/instance/RemoteSession.hpp`; namespace `ue::instance::remote`.
 
+- `namespace wire = process::interaction;`
+- `inline constexpr SVersion RemoteProfileV1{1, 0, 0};`
+
+**struct SRemoteIdentity**
+
+- `Identity Logical{};`
+- `Identity Incarnation{};`
+- `CertificatePin Certificate{};`
+- `bool operator==(const SRemoteIdentity&) const = default;`
+
+**Namespace declarations (continued)**
+
+- `[[nodiscard]] inline TResult<SRemoteIdentity> NewIdentity(Identity logical, X509* certificate) noexcept;`
+
 - `using RemoteAuthorize = bool (*)(const SRemoteIdentity&, const SRemoteIdentity&, const wire::SDescriptionView&, EPhase, void*) noexcept;`
 
 **struct SRemotePolicy**
