@@ -1,5 +1,7 @@
 """Positive and adversarial controls for the hosted benchmark partition."""
 import json
+from pathlib import Path
+import tempfile
 import unittest
 
 import benchmark_shards as shards
@@ -48,6 +50,32 @@ class BenchmarkShardTests(unittest.TestCase):
                 shards.default_targets(graph)
         with self.assertRaises(ValueError):
             shards.partition(["ue_core.lib"])
+
+    def test_nested_phony_aggregate_outputs(self):
+        def graph(name, children):
+            return name + ":\n  input: phony\n" + "".join(
+                "    " + child + "\n" for child in children) + "  outputs:\n"
+        graphs = {"all": graph("all", ["core.lib", "fixture/all"]),
+                  "fixture/all": graph("fixture/all", ["fixture/child.exe", "fixture/deep/all"]),
+                  "fixture/deep/all": graph("fixture/deep/all", ["fixture/deep/library.lib"])}
+        plan = shards.target_plan(graphs.__getitem__)
+        self.assertEqual(plan["all"], ["core.lib", "fixture/all"])
+        with tempfile.TemporaryDirectory() as directory:
+            build = Path(directory)
+            for name in ("core.lib", "fixture/child.exe", "fixture/deep/library.lib"):
+                path = build / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertEqual(shards.verify_outputs(build, plan["all"], plan), 3)
+            (build / "fixture/deep/library.lib").unlink()
+            with self.assertRaisesRegex(ValueError, "Missing default build output"):
+                shards.verify_outputs(build, plan["all"], plan)
+        for wrong in (graph("fixture/deep/all", ["fixture/all"]),
+                      graph("fixture/deep/all", []),
+                      graph("fixture/deep/all", ["../escape"]),
+                      graph("fixture/deep/all", ["fixture/deep/library.lib"]).replace("input: phony", "input: CUSTOM_COMMAND")):
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                shards.target_plan({**graphs, "fixture/deep/all": wrong}.__getitem__)
 
     def test_execution_receipt(self):
         line = f"-- Benchmark execution receipt: role=allocation;plan={PLAN};allocation=45;timing=44;executed=45"

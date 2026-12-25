@@ -30,13 +30,13 @@ def digest(value):
     return hashlib.sha256(json_bytes(value)).hexdigest()
 
 
-def default_targets(output):
-    """The Ninja generator's actual 'all' phony inputs, not an inferred target list."""
+def default_targets(output, node="all"):
+    """Read the actual prerequisites of a verified Ninja phony aggregate."""
     lines = output.splitlines()
     # Ninja may print its directory banner when invoked with -C.
     if lines and lines[0].startswith("ninja: Entering directory "):
         lines = lines[1:]
-    require(lines[:2] == ["all:", "  input: phony"] and "  outputs:" in lines,
+    require(lines[:2] == [node + ":", "  input: phony"] and "  outputs:" in lines,
             "Unexpected Ninja default target graph")
     end = lines.index("  outputs:")
     targets = []
@@ -57,6 +57,55 @@ def default_targets(output):
                 bool(line[4:].strip()) and not any(ord(c) < 32 for c in line[4:])),
                 "Malformed Ninja outgoing edge")
     return sorted(targets)
+
+
+def target_plan(query):
+    """Expand CMake subdirectory all targets; keep the root partition intact.
+
+    Every non-aggregate prerequisite must become a real file. An aggregate
+    must have a nonempty, acyclic, verified phony prerequisite graph.
+    """
+    nodes = {}
+    visiting = set()
+
+    def expand(node):
+        require(node not in visiting, "Cyclic Ninja aggregate dependency")
+        if node in nodes:
+            return
+        require(len(visiting) < 16 and len(nodes) < 1024, "Oversized Ninja aggregate graph")
+        visiting.add(node)
+        graph = query(node)
+        try:
+            children = default_targets(graph, node)
+        except ValueError:
+            print("Rejected Ninja aggregate query:\n" + graph, flush=True)
+            raise
+        for child in children:
+            if child == "all" or child.endswith("/all"):
+                expand(child)
+        visiting.remove(node)
+        nodes[node] = children
+
+    expand("all")
+    return nodes
+
+
+def verify_outputs(build, roots, plan):
+    """Check all recursively required physical outputs, not phony names."""
+    leaves = set()
+
+    def visit(node):
+        if node in plan:
+            for child in plan[node]:
+                visit(child)
+        else:
+            leaves.add(node)
+
+    for target in roots:
+        visit(target)
+    for leaf in sorted(leaves):
+        require((build / leaf).is_file(), "Missing default build output: " + leaf)
+    return len(leaves)
 
 
 def partition(targets):
@@ -146,13 +195,15 @@ def run(role, build, workers):
     clean_checkout(revision)
     # Independent worktrees; no compiled object or timing-runner handoff.
     toolchain = digest(fingerprint())
-    graph = subprocess.check_output(["ninja", "-C", str(build), "-t", "query", "all"], text=True)
-    try:
-        targets = default_targets(graph)
-    except ValueError:
-        print("Rejected Ninja default query:\n" + graph, flush=True)
-        raise
+    def query(node):
+        return subprocess.check_output(["ninja", "-C", str(build), "-t", "query", node], text=True)
+
+    plan = target_plan(query)
+    targets = plan["all"]
     groups = partition(targets)
+    print("Default build aggregate graph: " + json.dumps(
+        {name: children for name, children in plan.items() if name != "all"}, sort_keys=True),
+        flush=True)
     print("Default build target plan: " + json.dumps(groups, sort_keys=True), flush=True)
     # All direct inputs of 'all' are compiled across the three workers.
     # Explicit core/app aliases satisfy the existing configured-tree checks
@@ -160,8 +211,8 @@ def run(role, build, workers):
     selected = sorted(set(groups[role]) | {"ue_core", "ue_app"})
     subprocess.run(["cmake", "--build", str(build), "--parallel", str(workers),
                     "--target", *selected], check=True)
-    for target in groups[role]:
-        require((build / target).is_file(), "Missing default build output: " + target)
+    leaves = verify_outputs(build, groups[role], plan)
+    print(f"Verified physical default build outputs: {leaves}", flush=True)
     # The existing CMake gate checks the complete CTest inventory and exact
     # config. Each actual workload executes sequentially in its own role.
     result = subprocess.run(["cmake", f"-DUE_BUILD_DIR={build}", "-DUE_QUALIFICATION=benchmarks",
@@ -170,12 +221,10 @@ def run(role, build, workers):
     print(result.stdout, end="", flush=True)
     result.check_returncode()
     operation_plan, operations, executed = execution_receipt(result.stdout, role)
-    require(default_targets(subprocess.check_output(
-        ["ninja", "-C", str(build), "-t", "query", "all"], text=True)) == targets,
-        "Default build target graph changed during qualification")
+    require(target_plan(query) == plan, "Default build target graph changed during qualification")
     clean_checkout(revision)
     row = {"role": role, "revision": revision, "toolchain": toolchain,
-           "target_plan": digest(targets), "targets": {r: len(groups[r]) for r in ROLES},
+           "target_plan": digest(plan), "targets": {r: len(groups[r]) for r in ROLES},
            "built": len(groups[role]), "operation_plan": operation_plan,
            "operations": operations, "executed": executed}
     print(RECEIPT + json.dumps(row, sort_keys=True))
