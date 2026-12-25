@@ -84,12 +84,131 @@ def distinct_document_blobs(candidate):
     return len(blobs) == len(set(blobs))
 
 
+# The installed SDK test reads literal snippets from the guide. If that
+# consumer changes, review its extraction contract before allowing a
+# prose-only change to the guide to reuse earlier native evidence.
+SDK_TESTS_BLOB = "d9aa92be785f3174b7ab506590d8c260a9cb4caf"
+SDK_GUIDE = "docs/sdk-integration.md"
+SDK_SNIPPETS = (("Minimal CMake project", "cmake"), ("Minimal program", "cpp"))
+
+
+def technical_document(path):
+    return (path.startswith("docs/") and path.endswith(".md")
+            and path not in HISTORICAL_RECORDS
+            and path not in {"docs/universal-vision.md", "docs/roadmap.md"})
+
+
+def non_mermaid_fences(source):
+    """Preserve exact executable/example bytes, including fence syntax."""
+    blocks, opening, raw = [], None, []
+    for line in source.splitlines(keepends=True):
+        match = FENCE.match(line.rstrip("\r\n"))
+        if opening is None:
+            if match:
+                opening = (match[1], match[2].strip())
+                raw = [line]
+        else:
+            raw.append(line)
+            if (match and match[1][0] == opening[0][0]
+                    and len(match[1]) >= len(opening[0]) and not match[2].strip()):
+                if opening[1] != "mermaid":
+                    blocks.append("".join(raw))
+                opening, raw = None, []
+    if opening is not None:
+        raise ValueError("Unclosed Markdown fence")
+    return blocks
+
+
+def sdk_snippets(source):
+    """Match the literal SDK test selectors, rejecting ambiguous markers."""
+    source = source.replace("\r\n", "\n")
+    result = []
+    for heading, language in SDK_SNIPPETS:
+        marker = "### " + heading
+        if source.count(marker) != 1:
+            return None
+        pattern = re.escape(marker + "\n\n```" + language + "\n") + r"([^`]+)\n```"
+        matches = re.findall(pattern, source)
+        if len(matches) != 1:
+            return None
+        result.append(matches[0])
+    return tuple(result)
+
+
+def technical_only(candidate, path, old, new):
+    # A reserved historical annotation must not masquerade as an ordinary
+    # technical edit. Actual historical records have their own strict rule.
+    if HISTORICAL_MARKER in new or non_mermaid_fences(old) != non_mermaid_fences(new):
+        return False
+    if path == SDK_GUIDE:
+        try:
+            consumer = git("rev-parse", f"{candidate}:tests/SdkTests.cmake").decode().strip()
+        except subprocess.CalledProcessError:
+            return False
+        previous = sdk_snippets(old)
+        return (consumer == SDK_TESTS_BLOB and previous is not None
+                and previous == sdk_snippets(new))
+    return True
+
+
+def document_profiles(candidate, tree):
+    """Derive installed Markdown membership from both current CMake lists."""
+    try:
+        install = blob(candidate, "cmake/Install.cmake")
+        package = blob(candidate, "cmake/Package.cmake")
+    except subprocess.CalledProcessError:
+        return None
+
+    def listed(section):
+        match = re.search(r"(?m)^set\(" + section + r"\n([\s\S]*?)^\)$", package)
+        if match is None:
+            return None
+        paths = re.findall(r'(?m)^    "\$\{UE_DATA_INSTALL_DIR\}/(docs/[^"\n]+\.md)"$', match[1])
+        return set(paths) if len(paths) == len(set(paths)) else None
+
+    match = re.search(r'(?m)^set\(ue_sdk_documents\n((?:    "[^"\r\n]+\.md"\n)+)^\)$', install)
+    if match is None:
+        return None
+    entries = re.findall(r'(?m)^    "([^"\n]+\.md)"$', match[1])
+    sdk = {"docs/" + entry for entry in entries}
+    common = {"docs/distribution-compatibility.md"}
+    runtime = {"docs/user-guide.md"}
+    complete = {path for path in tree if path.startswith("docs/") and path.endswith(".md")}
+    if (len(sdk) != len(entries) or listed("common_files") != common
+            or listed("runtime_files") != runtime or listed("sdk_files") != sdk
+            or not (common | runtime | sdk) <= complete
+            or common & sdk or runtime & sdk):
+        return None
+    return (common | runtime, common | sdk, complete)
+
+
+def portable_document_links(path, prose, profiles):
+    """Check links in every profile containing this changed document."""
+    for target in LINK.findall(prose):
+        parsed = urllib.parse.urlsplit(target)
+        if parsed.scheme in {"http", "https", "mailto"}:
+            continue
+        if parsed.scheme or parsed.netloc:
+            return False
+        if not parsed.path:
+            continue
+        relative = urllib.parse.unquote(parsed.path)
+        if relative.startswith("/") or "\\" in relative:
+            return False
+        resolved = posixpath.normpath(posixpath.join(posixpath.dirname(path), relative))
+        if any(path in profile and resolved not in profile and resolved != "LICENSE"
+               for profile in profiles):
+            return False
+    return True
+
+
 def allowed(path, status):
     if path in HISTORICAL_RECORDS:
         return status == "M"
     if path in {"docs/universal-vision.md", "docs/roadmap.md"}:
-        # Complete already contains these strategic documents. Membership changes and
-        # canonical technical contract documents retain full qualification.
+        # Complete already contains these strategic documents.
+        return status == "M"
+    if technical_document(path):
         return status == "M"
     return (path in {"README.md", "AGENTS.md"} and status == "M"
             or path.startswith("development/") and path.endswith(".md")
@@ -113,6 +232,8 @@ def classify(base, candidate):
     tree = set(git("ls-tree", "-r", "-t", "--name-only", "-z", candidate)
                .decode("utf-8").split("\0"))
     historical = False
+    technical = False
+    profiles = None
     for path, status in changes:
         new_source = blob(candidate, path)
         old_source = blob(base, path) if status == "M" else ""
@@ -124,6 +245,14 @@ def classify(base, candidate):
         old_blocks = markdown(old_source)[0] if status == "M" else []
         if old_blocks != new_blocks:
             return "full", "Changed non-Mermaid fenced example"
+        if technical_document(path):
+            if not technical_only(candidate, path, old_source, new_source):
+                return "full", "Changed or uncertain technical documentation input"
+            if profiles is None:
+                profiles = document_profiles(candidate, tree)
+            if profiles is None or not portable_document_links(path, prose, profiles):
+                return "full", "Uncertain installed documentation links or membership"
+            technical = True
         for target in LINK.findall(prose):
             parsed = urllib.parse.urlsplit(target)
             if parsed.scheme or parsed.netloc or not parsed.path or parsed.path.startswith("/"):
@@ -132,9 +261,11 @@ def classify(base, candidate):
                 posixpath.dirname(path), urllib.parse.unquote(parsed.path)))
             if resolved not in tree and resolved != ".":
                 raise ValueError(f"{path}: missing relative link {target!r}")
-    if historical and not distinct_document_blobs(candidate):
+    if (historical or technical) and not distinct_document_blobs(candidate):
         return "full", "Ambiguous installed documentation inventory"
     git("diff", "--check", base, candidate, "--")
+    if technical:
+        return "documentation", "Existing technical Markdown preserves native inputs and profile membership"
     if historical:
         return "documentation", "Allowlisted Markdown changes preserve historical evidence"
     return "documentation", "Allowlisted Markdown-only changes"
