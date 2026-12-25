@@ -235,9 +235,10 @@ on 2026-12-25.
 [Execution through composition review qualified and integrated (PR 105)](https://github.com/GProcess/universal-engine/pull/105#issuecomment-8065154453).
 [SDK terminology and installed navigation qualified (PR 106)](https://github.com/GProcess/universal-engine/pull/106#issuecomment-8065631242).
 Task 089.1 retains its [outstanding visual review](decisions/089-1-documentation-audit.md#installed-documentation-review-and-independent-next-work).
-Advance the independent [089.2 documented SDK quickstart](decisions/089-2-sdk-quickstart.md)
-with executable controls. Verify full qualification and actual distributions;
-retain the remaining reference, visual, tutorial and installed journey gates
+[089.2 documented SDK quickstart qualified (PR 107)](https://github.com/GProcess/universal-engine/pull/107#issuecomment-8066291047).
+Continue [089.2 API/ABI reference navigation](decisions/089-2-api-abi-reference.md).
+Verify full qualification and actual distributions; retain the remaining
+member-level reference, visual, tutorial and installed journey gates
 through 089.4.
 Preserve all native and archive checks; no publication authorized.
 Local synchronization can be grouped.
