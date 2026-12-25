@@ -113,6 +113,16 @@ Unknown, failed, missing or inconsistent receipts cannot pass. All five
 workflows, including assurance, participate in prior-base and exact-tree
 proof. See [parallel qualification experiment](decisions/ci-critical-path-optimization.md).
 
+The hosted MSVC benchmark qualification may distribute exact default-build
+targets and benchmark operation roles to independent workers. Each worker
+retains the configured CTest inventory and exact configuration checks. All
+default-build outputs compile across the workers, all benchmark operations
+execute exactly once within their roles, and timing workloads remain sequential
+on each runner. The named qualification gates require all worker results and
+matching exact-revision target, toolchain and operation-plan proof. Ordinary
+local and unsplit toolchain qualification retains the complete default build
+and original sequential execution. See the [CI optimization experiment](decisions/ci-critical-path-optimization.md).
+
 ### 5.2. Exact-tree integration equivalence
 
 On a non-forced main push, the impact policy may retain the full PR

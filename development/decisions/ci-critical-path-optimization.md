@@ -95,3 +95,45 @@ inputs fail; no fallback to skipping consumer validation. Full PR/main matrix
 now has 40 jobs. No change to public release, protected status names or paid
 runner tier. Measure actual end-to-end span and summed runner time before
 claiming benefit. Existing 10m44s MSVC options path remains a separate target.
+
+## Second measured result and third experiment
+
+[PR 98 main closure](https://github.com/GProcess/universal-engine/pull/98#issuecomment-8059088455):
+36/36 jobs, 11/11 new archives. Clang 441 seconds on main; the original Windows
+distribution took 1059 seconds. [PR 99 pre-integration evidence](https://github.com/GProcess/universal-engine/pull/99#issuecomment-8059108800):
+40/40 jobs, 11/11 final archives and independent original stage audit. All
+three SDK consumers qualified the identical producer bytes. Windows distribution
+elapsed 573 seconds (-45.9%); summed job durations 1031 seconds (-2.6%).
+Shared-runner observations, not billed-time or controlled-hardware comparisons.
+Main qualification of the second candidate remains required.
+
+Next observed bottlenecks: MSVC options 850 seconds (without-app 539.910 s,
+library-only 5.525 s, extracted library-only SDK roughly 266 s);
+MSVC benchmark worker 593 seconds, with roughly 498 seconds of initial
+compilation and 59 seconds of benchmark execution. PR 98 main MSVC benchmark
+worker 772 seconds. GCC options 545 seconds. Linux Clang distribution 726 seconds.
+No cross-phase MSVC cache hit observed; GCC had four such hits. Separate
+MSVC/GCC without-app and library-only workers, retaining exact configured tests,
+library-only package, applicable without-tests/mixed ABI checks, existing
+fresh same-job cache controls and unchanged named aggregate gates. Measure any
+lost cache benefit against elapsed time; no shared/restored cache.
+
+For MSVC only, independently configure three benchmark workers with the existing
+preset. Partition the actual Ninja all phony input inventory into nonbenchmark
+native outputs, allocation outputs and timing outputs. All original default
+targets must compile across the three workers, with all dependencies built
+normally. All original execution commands are declared once in the existing
+CMake gate. Allocation/failure-control operations and timing operations execute
+in original relative order in their own independent runners; the native role
+retains complete native default-build compilation coverage and executes no
+benchmark workloads. No parallel timing workloads within a runner, no benchmark
+threshold, no change to benchmark code, no omitted target, no build-cache transfer.
+Each role still validates complete CTest inventory and required configuration.
+The provider proof checks all three successful exact-revision receipts, matching
+toolchain identity and full target/operation plan hashes, and exact partition
+counts. Unknown, incomplete, duplicate, inconsistent or failed evidence blocks
+the original three named qualification gates. Full matrix: 45 jobs. Linux
+benchmark and Clang options paths unchanged. Require real provider measurements
+and full pre/post independent archive audit before adopting. No public release,
+protection or paid runner tier change. Linux distribution optimization remains
+a separate subsequent experiment.

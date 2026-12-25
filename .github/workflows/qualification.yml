@@ -36,15 +36,31 @@ jobs:
           - toolchain: MSVC
             runner: windows-2025
             compiler: cl
-            mode: options
+            mode: without-app
           - toolchain: MSVC
             runner: windows-2025
             compiler: cl
-            mode: benchmarks
+            mode: library-only
+          - toolchain: MSVC
+            runner: windows-2025
+            compiler: cl
+            mode: benchmark-native
+          - toolchain: MSVC
+            runner: windows-2025
+            compiler: cl
+            mode: benchmark-allocation
+          - toolchain: MSVC
+            runner: windows-2025
+            compiler: cl
+            mode: benchmark-timing
           - toolchain: GCC
             runner: ubuntu-24.04
             compiler: g++-14
-            mode: options
+            mode: without-app
+          - toolchain: GCC
+            runner: ubuntu-24.04
+            compiler: g++-14
+            mode: library-only
           - toolchain: GCC
             runner: ubuntu-24.04
             compiler: g++-14
@@ -85,7 +101,7 @@ jobs:
           printf 'Qualification host: uid=%s; non-piped core pattern\n' "$(id -u)"
 
       - name: Provision optional local compiler cache
-        if: runner.os == 'Linux' && matrix.mode == 'options'
+        if: runner.os == 'Linux' && (matrix.mode == 'options' || matrix.mode == 'without-app' || matrix.mode == 'library-only')
         shell: bash
         timeout-minutes: 3
         run: |
@@ -144,7 +160,13 @@ jobs:
           }
           if ($env:UE_MODE -eq "benchmarks") {
               Invoke-Qualification "qualification-benchmarks" "benchmarks"
-          } elseif ($env:UE_MODE -eq "options") {
+          } elseif ($env:UE_MODE -like "benchmark-*") {
+              if (-not $IsWindows) { throw "Unexpected benchmark shard platform." }
+              $role = $env:UE_MODE.Substring("benchmark-".Length)
+              $build = "build/ci-benchmarks"
+              cmake --preset qualification-benchmarks -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" -DUE_BUILD_REMOTE_INTERACTION=ON
+              python -B .github/scripts/benchmark_shards.py run $role $build $jobs
+          } elseif ($env:UE_MODE -in @("options", "without-app", "library-only")) {
           # No cache from another job, revision, or contributor is imported.
           $cacheRoot = Join-Path $env:RUNNER_TEMP ("ue-cache-" + [Guid]::NewGuid().ToString("N"))
           [void](New-Item -ItemType Directory -Path $cacheRoot)
@@ -163,31 +185,35 @@ jobs:
               & $cache.launcher --zero-stats
           }
           try {
-              Invoke-Qualification "qualification-without-app" "without-app" $launch
-              if ($launch.Count) {
-                  Write-Output "Cache stats after without-app:"
-                  & $cache.launcher --print-stats
+              if ($env:UE_MODE -ne "library-only") {
+                  Invoke-Qualification "qualification-without-app" "without-app" $launch
+                  if ($launch.Count) {
+                      Write-Output "Cache stats after without-app:"
+                      & $cache.launcher --print-stats
+                  }
               }
-              Invoke-Qualification "qualification-library-only" "library-only" $launch
-              if ($launch.Count) {
-                  Write-Output "Cache stats after library-only:"
-                  & $cache.launcher --print-stats
+              if ($env:UE_MODE -ne "without-app") {
+                  Invoke-Qualification "qualification-library-only" "library-only" $launch
+                  if ($launch.Count) {
+                      Write-Output "Cache stats after library-only:"
+                      & $cache.launcher --print-stats
+                  }
               }
           } finally {
               if ($launch.Count) {
                   $env:CCACHE_DISABLE = "true"
               }
           }
-          if ($env:UE_COMPILER -ne "g++-14") {
+          if ($env:UE_MODE -ne "without-app" -and $env:UE_COMPILER -ne "g++-14") {
               $build = "build/ci-without-tests"
               cmake --preset release -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" -DUE_WARNINGS_AS_ERRORS=ON -DUE_BUILD_APP=ON -DBUILD_TESTING=OFF -DUE_BUILD_BENCHMARKS=OFF
               cmake --build $build --parallel $jobs --verbose
               cmake "-DUE_BUILD_DIR=$build" -DUE_QUALIFICATION=without-tests -P cmake/Qualification.cmake
           }
-          if ($env:UE_COMPILER -ne "clang++-19") {
+          if ($env:UE_MODE -ne "without-app" -and $env:UE_COMPILER -ne "clang++-19") {
               cmake --build build/ci-library-only --target ue_package
           }
-          if ($IsLinux) {
+          if ($env:UE_MODE -ne "without-app" -and $IsLinux) {
               # Independently compiled C11 producers, opposite GNU/Clang
               # compiler family from the C++23 consumer, same platform ABI.
               $mixedC = if ($env:UE_COMPILER -eq "g++-14") { "clang-19" } else { "gcc-14" }
@@ -201,7 +227,7 @@ jobs:
           }
           if (git status --porcelain) { throw "Qualification changed the source tree." }
       - name: Upload qualified library-only SDK
-        if: matrix.mode == 'options' && matrix.toolchain != 'Clang'
+        if: (matrix.mode == 'options' || matrix.mode == 'library-only') && matrix.toolchain != 'Clang'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: universal-engine-library-only-${{ matrix.toolchain }}-${{ github.run_attempt }}
@@ -210,10 +236,29 @@ jobs:
           compression-level: 0
           retention-days: 14
 
-  # Preserve the three existing named qualification gates. Each fails closed
-  # unless all six independent workers completed successfully.
-  qualify:
+  benchmark-proof:
     needs: [impact, work]
+    if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
+    name: Qualification work / MSVC / benchmark proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require complete MSVC benchmark compilation and execution
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMPACT_RESULT: ${{ needs.impact.result }}
+          FULL: ${{ needs.impact.outputs.full }}
+          WORK_RESULT: ${{ needs.work.result }}
+        run: python3 -B .github/scripts/benchmark_shards.py verify
+
+  # Preserve the three existing named qualification gates. Each fails closed
+  # unless all ten independent workers and the benchmark proof succeeded.
+  qualify:
+    needs: [impact, work, benchmark-proof]
     if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
     name: Qualification / ${{ matrix.toolchain }}
     runs-on: ubuntu-24.04
@@ -228,9 +273,11 @@ jobs:
           IMPACT_RESULT: ${{ needs.impact.result }}
           FULL: ${{ needs.impact.outputs.full }}
           WORK_RESULT: ${{ needs.work.result }}
+          BENCHMARK_PROOF: ${{ needs.benchmark-proof.result }}
         run: |
           set -euo pipefail
           test "$IMPACT_RESULT" = success
           test "$FULL" = true
           test "$WORK_RESULT" = success
-          echo 'All six qualification workers passed.'
+          test "$BENCHMARK_PROOF" = success
+          echo 'All ten qualification workers and the benchmark proof passed.'

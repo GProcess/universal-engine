@@ -1,5 +1,13 @@
 # Development workflow changelog
 
+## 2026-12-25 — Parallel qualification configuration and benchmark experiment
+
+- Separate MSVC/GCC optional configurations while retaining all existing gates.
+- Split the MSVC benchmark default-build target inventory and workload execution
+  into independently verified native, allocation and timing roles.
+- Retain original local benchmark behavior, complete target and operation coverage,
+  sequential timing within each runner, and independent archive qualification.
+
 ## 2026-12-25 — Same-run Windows distribution experiment
 
 - Separate the native Windows distribution producer and all three existing SDK
