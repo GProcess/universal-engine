@@ -245,8 +245,12 @@ Task 089.1 retains its [outstanding visual review](decisions/089-1-documentation
 [089.2 complete 84-header reference inventory and protocol navigation qualified (PR 114)](https://github.com/GProcess/universal-engine/pull/114#issuecomment-8068374058).
 The inventory covers 84/84 public C++ header families; retain final
 independent semantic and visual checks before closure.
-Proceed with [089.3 guided installed examples](decisions/089-3-guided-examples.md).
-Retain visual, tutorial and independent installed journey gates through 089.4.
+[089.3 guided installed examples qualified (PR 115)](https://github.com/GProcess/universal-engine/pull/115#issuecomment-8068541676).
+[089.4 independent SDK journey](decisions/089-4-independent-sdk-journey.md)
+records the actual archive-based Linux GCC consumer and runtime checks,
+including a native isolation environment refusal. Retain the final
+current-archive, semantic, visual and remaining platform/native checks
+before closing 089.1–089.4.
 Preserve all native and archive checks; no publication authorized.
 Local synchronization can be grouped.
 

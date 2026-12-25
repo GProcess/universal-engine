@@ -240,3 +240,40 @@ It does not establish:
 
 Additional guarantees require explicit implementation
 and qualification evidence.
+
+## 10. Upgrade, removal and support
+
+The archives are relocatable files, not a system installer. For an
+upgrade, extract the new archive into a separate dedicated prefix,
+verify its checksum and build metadata, and repeat the applicable
+CLI or SDK getting-started checks. Do not overlay a new SDK on an
+older SDK: stale headers or generated CMake targets may otherwise
+survive. Reconfigure consumers in fresh build directories against the
+exact selected SDK version, compatible toolchain and configuration.
+Rebuild dependent native consumers; use the documented interface and
+protocol negotiation for extensions and peers. A prior successful
+build or matching product major version is not a binary-compatibility
+receipt.
+
+For rollback, retain the previous compatible prefix and the matching
+consumer build until the new selection is verified. For removal, stop
+programs using the selected installation and remove only the files
+owned by that installation. A dedicated archive extraction directory
+may be removed after preserving any user files placed there. For an
+installation into a shared prefix, use the actual installation file
+inventory to identify its owned paths; never remove the entire shared
+prefix. Remove or update user-configured package search paths,
+bookmarks and shortcuts that refer to the removed installation.
+Universal Engine does not supply an automatic migration or system
+uninstaller for these archive profiles.
+
+The latest stable release and current main are the scope of the
+[repository security policy (online)](https://github.com/GProcess/universal-engine/blob/main/SECURITY.md).
+Reports for older releases are welcome when the issue may still
+apply; fixes for older versions and response times are not guaranteed.
+Use the private advisory channel for vulnerabilities. Keep OS,
+compiler runtime and selected third-party dependencies maintained.
+The [official release history (online)](https://github.com/GProcess/universal-engine/releases)
+provides the release-specific notes and verified publication evidence.
+The presence of a documentation update on main does not establish
+a new published archive or a qualified release candidate.
