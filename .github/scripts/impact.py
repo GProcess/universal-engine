@@ -15,6 +15,27 @@ from reuse_qualification import try_reuse
 WORKFLOWS = {"ci.yml", "distribution.yml", "sanitizers.yml", "qualification.yml", "assurance.yml"}
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 
+# These records describe past milestone evidence, not current product contracts.
+# The additional lightweight path is only for a separate context annotation;
+# every byte of the original evidence, including examples, remains unchanged.
+HISTORICAL_RECORDS = frozenset({
+    "docs/bootstrap-qualification.md",
+    "docs/native-foundation-qualification.md",
+    "docs/dynamic-foundation-qualification.md",
+    "docs/execution-interaction-qualification.md",
+    "docs/native-extension-integration-qualification.md",
+    "docs/isolation-distributed-qualification.md",
+    "docs/composition-recursive-qualification.md",
+})
+HISTORICAL_MARKER = "> **Historical context:** "
+HISTORICAL_FOOTER = "> For current status, see the [roadmap](roadmap.md).\n\n"
+HISTORICAL_LINE = r"[A-Za-z0-9][A-Za-z0-9 .,;:!?()'-]{0,117}"
+HISTORICAL_NOTE = re.compile(
+    re.escape(HISTORICAL_MARKER) + HISTORICAL_LINE + r"\n"
+    + r"(?:> " + HISTORICAL_LINE + r"\n){0,4}"
+    + re.escape(HISTORICAL_FOOTER)
+)
+
 
 def git(*args):
     return subprocess.check_output(["git", *args], stderr=subprocess.PIPE)
@@ -24,8 +45,48 @@ def blob(revision, path):
     return git("show", f"{revision}:{path}").decode("utf-8")
 
 
+def historical_record(source):
+    """Remove only a bounded, well-formed annotation directly after the H1.
+
+    Return the original text and whether the annotation exists. A malformed
+    reserved marker or unexpected leading structure cannot qualify lightly.
+    """
+    heading = re.match(r"\A# [^\r\n]+\n\n", source)
+    if heading is None:
+        return None
+    rest = source[heading.end():]
+    if not rest.startswith(HISTORICAL_MARKER):
+        return source, False
+    note = HISTORICAL_NOTE.match(rest)
+    if note is None:
+        return None
+    return source[:heading.end()] + rest[note.end():], True
+
+
+def historical_only(old, new):
+    before, after = historical_record(old), historical_record(new)
+    return (before is not None and after is not None
+            and after[1] and before[0] == after[0])
+
+
+def distinct_document_blobs(candidate):
+    """No duplicate or nonregular Markdown files in the installed doc tree."""
+    blobs = []
+    for entry in git("ls-tree", "-r", "-z", candidate, "--", "docs").split(b"\0"):
+        if not entry:
+            continue
+        header, path = entry.split(b"\t", 1)
+        if path.endswith(b".md"):
+            mode, kind, object_id = header.split()
+            if mode != b"100644" or kind != b"blob":
+                return False
+            blobs.append(object_id)
+    return len(blobs) == len(set(blobs))
+
 
 def allowed(path, status):
+    if path in HISTORICAL_RECORDS:
+        return status == "M"
     if path in {"docs/universal-vision.md", "docs/roadmap.md"}:
         # Complete already contains these strategic documents. Membership changes and
         # canonical technical contract documents retain full qualification.
@@ -51,9 +112,16 @@ def classify(base, candidate):
 
     tree = set(git("ls-tree", "-r", "-t", "--name-only", "-z", candidate)
                .decode("utf-8").split("\0"))
+    historical = False
     for path, status in changes:
-        new_blocks, prose = markdown(blob(candidate, path))
-        old_blocks = markdown(blob(base, path))[0] if status == "M" else []
+        new_source = blob(candidate, path)
+        old_source = blob(base, path) if status == "M" else ""
+        if path in HISTORICAL_RECORDS:
+            if not historical_only(old_source, new_source):
+                return "full", "Historical record changed outside context annotation"
+            historical = True
+        new_blocks, prose = markdown(new_source)
+        old_blocks = markdown(old_source)[0] if status == "M" else []
         if old_blocks != new_blocks:
             return "full", "Changed non-Mermaid fenced example"
         for target in LINK.findall(prose):
@@ -64,7 +132,11 @@ def classify(base, candidate):
                 posixpath.dirname(path), urllib.parse.unquote(parsed.path)))
             if resolved not in tree and resolved != ".":
                 raise ValueError(f"{path}: missing relative link {target!r}")
+    if historical and not distinct_document_blobs(candidate):
+        return "full", "Ambiguous installed documentation inventory"
     git("diff", "--check", base, candidate, "--")
+    if historical:
+        return "documentation", "Allowlisted Markdown changes preserve historical evidence"
     return "documentation", "Allowlisted Markdown-only changes"
 
 
