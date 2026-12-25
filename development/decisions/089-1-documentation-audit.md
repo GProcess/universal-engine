@@ -173,3 +173,30 @@ PR 104 GCC retrieval failure required a complete new Distribution attempt
 because the producer and consumers share an attempt-specific manifest.
 The other four successful workflow results were retained. No CI policy
 change follows from that incident.
+
+## SDK terminology and installed navigation
+
+Base `907e6b218fa1f8e7c40e33c4b90ae763da52caf4`. The [PR 105 integration receipt](https://github.com/GProcess/universal-engine/pull/105#issuecomment-8065154453)
+closes the preceding increment under exact-tree equivalence; its original
+artifact audit and two visual diagram checks remain applicable to that tree.
+Do not repeat those qualifications solely to update continuity.
+
+The SDK guide still described nine installed technical references as
+repository or Complete material. All nine names occur in the SDK
+installation list in cmake/Install.cmake; the same hierarchy is used by
+SDK and Complete. Replace that stale guidance with explicit relative
+links. The pinned recursive tree contains 98 installed-source headers,
+including ten detail headers; installation is distinct from the approved
+public contract. Clarify trusted in-process/native child execution versus
+separately selected Windows and Linux native protection profiles, and link
+to the existing local/remote interaction and distribution guidance.
+The installed CMake configuration requests OpenSSL only when the remote
+component is selected. These are navigation and terminology corrections,
+not changes to supported behavior, SDK membership or authority policy.
+
+Keep the original non-Mermaid fenced examples unchanged; F04 and the
+major-only version example remain 089.2 work. The previous visual sample
+is retained; no additional rendering is claimed here. The remaining
+fragment/visual review and independent installed journey are outstanding.
+Technical document changes require full PR qualification and an independent
+archive audit; apply the actual integration classification on main.

@@ -232,7 +232,8 @@ on 2026-12-25.
 [Historical annotations and CI experiment closed](https://github.com/GProcess/universal-engine/pull/103#issuecomment-8064359673).
 [Historical impact logs confirmed](https://github.com/GProcess/universal-engine/pull/103#issuecomment-8064560976).
 [Architecture, native and dynamic review qualified](https://github.com/GProcess/universal-engine/pull/104#issuecomment-8064891682).
-Task 089.1 continues with the [execution through composition review](decisions/089-1-documentation-audit.md#execution-through-composition).
+[Execution through composition review qualified and integrated (PR 105)](https://github.com/GProcess/universal-engine/pull/105#issuecomment-8065154453).
+Task 089.1 continues with [SDK terminology and installed navigation](decisions/089-1-documentation-audit.md#sdk-terminology-and-installed-navigation).
 Verify technical documentation, full qualification and actual distributions.
 Retain outstanding visual checks, SDK examples and the independent installed
 journey through 089.2–089.4.
