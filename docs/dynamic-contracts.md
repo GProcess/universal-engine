@@ -72,6 +72,159 @@ implementations, semantic types and representations.
 Identity and version equality do not establish compatibility,
 equivalence, authority or global uniqueness.
 
+### Installed public declaration reference
+
+The declarations in this section belong to ue::contract. Use the
+installed header of each family. See [semantic representation](representation-extension.md)
+for the identity types and native associations.
+
+#### Owned definitions
+
+ContractDescriptor, InformationRequirement, ContractSignature,
+ContractCondition, ContractConditions, ContractProperty and
+ContractDeclarations are copy constructible and noexcept move
+constructible, but not default constructible or assignable.
+Creation is through their static factories returning TResult of the
+created type. Factories reject invalid specified inputs with
+invalid_argument. Copying, construction and trusted callbacks do
+not have a blanket no-throw guarantee.
+
+| Header and declaration | Public operation and contract |
+| --- | --- |
+| ContractDescriptor.hpp: ContractDescriptor::Create | ContractId and SVersion by value; requires a present ID. Owns both. |
+| ContractDescriptor::HasValue | noexcept bool, ID present. |
+| ContractDescriptor::Id, Version | noexcept borrowed const ID reference on const lvalues, and SVersion by value respectively. |
+| InformationRequirement.hpp: EInformationPresence | Required or Optional. |
+| InformationRequirement::Create | string_view name, const NativeRepresentation reference wrapper and EInformationPresence; owns canonical name, borrows a present exact representation. |
+| InformationRequirement::HasValue | noexcept bool, name and representation pointer present. |
+| InformationRequirement::Name | noexcept string_view on const lvalues. |
+| InformationRequirement::Representation | noexcept pointer to const association, null if absent. |
+| InformationRequirement::Presence, IsRequired | noexcept presence enum and bool; IsRequired additionally requires presence of the definition. |
+| ContractSignature.hpp: ContractSignature::Create | ContractDescriptor and separate vectors of input and output InformationRequirement by value. Owns the descriptor and both vectors; names must be unique within each vector and definitions/representations live. Empty vectors are valid. |
+| ContractSignature::HasValue | noexcept bool, descriptor present. |
+| ContractSignature::Descriptor | noexcept const descriptor reference on const lvalues. |
+| ContractSignature::Inputs, Outputs | noexcept spans of const requirements on const lvalues; empty if absent. |
+| ContractSignature::FindInput, FindOutput | string_view name; noexcept pointer to const matching requirement or null, on const lvalues. |
+
+The const-rvalue overloads of all lvalue-qualified accessors above
+are deleted. Signature ownership does not extend borrowed native
+representation lifetimes. Presence is not a fresh validation of all
+dependent objects. Moving a definition is not a supported way to
+retarget an existing borrower.
+
+#### Named arguments and content validation
+
+Include ArgumentValidation.hpp. SNamedArgument contains string_view
+Name and SemanticValueView Value; ArgumentSequenceView is a span of
+const SNamedArgument. SArgumentValidationPolicy contains bool
+RequireContentValidation (false by default).
+
+| Function | Inputs and outcome |
+| --- | --- |
+| CheckInputs, CheckOutputs | const ContractSignature&, ArgumentSequenceView and optional policy; noexcept TResult<void>. Structural checks only. |
+| ValidateInputs, ValidateOutputs | Same inputs and result; execute content validators after complete structural success. Not noexcept. |
+
+Absent signature or referenced representation is InvalidState.
+Unknown or repeated argument names, omitted required names, wrong
+exact association or wrong native type are invalid_argument.
+When required content validation is unavailable for a supplied
+argument, the result is operation_not_supported. Validators that
+exist are called for supplied arguments even when the policy flag
+is false, in supplied argument order, stopping on first failure.
+Argument views borrow the names, values and associations. No implicit
+conversion, effect execution or authorization is performed.
+
+#### Conditions
+
+Include ContractConditions.hpp.
+
+| Declaration | Members or exact operation |
+| --- | --- |
+| EConditionPhase | Precondition, Postcondition, Invariant. |
+| EConditionStage | Before, After. |
+| SConditionContext | Inputs and Outputs (ArgumentSequenceView), Stage (EConditionStage). FindInput and FindOutput take string_view and return noexcept const SNamedArgument pointers, or null. |
+| ConditionOperation | Function pointer TResult<void>(const SConditionContext&); may throw. |
+| ContractCondition::Create | string_view name, phase and non-null callback. Owns canonical name. |
+| ContractCondition::HasValue, Name, Phase | noexcept presence bool, borrowed string_view on const lvalues (rvalue deleted), phase value. |
+| ContractConditions::Create | Const ContractSignature reference wrapper and vector<ContractCondition> by value. Borrows signature and owns unique named conditions; empty vector valid. |
+| ContractConditions::HasValue, Signature | noexcept presence bool and borrowed const signature pointer. |
+| ContractConditions::Conditions | noexcept span<const ContractCondition> on const lvalues; empty if absent, rvalue overload deleted. |
+| ContractConditions::ValidateBefore | Input sequence and optional argument policy; TResult<void>. |
+| ContractConditions::ValidateAfter | Input and output sequences and optional argument policy; TResult<void>. |
+
+Before checks input structure and content, then preconditions and
+invariants. After checks both structures before either content
+sequence, validates inputs then outputs, then postconditions and
+invariants. Conditions execute in definition order for applicable
+phases; a failed check stops the sequence. Before supplies an empty
+output span. Absent condition collection is InvalidState. A successful
+condition is a boundary observation, not a continuous invariant or
+rollback guarantee. Callback code and all borrowed context storage
+must remain live during use.
+
+#### Declarations and assessment
+
+Include ContractDeclarations.hpp.
+
+| Declaration | Values or fields |
+| --- | --- |
+| EContractPropertyKind | Effect, AuthorityRequirement, Guarantee. |
+| EPropertyRequirement | Descriptive, RequireSupport, RequireVerification, RequireEnforcement, RequireVerificationAndEnforcement. |
+| EDeclarationCoverage | Unspecified, Partial, Complete. |
+| SContractDeclarationCoverage | Effects and Authority, both Unspecified by default. |
+| SPropertyAssessment | Supported, Verified and Enforced bools, all false by default. |
+| PropertyAssessmentOperation | Function pointer TResult<SPropertyAssessment>(const ContractDescriptor&, const ContractProperty&). |
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| ContractProperty::Create | ContractPropertyId, kind and requirement (Descriptive by default); owns ID and enumerations. |
+| ContractProperty::HasValue, Id, Kind, Requirement | noexcept presence bool, const ID reference on const lvalues, kind and requirement values. ID rvalue overload deleted. |
+| ContractDeclarations::Create | Const ContractDescriptor reference wrapper, vector<ContractProperty> by value and optional coverage. Borrows descriptor; owns properties and coverage. |
+| ContractDeclarations::HasValue, Descriptor, Coverage | noexcept presence bool, borrowed const descriptor pointer and coverage value. |
+| ContractDeclarations::Properties | noexcept span<const ContractProperty> on const lvalues, empty if absent. |
+| ContractDeclarations::Find | Kind and const property ID reference; noexcept const matching property pointer or null on const lvalues. |
+| ContractDeclarations::AssessMandatoryProperties | Template taking assessment callable by forwarding reference; TResult<bool> distinguishes satisfied, unsatisfied and assessment failure. |
+| ContractDeclarations::CheckMandatoryProperties | Optional PropertyAssessmentOperation (null by default); TResult<void>; unsatisfied becomes operation_not_supported. |
+
+Properties and Find const-rvalue overloads are deleted. Property
+uniqueness is by kind plus exact ID. Unspecified coverage requires
+no property of that kind; Partial requires at least one; Complete
+allows either. These rules apply separately to effects and authority.
+Assessment requires a live descriptor, skips descriptive properties,
+and checks mandatory ones in order. All mandatory requirements
+require Supported; verification and enforcement additionally require
+their respective flags. A null callback supplies all-false evidence.
+Assessment errors propagate and the first unsatisfied property
+terminates assessment. Callbacks may throw. Evidence is not proof of
+actual enforcement or a held grant.
+
+#### Borrowed contract composition
+
+Include ContractView.hpp. SContractFacets contains optional const
+reference wrappers Conditions and Declarations, both absent by
+default. ContractView is a copyable borrowed value with no public
+default constructor.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| Create | Const ContractSignature reference wrapper, optional SContractFacets; noexcept TResult<ContractView>. Invalid facet association is invalid_argument. |
+| Signature | noexcept const ContractSignature&. |
+| Conditions, Declarations | noexcept const facet pointers, null when absent. |
+| CheckAssociations | noexcept TResult<void>; detects absent signature or invalid/mismatched supplied facets as InvalidState. |
+| CheckMandatoryProperties | Optional property assessor; TResult<void>, delegates to declarations if present, otherwise succeeds after association check. |
+| ValidateBefore | Input sequence and optional argument policy; TResult<void>. |
+| ValidateAfter | Input/output sequences and optional argument policy; TResult<void>. |
+
+Conditions must refer to the exact signature; declarations must refer
+to its exact descriptor. Validation delegates to the condition facet
+when present. Without it, Before validates inputs; After checks both
+structures before validating either content sequence. Property checks
+are independent of both phases. None of these methods owns the
+signature or facets. Keep their definitions and callback code stable;
+no automatic synchronization or authority follows from composition.
+For directional comparison and structural binding, see
+[Resolution and Binding](resolution-binding.md).
+
 ## 4. Information Requirements and Signatures
 
 An information requirement owns a canonical local name,
