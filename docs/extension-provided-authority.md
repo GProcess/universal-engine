@@ -83,3 +83,101 @@ See [Custom Extension Points](custom-extension-points.md),
 [Initial Authority](initial-authority.md),
 [Authority Enforcement](authority-enforcement.md) and
 [Delegation, Restriction and Revocation](delegation-restriction-revocation.md).
+
+## Installed public declaration reference
+
+This profile selects a subset of the host's existing scope by index, not by
+exposing raw grants or operation handles to the policy provider. Host
+authorization and live leases apply independently to the policy and target;
+selected indices are checked and authority is renewed before protected
+invocation. The unsupported/default profile refuses, and requiring unavailable
+isolation is not a fallback. Failure retains stage and conservative
+policy/target execution facts, not proof of effects or rollback.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### ExtensionAuthority.hpp
+
+Include `ue/extension/ExtensionAuthority.hpp`; namespace `ue::extension`.
+
+- `inline constexpr std::string_view AuthorityPolicyIdentity = "ue.authority.restrict";`
+- `inline constexpr SVersion AuthorityPolicyVersion{1, 0, 0};`
+- `inline constexpr std::size_t MaxPolicyScope = 64;`
+- `inline constexpr std::size_t MaxPolicyRequirements = 64;`
+- `inline constexpr std::size_t MaxPolicyContext = 128;`
+
+**struct SPolicyRequirement**
+
+- `std::string_view Effect;`
+- `std::string_view Requirement;`
+
+**struct SPolicyGrant**
+
+- `std::size_t Index;`
+- `std::optional<std::size_t> Requirement;`
+- `bool Applicable;`
+
+**struct SAuthorityPolicyRequest**
+
+- `std::string_view Target;`
+- `SVersion TargetVersion;`
+- `std::string_view Contract;`
+- `SVersion ContractVersion;`
+- `std::string_view Context;`
+- `std::span<const SPolicyRequirement> Requirements;`
+- `std::span<const SPolicyGrant> Grants;`
+
+**Namespace declarations (continued)**
+
+- `using AuthoritySelection = std::vector<std::size_t>;`
+- `enum class EAuthorityPolicyStage { Select, Invoke };`
+- `enum class EAuthorityPolicyProfile { Unsupported, TrustedNative };`
+- `enum class EAuthorityPolicyPhase { Selection, Admission, Policy, Subset, Renewal, ProtectedInvocation };`
+
+**struct SAuthorityPolicyFacts**
+
+- `bool PolicyMayHaveRun = false;`
+- `bool TargetMayHaveRun = false;`
+- `std::size_t Selected = 0;`
+
+**struct SAuthorityPolicyFailure**
+
+- `EAuthorityPolicyPhase Phase;`
+- `std::error_code Error;`
+- `SAuthorityPolicyFacts Facts;`
+- `std::optional<invocation::SInvocationFailure> Invocation;`
+- `std::exception_ptr Exception;`
+
+**struct SAuthorityPolicySuccess**
+
+- `invocation::InvocationOutputs Outputs;`
+- `SAuthorityPolicyFacts Facts;`
+
+**Namespace declarations (continued)**
+
+- `using AuthorityPolicyResult = std::expected<SAuthorityPolicySuccess, SAuthorityPolicyFailure>;`
+- `using AuthorityPolicyAuthorization = bool (*)(EAuthorityPolicyStage, const contributions::ContributionBinding&, const invocation::InvocationEndpoint&, const contributions::ContributionBinding&, const invocation::ProtectedInvocationEndpoint&, void*) noexcept;`
+
+**struct SAuthorityPolicyPolicies**
+
+- `PointAdmissionOperation Point = nullptr;`
+- `invocation::SInvocationPolicy Policy;`
+- `invocation::SProtectedInvocationPolicy Target;`
+- `AuthorityPolicyAuthorization Authorize = nullptr;`
+- `void* Context = nullptr;`
+- `EAuthorityPolicyProfile Profile = EAuthorityPolicyProfile::Unsupported;`
+
+**struct SAuthorityPolicyLimits**
+
+- `std::size_t Scope;`
+- `std::size_t Requirements;`
+- `std::size_t Arguments;`
+- `std::size_t Selection;`
+- `bool RequireIsolation = false;`
+
+**class ExtensionAuthority final**
+
+- `[[nodiscard]] static AuthorityPolicyResult Invoke(PointCatalog& catalog, const PointHandle& point, const PointBinding& selected, const invocation::InvocationEndpoint& provider, const contributions::ContributionBinding& target, const invocation::ProtectedInvocationEndpoint& endpoint, contract::ArgumentSequenceView inputs, authority::AuthorityScopeView scope, std::string_view context, SAuthorityPolicyLimits limits, SAuthorityPolicyPolicies policies);`

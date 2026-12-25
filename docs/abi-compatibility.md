@@ -168,6 +168,46 @@ Security corrections fail closed and disclose relevant compatibility
 impact; do not keep an unsafe fallback to preserve apparent
 compatibility.
 
+### Versioned protocol reference map
+
+Select the exact contract before decoding or admitting an operation.
+The framing version, semantic version, representation version,
+declaration schema and product version are separate selections.
+
+| Profile | Implemented identity/version | Structural limit or encoding | Detailed reference |
+| --- | --- | --- | --- |
+| Boundary framing | UEBF 1.0 | 12-byte header, 28-byte fixed body metadata; big-endian, 34 bytes to 16 MiB configured body | [Framing](boundary-representation.md#wire-profile-10) |
+| Reserved representations | ue.boundary.bytes, ue.boundary.utf8, ue.boundary.uint64_be, each 1.0.0 | Raw bytes, Unicode scalar encoding, or exactly eight big-endian bytes respectively | [Ownership and validation](boundary-representation.md#ownership-and-validation) |
+| Trusted child interaction | ue.process.interaction 1.0.0 | 32 KiB frame body, nine-byte message envelope, 409-byte descriptions, at most 64 contributions | [Message kinds and layouts](external-session.md#protocol-100) |
+| Mediated file read | ue.resource.read_request and ue.resource.read_reply 1.0.0 | 24-byte echoed identity, 28-byte request payload, at most 4096 reply data bytes | [Read protocol and quotas](resource-control.md) |
+| Local publication | UEIP 1.0 | Exactly 80 bytes, big-endian version and process fields | [Local instance](local-multi-instance.md) |
+| Local authenticated session | ue.instance.local 1.0.0 | 1024-byte frame body, at most 64 requests, maximum 60-second deadline | [Authentication and interaction](local-multi-instance.md) |
+| Remote authenticated session | ue.instance.remote 1.0.0 | TLS 1.3, explicit trust anchor and certificate pin; 1024-byte frame body, at most 64 requests, maximum 60-second deadline | [Remote trust and session](remote-distributed-interaction.md) |
+| Selected framed interaction | ue.interaction.framed 1.0.0 | 14-byte illustrative frame header, little-endian correlation and length, at most 65536 payload bytes | [Selected interaction](extension-provided-interaction.md) |
+| Extension metadata | Schemas 1 and 2 | Canonical LF-delimited text, 1024 or 8192 bytes respectively; schema 2 up to 16 dependency declarations | [Schema 1](extension-discovery.md), [schema 2](extension-dependencies.md) |
+
+The independent process wire format and the selected in-process
+interaction frame are different contracts: never mix their endianness,
+message kinds or length limits. The table gives structural maxima,
+not permission, resource admission or proof of peer execution.
+Native isolation and mediated resource profiles are separately
+selected native contracts, not alternate encodings of these formats.
+
+### Consumer migration and deprecation workflow
+
+| Existing consumer situation | Action |
+| --- | --- |
+| Earlier flat SDK documentation paths | Update paths using the [distribution layout migration](distribution-compatibility.md#documentation-layout). |
+| Changing the product or toolchain version | Select an exact compatible SDK and rebuild the consumer. Use separate prefixes for incompatible configurations; verify CMake package selection and the linked numeric product version. |
+| Producer or consumer changes a C ABI interface | Negotiate the exact implemented interface version and retain its documented capacity, alignment, calling convention and ownership requirements. Reject unknown versions or malformed successful descriptors. |
+| Wire or declaration schema changes | Select an explicitly implemented version and retain that version's identity and grammar. Do not reinterpret old bytes under a new contract; migrate only through an explicitly specified conversion. |
+| A public API is deprecated | Record the affected declaration and version, supported replacement, migration steps, compatibility impact and qualification evidence. Keep the supported old path during a compatible transition; removal requires the applicable approved major release. |
+| A security correction changes behavior | Refuse unsafe inputs and environments. Document the compatibility impact and qualify the affected positive and refusal paths; no unsafe legacy fallback. |
+
+The migration procedure does not announce a new deprecation, removal,
+support period or version transition. It describes the existing approved
+compatibility policy and how a consumer should apply it.
+
 ### Qualification boundary
 
 Use actual independent C11 producers and C++23 consumers, including

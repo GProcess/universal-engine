@@ -460,3 +460,152 @@ The Task 037 results alone do not establish binary reproducibility.
 - [Dynamic Contracts](dynamic-contracts.md)
 - [Resolution and Binding](resolution-binding.md)
 - [SDK Integration](sdk-integration.md)
+
+## Installed public declaration reference
+
+Endpoints borrow the exact contribution, native callback and optional state.
+Creation and binding are structural, not admission. Lookup refuses ambiguity
+and missing matches. Native invocation requires complete empty effect and
+authority declarations, structural input checks and positive admission;
+protected invocation instead requires the exact effect mapping and current
+authority. Output writers consume submitted values even on refusal and retain
+their first construction failure; only the builder finalizes structural output
+validation. The returned owner borrows canonical names and representations, and
+its rvalue view access is deleted. Trusted callbacks may throw. A failure phase
+distinguishes behavior entry from admission, but does not prove rollback.
+ProtectedEffectAccess is scoped to the synchronous call and retains failure; it
+cannot issue authority or be retained.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### InvocationEndpoint.hpp
+
+Include `ue/invocation/InvocationEndpoint.hpp`; namespace `ue::invocation`.
+
+- `using InvocationOperation = TResult<void> (*)(information::ValueView, contract::ArgumentSequenceView, InvocationOutputWriter&);`
+
+**class InvocationEndpoint final**
+
+- `InvocationEndpoint(const InvocationEndpoint&) noexcept = default;`
+- `InvocationEndpoint(InvocationEndpoint&&) noexcept = default;`
+- `InvocationEndpoint& operator=(const InvocationEndpoint&) = delete;`
+- `InvocationEndpoint& operator=(InvocationEndpoint&&) = delete;`
+- `[[nodiscard]] static TResult<InvocationEndpoint> Create(contributions::ContributionView contribution, InvocationOperation operation, information::ValueView state = {}) noexcept;`
+- `[[nodiscard]] contributions::ContributionView Contribution() const noexcept;`
+- `[[nodiscard]] InvocationOperation Operation() const noexcept;`
+- `[[nodiscard]] information::ValueView State() const noexcept;`
+- `[[nodiscard]] TResult<void> CheckAssociations() const noexcept;`
+- `[[nodiscard]] TResult<void> CheckBinding(const contributions::ContributionBinding& binding) const noexcept;`
+
+**Namespace declarations (continued)**
+
+- `[[nodiscard]] inline TResult<InvocationEndpoint> FindInvocationEndpoint(const contributions::ContributionBinding& binding, std::span<const InvocationEndpoint> endpoints) noexcept;`
+- `using InvocationAdmissionOperation = TResult<void> (*)(const contributions::ContributionBinding&, const InvocationEndpoint&, contract::ArgumentSequenceView, contract::SArgumentValidationPolicy);`
+- `[[nodiscard]] inline TResult<void> CheckInvocationAdmission( const contributions::ContributionBinding& binding, const InvocationEndpoint& endpoint, contract::ArgumentSequenceView inputs, InvocationAdmissionOperation admit = nullptr, contract::SArgumentValidationPolicy policy = {});`
+
+### InvocationOutputs.hpp
+
+Include `ue/invocation/InvocationOutputs.hpp`; namespace `ue::invocation`.
+
+
+**class InvocationOutputs final**
+
+- `InvocationOutputs(const InvocationOutputs&) = delete;`
+- `InvocationOutputs& operator=(const InvocationOutputs&) = delete;`
+- `InvocationOutputs(InvocationOutputs&& other) noexcept;`
+- `InvocationOutputs& operator=(InvocationOutputs&&) = delete;`
+- `[[nodiscard]] contract::ArgumentSequenceView Arguments() const& noexcept;`
+- `contract::ArgumentSequenceView Arguments() const&& = delete;`
+- `[[nodiscard]] const contract::SNamedArgument* Find(std::string_view name) const& noexcept;`
+- `const contract::SNamedArgument* Find(std::string_view) const&& = delete;`
+
+**class InvocationOutputWriter final**
+
+- `InvocationOutputWriter(const InvocationOutputWriter&) = delete;`
+- `InvocationOutputWriter(InvocationOutputWriter&&) = delete;`
+- `InvocationOutputWriter& operator=(const InvocationOutputWriter&) = delete;`
+- `InvocationOutputWriter& operator=(InvocationOutputWriter&&) = delete;`
+- `[[nodiscard]] TResult<void> Add(std::string_view name, information::SemanticValue value);`
+
+**class InvocationOutputBuilder final**
+
+- `explicit InvocationOutputBuilder( std::reference_wrapper<const contract::ContractSignature> signature, contract::SArgumentValidationPolicy policy = {}) noexcept;`
+- `InvocationOutputBuilder(const InvocationOutputBuilder&) = delete;`
+- `InvocationOutputBuilder(InvocationOutputBuilder&&) = delete;`
+- `InvocationOutputBuilder& operator=(const InvocationOutputBuilder&) = delete;`
+- `InvocationOutputBuilder& operator=(InvocationOutputBuilder&&) = delete;`
+- `[[nodiscard]] InvocationOutputWriter& Writer() & noexcept;`
+- `InvocationOutputWriter& Writer() && = delete;`
+- `[[nodiscard]] TResult<InvocationOutputs> Finish() & noexcept;`
+- `TResult<InvocationOutputs> Finish() && = delete;`
+
+### Invocation.hpp
+
+Include `ue/invocation/Invocation.hpp`; namespace `ue::invocation`.
+
+- `enum class EInvocationPhase { Admission, MandatoryProperties, BeforeExecution, Execution, OutputConstruction, AfterExecution };`
+
+**struct SInvocationFailure**
+
+- `EInvocationPhase Phase;`
+- `std::error_code Error;`
+- `[[nodiscard]] bool BehaviorCalled() const noexcept;`
+
+**Namespace declarations (continued)**
+
+- `using InvocationResult = std::expected<InvocationOutputs, SInvocationFailure>;`
+- `using InvocationPropertyAssessmentOperation = TResult<contract::SPropertyAssessment> (*)( const InvocationEndpoint&, const contract::ContractDescriptor&, const contract::ContractProperty&, contract::ArgumentSequenceView);`
+
+**struct SInvocationPolicy**
+
+- `InvocationAdmissionOperation Admit = nullptr;`
+- `InvocationPropertyAssessmentOperation AssessProperty = nullptr;`
+- `contract::SArgumentValidationPolicy Arguments = {};`
+
+**Namespace declarations (continued)**
+
+- `[[nodiscard]] inline InvocationResult Invoke(const contributions::ContributionBinding& binding, const InvocationEndpoint& endpoint, contract::ArgumentSequenceView inputs, SInvocationPolicy policy = {});`
+
+### ProtectedInvocation.hpp
+
+Include `ue/invocation/ProtectedInvocation.hpp`; namespace `ue::invocation`.
+
+- `using ProtectedInvocationOperation = TResult<void> (*)(information::ValueView, contract::ArgumentSequenceView, ProtectedEffectAccess&, InvocationOutputWriter&);`
+
+**class ProtectedInvocationEndpoint final**
+
+- `ProtectedInvocationEndpoint(const ProtectedInvocationEndpoint&) noexcept = default;`
+- `ProtectedInvocationEndpoint(ProtectedInvocationEndpoint&&) noexcept = default;`
+- `ProtectedInvocationEndpoint& operator=(const ProtectedInvocationEndpoint&) = delete;`
+- `ProtectedInvocationEndpoint& operator=(ProtectedInvocationEndpoint&&) = delete;`
+- `[[nodiscard]] static TResult<ProtectedInvocationEndpoint> Create(authority::EffectBindings effects, ProtectedInvocationOperation operation, information::ValueView state = {}) noexcept;`
+- `[[nodiscard]] const authority::EffectBindings& Effects() const& noexcept;`
+- `const authority::EffectBindings& Effects() const&& = delete;`
+- `[[nodiscard]] ProtectedInvocationOperation Operation() const noexcept;`
+- `[[nodiscard]] information::ValueView State() const noexcept;`
+
+**Namespace declarations (continued)**
+
+- `using ProtectedInvocationAdmissionOperation = TResult<void> (*)(const contributions::ContributionBinding&, const ProtectedInvocationEndpoint&, contract::ArgumentSequenceView, authority::AuthorityScopeView, contract::SArgumentValidationPolicy);`
+- `using ProtectedInvocationPropertyAssessmentOperation = TResult<contract::SPropertyAssessment> (*)(const ProtectedInvocationEndpoint&, const contract::ContractDescriptor&, const contract::ContractProperty&, contract::ArgumentSequenceView);`
+
+**struct SProtectedInvocationPolicy**
+
+- `ProtectedInvocationAdmissionOperation Admit = nullptr;`
+- `ProtectedInvocationPropertyAssessmentOperation AssessProperty = nullptr;`
+- `contract::SArgumentValidationPolicy Arguments = {};`
+
+**class ProtectedEffectAccess final**
+
+- `ProtectedEffectAccess(const ProtectedEffectAccess&) = delete;`
+- `ProtectedEffectAccess(ProtectedEffectAccess&&) = delete;`
+- `ProtectedEffectAccess& operator=(const ProtectedEffectAccess&) = delete;`
+- `ProtectedEffectAccess& operator=(ProtectedEffectAccess&&) = delete;`
+- `[[nodiscard]] TResult<void> Perform(const authority::ProtectedOperation& operation, information::ValueView request, information::MutableValueView response);`
+
+**Namespace declarations (continued)**
+
+- `[[nodiscard]] inline InvocationResult InvokeProtected(const contributions::ContributionBinding& binding, const ProtectedInvocationEndpoint& endpoint, contract::ArgumentSequenceView inputs, authority::AuthorityScopeView scope, SProtectedInvocationPolicy policy = {});`

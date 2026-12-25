@@ -168,3 +168,120 @@ open, scalar and protected invocation paths, with no published partial
 session, no dispatch on pre-dispatch failure and no hidden or repeated
 protected effects. The task PR records exact candidate qualification
 evidence and limitations.
+
+## Installed public declaration reference
+
+The wire profile uses bounded exact message and description encodings; decode
+views borrow supplied storage, and callers provide the required scratch/output
+storage. Structural decoding is not authentication or permission.
+ExternalSession owns the child and channel, publishes only selected supported
+contracts, and admits each invocation under fresh session and local contract
+policy. Protected effects remain host-side with explicit grants. Failure
+distinguishes remote outcome and local invocation errors; uncertain transfer or
+protocol failure invalidates the session rather than authorizing replay. Close,
+exit observation and wait are separate from business success.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### ExternalProtocol.hpp
+
+Include `ue/process/ExternalProtocol.hpp`; namespace `ue::process::interaction`.
+
+- `inline constexpr std::string_view ProtocolIdentity = "ue.process.interaction";`
+- `inline constexpr SVersion ProtocolVersion{1, 0, 0};`
+- `inline constexpr std::size_t BodyLimit = 32 * 1024;`
+- `inline constexpr std::size_t EnvelopeSize = 9;`
+- `inline constexpr std::size_t IdentityFieldSize = 128;`
+- `inline constexpr std::size_t DescriptionSize = 25 + 3 * IdentityFieldSize;`
+- `inline constexpr std::size_t MaxContributions = 64;`
+- `inline constexpr std::size_t ScalarFrameCapacity = 128;`
+- `enum class EMessage : std::uint8_t { Hello = 1, Catalog = 2, Invoke = 3, Effect = 4, EffectReply = 5, Result = 6, Failure = 7 };`
+- `enum class EProfile : std::uint8_t { Scalar = 1, ProtectedScalar = 2 };`
+- `enum class ERemoteFailure : std::uint64_t { InvalidInput = 1, ResourceExhausted = 2, ExecutionFailed = 3 };`
+
+**struct SMessageView**
+
+- `EMessage Kind;`
+- `std::uint64_t Request;`
+- `std::span<const std::byte> Payload;`
+
+**struct SDescriptionView**
+
+- `EProfile Profile;`
+- `SVersion Version;`
+- `SVersion ContractVersion;`
+- `std::string_view Identity;`
+- `std::string_view Kind;`
+- `std::string_view Contract;`
+
+**Namespace declarations (continued)**
+
+- `[[nodiscard]] inline TResult<std::size_t> CatalogCount(std::span<const std::byte> payload) noexcept;`
+- `[[nodiscard]] inline TResult<SDescriptionView> DecodeDescription(std::span<const std::byte> bytes) noexcept;`
+- `[[nodiscard]] inline TResult<void> EncodeDescription(const SDescriptionView& view, std::span<std::byte> output) noexcept;`
+- `[[nodiscard]] inline TResult<void> ValidateMessage(const SMessageView& message) noexcept;`
+- `[[nodiscard]] inline TResult<std::size_t> EncodeMessage(const SMessageView& message, std::span<std::byte> scratch, std::span<std::byte> output) noexcept;`
+- `[[nodiscard]] inline TResult<SMessageView> DecodeMessage(std::span<const std::byte> input) noexcept;`
+
+### ExternalSession.hpp
+
+Include `ue/process/ExternalSession.hpp`; namespace `ue::process`.
+
+- `enum class ESessionAdmissionPhase { Negotiation, Invocation, Effect };`
+- `using SessionAdmission = bool (*)(const ExternalProcess&, const information::ExtensionId&, const contributions::ContributionDescriptor*, ESessionAdmissionPhase, void*) noexcept;`
+
+**struct SSessionPolicy**
+
+- `SessionAdmission Authorize = nullptr;`
+- `void* Context = nullptr;`
+
+**struct SInteractionControl**
+
+- `std::stop_token Stop{};`
+- `execution::OptionalDeadline Deadline = std::nullopt;`
+
+**Namespace declarations (continued)**
+
+- `enum class ESessionOpenPhase { Preparation, Launch, Negotiation, Publication };`
+
+**struct SSessionOpenFailure**
+
+- `ESessionOpenPhase Phase;`
+- `std::error_code Error;`
+- `bool NativeCodeMayHaveRun = false;`
+- `std::error_code CleanupError{};`
+- `std::optional<SProcessLaunchFailure> LaunchFailure{};`
+
+**Namespace declarations (continued)**
+
+- `enum class EExternalOutcome { NotDispatched, ConfirmedFailure, ConfirmedSuccess, Indeterminate };`
+
+**struct SExternalInvocationFailure**
+
+- `invocation::SInvocationFailure Failure;`
+- `EExternalOutcome Outcome = EExternalOutcome::NotDispatched;`
+- `std::optional<interaction::ERemoteFailure> RemoteFailure{};`
+
+**Namespace declarations (continued)**
+
+- `using ExternalInvocationResult = std::expected<invocation::InvocationOutputs, SExternalInvocationFailure>;`
+
+**class ExternalSession final**
+
+- `ExternalSession(const ExternalSession&) = delete;`
+- `ExternalSession(ExternalSession&&) = delete;`
+- `ExternalSession& operator=(const ExternalSession&) = delete;`
+- `ExternalSession& operator=(ExternalSession&&) = delete;`
+- `[[nodiscard]] static std::expected<std::unique_ptr<ExternalSession>, SSessionOpenFailure> Open(PreparedProcess prepared, information::ExtensionId origin, std::span<const contract::ContractView> contracts, SProcessPolicy processPolicy, SEndpointTransferPolicy transferPolicy, SSessionPolicy sessionPolicy, SInteractionControl control = {});`
+- `[[nodiscard]] bool IsActive() const noexcept;`
+- `[[nodiscard]] std::uint64_t ProcessId() const noexcept;`
+- `[[nodiscard]] std::span<const contributions::SContributionRegistration> Entries() const noexcept;`
+- `[[nodiscard]] TResult<std::vector<contributions::SContributionRegistration>> Discover(const contributions::SContributionQuery& query = {}) const;`
+- `[[nodiscard]] ExternalInvocationResult Invoke(const contributions::ContributionBinding& binding, contract::ArgumentSequenceView inputs, SSessionPolicy sessionPolicy, invocation::SInvocationPolicy policy = {}, SInteractionControl control = {});`
+- `[[nodiscard]] ExternalInvocationResult InvokeProtected(const contributions::ContributionBinding& binding, contract::ArgumentSequenceView inputs, SSessionPolicy sessionPolicy, authority::EffectBindings effects, authority::AuthorityScopeView scope, invocation::SProtectedInvocationPolicy policy = {}, SInteractionControl control = {});`
+- `[[nodiscard]] TResult<std::optional<SProcessExit>> WaitExit(execution::OptionalDeadline deadline = std::nullopt) noexcept;`
+- `[[nodiscard]] TResult<std::optional<SProcessExit>> ObserveExit() noexcept;`
+- `[[nodiscard]] TResult<void> Close() noexcept;`

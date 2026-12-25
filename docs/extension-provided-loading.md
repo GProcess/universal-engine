@@ -84,3 +84,76 @@ See [Native loading](native-extension-loading.md),
 [Extension points](custom-extension-points.md),
 [Extension lifetime](extension-lifetime.md) and
 [Isolation admission](isolation-admission.md).
+
+## Installed public declaration reference
+
+The provider supplies an owned artifact byte result within a bounded package
+profile; staging is explicit host policy, not native execution admission.
+Provider authorization, target evidence, digest verification, preparation,
+native loading and activation remain separate gates. The returned load failure
+distinguishes provider execution and whether target native code may have run.
+The default unsupported profile is not permission to load or select a weaker
+path.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### ExtensionLoading.hpp
+
+Include `ue/extension/ExtensionLoading.hpp`; namespace `ue::extension`.
+
+- `using LoaderBytes = std::vector<unsigned char>;`
+- `inline constexpr std::size_t MaxLoaderPackageBytes = MaxNativeArtifactBytes + 4096;`
+- `inline constexpr std::string_view LoaderContractIdentity = "ue.loader.artifact";`
+- `inline constexpr SVersion LoaderContractVersion{1, 0, 0};`
+- `enum class ELoaderTarget { Untrusted, TrustedNative };`
+- `enum class ELoaderProviderStage { Prepare, AdmitTarget };`
+- `using LoaderProviderAuthorization = bool (*)(ELoaderProviderStage, contributions::ContributionView, const ExtensionMetadata&, void*) noexcept;`
+
+**struct SLoaderProviderPolicy**
+
+- `LoaderProviderAuthorization Authorize = nullptr;`
+- `void* Context = nullptr;`
+
+**Namespace declarations (continued)**
+
+- `using LoaderStagingOperation = TResult<std::filesystem::path> (*)( const ExtensionMetadata&, std::span<const unsigned char>, void*);`
+
+**struct SLoaderStaging**
+
+- `LoaderStagingOperation Write = nullptr;`
+- `void* Context = nullptr;`
+
+**struct SLoaderPolicies**
+
+- `PointAdmissionOperation Point = nullptr;`
+- `invocation::SInvocationPolicy Invocation;`
+- `SLoaderProviderPolicy Provider;`
+- `STrustPolicy TargetTrust;`
+- `SActivationPolicy TargetAdmission;`
+- `SNativeEnvironmentPolicy Environment;`
+- `SLoaderStaging Staging;`
+- `ELoaderTarget Target = ELoaderTarget::Untrusted;`
+
+**Namespace declarations (continued)**
+
+- `enum class EExtensionLoadPhase { Selection, ProviderAdmission, Preparation, Integrity, Staging, TargetAdmission, NativeLoad };`
+
+**struct SExtensionLoadFailure**
+
+- `EExtensionLoadPhase Phase;`
+- `std::error_code Error;`
+- `bool ProviderCalled = false;`
+- `std::optional<invocation::SInvocationFailure> Invocation;`
+- `std::optional<SNativeLoadFailure> Native;`
+- `[[nodiscard]] bool TargetCodeMayHaveRun() const noexcept;`
+
+**Namespace declarations (continued)**
+
+- `using ExtensionLoadResult = std::expected<std::size_t, SExtensionLoadFailure>;`
+
+**class ExtensionLoading final**
+
+- `[[nodiscard]] static ExtensionLoadResult Load(ActivationCoordinator& coordinator, PointCatalog& catalog, const PointHandle& point, const PointBinding& selected, const invocation::InvocationEndpoint& endpoint, const LoaderBytes& package, const ExtensionMetadata& target, const SHostEvidence& observation, SLoaderPolicies policies);`

@@ -94,3 +94,76 @@ single association against mediated consumption of a resolved binding.
 Registration, discovery and resolution setup are excluded from both
 measurements. The direct reference checks current definitions and the
 same host and invocation policies, without a dynamic association list.
+
+## Installed public declaration reference
+
+Point handles and bindings are scoped identities, not owners of point
+definitions or evidence of current eligibility. Register, associate, mutation,
+withdrawal and consumption have explicit host admission. Resolution yields a
+selected binding; consumption checks current association and admission again
+before the supplied operation. Maintain stable point and contribution
+definitions, respect catalog limits and do not reenter conflicting mutation.
+Selection alone neither invokes behavior nor grants authority.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### ExtensionPoints.hpp
+
+Include `ue/extension/ExtensionPoints.hpp`; namespace `ue::extension`.
+
+
+**struct SPointDefinition**
+
+- `const information::ExtensionPointId Id;`
+- `const SVersion Version;`
+- `const contributions::ContributionView Owner;`
+- `const contract::ContractView Contract;`
+- `[[nodiscard]] TResult<void> CheckAssociations() const noexcept;`
+
+**Namespace declarations (continued)**
+
+- `enum class EPointAction { RegisterPoint, Associate, SetAvailability, WithdrawAssociation, WithdrawPoint, Consume };`
+- `using PointAdmissionOperation = TResult<void> (*)( EPointAction, const SPointDefinition&, const contributions::SContributionRegistration*);`
+
+**struct SPointLimits**
+
+- `std::size_t MaxPoints;`
+- `std::size_t MaxAssociations;`
+
+**class PointHandle final**
+
+- `PointHandle(const PointHandle&) noexcept = default;`
+- `PointHandle(PointHandle&&) noexcept = default;`
+- `PointHandle& operator=(const PointHandle&) noexcept = default;`
+- `PointHandle& operator=(PointHandle&&) noexcept = default;`
+
+**class PointBinding final**
+
+- `PointBinding(const PointBinding&) noexcept = default;`
+- `PointBinding(PointBinding&&) noexcept = default;`
+- `PointBinding& operator=(const PointBinding&) = delete;`
+- `PointBinding& operator=(PointBinding&&) = delete;`
+
+**class PointCatalog final**
+
+- `explicit PointCatalog(SPointLimits limits);`
+- `PointCatalog(const PointCatalog&) = delete;`
+- `PointCatalog(PointCatalog&&) = delete;`
+- `PointCatalog& operator=(const PointCatalog&) = delete;`
+- `PointCatalog& operator=(PointCatalog&&) = delete;`
+- `[[nodiscard]] TResult<PointHandle> RegisterPoint(std::reference_wrapper<const SPointDefinition> definition, PointAdmissionOperation admit);`
+- `[[nodiscard]] TResult<PointHandle> FindPoint(const information::ExtensionPointId& id, SVersion version) const noexcept;`
+- `[[nodiscard]] TResult<void> Associate(const PointHandle& handle, contributions::ContributionView contribution, contributions::EContributionAvailability availability, PointAdmissionOperation admit);`
+- `[[nodiscard]] TResult<void> SetAvailability(const PointHandle& handle, const information::ContributionId& id, SVersion version, contributions::EContributionAvailability availability, PointAdmissionOperation admit);`
+- `[[nodiscard]] TResult<void> WithdrawAssociation(const PointHandle& handle, const information::ContributionId& id, SVersion version, PointAdmissionOperation admit);`
+- `[[nodiscard]] TResult<void> WithdrawPoint(const PointHandle& handle, PointAdmissionOperation admit);`
+- `[[nodiscard]] TResult<std::vector<contributions::SContributionRegistration>> Discover(const PointHandle& handle, const contributions::SContributionQuery& query = {}) const;`
+- `[[nodiscard]] TResult<PointBinding> Resolve(const PointHandle& handle, const information::ContributionId& id, SVersion version, const contributions::SContributionQuery& query = {}, contributions::ResolutionPropertyAssessmentOperation assess = nullptr);`
+- `[[nodiscard]] TResult<PointBinding> ResolveAutomatic(const PointHandle& handle, const contributions::SContributionQuery& query = {}, contributions::ResolutionPropertyAssessmentOperation assess = nullptr, contributions::ResolutionPreferenceOperation prefer = nullptr);`
+- `template <typename T, typename Operation> [[nodiscard]] TResult<T> Consume(const PointBinding& selected, PointAdmissionOperation admit, Operation&& operation);`
+- `template <typename T, typename Operation> [[nodiscard]] TResult<T> ConsumeAt(const PointHandle& point, const PointBinding& selected, PointAdmissionOperation admit, Operation&& operation);`
+- `[[nodiscard]] invocation::InvocationResult Invoke(const PointBinding& selected, PointAdmissionOperation admit, const invocation::InvocationEndpoint& endpoint, contract::ArgumentSequenceView inputs, invocation::SInvocationPolicy policy = {});`
+- `[[nodiscard]] invocation::InvocationResult InvokeProtected(const PointBinding& selected, PointAdmissionOperation admit, const invocation::ProtectedInvocationEndpoint& endpoint, contract::ArgumentSequenceView inputs, authority::AuthorityScopeView scope, invocation::SProtectedInvocationPolicy policy = {});`

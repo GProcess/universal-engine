@@ -142,3 +142,66 @@ successful controlled execution. The waiting image first has a positive control 
 window and must return its unique post-Sleep exit code. The same image
 must then reach supervisor expiry with a shorter window. A loader hang
 alone cannot satisfy both controls; an early exit is not a timeout pass.
+
+## Installed public declaration reference
+
+The distinct Windows LPAC profile requires the exact artifact and requested
+identity, restrictions, limits and host evidence before execution.
+RunWindowsLpac reports the phase, native error and cleanup or execution facts.
+Unsupported or unavailable protection refuses; no fallback to an ordinary
+process. The receipt is bounded to the selected profile, not a general security
+certification or authority grant.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### WindowsLpac.hpp
+
+Include `ue/isolation/WindowsLpac.hpp`; namespace `ue::isolation`.
+
+- `inline constexpr SVersion WindowsLpacProfileV1{1, 0, 0};`
+
+**struct SWindowsLpacRequest**
+
+- `SVersion Version{};`
+- `ESubjectTrust Trust = ESubjectTrust::Untrusted;`
+- `std::wstring Executable;`
+- `std::wstring PackageName;`
+- `SubjectIdentity ArtifactSha256{};`
+- `std::uint64_t EnvironmentRevision = 0;`
+- `std::uint64_t JobCommitBytes = 0;`
+- `std::uint64_t JobUserTimeMilliseconds = 0;`
+- `std::uint32_t SupervisionMilliseconds = 0;`
+
+**Namespace declarations (continued)**
+
+- `enum class EWindowsLpacPhase { Request, InitialAuthority, Preparation, Verification, FinalAuthority, FinalVerification, Start, Wait, Cleanup };`
+
+**struct SWindowsLpacFailure**
+
+- `EWindowsLpacPhase Phase;`
+- `std::error_code Error;`
+- `bool SubjectMayHaveRun = false;`
+- `std::error_code CleanupError{};`
+- `const char* NativeCheck = nullptr;`
+
+**struct SWindowsLpacReceipt**
+
+- `std::uint32_t ExitCode = 0;`
+- `bool SupervisionExpired = false;`
+
+**Namespace declarations (continued)**
+
+- `using WindowsLpacAuthorize = bool (*)(const SWindowsLpacRequest&, EWindowsLpacPhase, void*) noexcept;`
+
+**struct SWindowsLpacPolicy**
+
+- `WindowsLpacAuthorize Authorize = nullptr;`
+- `WindowsLpacAuthorize Environment = nullptr;`
+- `void* Context = nullptr;`
+
+**Namespace declarations (continued)**
+
+- `[[nodiscard]] inline std::expected<SWindowsLpacReceipt, SWindowsLpacFailure> RunWindowsLpac(SWindowsLpacRequest request, SWindowsLpacPolicy policy) noexcept;`

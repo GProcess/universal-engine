@@ -86,3 +86,67 @@ allocation programs compare an already owned validated request with the
 public snapshot boundary while performing the same native execution and
 checking the same exit status. Shared-runner timing is not controlled local
 performance evidence.
+
+## Installed public declaration reference
+
+This explicit closed native profile requires the exact supported Linux
+platform, request and live environment/admission evidence. RunLinuxNative
+returns a structured native receipt or a phase-specific failure, including
+whether subject code may have run and cleanup evidence. Its version, artifact
+and resource limits are not automatically interchangeable with another profile.
+Unsupported or unavailable protection refuses rather than launching a less
+restricted subject.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### LinuxNative.hpp
+
+Include `ue/isolation/LinuxNative.hpp`; namespace `ue::isolation`.
+
+- `inline constexpr SVersion LinuxNativeProfileV1{1, 0, 0};`
+
+**struct SLinuxNativeRequest**
+
+- `SVersion Version{};`
+- `ESubjectTrust Trust = ESubjectTrust::Untrusted;`
+- `std::vector<std::byte> Executable;`
+- `SubjectIdentity ArtifactSha256{};`
+- `std::uint64_t EnvironmentRevision = 0;`
+- `std::uint64_t AddressSpaceBytes = 0;`
+- `std::uint32_t CpuSeconds = 0;`
+- `std::uint32_t SupervisionMilliseconds = 0;`
+
+**Namespace declarations (continued)**
+
+- `enum class ELinuxNativePhase { Request, InitialAuthority, Preparation, Verification, FinalAuthority, FinalVerification, Start, Wait, Cleanup };`
+
+**struct SLinuxNativeFailure**
+
+- `ELinuxNativePhase Phase;`
+- `std::error_code Error;`
+- `bool SubjectMayHaveRun = false;`
+- `std::error_code CleanupError{};`
+- `const char* NativeCheck = nullptr;`
+
+**struct SLinuxNativeReceipt**
+
+- `int ExitCode = 0;`
+- `int Signal = 0;`
+- `bool SupervisionExpired = false;`
+
+**Namespace declarations (continued)**
+
+- `using LinuxNativeAuthorize = bool (*)(const SLinuxNativeRequest&, ELinuxNativePhase, void*) noexcept;`
+
+**struct SLinuxNativePolicy**
+
+- `LinuxNativeAuthorize Authorize = nullptr;`
+- `LinuxNativeAuthorize Environment = nullptr;`
+- `void* Context = nullptr;`
+
+**Namespace declarations (continued)**
+
+- `[[nodiscard]] inline std::expected<SLinuxNativeReceipt, SLinuxNativeFailure> RunLinuxNative(const SLinuxNativeRequest& request, SLinuxNativePolicy policy) noexcept;`

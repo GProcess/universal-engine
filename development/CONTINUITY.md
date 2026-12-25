@@ -241,8 +241,13 @@ Task 089.1 retains its [outstanding visual review](decisions/089-1-documentation
 [Measured technical documentation experiment and 18 member families qualified (PR 110)](https://github.com/GProcess/universal-engine/pull/110#issuecomment-8067495752).
 [089.2 conversion member reference qualified (PR 111)](https://github.com/GProcess/universal-engine/pull/111#issuecomment-8067577583).
 [089.2 contract and contribution reference qualified (PR 112)](https://github.com/GProcess/universal-engine/pull/112#issuecomment-8067729327).
-Continue [089.2 execution and composition reference](decisions/089-2-execution-composition-reference.md),
-then remaining invocation, extension and integration families.
+[089.2 execution and composition qualified (PR 113)](https://github.com/GProcess/universal-engine/pull/113#issuecomment-8067873293).
+Complete the remaining [invocation and extension reference](decisions/089-2-invocation-extension-foundations.md),
+[native extension lifecycle](decisions/089-2-native-extension-reference.md),
+[interaction and instance reference](decisions/089-2-interaction-instance-reference.md),
+and [process and resource reference](decisions/089-2-process-resource-reference.md).
+The candidate covers 84/84 public C++ header families; retain final semantic,
+protocol/compatibility, navigation and visual checks before 089.2 closure.
 Retain visual, tutorial and independent installed journey gates through 089.4.
 Preserve all native and archive checks; no publication authorized.
 Local synchronization can be grouped.

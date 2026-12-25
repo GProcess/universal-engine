@@ -134,3 +134,89 @@ and actual load markers. This reference does not implement a general
 multi-candidate session. No timing threshold, general loader
 performance or native allocation guarantee; native APIs and OpenSSL
 allocators are not exhaustively intercepted.
+
+## Installed public declaration reference
+
+The load phases separate selection, environment, preparation, integrity, trust,
+retention, native loading, symbol and ABI checks. NativeCodeMayHaveRun is
+conservative for load/symbol/ABI phases. Preparation pins and verifies the
+selected artifact; successful loading negotiates ABI but does not initialize an
+instance. A PreparedNativeArtifact is consumed by LoadNext, and native
+retention is bounded. Keep the loader, loaded module and borrowed metadata
+stable; destruction is not automatic proof of safe unload. Platform-specific
+implementation names in namespace detail are not supported public entry points.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### NativeLoadTypes.hpp
+
+Include `ue/extension/NativeLoadTypes.hpp`; namespace `ue::extension`.
+
+- `inline constexpr std::size_t MaxNativeArtifactBytes = 16 * 1024 * 1024;`
+- `inline constexpr std::size_t MaxNativeRetainedAttempts = 128;`
+- `inline constexpr std::size_t MaxNativeRetainedBytes = 256 * 1024 * 1024;`
+- `enum class ENativeLoadPhase { Selection, Environment, Preparation, Integrity, Trust, Retention, Load, Symbol, Abi };`
+- `enum class ENativeLoadReason { NoNextCandidate, InvalidCandidate, Busy, SessionFailed, CandidateMismatch, EnvironmentRefused, UnsupportedPlatform, UnsupportedAbi, InvalidPath, ProtectionUnavailable, ArtifactLimit, NativeFailure, DigestMismatch, TrustRefused, ResourceExhausted, RetentionLimit, ForeignModule, MissingSymbol, ForeignSymbol, AbiFailure };`
+- `enum class ENativeErrorDomain { None, Win32, NtStatus, Posix, OpenSsl, DynamicLoader };`
+
+**struct SNativeLoadFailure**
+
+- `ENativeLoadPhase Phase;`
+- `ENativeLoadReason Reason;`
+- `ENativeErrorDomain Domain = ENativeErrorDomain::None;`
+- `std::uint64_t NativeCode = 0;`
+- `std::array<char, 256> Diagnostic{};`
+- `std::optional<abi::SAbiFailure> AbiFailure;`
+- `[[nodiscard]] bool NativeCodeMayHaveRun() const noexcept;`
+
+**Namespace declarations (continued)**
+
+- `enum class ENativeEnvironmentStage { Prepare, Load };`
+- `using NativeEnvironmentOperation = bool (*)(ENativeEnvironmentStage, const ExtensionMetadata&, const std::filesystem::path&, void*) noexcept;`
+
+**struct SNativeEnvironmentPolicy**
+
+- `NativeEnvironmentOperation Evaluate = nullptr;`
+- `void* Context = nullptr;`
+
+### NativeLoader.hpp
+
+Include `ue/extension/NativeLoader.hpp`; namespace `ue::extension`.
+
+
+**class PreparedNativeArtifact final**
+
+- `PreparedNativeArtifact(const PreparedNativeArtifact&) = delete;`
+- `PreparedNativeArtifact& operator=(const PreparedNativeArtifact&) = delete;`
+- `PreparedNativeArtifact(PreparedNativeArtifact&&) noexcept = default;`
+- `PreparedNativeArtifact& operator=(PreparedNativeArtifact&&) noexcept = default;`
+- `[[nodiscard]] bool HasValue() const noexcept;`
+- `[[nodiscard]] const ExtensionMetadata& Metadata() const& noexcept;`
+- `const ExtensionMetadata& Metadata() const&& = delete;`
+
+**class LoadedNativeModule final**
+
+- `LoadedNativeModule(const LoadedNativeModule&) = delete;`
+- `LoadedNativeModule& operator=(const LoadedNativeModule&) = delete;`
+- `LoadedNativeModule(LoadedNativeModule&&) noexcept = default;`
+- `LoadedNativeModule& operator=(LoadedNativeModule&&) noexcept = default;`
+- `[[nodiscard]] bool HasValue() const noexcept;`
+- `[[nodiscard]] const ExtensionMetadata& Metadata() const& noexcept;`
+- `const ExtensionMetadata& Metadata() const&& = delete;`
+- `[[nodiscard]] std::optional<ue_abi_extension_descriptor> Descriptor() const noexcept;`
+
+**class NativeLoader final**
+
+- `explicit NativeLoader(DependencyPlan plan) noexcept;`
+- `NativeLoader(const NativeLoader&) = delete;`
+- `NativeLoader& operator=(const NativeLoader&) = delete;`
+- `NativeLoader(NativeLoader&&) = delete;`
+- `NativeLoader& operator=(NativeLoader&&) = delete;`
+- `[[nodiscard]] std::size_t LoadedCount() const noexcept;`
+- `[[nodiscard]] const ExtensionMetadata* NextCandidate() const& noexcept;`
+- `const ExtensionMetadata* NextCandidate() const&& = delete;`
+- `[[nodiscard]] std::expected<PreparedNativeArtifact, SNativeLoadFailure> PrepareNext(const std::filesystem::path& path, SNativeEnvironmentPolicy environment) noexcept;`
+- `[[nodiscard]] std::expected<LoadedNativeModule, SNativeLoadFailure> LoadNext(PreparedNativeArtifact prepared, const ExtensionMetadata& observed, STrustPolicy trust, SNativeEnvironmentPolicy environment) noexcept;`
