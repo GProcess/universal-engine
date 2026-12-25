@@ -64,6 +64,21 @@ to different meanings.
 
 ## 4. Native Usage
 
+Include `ue/foundation/Error.hpp`. The public EErrorCode is a scoped
+enumeration with underlying type int and the values in the table above.
+
+| Declaration | Contract |
+| --- | --- |
+| `ue::make_error_code(ue::EErrorCode) noexcept` | Returns std::error_code by value using the supplied numeric value and the core-owned category. The function is nodiscard. |
+| `std::is_error_code_enum<ue::EErrorCode>` | Specializes std::true_type so standard error-code construction can use the engine's customization. |
+
+Construction does not validate membership in the named enumeration.
+An explicitly converted, representable unknown enum value retains its
+numeric value and category, with the documented fallback diagnostic.
+The category is not a public independent object or factory. Its
+standard error-condition behavior is not a project-specific mapping
+to std::errc values. Do not equate errors by diagnostic text or number.
+
 ```cpp
 #include <ue/foundation/Error.hpp>
 

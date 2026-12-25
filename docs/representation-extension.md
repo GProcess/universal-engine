@@ -29,6 +29,105 @@ mechanisms introduced by Task 031.
 No mandatory registry, global engine instance or
 additional third-party dependency is introduced.
 
+### Installed identity and descriptor declarations
+
+Include `ue/information/Identity.hpp`. The nine public aliases are
+SemanticTypeId, RepresentationId, ConversionId, ContractId,
+ContractPropertyId, ContributionId, ExtensionId, ContributionKindId
+and ExtensionPointId. Each is a distinct typed value implementing the
+same canonical grammar. The underlying detail template and tags are not
+independent public extension points.
+
+| Identity operation | Contract shared by all nine aliases |
+| --- | --- |
+| Default construction | noexcept empty identity. |
+| Copy construction/assignment | Owns independent text according to std::string semantics; may allocate. |
+| Move construction/assignment | noexcept; source cleared after transfer, self move-assignment preserved. |
+| Parse | Static TResult of the corresponding alias from string_view; validates canonical grammar and owns copied text. Invalid text is invalid_argument; allocation may throw. |
+| HasValue | noexcept bool, non-empty owned text. |
+| Text | noexcept string_view on const lvalues; const rvalue overload deleted. |
+| Equality and ordering | Exact same-type textual comparison, defaulted noexcept strong ordering and equality. |
+
+Borrowed text does not extend the identity's lifetime. Do not retain it
+across a mutation or destruction which can invalidate the storage.
+An empty identity is not a valid canonical ID.
+
+Include `ue/information/Descriptor.hpp` for SemanticTypeDescriptor and
+RepresentationDescriptor. Both are copy constructible, move constructible
+noexcept, not default constructible or assignable.
+
+| Descriptor operation | Parameters and result |
+| --- | --- |
+| SemanticTypeDescriptor::Create | SemanticTypeId by value and SVersion; TResult<SemanticTypeDescriptor>, invalid_argument for absent ID. |
+| SemanticTypeDescriptor::HasValue | noexcept bool, ID present. |
+| SemanticTypeDescriptor::Id | noexcept const SemanticTypeId& on const lvalues; rvalue overload deleted. |
+| SemanticTypeDescriptor::Version | noexcept SVersion by value. |
+| RepresentationDescriptor::Create | RepresentationId by value, SVersion and const SemanticTypeDescriptor&; TResult<RepresentationDescriptor>. Copies semantic identity and version into owned metadata; invalid_argument for absent required identity. |
+| RepresentationDescriptor::HasValue | noexcept bool, both identities present. |
+| RepresentationDescriptor::Id, SemanticId | noexcept borrowed const typed identity references on const lvalues; const rvalue overloads deleted. |
+| RepresentationDescriptor::Version, SemanticVersion | noexcept SVersion values; independent representation and semantic versions. |
+
+Creation and copying are not blanket no-throw operations. The
+representation descriptor does not borrow the source semantic descriptor.
+Metadata presence does not establish semantic compatibility or native
+association.
+
+### Installed native association and semantic value declarations
+
+Include `ue/information/NativeRepresentation.hpp`. NativeRepresentation
+owns a RepresentationDescriptor and associates it explicitly with an
+RTTI type and optional trusted validation function. Copy construction
+is available; move construction is noexcept; assignment and default
+construction are unavailable.
+
+| Public operation | Contract |
+| --- | --- |
+| Create<T> | Static TResult<NativeRepresentation> from descriptor by value and compatible native type. No validator. |
+| CreateValidated<T, Validator> | Same result, with fixed function reference TResult<void>(const T&) as validator. |
+| HasValue | noexcept bool, descriptor presence. |
+| Descriptor | noexcept const descriptor reference on const lvalues; rvalue overload deleted. |
+| NativeType | noexcept pointer to const type_info, null when absent. |
+| Matches | noexcept bool, exact RTTI equality with a live ValueView. |
+| CanValidate | noexcept bool, descriptor and validation callback present. |
+| Validate | TResult<void>; invokes the enabled validator after native type matching. Invalid type or absence is invalid_argument; matching value without validator is operation_not_supported. |
+
+Creation rejects absent descriptors as invalid_argument. Native type
+matching is not content validation. The validation function can throw;
+its result is not proof of trust, authority or future validity of mutable
+content. Keep the corresponding implementation code alive.
+
+Include `ue/information/SemanticValue.hpp`. SemanticValueView borrows
+both a stable NativeRepresentation and the underlying native object.
+SemanticValue owns a Value but borrows the same stable association.
+Neither owner nor view grants semantic conversion or authority.
+
+| Operation | SemanticValueView | SemanticValue |
+| --- | --- | --- |
+| Default construction | noexcept absent view | noexcept absent owner |
+| Copy | Copies borrowed view | Deleted |
+| Move | Ordinary borrowed-value transfer | noexcept ownership transfer; source becomes absent |
+| Bind | Static noexcept TResult<SemanticValueView> from const association reference and ValueView | Static noexcept TResult<SemanticValue> from const association reference and Value&& |
+| HasValue | noexcept association presence | noexcept association presence |
+| Association | noexcept const NativeRepresentation pointer | Same |
+| NativeView | noexcept borrowed ValueView | Use AsReadOnly followed by NativeView |
+| AsReadOnly | Already a read-only semantic view | noexcept const-lvalue-qualified SemanticValueView; const rvalue overload deleted |
+| AsNativeMutable | Not exposed | noexcept lvalue-qualified MutableValueView |
+| CanClone | Not exposed | noexcept underlying Value clone availability |
+| Clone | Not exposed | TResult<SemanticValue>, independent underlying clone and same borrowed association |
+| Validate | TResult<void>, explicit content check | TResult<void>, delegates to read-only view |
+| Reset | Not exposed | noexcept clears association and releases owned value |
+
+Both Bind overloads reject native type mismatch as invalid_argument;
+the const-rvalue association overloads are deleted. Owned binding
+checks before moving the source Value, so a failed match does not
+consume it. Bind is not content validation. Validate on an absent
+semantic value returns InvalidState; otherwise validator semantics
+apply. Clone propagates underlying Value errors and may throw.
+Keep the association, its descriptor and implementation alive and
+stable. Mutating a native view does not automatically revalidate
+semantic content. No automatic synchronization or persistent
+serialization follows from these native declarations.
+
 ## 3. Identity Architecture
 
 ```mermaid

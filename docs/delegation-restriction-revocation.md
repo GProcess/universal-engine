@@ -67,6 +67,38 @@ lifetimes. Moving an operation invalidates its former association; grants
 do not follow. No address reuse or replacement of a live bound target.
 External synchronization is mandatory.
 
+### Installed declaration details
+
+Include `ue/authority/AuthorityGrant.hpp`. The two capability owners
+are default constructible (absent), move constructible noexcept, and
+neither copyable nor assignable.
+
+| Declaration | Parameters, result and boundary |
+| --- | --- |
+| MaxAuthorityDelegationDepth | Inline constexpr size_t, 64. |
+| SAuthorityRestrictions | DelegationDepth (size_t, default zero), ExpiresAt (optional steady_clock time_point, default absent). |
+| AuthorityGrant::Issue | Reference wrappers to const ProtectedOperation and ContractProperty; TResult<AuthorityGrant>. Checks exact requirement and observes the target. |
+| AuthorityGrant::HasValue | noexcept bool; an operation association is present. |
+| AuthorityGrant::Matches | Const operation and requirement references; noexcept bool comparing exact addresses. |
+| AuthorityGrant::Restrictions | noexcept optional restriction value; absent for direct or absent grants. |
+| AuthorityGrant::IsApplicable | Const operation and requirement references; noexcept bool checking matching identity and live ancestry eligibility. |
+| AuthorityRevoker::HasValue | noexcept bool; control state is present. |
+| AuthorityRevoker::Revoke | noexcept TResult<void>; absent state is InvalidState, otherwise marks the node revoked. |
+| SControlledAuthority | Aggregate of Grant and Revoker; neither owns the associated target. |
+| SControlledAuthority::Issue | Same exact reference wrappers plus optional restriction argument; TResult<SControlledAuthority>. Rejects root depth above 64 as invalid_argument. |
+| SControlledAuthority::Delegate | Const parent grant reference and optional restrictions; TResult<SControlledAuthority>. Rejects absent/direct parents, inapplicability or attenuation violations as permission_denied; propagates structural requirement failure. |
+| AuthorityScopeView | Span of const reference_wrapper<const AuthorityGrant> elements. |
+| CheckAuthority | Const operation, const requirement and borrowed scope; TResult<void>. Checks requirement, current coverage, target observation, then coverage again. |
+
+All result-bearing and observation functions are nodiscard. Controlled
+issuance and derivation allocate shared state and are not noexcept;
+allocation or trusted callback exceptions are not converted into a
+blanket no-throw guarantee. CheckAuthority and direct issuance can
+invoke a trusted target observation; pure applicability does not.
+No public method grants ownership of the operation or requirement.
+Keep all borrowed definitions, owners and scope elements alive and
+externally synchronized for the applicable use.
+
 ## 3. Delegation and restriction
 
 A currently applicable controlled parent may derive a child only for the

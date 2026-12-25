@@ -55,6 +55,84 @@ storage and prevents overlapping encode input/output. No authority,
 authentication, confidentiality or business effect is established
 by successful framing.
 
+## Public frame declarations
+
+Include `ue/boundary/Frame.hpp`. All declarations below belong to
+ue::boundary. The five inline constexpr size_t constants are
+FrameHeaderSize (12), FrameMetadataSize (28), DefaultBodyLimit
+(1 MiB), MaximumBodyLimit (16 MiB) and MaximumIdentitySize (255).
+SFrameView is an aggregate of string_view SemanticId and
+RepresentationId, SVersion SemanticVersion and RepresentationVersion,
+and span<const byte> Payload. Its views do not own storage.
+
+| Public function | Inputs and result |
+| --- | --- |
+| InspectHeader | Exact const byte span of one header and optional body limit; noexcept TResult<size_t> containing the body length. |
+| EncodedSize | Const SFrameView reference and optional body limit; noexcept TResult<size_t> containing total frame bytes including header. |
+| MakeFrameView | Const RepresentationDescriptor reference, const byte span and optional limit; noexcept TResult<SFrameView>. The const rvalue descriptor overload is deleted. |
+| DescribeFrame | Const SFrameView reference; TResult<RepresentationDescriptor> with owned metadata, not a native association. |
+| EncodeFrame | Const frame reference, mutable byte span and optional limit; noexcept TResult<size_t> giving bytes encoded. Input and output must not overlap. |
+| DecodeFrame | Const byte span and optional limit; noexcept TResult<SFrameView> borrowing one exact complete frame. |
+| CopyFrame | Const byte span and optional limit; TResult<vector<byte>> containing validated owned structural bytes. |
+| IsUtf8 | Const byte span; constexpr noexcept bool checking scalar encoding. |
+| ValidatePayload | Const frame reference, PayloadValidator and optional void pointer context; noexcept TResult<void> requiring an explicit semantic association. |
+| EncodeUInt64 | uint64_t by value; constexpr noexcept array<byte, 8>. |
+| DecodeUInt64 | Exact eight-byte const span; noexcept TResult<uint64_t>. |
+
+All optional body limits default to DefaultBodyLimit. PayloadValidator
+is a noexcept function pointer taking const SFrameView& and void* and
+returning bool. The callback and context are synchronous borrowed inputs.
+The three inline constexpr string_view representation identifiers are
+BytesRepresentation, Utf8Representation and UInt64Representation,
+with the wire identities specified above. The reserved profiles require
+representation version 1.0.0. Validation still calls the supplied
+association; custom representations do not bypass that requirement.
+Allocation failures in owned descriptor or frame copying are reported
+as not_enough_memory; those functions are not noexcept.
+
+## Public local transport declarations
+
+Include `ue/boundary/LocalEndpoint.hpp` for native transport and
+`ue/boundary/FramedEndpoint.hpp` for framed transport. The progress
+aggregate SLocalTransferProgress contains size_t Transferred (zero),
+ETransferStop Stop (Completed), error_code Error (empty) and bool
+ProgressKnown (true) by default. A default result is not proof that
+a peer received or acted on data.
+
+| LocalEndpoint operation | Result and boundary |
+| --- | --- |
+| Default construction, move construction and move assignment | noexcept; absent by default, unique native ownership on transfer. Copying is deleted. Destruction closes. |
+| HasValue | noexcept bool observing native identifier presence. |
+| Native | noexcept platform native identifier by value; borrowed, not transferred ownership or wire data. |
+| Adopt | Static noexcept TResult<LocalEndpoint> from an explicitly admitted uniquely owned native identifier. On refusal the caller remains responsible for the identifier. |
+| CreatePair | Static TResult<array<LocalEndpoint, 2>> owning both connected local endpoints. |
+| Read, Write | Mutable/const byte spans respectively, optional stop token and monotonic deadline; noexcept SLocalTransferProgress for a native transfer. |
+| Close | noexcept void, relinquishes the held endpoint; no reported close error. |
+
+An invalid endpoint refuses transfer before the empty-buffer check;
+an empty buffer on a valid endpoint returns zero completed bytes.
+Adoption verifies applicable native type and inheritance constraints
+but cannot prove all bootstrap assumptions, unique ownership or peer
+trust. Do not separately close a borrowed Native identifier. Move,
+close and destruction require quiescence.
+
+| FramedEndpoint operation | Result and boundary |
+| --- | --- |
+| Explicit constructor | Takes LocalEndpoint by value and optional body limit, noexcept; owns the moved endpoint. Copy and move are not available. |
+| HasValue | noexcept bool requiring valid endpoint, valid limit and no latched framing failure. |
+| Send | Const encoded byte span, optional stop token and deadline; noexcept SLocalTransferProgress. Invalid frame refused before native writing. |
+| Receive | Mutable vector<byte>&, optional stop token and deadline; SLocalTransferProgress. Clears caller vector first and returns structural bytes only on a complete frame. |
+| Close | noexcept void; requires quiescence. |
+
+Both directions default to an empty stop token and absent deadline.
+No operation authenticates business semantics. Send/Receive refuse
+an invalidated channel with not_connected. A known zero-progress
+cancellation/expiry before a new frame begins is distinct from
+partial or uncertain progress. Once framing is lost, close the
+channel instead of retrying at an assumed byte offset. The atomic
+failure latch does not replace caller serialization of each direction
+or lifetime management.
+
 ## Qualification status
 
 Initial independent golden-byte and generated-mutation tests,
