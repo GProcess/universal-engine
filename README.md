@@ -54,18 +54,19 @@ No specific application domain is required by the core.
 
 ## Development Status
 
-The latest published release is [v0.6.0](https://github.com/GProcess/universal-engine/releases/tag/v0.6.0).
+The latest stable release is [v0.6.0](https://github.com/GProcess/universal-engine/releases/tag/v0.6.0).
 It includes the native C++ foundation, dynamic information and invocation,
 explicit authority, execution and interaction primitives, the native C ABI,
 trusted extension integration, process isolation, local and optional remote
 interaction, and typed recursive composition. The release evidence and limits
 are linked from the [roadmap](docs/roadmap.md).
 
-M08 is qualifying the complete 1.0 foundation. Tasks 081–088 and the
-089.1–089.4 documentation and SDK scope are closed. Main develops the
-1.0.0-rc.1 candidate; integrated RC and final qualification remain.
-See the [distribution and provenance closure](https://github.com/GProcess/universal-engine/pull/95#issuecomment-8048892083).
-Neither the candidate nor stable Version 1.0 is authorized for publication.
+[v1.0.0-rc.1](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0-rc.1)
+is available for compatibility and deployment testing. Use the
+[SDK guide](docs/sdk-integration.md#minimal-cmake-project) to select its
+full identity explicitly. The [publication receipt](https://github.com/GProcess/universal-engine/pull/120#issuecomment-8074715743)
+lists the nine archives and their SHA-256 sidecars. M08 has completed
+Tasks 081–089. Final qualification and stable publication remain open.
 
 The shipped standalone application is a small CLI, not a general-purpose
 daemon or service. The SDK provides the foundation mechanisms for compatible

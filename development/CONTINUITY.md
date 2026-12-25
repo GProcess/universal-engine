@@ -267,8 +267,19 @@ the Windows LTS qualification input, retain Ubuntu security-patched
 packages, and requalify before finalizing the RC supply-chain receipt.
 RC-0895-03 supersedes unsigned MSI sourcing with authenticated official
 source builds and exact same-run qualification kit handoff.
-G10 integrated RC/final acceptance remains open. No tag or publication
-authorized.
+[PR 120](https://github.com/GProcess/universal-engine/pull/120#issuecomment-8074526434)
+closed 089.5, Task 089 and G09 at `576ad8151d872be1d713206dd9b59d37eb2037c3`.
+The [approved](https://github.com/GProcess/universal-engine/pull/120#issuecomment-8074601813)
+[v1.0.0-rc.1 prerelease](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0-rc.1)
+was published on 2026-12-25. The [publication receipt](https://github.com/GProcess/universal-engine/pull/120#issuecomment-8074715743)
+confirms all 18 files. Latest stable remains v0.6.0.
+
+[090.1 review and 090.2 dispositions](decisions/090-1-2-rc-review.md)
+cover the published candidate and the documentation corrections.
+Verify the associated PR and main assessments before closing these gates.
+After closure, obtain the maintainer's 090.3 final version transition
+decision. Final G10 acceptance and 090.4 publication are separate.
+No further tag or release is authorized.
 Local synchronization can be grouped.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
