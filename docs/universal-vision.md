@@ -64,7 +64,7 @@ proof of completeness. The dimensions overlap and are not separate products.
 | U-12 | Evolution | Compatibility, migration, replacement, maintenance, new technologies, paradigms, computation and interaction models |
 
 ```mermaid
-flowchart TB
+flowchart LR
     U["Universal ecosystem"]
     U --> F["U-01 Functional"]
     U --> I["U-02 Informational"]
