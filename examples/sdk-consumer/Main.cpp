@@ -2310,10 +2310,7 @@ int main()
         return EXIT_FAILURE;
     }
 
-    const auto version = ue::GetVersion();
-
-    std::cout << "Universal Engine " << version.Major << '.' << version.Minor << '.'
-              << version.Patch << '\n';
+    std::cout << "Universal Engine " << ue::GetVersionString() << '\n';
 
     std::cout.flush();
 

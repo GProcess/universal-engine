@@ -86,7 +86,7 @@ def metadata(blob, revision, toolchain):
     result = dict(line.split("=", 1) for line in rows)
     require(len(rows) == len(result) == 14 and all(result.values())
             and result["product"] == "Universal Engine"
-            and re.fullmatch(r"\d+\.\d+\.\d+", result["version"])
+            and re.fullmatch(r"\d+\.\d+\.\d+(?:-rc\.[1-9][0-9]*)?", result["version"])
             and result["source_revision"] == revision and result["source_state"] == "clean"
             and result["source_metadata_scope"] == "configure-time snapshot"
             and result["system"] == "Linux" and result["architecture"] == "x64"
@@ -98,7 +98,7 @@ def metadata(blob, revision, toolchain):
 
 
 def archive_name(version, toolchain, profile):
-    require(re.fullmatch(r"\d+\.\d+\.\d+", version)
+    require(re.fullmatch(r"\d+\.\d+\.\d+(?:-rc\.[1-9][0-9]*)?", version)
             and toolchain in COMPILERS and profile in PROFILES, "Invalid profile")
     return f"universal-engine-{version}-linux-x64-{toolchain}-release-{profile}.tar.gz"
 

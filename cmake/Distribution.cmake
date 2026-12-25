@@ -55,7 +55,7 @@ endif()
 
 string(CONCAT ue_build_info
     "product=Universal Engine\n"
-    "version=${PROJECT_VERSION}\n"
+    "version=${UE_RELEASE_VERSION}\n"
     "source_revision=${ue_source_revision}\n"
     "source_state=${ue_source_state}\n"
     "source_metadata_scope=configure-time snapshot\n"
@@ -145,7 +145,7 @@ if(NOT ue_archive_format STREQUAL "")
             "-DUE_BUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
             "-DUE_CONFIG=$<CONFIG>"
             "-DUE_COMPILER=${CMAKE_CXX_COMPILER}"
-            "-DUE_EXPECTED_VERSION=${PROJECT_VERSION}"
+            "-DUE_EXPECTED_VERSION=${UE_RELEASE_VERSION}"
             "-DUE_PLATFORM=${ue_platform}"
             "-DUE_ARCHITECTURE=${ue_architecture}"
             "-DUE_TOOLCHAIN=${ue_toolchain}"

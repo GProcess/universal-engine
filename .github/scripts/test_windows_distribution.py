@@ -10,9 +10,11 @@ REVISION = "a" * 40
 
 
 class HandoffTests(unittest.TestCase):
+    version = "0.6.0"
+
     def setUp(self):
         meta = ("\n".join(f"{key}={value}" for key, value in {
-            "product": "Universal Engine", "version": "0.6.0", "source_revision": REVISION,
+            "product": "Universal Engine", "version": self.version, "source_revision": REVISION,
             "source_state": "clean", "source_metadata_scope": "configure-time snapshot",
             "system": "Windows", "system_version": "10", "architecture": "x64",
             "configuration": "Release", "compiler": "MSVC", "compiler_version": "19.52",
@@ -23,13 +25,13 @@ class HandoffTests(unittest.TestCase):
         complete = {**runtime, **sdk}
         self.payload = {}
         for role, files in (("runtime", runtime), ("sdk", sdk), ("complete", complete)):
-            name = stage.archive_name("0.6.0", role)
+            name = stage.archive_name(self.version, role)
             archive = stage.make_zip(files)
             self.payload[name] = archive
             self.payload[name + ".sha256"] = f"{stage.digest(archive)}  {name}\n".encode()
         self.payload["installed-sdk.zip"] = stage.make_zip(sdk)
         self.manifest = {"schema": 1, "revision": REVISION, "run": "17", "attempt": "1",
-                         "version": "0.6.0", "toolchain": {"cl": "test"}}
+                         "version": self.version, "toolchain": {"cl": "test"}}
         self.files = self.sign(self.payload)
 
     def sign(self, payload):
@@ -40,7 +42,7 @@ class HandoffTests(unittest.TestCase):
         manifest, payload, roles = stage.validate_stage(self.files, REVISION, "17", "1")
         self.assertEqual(len(payload), 6)
         self.assertEqual(roles["installed"], roles["sdk"])
-        self.assertEqual(manifest["version"], "0.6.0")
+        self.assertEqual(manifest["version"], self.version)
 
     def test_wrong_identity(self):
         for args in (("b" * 40, "17", "1"), (REVISION, "18", "1"), (REVISION, "17", "2")):
@@ -62,11 +64,11 @@ class HandoffTests(unittest.TestCase):
             stage.validate_stage(wrong, REVISION, "17", "1")
 
     def test_resealed_wrong_sidecar_and_profile(self):
-        name = stage.archive_name("0.6.0", "complete")
+        name = stage.archive_name(self.version, "complete")
         wrong = self.sign({**self.payload, name + ".sha256": b"bad"})
         with self.assertRaises(ValueError):
             stage.validate_stage(wrong, REVISION, "17", "1")
-        archive = self.payload[stage.archive_name("0.6.0", "sdk")]
+        archive = self.payload[stage.archive_name(self.version, "sdk")]
         wrong = self.sign({**self.payload, name: archive,
                            name + ".sha256": f"{stage.digest(archive)}  {name}\n".encode()})
         with self.assertRaises(ValueError):
@@ -106,6 +108,15 @@ class HandoffTests(unittest.TestCase):
                     lambda jid: logs(jid).replace("b" * 64, "c" * 64)):
             with self.assertRaises(ValueError):
                 stage.require_consumers(jobs, bad, "22", "b" * 64, manifest)
+
+    def test_invalid_release_identities(self):
+        for identity in ("1.0.0-rc.0", "1.0.0-rc.01", "1.0.0-rc.1/extra", "1.0.0-rc", "1.0.0+build"):
+            with self.subTest(identity=identity), self.assertRaises(ValueError):
+                stage.archive_name(identity, "sdk")
+
+
+class ReleaseCandidateTests(HandoffTests):
+    version = "1.0.0-rc.1"
 
 
 if __name__ == "__main__":

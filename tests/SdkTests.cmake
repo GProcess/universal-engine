@@ -249,6 +249,48 @@ if(NOT guide_rejected MATCHES "^[1-9][0-9]*$"
 endif()
 message(STATUS "Documented minimal SDK project and version refusal: OK")
 
+# A matching numeric version must not silently select a release candidate.
+if(UE_EXPECTED_VERSION MATCHES "^([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$")
+    set(numeric_version "${CMAKE_MATCH_1}")
+    set(wrong_identities "${numeric_version}" "${numeric_version}-rc.999999")
+else()
+    set(numeric_version "${UE_EXPECTED_VERSION}")
+    set(wrong_identities "${numeric_version}-rc.1")
+endif()
+foreach(wrong_identity IN LISTS wrong_identities)
+    execute_process(
+        COMMAND ${guide_configure} -B "${test_dir}/guide-wrong-${wrong_identity}"
+            "-DUE_REQUIRED_VERSION=${wrong_identity}"
+        RESULT_VARIABLE wrong_exit
+        OUTPUT_VARIABLE wrong_stdout
+        ERROR_VARIABLE wrong_stderr
+        TIMEOUT 120
+    )
+    if(NOT wrong_exit MATCHES "^[1-9][0-9]*$"
+       OR NOT wrong_stderr MATCHES "UniversalEngineConfig\\.cmake")
+        message(FATAL_ERROR "SDK identity mismatch accepted: ${wrong_identity}\n${wrong_stdout}\n${wrong_stderr}")
+    endif()
+endforeach()
+
+# Direct legacy numeric and unversioned discovery must not import an RC.
+if(NOT UE_EXPECTED_VERSION STREQUAL numeric_version)
+    set(legacy_source "${test_dir}/legacy-source")
+    file(MAKE_DIRECTORY "${legacy_source}")
+    file(WRITE "${legacy_source}/CMakeLists.txt"
+        "cmake_minimum_required(VERSION 3.25)\nproject(Legacy LANGUAGES CXX)\n"
+        "if(UE_LEGACY_NUMERIC)\n"
+        "  find_package(UniversalEngine ${numeric_version} EXACT CONFIG QUIET PATHS \"\${UE_SDK_CONFIG_DIR}\" NO_DEFAULT_PATH)\n"
+        "else()\n  find_package(UniversalEngine CONFIG QUIET PATHS \"\${UE_SDK_CONFIG_DIR}\" NO_DEFAULT_PATH)\nendif()\n"
+        "if(UniversalEngine_FOUND OR TARGET ue::core)\n  message(FATAL_ERROR \"Unexpected prerelease selection\")\nendif()\n")
+    foreach(legacy_numeric IN ITEMS ON OFF)
+        RunChecked("${CMAKE_COMMAND}" -S "${legacy_source}" -G Ninja
+            -B "${test_dir}/legacy-${legacy_numeric}"
+            "-DCMAKE_CXX_COMPILER=${UE_COMPILER}" "-DCMAKE_BUILD_TYPE=${UE_CONFIG}"
+            "-DUE_SDK_CONFIG_DIR=${package_dir}" "-DUE_LEGACY_NUMERIC=${legacy_numeric}")
+    endforeach()
+endif()
+message(STATUS "Complete SDK identity selection and refusal: OK")
+
 file(
     COPY
     "${data_dir}/examples/sdk-consumer/"

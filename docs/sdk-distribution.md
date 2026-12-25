@@ -123,7 +123,9 @@ Source-tree-only implementation headers are not required. The installed
 SDK includes necessary detail headers; their presence does not make them
 independent public source contracts. See the [V1 public source contract](sdk-integration.md#v1-public-source-contract).
 
-The package uses ExactVersion compatibility.
+The package uses numeric ExactVersion compatibility plus complete
+release identity selection. See [SDK integration](sdk-integration.md)
+for explicit prerelease selection and refusal.
 
 Version matching does not guarantee ABI compatibility.
 

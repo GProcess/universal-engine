@@ -125,6 +125,18 @@ def platform_inventory(groups, tree, platform, generated):
             'complete': common | runtime | sdk | docs}
 
 
+def release_identity(cmake):
+    versions = re.findall(r'(?m)^\s+VERSION (\d+\.\d+\.\d+)\s*$', cmake)
+    declarations = re.findall(r'(?m)^set\(UE_RELEASE_SUFFIX[^\n]*$', cmake)
+    require(len(versions) == 1, "Cannot establish exact numeric product version")
+    if not declarations and "UE_RELEASE_SUFFIX" not in cmake:
+        return versions[0]  # Historical numeric-only revisions.
+    require(len(declarations) == 1, "Cannot establish exact release suffix")
+    suffix = re.fullmatch(r'set\(UE_RELEASE_SUFFIX "((?:rc\.[1-9][0-9]*)?)"\)', declarations[0])
+    require(suffix is not None, "Invalid release suffix")
+    return versions[0] + ("-" + suffix[1] if suffix[1] else "")
+
+
 def build(revision, artifacts, generated):
     require(SHA.fullmatch(revision), 'Supply an exact Git commit SHA')
     actual = git('rev-parse', '--verify', revision + '^{commit}').decode().strip()
@@ -132,8 +144,7 @@ def build(revision, artifacts, generated):
     tree = inventory(revision)
     package = git('show', revision + ':cmake/Package.cmake').decode('utf-8')
     cmake = git('show', revision + ':CMakeLists.txt').decode('utf-8')
-    versions = re.findall(r'(?m)^\s+VERSION (\d+\.\d+\.\d+)\s*$', cmake)
-    require(len(versions) == 1, 'Cannot establish exact product version')
+    version = release_identity(cmake)
     groups = package_groups(package)
     required = {('gcc', False), ('clang', False), ('msvc', False), ('gcc', True), ('msvc', True)}
     keys = [(a['compiler'], a['library_only']) for a in artifacts]
@@ -143,7 +154,7 @@ def build(revision, artifacts, generated):
         require(HASH.fullmatch(artifact['sha256']), 'Missing provider SHA-256')
         require(safe_path(artifact['file']) == artifact['file'] and '/' not in artifact['file'],
                 'Invalid artifact filename')
-    return {'schema': 1, 'revision': revision, 'version': versions[0], 'artifacts': artifacts,
+    return {'schema': 1, 'revision': revision, 'version': version, 'artifacts': artifacts,
             'inventories': {p: platform_inventory(groups, tree, p, generated)
                             for p in ('linux', 'windows')}}
 

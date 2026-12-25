@@ -61,10 +61,11 @@ trusted extension integration, process isolation, local and optional remote
 interaction, and typed recursive composition. The release evidence and limits
 are linked from the [roadmap](docs/roadmap.md).
 
-M08 is qualifying the complete 1.0 foundation. Tasks 081–088 are closed;
-documentation, the integrated release candidate and final qualification remain.
+M08 is qualifying the complete 1.0 foundation. Tasks 081–088 and the
+089.1–089.4 documentation and SDK scope are closed. Main develops the
+1.0.0-rc.1 candidate; integrated RC and final qualification remain.
 See the [distribution and provenance closure](https://github.com/GProcess/universal-engine/pull/95#issuecomment-8048892083).
-Version 1.0 has not been qualified or authorized for publication.
+Neither the candidate nor stable Version 1.0 is authorized for publication.
 
 The shipped standalone application is a small CLI, not a general-purpose
 daemon or service. The SDK provides the foundation mechanisms for compatible
@@ -160,10 +161,11 @@ int main()
 ```
 
 The `ue::SVersion` structure contains the major, minor and patch
-components of the project version.
+components of the numeric project version. `ue::GetVersionString()`
+returns the complete release identity, including a prerelease suffix
+when present, as an immutable view with static backing storage.
 
-The version is defined in `CMakeLists.txt` and propagated to the
-library at build time.
+Both identities are derived from `CMakeLists.txt` at build time.
 
 Retrieving the version does not require dynamic allocation and
 does not throw exceptions.

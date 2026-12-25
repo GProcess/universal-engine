@@ -57,6 +57,24 @@ write_basic_package_version_file(
     COMPATIBILITY ExactVersion
 )
 
+# Prepend the identity check so it also runs before an early return in the
+# generated numeric/architecture compatibility file.
+string(CONFIGURE [=[
+if((DEFINED UniversalEngine_REQUIRED_RELEASE_VERSION AND
+    NOT UniversalEngine_REQUIRED_RELEASE_VERSION STREQUAL "@UE_RELEASE_VERSION@") OR
+   (NOT DEFINED UniversalEngine_REQUIRED_RELEASE_VERSION AND
+    NOT "@UE_RELEASE_SUFFIX@" STREQUAL ""))
+    set(PACKAGE_VERSION "@UE_RELEASE_VERSION@")
+    set(PACKAGE_VERSION_EXACT FALSE)
+    set(PACKAGE_VERSION_COMPATIBLE FALSE)
+    set(PACKAGE_VERSION_UNSUITABLE TRUE)
+    return()
+endif()
+]=] ue_release_version_guard @ONLY)
+file(READ "${CMAKE_CURRENT_BINARY_DIR}/UniversalEngineConfigVersion.cmake" ue_numeric_version_file)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/UniversalEngineConfigVersion.cmake"
+    "${ue_release_version_guard}\n${ue_numeric_version_file}")
+
 install(
     FILES
         "${CMAKE_CURRENT_BINARY_DIR}/UniversalEngineConfig.cmake"

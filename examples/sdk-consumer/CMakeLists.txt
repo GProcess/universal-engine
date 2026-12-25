@@ -21,16 +21,16 @@ set(
     "Explicit Universal Engine package configuration directory"
 )
 
-if(UE_REQUIRED_VERSION STREQUAL "")
-    message(FATAL_ERROR
-        "Set UE_REQUIRED_VERSION to the required SDK version."
-    )
+if(NOT UE_REQUIRED_VERSION MATCHES "^([0-9]+\\.[0-9]+\\.[0-9]+)(-rc\\.[1-9][0-9]*)?$")
+    message(FATAL_ERROR "Set UE_REQUIRED_VERSION to the complete SDK version.")
 endif()
+set(ue_required_numeric_version "${CMAKE_MATCH_1}")
+set(UniversalEngine_REQUIRED_RELEASE_VERSION "${UE_REQUIRED_VERSION}")
 
 if(UE_SDK_CONFIG_DIR STREQUAL "")
     find_package(
         UniversalEngine
-        "${UE_REQUIRED_VERSION}"
+        "${ue_required_numeric_version}"
         EXACT
         CONFIG
         REQUIRED
@@ -54,7 +54,7 @@ else()
 
     find_package(
         UniversalEngine
-        "${UE_REQUIRED_VERSION}"
+        "${ue_required_numeric_version}"
         EXACT
         CONFIG
         REQUIRED
@@ -315,9 +315,9 @@ ue_add_local_instance_example(ue-local-instance-consumer "${CMAKE_CURRENT_SOURCE
 option(UE_BUILD_REMOTE_EXAMPLE "Build the optional TCP/TLS SDK example" OFF)
 if(UE_BUILD_REMOTE_EXAMPLE)
     if(UE_SDK_CONFIG_DIR STREQUAL "")
-        find_package(UniversalEngine "${UE_REQUIRED_VERSION}" EXACT CONFIG REQUIRED COMPONENTS remote)
+        find_package(UniversalEngine "${ue_required_numeric_version}" EXACT CONFIG REQUIRED COMPONENTS remote)
     else()
-        find_package(UniversalEngine "${UE_REQUIRED_VERSION}" EXACT CONFIG REQUIRED
+        find_package(UniversalEngine "${ue_required_numeric_version}" EXACT CONFIG REQUIRED
             COMPONENTS remote PATHS "${UE_SDK_CONFIG_DIR}" NO_DEFAULT_PATH)
     endif()
     include("${CMAKE_CURRENT_SOURCE_DIR}/RemoteInstance.cmake")

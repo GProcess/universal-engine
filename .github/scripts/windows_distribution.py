@@ -117,7 +117,7 @@ def metadata(blob, revision):
     result = dict(line.split("=", 1) for line in rows)
     require(len(rows) == len(result) == 14 and all(result.values())
             and result["product"] == "Universal Engine"
-            and re.fullmatch(r"\d+\.\d+\.\d+", result["version"])
+            and re.fullmatch(r"\d+\.\d+\.\d+(?:-rc\.[1-9][0-9]*)?", result["version"])
             and result["source_revision"] == revision and result["source_state"] == "clean"
             and result["source_metadata_scope"] == "configure-time snapshot"
             and result["system"] == "Windows" and result["architecture"] == "x64"
@@ -129,7 +129,7 @@ def metadata(blob, revision):
 
 
 def archive_name(version, profile):
-    require(re.fullmatch(r"\d+\.\d+\.\d+", version) and profile in PROFILES,
+    require(re.fullmatch(r"\d+\.\d+\.\d+(?:-rc\.[1-9][0-9]*)?", version) and profile in PROFILES,
             "Invalid profile identity")
     return f"universal-engine-{version}-windows-x64-msvc-release-{profile}.zip"
 

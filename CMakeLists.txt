@@ -2,10 +2,20 @@ cmake_minimum_required(VERSION 3.25)
 
 project(
     UniversalEngine
-    VERSION 0.6.0
+    VERSION 1.0.0
     DESCRIPTION "A minimal, universal and extensible computing engine"
     LANGUAGES CXX
 )
+
+# The public release identity is distinct from the numeric CMake version.
+set(UE_RELEASE_SUFFIX "rc.1")
+set(UE_RELEASE_VERSION "${PROJECT_VERSION}")
+if(NOT UE_RELEASE_SUFFIX STREQUAL "")
+    if(NOT UE_RELEASE_SUFFIX MATCHES "^rc\\.[1-9][0-9]*$")
+        message(FATAL_ERROR "Invalid Universal Engine release suffix.")
+    endif()
+    string(APPEND UE_RELEASE_VERSION "-${UE_RELEASE_SUFFIX}")
+endif()
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -97,7 +107,7 @@ if(BUILD_TESTING)
             "-DUE_BUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
             "-DUE_CONFIG=$<CONFIG>"
             "-DUE_COMPILER=${CMAKE_CXX_COMPILER}"
-            "-DUE_EXPECTED_VERSION=${PROJECT_VERSION}"
+            "-DUE_EXPECTED_VERSION=${UE_RELEASE_VERSION}"
             "-DUE_PACKAGE_INSTALL_DIR=${ue_package_install_dir}"
             "-DUE_DATA_INSTALL_DIR=${ue_data_install_dir}"
             "-DUE_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"

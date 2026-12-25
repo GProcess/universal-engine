@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
 namespace ue
 {
@@ -12,4 +13,7 @@ namespace ue
     };
 
     [[nodiscard]] SVersion GetVersion() noexcept;
+
+    // Immutable complete release identity; the backing storage has static lifetime.
+    [[nodiscard]] std::string_view GetVersionString() noexcept;
 } // namespace ue

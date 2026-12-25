@@ -17,6 +17,7 @@ from provider_receipt import EXPECTED, IMPACT
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 VERSION = re.compile(r"(?m)^\s+VERSION (\d+\.\d+\.\d+)\s*$")
+RELEASE_SUFFIX = re.compile(r'(?m)^set\(UE_RELEASE_SUFFIX[^\n]*$')
 # The approved project derives source_revision only for build-info.txt.
 # New or modified history/environment/clock-dependent inputs need full review.
 SENSITIVE = re.compile(
@@ -48,9 +49,17 @@ def eligible_changes(base, candidate):
     require(SHA.fullmatch(base) and SHA.fullmatch(candidate), "Invalid revision")
     if git("rev-list", "--parents", "-n", "1", candidate).decode().split() != [candidate, base]:
         return False
-    versions = [VERSION.findall(git("show", rev + ":CMakeLists.txt").decode("utf-8"))
-                for rev in (base, candidate)]
-    if len(versions[0]) != 1 or versions[0] != versions[1]:
+    cmake_inputs = [git("show", rev + ":CMakeLists.txt").decode("utf-8")
+                    for rev in (base, candidate)]
+    versions = [VERSION.findall(value) for value in cmake_inputs]
+    suffixes = [RELEASE_SUFFIX.findall(value) for value in cmake_inputs]
+    for value, declarations in zip(cmake_inputs, suffixes):
+        if not declarations and "UE_RELEASE_SUFFIX" not in value:
+            continue
+        if len(declarations) != 1 or not re.fullmatch(
+                r'set\(UE_RELEASE_SUFFIX "((?:rc\.[1-9][0-9]*)?)"\)', declarations[0]):
+            return False
+    if len(versions[0]) != 1 or versions[0] != versions[1] or suffixes[0] != suffixes[1]:
         return False  # Release/version transitions produce exact-main artifacts.
     fields = git("diff", "--raw", "--no-renames", "-z", base, candidate, "--").split(b"\0")[:-1]
     if not fields or len(fields) % 2:

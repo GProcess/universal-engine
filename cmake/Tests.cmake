@@ -19,7 +19,7 @@ if(BUILD_TESTING)
 
     add_test(
         NAME ue.version
-        COMMAND ue_version_tests "${PROJECT_VERSION}"
+        COMMAND ue_version_tests "${PROJECT_VERSION}" "${UE_RELEASE_VERSION}"
     )
 
     add_executable(ue_error_tests
@@ -873,7 +873,7 @@ if(BUILD_TESTING)
                 NAME ue.standalone.${scenario}
                 COMMAND "${CMAKE_COMMAND}"
                     "-DUE_APP_PATH=$<TARGET_FILE:ue_app>"
-                    "-DUE_EXPECTED_VERSION=${PROJECT_VERSION}"
+                    "-DUE_EXPECTED_VERSION=${UE_RELEASE_VERSION}"
                     "-DUE_SCENARIO=${scenario}"
                     -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/StandaloneTests.cmake"
                 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
