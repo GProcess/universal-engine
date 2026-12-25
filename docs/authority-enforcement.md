@@ -48,6 +48,57 @@ AuthorityGrant::Issue is reserved for the trusted host and associates
 the exact operation and requirement. Equal textual identities do not grant
 authority. Grants are move-only; moved-from grants are invalid.
 
+### ProtectedOperation declaration reference
+
+Include `ue/authority/ProtectedOperation.hpp`. The class owns its target
+Value and borrows exact contract declarations and effect property. It is
+move constructible noexcept, not default constructible, copyable or
+assignable. Moving it invalidates its former association identity.
+
+| Public operation | Result and boundary |
+| --- | --- |
+| Create | Static template over native target, request and response types and two non-null function pointers: observational check taking const target reference, and execution taking mutable target, const request and mutable response. Takes exact const declaration/effect reference wrappers and a Value by value; returns TResult<ProtectedOperation>. |
+| Declarations, Effect | noexcept pointers to borrowed definitions, null if the owned target has no value. |
+| CheckAssociations | noexcept TResult<void>; validates the live target and exact declared effect, without a callback. |
+| CheckRequirement | noexcept TResult<void>; requires an exact valid AuthorityRequirement in the same declarations. |
+| CheckRequest | noexcept TResult<void>; requires live input and response views with the exact native request/response types. |
+| CheckTarget | TResult<void>; checks associations then calls the trusted observational callback. A failed result containing a zero error becomes InvalidState. |
+
+Creation rejects incompatible target type or effect with invalid_argument
+and propagates target-check failure. Structural association failure is
+InvalidState; invalid requirements or request/response types are
+invalid_argument. Public checks do not execute the protected effect or
+grant authority. Creation and target observation may throw; the host
+must obey the callback's observational contract. Execution is private
+to the mediated invocation interface.
+
+### EffectBindings declaration reference
+
+Include `ue/authority/EffectBindings.hpp`. AuthorityRequirementView is
+a span of const reference_wrapper<const ContractProperty> elements;
+SEffectBinding contains a reference_wrapper<ProtectedOperation>
+Operation and that Requirements view. EffectBindingSequenceView is a
+span of const SEffectBinding. EffectBindings is copy/move constructible
+noexcept, not default constructible or assignable.
+
+| Public operation | Result and boundary |
+| --- | --- |
+| Create | Static noexcept TResult<EffectBindings> from ContributionView and EffectBindingSequenceView; validates complete exact mappings before returning. |
+| Contribution, Bindings | noexcept values containing the borrowed contribution and mapping views. |
+| CheckAssociations | noexcept TResult<void>; verifies current contribution/contract structure, complete effects and authority coverage, exact requirements and uniqueness. No callback. |
+| CheckBinding | noexcept TResult<void>; verifies the selected binding and exact descriptor/signature/conditions/declarations association. |
+| CheckAuthority | TResult<void>; complete current coverage before any target observation and after each successful observation. |
+| CheckEffectAuthority | TResult<void>; finds the exact mapped operation, verifies its requirements, observes the target, then rechecks those grants. |
+
+Incomplete or unsupported mapping is operation_not_supported; duplicate
+effect mapping is Ambiguous, duplicate requirement within one mapping
+is invalid_argument, and invalid property state is InvalidState.
+Underlying structural and target-check errors propagate; missing current
+coverage is permission_denied. The last two checks can call trusted
+observations and are not noexcept. All public operations above are
+nodiscard. The mapping holds no grants, owns no target or array and
+never authorizes arbitrary effects.
+
 ## 3. Mapping and lifetime
 
 EffectBindings::Create borrows the exact contribution, operation references

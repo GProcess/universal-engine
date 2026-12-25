@@ -142,6 +142,31 @@ path or native input stream is not exposed.
 The native file stream remains privately owned by
 the capability.
 
+### Installed API reference
+
+Include `ue/authority/FileReadAccess.hpp` and link ue::core. The path
+passed to GrantFileRead is borrowed for acquisition only, not retained
+as a reopening policy.
+
+| Declaration | Current contract |
+| --- | --- |
+| GrantFileRead(path) | Returns TResult<FileReadAccess>; empty paths and embedded native NUL are invalid_argument, an unsuccessful open is io_error. A successful result owns the binary input stream. |
+| FileReadAccess() | Initially holds no file. |
+| Move construction and assignment | Transfer the standard input stream's ownership; copying is deleted. Assignment may replace a previously held stream. |
+| IsValid() const | Observes is_open, not the stream's EOF/error state or a fresh host authorization decision. |
+| Read(span of char) | Refuses absent access with permission_denied; otherwise reads at most the destination size from the current stream position and returns the confirmed byte count. |
+| Close() | Refuses absent access with permission_denied; clears stream state and closes, reporting io_error if closure fails. |
+| Destruction | Releases the owned stream through RAII; use Close when a reported closure result is required. |
+
+The Read helper accepts an empty destination on valid access, rejects
+a size outside streamsize as value_too_large, and returns zero at EOF.
+An existing non-EOF fail state is InvalidState; a bad stream or failed
+non-EOF read is io_error. Failure is not a promise that the destination
+or file position is unchanged. Caller storage must remain valid during
+the operation. These calls are not declared noexcept; no concurrent
+access or revocation synchronization is provided by this capability.
+The host remains responsible for native acquisition policy.
+
 ## 6. Authority Issuance
 
 GrantFileRead is an operation reserved contractually
