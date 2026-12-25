@@ -277,3 +277,29 @@ snippets are unchanged, ABI guide has no non-Mermaid fence. Changed
 SDK selector classified full. This is a retrospective focused control,
 not a hosted PR or complete source-tree replay. Full policy qualification
 and a real eligible PR/main experiment remain outstanding.
+
+## Measured technical Markdown optimization closure
+
+[PR 109 full main qualification](https://github.com/GProcess/universal-engine/pull/109#issuecomment-8067409555)
+establishes the new policy baseline, 53/53 jobs and independent audits
+of eleven profiles and three stages. [PR 110 PR qualification](https://github.com/GProcess/universal-engine/pull/110#issuecomment-8067470260)
+and [main closure](https://github.com/GProcess/universal-engine/pull/110#issuecomment-8067495752)
+demonstrate the actual lightweight path on ten existing technical
+guides and three development records, with 46 preserved raw fences.
+
+| Observed phase | Executed jobs | Elapsed seconds | Sum of allocated job durations (seconds) |
+| --- | ---: | ---: | ---: |
+| PR 108 full technical documentation | 53 | 608 | 9390 |
+| PR 110 technical Markdown | 5 | 16 | 53 |
+| PR 110 integrated main | 5 | 13 | 51 |
+
+Elapsed span uses the first allocated job start to last completed job;
+it excludes initial queue time. Both lightweight phases retained 26
+skipped conditional records, all eight required names, five successful
+impact jobs and no new artifacts. The previous native proof remains
+applicable, not a new binary execution or archive qualification.
+The 97.37% observed PR span reduction is not a guaranteed timing,
+controlled hardware benchmark or billed-minute claim. The approved
+technical Markdown experiment is closed. Retain the full policy for
+ineligible changes, and perform exact new distributions for a release.
+No further CI experiment is implied by this closure.

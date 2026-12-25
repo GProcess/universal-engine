@@ -33,6 +33,132 @@ information foundations established by Tasks 031 and 032.
 
 Native-only consumers remain independently supported.
 
+### Installed public declarations
+
+All declarations below are in ue::information. The conversion
+identity type is documented in [Semantic Types and Representation
+Extension](representation-extension.md).
+
+#### Comparison
+
+Include `ue/information/Compatibility.hpp`. ECompatibility has
+Undetermined, Compatible, Adaptable and Incompatible states.
+SRepresentationComparison is an aggregate with five bool fields:
+SameAssociation, SemanticIdentityMatches, SemanticVersionMatches,
+RepresentationIdentityMatches and RepresentationVersionMatches;
+all default to false. NativeCompatibility and DirectCompatibility
+are ECompatibility fields, both defaulting to Undetermined.
+
+| Operation | Exact inputs and outcome |
+| --- | --- |
+| SRepresentationComparison::HasMatchingMetadata | const noexcept bool; conjunction of the four semantic and representation identity/version flags. |
+| VersionsEqual | Two SVersion values; constexpr noexcept bool comparing all three numeric components. |
+| CompareRepresentations | Two const NativeRepresentation references; noexcept TResult<SRepresentationComparison>. Invalid native type information is invalid_argument. |
+
+Direct compatibility is established only for the same valid
+association; different native types are incompatible. Equal native
+types on distinct associations leave direct compatibility undetermined,
+even with identical metadata. Comparison never calls a conversion or
+validator and does not establish a grant.
+
+#### Definitions, guarantees and policy
+
+Include `ue/information/ConversionDescriptor.hpp`. The two independent
+enumerations and the aggregate are:
+
+| Declaration | Values or members |
+| --- | --- |
+| EConversionPreservation | Undetermined, Lossless, Lossy, Conditional |
+| EConversionReversibility | Undetermined, Reversible, Irreversible, Conditional |
+| SConversionGuarantees | Preservation and Reversibility, each defaulting to Undetermined. constexpr noexcept IsValid accepts only named enumeration values; it does not prove a guarantee. |
+
+ConversionDescriptor owns its ConversionId, version and guarantee
+declarations, and borrows the exact source and target associations.
+It is copy constructible, move constructible noexcept, not default
+constructible or assignable.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| Create | ConversionId and SVersion by value, const NativeRepresentation reference wrappers for source/target, optional guarantees (default both Undetermined); TResult<ConversionDescriptor>. Absent ID/association or invalid guarantee is invalid_argument. |
+| HasValue | noexcept bool observing ID presence, not a fresh endpoint check. |
+| Id | noexcept borrowed const ConversionId& on const lvalues; const rvalue overload deleted. |
+| Version, Guarantees | noexcept value results of SVersion and SConversionGuarantees. |
+| Source, Target | noexcept pointers to borrowed const NativeRepresentation, null when descriptor is absent. |
+| MatchesEndpoints | Const source/target references; noexcept bool requiring live definitions and exact addresses. |
+
+All borrowed definitions must remain alive and stable. Declaration
+copying or moving does not retarget a conversion or infer compatibility.
+
+Include `ue/information/ConversionPolicy.hpp`. SConversionPolicy is
+an aggregate with four bool fields, all false by default:
+
+| Field | Requirement when true |
+| --- | --- |
+| AllowLossy | Permits a declared or assessed lossy conversion; does not admit undetermined preservation. |
+| RequireReversible | Requires a reversible guarantee, including assessment when conditional. |
+| RequireSourceValidation | Requires an available source validator. |
+| RequireTargetValidation | Requires an available target validator. |
+
+Available source and target validators execute during conversion even
+when their requirement flags are false. Policy is not authority.
+
+#### Checked native conversion
+
+Include `ue/information/NativeConversion.hpp`. NativeConversion owns
+its ConversionDescriptor and stores fixed trusted callback associations.
+It is copy constructible, move constructible noexcept, not default
+constructible or assignable.
+
+| Public operation | Inputs and outcome |
+| --- | --- |
+| Create | Static template over compatible native SourceType, TargetType and a converter function reference TResult<Value>(const SourceType&); takes ConversionDescriptor by value; returns TResult<NativeConversion>. Target must be non-array and nothrow destructible. |
+| CreateAssessed | Same template plus assessor function reference TResult<SConversionGuarantees>(const SourceType&); requires at least one declared conditional guarantee dimension. |
+| HasValue | noexcept bool observing descriptor presence. |
+| CanAssess | noexcept bool observing descriptor presence and assessor availability. |
+| Descriptor | noexcept const ConversionDescriptor& on const lvalues; const rvalue overload deleted. |
+| CheckRequirements | Const noexcept TResult<void> with optional SConversionPolicy; checks endpoint presence, supported guarantees and required validator availability without calling callbacks. |
+| Convert | Const TResult<SemanticValue> from SemanticValueView and optional SConversionPolicy; produces owned native output with the exact target association. |
+
+Creation checks exact descriptor endpoint native types; it does not
+execute a converter or assessor. Creation mismatch or nonconditional
+CreateAssessed input is invalid_argument. CheckRequirements reports
+InvalidState for absent conversion/endpoint and operation_not_supported
+for unsupported guarantees or missing required validators. Conditional
+preservation needs assessment; conditional reversibility needs
+assessment when reversibility is required.
+
+Convert checks current endpoint presence, exact source association and
+native type before policy and callback execution. It validates source
+content when possible, evaluates needed conditional guarantees before
+conversion, checks the assessed enum values and resolved policy, calls
+the converter once, binds the returned owned Value to the exact target
+and validates target content when possible. A mismatched source or
+invalid assessed enum is invalid_argument; other explicit errors
+propagate. A failed result publishes no SemanticValue. A native
+callback may have effects or throw; failure is not rollback and Convert
+is not noexcept. No automatic retry or inverse operation is provided.
+
+#### Explicit conversion paths
+
+Include `ue/information/ConversionChain.hpp`. ConversionPathView is
+a span of const reference_wrapper<const NativeConversion> elements.
+
+| Public function | Inputs and outcome |
+| --- | --- |
+| AssessConversionPath | Const source/target associations, borrowed ConversionPathView and optional SConversionPolicy; noexcept TResult<ECompatibility>. Empty path is Undetermined; a valid nonempty path satisfying all preliminary requirements is Adaptable. |
+| ConvertChain | SemanticValueView, const target association, borrowed path and optional policy; TResult<SemanticValue>. Requires a nonempty exact path and live matching source. |
+
+Path assessment rejects absent endpoints, broken exact association
+continuity or wrong final endpoint; it checks every conversion's
+requirements before any converter can run. ConvertChain executes each
+step once in order and owns intermediate values, releasing replaced
+intermediates under their normal lifetime contract. It stops on the
+first failure. No new final value is published on failure, but earlier
+trusted callbacks need not be reversible. No graph search, implicit
+conversion, path discovery or automatic synchronization is introduced.
+Keep the path, conversion owners, endpoint associations and callback
+implementations alive and stable.
+
 ## 3. Compatibility Model
 
 Compatibility is multidimensional.
