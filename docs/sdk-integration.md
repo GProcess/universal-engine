@@ -126,7 +126,7 @@ partial reads and stable EOF after draining. See [Streams](streams.md).
 The consumer also demonstrates optional waiting messages, events and
 streams, an expired wait, exact partial progress and indeterminate
 observations. See [Flow Control](flow-control.md).
-The shared [execution and interaction qualification](https://github.com/GProcess/universal-engine/blob/main/docs/execution-interaction-qualification.md)
+The shared [execution and interaction qualification](execution-interaction-qualification.md)
 scenario also runs in the independent SDK consumer.
 
 A compatible independent project can consume the installed
@@ -403,6 +403,142 @@ The library installation directory may differ from lib.
 
 Run the compiled ue-sdk-consumer application from its build
 directory, where its input fixture is generated.
+
+
+## Guided learning path
+
+### Prepare a disposable consumer
+
+Start with the minimal external application above. It needs a compatible
+C++ toolchain and the core package; the included example additionally
+requires CMake's Threads package. Locate the exact SDK version and package
+directory using [Distribution Compatibility](distribution-compatibility.md).
+
+Copy the entire installed `examples/sdk-consumer` directory from the SDK
+data directory into a writable directory called `consumer-source`.
+Keep the installed archive unchanged. Configure a separate
+`consumer-build` directory using the command under Included Example.
+Use a fresh build directory when changing the compiler, architecture,
+configuration or SDK version.
+
+With the single-configuration Ninja generator in that command, build
+an individual example using `cmake --build consumer-build --target TARGET`.
+Replace TARGET with the target name below. Run the executable from the
+consumer build directory, appending the .exe suffix on Windows.
+The configure step generates the two disposable file fixtures for the
+main consumer; do not replace them with sensitive files.
+
+### From typed values to recursive composition
+
+Follow the examples in order. Each later example is a separate
+executable, not a required modification of the preceding project.
+Inspect the named sources and associated fixtures in the copied project
+alongside the linked mechanism guides.
+
+| Step | Build target / primary source | Concepts and successful observation |
+| --- | --- | --- |
+| 1. Foundations | ue-sdk-consumer / Main.cpp | [Typed results](native-results.md), [dynamic contracts](dynamic-contracts.md), [authority](authority-enforcement.md); DynamicFoundation.cpp and ExecutionInteraction.cpp. Prints the exact linked engine version after its checks succeed. |
+| 2. Structural graph | ue-composition-consumer / CompositionConsumer.cpp | [Composition contracts](composition-contracts.md); nodes, links and budgets. Composition contracts: OK |
+| 3. Ordered execution | ue-sequence-consumer / SequenceConsumer.cpp | [Sequence composition](sequence-composition.md); arithmetic, ownership, optional inputs and fan-out. Sequence composition: OK |
+| 4. Branches and repetition | ue-control-consumer / ControlConsumer.cpp | [Structured control](structured-control.md); bounded repetition, failed child and deadline. Structured control: OK |
+| 5. Nested composition | ue-recursive-consumer / RecursiveConsumer.cpp | [Recursive composition](recursive-composition.md); nested calls, reusable plans, aggregate limits and original failure path. Recursive composition tests passed. |
+| 6. Extension selection | ue-points-consumer / PointConsumer.cpp | [Custom extension points](custom-extension-points.md); registration, resolution and stale binding refusal. Custom extension point tests passed. |
+
+For a modification exercise, work only in the copied sources. Follow
+an existing negative check, identify the particular bound or authority
+that rejects the operation, and compare it with its adjacent successful
+case. Rebuild and run the same target after each change. Do not remove
+the refusal check to make a failing exercise pass. Check the process
+exit status as well as output.
+
+The next examples demonstrate explicit extension-provided
+[execution](extension-provided-execution.md) (ue-deferred-consumer),
+[interaction](extension-provided-interaction.md) (ue-framed-consumer)
+and [authority](extension-provided-authority.md) (ue-restrictive-consumer).
+A separately compiled fixture is not evidence of confinement or permission
+to trust arbitrary providers.
+
+### Native extension lifecycle
+
+First run ue-extension-discovery-consumer and
+ue-extension-dependencies-consumer using the default configuration.
+Review [discovery](extension-discovery.md) and
+[dependency planning](extension-dependencies.md). Neither grants trust
+nor executes a discovered provider.
+
+For the independent C ABI fixtures, configure a separate consumer
+build with `-DUE_BUILD_ABI_EXAMPLE=ON`, using a compatible C compiler
+as well as the C++ toolchain. Build and run ue-abi-consumer and
+ue-abi-negotiation-consumer. Read [Native C ABI](native-c-abi.md)
+and [ABI Compatibility](abi-compatibility.md) before defining a producer.
+Release producer-owned memory under its ABI contract.
+
+For the lifecycle examples, also configure with
+`-DUE_BUILD_NATIVE_LOADER_EXAMPLE=ON`. The loader examples require
+Windows or Linux; on Linux they additionally require OpenSSL Crypto
+development files. Use the CMake run targets rather than invoking
+their executables directly: their scripts arrange the matching
+producer artifacts and arguments.
+
+| Order | Run target | Mechanism |
+| --- | --- | --- |
+| 1 | ue-native-loader-consumer-run | [Verify and load](native-extension-loading.md) |
+| 2 | ue-native-activation-consumer-run | [Admit activation](extension-activation.md) |
+| 3 | ue-native-publication-consumer-run | [Publish and consume](extension-publication.md) |
+| 4 | ue-native-lifetime-consumer-run | [Quiesce and remove](extension-lifetime.md) |
+| 5 | ue-extension-loading-consumer-run | [Select a loading provider](extension-provided-loading.md) |
+| 6 | ue-native-replacement-consumer-run | [Replace an admitted generation](extension-replacement.md) |
+
+Use the same CMake build-target command for each run target.
+Creating a production producer requires its own compatible ABI
+declarations, trusted issuance and host admission decisions.
+Loading an arbitrary library is not a tutorial step.
+
+### Boundary, isolation and distributed examples
+
+| Configuration | Example targets and guidance |
+| --- | --- |
+| Default | ue-boundary-frame-consumer; [boundary representation](boundary-representation.md) |
+| UE_BUILD_EXTERNAL_PROCESS_EXAMPLE=ON | ue-external-process-consumer-run, ue-local-transport-consumer-run, ue-external-session-consumer-run; [trusted process](external-process.md), [session](external-session.md) |
+| Default | ue-isolation-consumer-run; [simulated admission](isolation-admission.md), not native containment |
+| Default, qualified native environment | ue-windows-job-consumer-run, ue-linux-native-consumer-run, ue-resource-control-consumer-run; [Windows LPAC](windows-lpac.md), [Linux isolation](linux-native-isolation.md), [mediated resources](resource-control.md) |
+| Default | ue-local-instance-consumer-run; [local instance](local-multi-instance.md) |
+| UE_BUILD_REMOTE_EXAMPLE=ON | ue-remote-instance-consumer-run; [remote interaction](remote-distributed-interaction.md), compatible remote component and OpenSSL required |
+
+The native isolation examples require their specific OS and runtime
+conditions. Portable refusal paths are not proof of native enforcement.
+The optional remote example is not necessary for the core application.
+Do not substitute unsandboxed execution when isolation admission fails.
+A successful fixture run is not evidence that an arbitrary application
+has the same guarantees.
+
+### Troubleshooting the consumer
+
+| Symptom | Check or action |
+| --- | --- |
+| CMake cannot locate the package | Confirm the SDK component is installed, then point UE_SDK_CONFIG_DIR to the directory containing UniversalEngineConfig.cmake. |
+| Exact version rejected | Read the package metadata; do not loosen exact selection to silence a mismatch. |
+| Compiler or linker failure | Match the qualified compiler, standard library, architecture and build configuration; use a fresh build directory. |
+| Target unavailable | Check its configure option, required compiler languages and platform prerequisites above. |
+| Main consumer fails before printing the version | Run from its build directory and verify both generated fixture files exist. Inspect the diagnostic and exit status. |
+| Loader or process run fails | Use the corresponding run target; check producer artifact integrity, host admission and platform requirements. |
+| Native or remote isolation unavailable | Keep the refusal; check documented native prerequisites and select only a supported profile. |
+
+Record the exact SDK version and archive identity, platform, compiler
+version, configure flags, target, process status and non-sensitive
+diagnostic when reporting a failure. Never include credentials, private
+resource contents or authorization tokens. See
+[ABI Compatibility](abi-compatibility.md) and
+[Distribution Compatibility](distribution-compatibility.md).
+
+For conceptual orientation, read the [fundamental model](fundamental-model.md)
+and [implementation architecture](implementation-architecture.md).
+Distinguish the performance and qualification methodology in
+[execution and interaction qualification](execution-interaction-qualification.md)
+and [composition qualification](composition-recursive-qualification.md)
+from mechanism guides. Repository contributors should read the
+[coding standards](coding-standards.md) and the
+[repository contributor instructions (online)](https://github.com/GProcess/universal-engine/blob/main/AGENTS.md).
 
 ## Relocation
 

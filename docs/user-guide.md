@@ -62,6 +62,20 @@ On Windows (PowerShell):
 Quote paths containing spaces. Paths are resolved relative to the process
 working directory unless an absolute path is supplied.
 
+## First-run checks
+
+After extraction, run the help and version commands above. On success
+the version must match the selected archive and build metadata. Use a
+small file you created yourself for the read example. Compare its text
+with the output and check the successful exit status before continuing.
+
+For a negative check, repeat the read command with a filename that does
+not exist in the working directory. It must fail rather than report a
+successful empty file. On Linux inspect the status with `echo $?`;
+in PowerShell inspect `$LASTEXITCODE` immediately after the command.
+Do not change permissions or elevate the process to turn a refusal into
+success.
+
 ## Output and errors
 
 The read command streams bytes, not a formatted text representation. Use
