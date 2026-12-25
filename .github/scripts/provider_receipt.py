@@ -30,8 +30,12 @@ EXPECTED = {
                          *(f'Distribution work / Windows / MSVC / {role}' for role in
                            ('producer', 'installed', 'sdk', 'complete'))},
     'qualification.yml': {IMPACT, *(f'Qualification / {c}' for c in ('MSVC', 'GCC', 'Clang')),
-                          *(f'Qualification work / {c} / {m}' for c in ('MSVC', 'GCC', 'Clang')
-                            for m in ('options', 'benchmarks'))},
+                          *(f'Qualification work / MSVC / {m}' for m in
+                            ('without-app', 'library-only', 'benchmark-native',
+                             'benchmark-allocation', 'benchmark-timing', 'benchmark proof')),
+                          *(f'Qualification work / GCC / {m}' for m in
+                            ('without-app', 'library-only', 'benchmarks')),
+                          *(f'Qualification work / Clang / {m}' for m in ('options', 'benchmarks'))},
     'assurance.yml': {IMPACT, 'Clang static analysis', 'MSVC native static analysis',
                       'Critical-path coverage', 'Bounded boundary fuzzing',
                       *(f'Clang static analysis / shard {i}' for i in range(4))},

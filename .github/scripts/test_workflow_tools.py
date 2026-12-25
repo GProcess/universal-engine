@@ -160,7 +160,7 @@ class CurrentTreeTests(unittest.TestCase):
             build(rev, providers[:-1], reference)
 
     def test_provider_guards(self):
-        self.assertEqual(sum(map(len, EXPECTED.values())), 40)
+        self.assertEqual(sum(map(len, EXPECTED.values())), 45)
         self.assertIn('assurance.yml', EXPECTED)
         self.assertEqual(complete_list({'total_count': 1, 'jobs': [1]}, 'jobs'), [1])
         with self.assertRaises(ValueError):
