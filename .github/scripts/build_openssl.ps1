@@ -26,8 +26,16 @@ if (-not $gpg) {
 if (-not (Test-Path -LiteralPath $gpg -PathType Leaf)) { throw "GnuPG unavailable." }
 $keyring = Join-Path $work "gnupg"
 New-Item -ItemType Directory -Path $keyring | Out-Null
-& $gpg --no-options --homedir $keyring --batch --no-auto-key-retrieve --import $keys
-$status = @(& $gpg --no-options --homedir $keyring --batch --no-auto-key-retrieve --status-fd 1 --verify $signature $tarball)
+# Git for Windows may provide an MSYS GnuPG which interprets Windows
+# absolute paths differently. Use only relative inputs inside the fresh
+# work directory, including the explicitly selected isolated keyring.
+Push-Location $work
+try {
+    & $gpg --no-options --homedir ./gnupg --batch --no-auto-key-retrieve --import pubkeys.asc
+    $status = @(& $gpg --no-options --homedir ./gnupg --batch --no-auto-key-retrieve --status-fd 1 --verify openssl-3.5.10.tar.gz.asc openssl-3.5.10.tar.gz)
+} finally {
+    Pop-Location
+}
 $status | Write-Output
 $statusFile = Join-Path $work "signature-status.txt"
 $status | Set-Content -LiteralPath $statusFile -Encoding utf8
