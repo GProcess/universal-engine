@@ -225,8 +225,9 @@ The maintainer approved [CI critical-path optimization](decisions/ci-critical-pa
 on 2026-12-25. Complete the active optimization experiment before further documentation changes.
 [089.1 layout main qualification closed](https://github.com/GProcess/universal-engine/pull/97#issuecomment-8050399440).
 [Clang optimization main qualification closed](https://github.com/GProcess/universal-engine/pull/98#issuecomment-8059088455).
-[Windows distribution pre-integration qualified](https://github.com/GProcess/universal-engine/pull/99#issuecomment-8059108800);
-complete its exact-main qualification and the parallel options/benchmark experiment. Preserve
+[Windows distribution main qualification closed](https://github.com/GProcess/universal-engine/pull/99#issuecomment-8062568189).
+[Options/benchmark pre-integration qualified](https://github.com/GProcess/universal-engine/pull/100#issuecomment-8062991938);
+complete its exact-main qualification and the Linux distribution experiment. Preserve
 all native and archive checks; no publication authorized.
 Local synchronization can be grouped.
 

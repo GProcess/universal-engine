@@ -28,7 +28,9 @@ EXPECTED = {
     'distribution.yml': {IMPACT, 'Distribution / Windows / MSVC',
                          'Distribution / Linux / GCC', 'Distribution / Linux / Clang',
                          *(f'Distribution work / Windows / MSVC / {role}' for role in
-                           ('producer', 'installed', 'sdk', 'complete'))},
+                           ('producer', 'installed', 'sdk', 'complete')),
+                         *(f'Distribution work / Linux / {compiler} / {role}' for compiler in ('GCC', 'Clang')
+                           for role in ('producer', 'installed', 'sdk', 'complete'))},
     'qualification.yml': {IMPACT, *(f'Qualification / {c}' for c in ('MSVC', 'GCC', 'Clang')),
                           *(f'Qualification work / MSVC / {m}' for m in
                             ('without-app', 'library-only', 'benchmark-native',

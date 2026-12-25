@@ -8,11 +8,12 @@ if(NOT UE_QUALIFICATION MATCHES "^(full|without-tests|without-app|library-only|s
     message(FATAL_ERROR "Unknown qualification mode: ${UE_QUALIFICATION}")
 endif()
 if(UE_CI_DEFER_SDK AND
-   (NOT UE_QUALIFICATION STREQUAL "full" OR NOT CMAKE_HOST_WIN32
+   (NOT UE_QUALIFICATION STREQUAL "full"
+    OR NOT (CMAKE_HOST_WIN32 OR CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     OR NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true"
     OR NOT "$ENV{RUNNER_ENVIRONMENT}" STREQUAL "github-hosted"
     OR NOT "$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON"))
-    message(FATAL_ERROR "Only the hosted Windows distribution producer may defer SDK execution.")
+    message(FATAL_ERROR "Only a supported hosted distribution producer may defer SDK execution.")
 endif()
 if(DEFINED UE_CI_BENCHMARK_ROLE AND
    (NOT UE_QUALIFICATION STREQUAL "benchmarks" OR NOT CMAKE_HOST_WIN32

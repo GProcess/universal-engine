@@ -128,7 +128,7 @@ if(NOT ue_archive_format STREQUAL "")
     endif()
 
     set(ue_package_targets ue_package)
-    if(WIN32 AND UE_BUILD_APP AND "$ENV{GITHUB_ACTIONS}" STREQUAL "true"
+    if(UE_BUILD_APP AND "$ENV{GITHUB_ACTIONS}" STREQUAL "true"
        AND "$ENV{RUNNER_ENVIRONMENT}" STREQUAL "github-hosted")
         list(APPEND ue_package_targets ue_ci_stage_package)
     endif()
