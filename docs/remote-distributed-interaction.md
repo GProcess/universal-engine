@@ -59,3 +59,87 @@ protected invocation workloads, including TCP connection and authentication.
 Allocation tracking measures C++ allocation operators, not OpenSSL's
 internal C allocator or kernel socket buffers. The optional module requires
 native qualification before being considered integrated.
+
+## Installed public declaration reference
+
+The public CertificatePin alias is an array<unsigned char, 32>. STlsCredentials contains borrowed X509* LocalCertificate, EVP_PKEY* LocalKey, X509* TrustAnchor (all default null) and CertificatePin PeerPin (zero by default). These aliases expose the selected OpenSSL dependency; detail implementation types are not independent extension points. The endpoint and listener declarations are available under the supported native platform guards. Numeric addresses only; port zero is an ephemeral listener request. TLS credential validation and exact pin checks establish transport evidence, not business authority. The session owns its endpoint, negotiates exact identities and selected contract with explicit limits and live authorization; ServeOne applies local protected authority. Serialize use, preserve owners, and do not retry an uncertain invocation as though no effect occurred.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### RemoteEndpoint.hpp
+
+Include `ue/instance/RemoteEndpoint.hpp`; namespace `ue::instance::remote`.
+
+- `using CertificatePin = detail::CertificatePin;`
+- `using STlsCredentials = detail::STlsCredentials;`
+- `enum class EAddressFamily { IPv4, IPv6 };`
+
+**struct SAddress**
+
+- `EAddressFamily Family = EAddressFamily::IPv4;`
+- `std::array<unsigned char, 16> Bytes{};`
+- `std::uint16_t Port = 0;`
+- `std::uint32_t Scope = 0;`
+
+**class RemoteEndpoint final**
+
+- `RemoteEndpoint(const RemoteEndpoint&) = delete;`
+- `RemoteEndpoint& operator=(const RemoteEndpoint&) = delete;`
+- `[[nodiscard]] static detail::Result<std::unique_ptr<RemoteEndpoint>> Connect(SAddress address, STlsCredentials credentials, execution::Deadline deadline, std::stop_token stop = {});`
+- `[[nodiscard]] bool HasValue() const noexcept;`
+- `[[nodiscard]] const CertificatePin& LocalPin() const noexcept;`
+- `[[nodiscard]] const CertificatePin& PeerPin() const noexcept;`
+- `[[nodiscard]] bool IsServer() const noexcept;`
+- `[[nodiscard]] execution::Deadline Deadline() const noexcept;`
+- `void Close() noexcept;`
+- `[[nodiscard]] boundary::SLocalTransferProgress Read(std::span<std::byte> bytes, std::stop_token stop = {}, execution::OptionalDeadline deadline = std::nullopt) noexcept;`
+- `[[nodiscard]] boundary::SLocalTransferProgress Write(std::span<const std::byte> bytes, std::stop_token stop = {}, execution::OptionalDeadline deadline = std::nullopt) noexcept;`
+
+**class RemoteListener final**
+
+- `RemoteListener(const RemoteListener&) = delete;`
+- `RemoteListener& operator=(const RemoteListener&) = delete;`
+- `[[nodiscard]] static detail::Result<std::unique_ptr<RemoteListener>> Open(SAddress address);`
+- `[[nodiscard]] SAddress BoundAddress() const noexcept;`
+- `[[nodiscard]] detail::Result<std::unique_ptr<RemoteEndpoint>> Accept(STlsCredentials credentials, execution::Deadline deadline, std::stop_token stop = {});`
+
+### RemoteSession.hpp
+
+Include `ue/instance/RemoteSession.hpp`; namespace `ue::instance::remote`.
+
+- `using RemoteAuthorize = bool (*)(const SRemoteIdentity&, const SRemoteIdentity&, const wire::SDescriptionView&, EPhase, void*) noexcept;`
+
+**struct SRemotePolicy**
+
+- `RemoteAuthorize Authorize = nullptr;`
+- `void* Context = nullptr;`
+
+**struct SRemoteLimits**
+
+- `std::uint32_t Requests = 0;`
+- `execution::Deadline Deadline{};`
+
+**struct SRemoteFailure**
+
+- `EOutcome Outcome;`
+- `std::error_code Error;`
+
+**struct SRemoteServeReceipt**
+
+- `std::uint64_t Request;`
+- `EOutcome Outcome;`
+
+**class RemoteSession final**
+
+- `RemoteSession(const RemoteSession&) = delete;`
+- `RemoteSession& operator=(const RemoteSession&) = delete;`
+- `RemoteSession(RemoteSession&&) = delete;`
+- `RemoteSession& operator=(RemoteSession&&) = delete;`
+- `[[nodiscard]] static TResult<std::unique_ptr<RemoteSession>> Open(std::unique_ptr<RemoteEndpoint> endpoint, SRemoteIdentity local, SRemoteIdentity peer, const wire::SDescriptionView& selected, SRemotePolicy policy, SRemoteLimits limits, std::stop_token stop = {});`
+- `[[nodiscard]] bool IsActive() const noexcept;`
+- `[[nodiscard]] TResult<void> Close() noexcept;`
+- `[[nodiscard]] std::expected<std::uint64_t, SRemoteFailure> Invoke(const contributions::ContributionBinding& binding, std::uint64_t input, SRemotePolicy policy, std::stop_token stop = {});`
+- `[[nodiscard]] std::expected<SRemoteServeReceipt, SRemoteFailure> ServeOne(const contributions::ContributionBinding& binding, const invocation::ProtectedInvocationEndpoint& endpoint, authority::AuthorityScopeView scope, invocation::SProtectedInvocationPolicy localPolicy, SRemotePolicy policy, std::stop_token stop = {});`

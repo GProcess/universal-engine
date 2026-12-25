@@ -88,3 +88,98 @@ See [Custom Extension Points](custom-extension-points.md),
 [Streams](streams.md), [Flow Control](flow-control.md),
 [Messages](messages.md) and
 [Cancellation and Temporal Semantics](cancellation-temporal-semantics.md).
+
+## Installed public declaration reference
+
+The selected codec, initiator and responder are independently admitted trusted participants. Frame direction, operation, correlation and size are explicit; the bounded byte stream admits prefixes, not remote delivery or arbitrary serialization. Progress and participant execution facts remain distinct. The default unsupported profile and absent authorization refuse; no fallback to weaker isolation, implicit retry or effect compensation. Keep callback owners and participants live throughout the synchronous exchange.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### ExtensionInteraction.hpp
+
+Include `ue/extension/ExtensionInteraction.hpp`; namespace `ue::extension`.
+
+- `using InteractionBytes = std::vector<std::byte>;`
+- `inline constexpr std::string_view InteractionContractIdentity = "ue.interaction.framed";`
+- `inline constexpr SVersion InteractionVersion{1, 0, 0};`
+- `inline constexpr std::size_t InteractionHeaderBytes = 14;`
+- `inline constexpr std::size_t MaxInteractionPayload = 65536;`
+- `enum class EFrameDirection : unsigned char { Request = 1, Reply = 2 };`
+- `enum class EFrameOperation { Encode, Decode };`
+
+**struct SFrameRequest**
+
+- `EFrameOperation Operation;`
+- `EFrameDirection Direction;`
+- `std::uint64_t Correlation;`
+- `std::span<const std::byte> Bytes;`
+
+**struct SInteractionControl**
+
+- `std::stop_token Stop;`
+- `execution::OptionalDeadline Deadline;`
+
+**struct SInteractionLimits**
+
+- `std::size_t PayloadBytes;`
+- `std::size_t BufferBytes;`
+- `std::size_t Exchanges;`
+- `bool RequireIsolation = false;`
+- `enum class EInteractionRole { Codec, Initiator, Responder };`
+- `enum class EInteractionProfile { Unsupported, TrustedPureNative };`
+- `enum class EInteractionPhase { Selection, Admission, Initiator, EncodeRequest, TransferRequest, DecodeRequest, Responder, EncodeReply, TransferReply, DecodeReply, Validation, Exception };`
+
+**struct SFrameProgress**
+
+- `std::size_t Accepted = 0;`
+- `std::size_t Received = 0;`
+- `std::size_t Backpressure = 0;`
+- `bool Closed = false;`
+- `bool EndOfStream = false;`
+
+**struct SInteractionFacts**
+
+- `SFrameProgress Request;`
+- `SFrameProgress Reply;`
+- `bool InitiatorMayHaveRun = false;`
+- `bool ResponderMayHaveRun = false;`
+- `std::size_t CodecCalls = 0;`
+- `using InteractionAuthorization = bool (*)(EInteractionRole, const contributions::ContributionBinding&, const invocation::InvocationEndpoint&, std::uint64_t, void*) noexcept;`
+- `using InteractionProgressObserver = void (*)(EFrameDirection, const SFrameProgress&, void*) noexcept;`
+
+**struct SInteractionPolicies**
+
+- `PointAdmissionOperation Point = nullptr;`
+- `invocation::SInvocationPolicy Codec;`
+- `invocation::SInvocationPolicy Initiator;`
+- `invocation::SInvocationPolicy Responder;`
+- `InteractionAuthorization Authorize = nullptr;`
+- `InteractionProgressObserver Observe = nullptr;`
+- `void* Context = nullptr;`
+- `EInteractionProfile Profile = EInteractionProfile::Unsupported;`
+
+**struct SInteractionParticipant**
+
+- `const contributions::ContributionBinding& Binding;`
+- `const invocation::InvocationEndpoint& Endpoint;`
+
+**struct SInteractionFailure**
+
+- `EInteractionPhase Phase;`
+- `std::error_code Error;`
+- `SInteractionFacts Facts;`
+- `std::optional<invocation::SInvocationFailure> Invocation;`
+- `std::exception_ptr Exception;`
+
+**struct SInteractionSuccess**
+
+- `InteractionBytes Reply;`
+- `SInteractionFacts Facts;`
+- `using InteractionResult = std::expected<SInteractionSuccess, SInteractionFailure>;`
+
+**class ExtensionInteraction final**
+
+- `[[nodiscard]] static InteractionResult Exchange(PointCatalog& catalog, const PointHandle& point, const PointBinding& selected, const invocation::InvocationEndpoint& codec, SInteractionParticipant initiator, SInteractionParticipant responder, const InteractionBytes& input, std::uint64_t correlation, SInteractionLimits limits, SInteractionPolicies policies, SInteractionControl control = {}, authority::AuthorityScopeView scope = {});`

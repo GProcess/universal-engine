@@ -128,3 +128,60 @@ required before integration.
 References: [Windows CNG HMAC](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/nf-bcrypt-bcryptcreatehash),
 [overlapped pipe connection](https://learn.microsoft.com/en-us/windows/win32/api/namedpipeapi/nf-namedpipeapi-connectnamedpipe),
 [Linux kernel crypto userspace interface](https://docs.kernel.org/crypto/userspace-if.html).
+
+## Installed public declaration reference
+
+Publication is bounded rendezvous metadata, not authenticated identity or permission. The listener consumes its rendezvous on all Accept outcomes. The session binds exact distinct local and peer identities, a selected contract description, pairwise authentication, finite request/deadline limits and fresh host authorization. Open consumes the endpoint. Invoke and ServeOne are serialized synchronous operations; the server's local protected invocation and grants remain authoritative. Failure distinguishes known refusal/completion from uncertain outcome; do not replay an effect on an invalidated channel. Keep borrowed definitions and policy context alive.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### LocalInstance.hpp
+
+Include `ue/instance/LocalInstance.hpp`; namespace `ue::instance`.
+
+- `using Identity = std::array<std::byte, 32>;`
+- `using PairwiseSecret = std::array<std::byte, 32>;`
+
+**struct SInstance**
+
+- `Identity Logical{};`
+- `Identity Incarnation{};`
+- `std::uint64_t Process = 0;`
+- `bool operator==(const SInstance&) const = default;`
+- `[[nodiscard]] inline TResult<SInstance> NewInstance(const Identity& logical) noexcept;`
+- `inline constexpr std::size_t PublicationSize = 80;`
+- `using Publication = std::array<std::byte, PublicationSize>;`
+- `[[nodiscard]] inline TResult<Publication> EncodePublication(const SInstance& instance) noexcept;`
+- `[[nodiscard]] inline TResult<SInstance> DecodePublication(std::span<const std::byte> bytes) noexcept;`
+
+**class LocalListener final**
+
+- `LocalListener(const LocalListener&) = delete;`
+- `LocalListener& operator=(const LocalListener&) = delete;`
+- `LocalListener(LocalListener&& other) noexcept;`
+- `LocalListener& operator=(LocalListener&&) = delete;`
+- `~LocalListener();`
+- `[[nodiscard]] static TResult<LocalListener> Open(const SInstance& local) noexcept;`
+- `[[nodiscard]] TResult<SInstance> Publish() const noexcept;`
+- `[[nodiscard]] TResult<boundary::LocalEndpoint> Accept(const SInstance& peer, execution::Deadline deadline) noexcept;`
+- `[[nodiscard]] inline TResult<boundary::LocalEndpoint> Connect(const SInstance& local, const SInstance& published, execution::Deadline deadline) noexcept;`
+
+### LocalSession.hpp
+
+Include `ue/instance/LocalSession.hpp`; namespace `ue::instance`.
+
+
+**class LocalSession final**
+
+- `LocalSession(const LocalSession&) = delete;`
+- `LocalSession& operator=(const LocalSession&) = delete;`
+- `LocalSession(LocalSession&&) = delete;`
+- `LocalSession& operator=(LocalSession&&) = delete;`
+- `[[nodiscard]] static TResult<std::unique_ptr<LocalSession>> Open(boundary::LocalEndpoint endpoint, SInstance local, SInstance peer, bool server, const wire::SDescriptionView& selected, const PairwiseSecret& key, SLocalPolicy policy, SLocalLimits limits, std::stop_token stop = {});`
+- `[[nodiscard]] bool IsActive() const noexcept;`
+- `[[nodiscard]] TResult<void> Close() noexcept;`
+- `[[nodiscard]] std::expected<std::uint64_t, SLocalFailure> Invoke(const contributions::ContributionBinding& binding, std::uint64_t input, SLocalPolicy policy, std::stop_token stop = {});`
+- `[[nodiscard]] std::expected<SServeReceipt, SLocalFailure> ServeOne(const contributions::ContributionBinding& binding, const invocation::ProtectedInvocationEndpoint& endpoint, authority::AuthorityScopeView scope, invocation::SProtectedInvocationPolicy localPolicy, SLocalPolicy policy, std::stop_token stop = {});`

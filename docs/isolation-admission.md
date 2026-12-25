@@ -128,3 +128,100 @@ documented protections meet the application requirements. The profiles
 use distinct request and receipt types. Neither satisfies or replaces
 the strict portable profile. If the caller requires that profile,
 refuse an unsupported launch. Never fall back to trusted execution.
+
+## Installed public declaration reference
+
+The simulated profile records exact subject, requested guarantees, resource mediation and limits. It requires positive initial/final authorization and matching preparation evidence across verification, with no silent downgrade. Backend capability and preparation operations must satisfy the declared nonthrowing contract. SSimulatedAdmission is a simulation receipt, not an actual native sandbox or launch. Mask and version helpers are value operations. The named required guarantee and resource masks describe this versioned profile only.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### Admission.hpp
+
+Include `ue/isolation/Admission.hpp`; namespace `ue::isolation`.
+
+- `enum class ESubjectTrust : std::uint8_t { Untrusted, Trusted };`
+- `using GuaranteeMask = std::uint32_t;`
+- `enum class EGuarantee : GuaranteeMask { PreExecution = 1U << 0, PinnedLaunch = 1U << 1, RestrictedPrivileges = 1U << 2, RestrictedResources = 1U << 3, ControlledInheritance = 1U << 4, ControlledEnvironment = 1U << 5, EnforcedLimits = 1U << 6, DescendantContainment = 1U << 7 };`
+- `[[nodiscard]] constexpr GuaranteeMask Mask(EGuarantee guarantee) noexcept;`
+- `inline constexpr GuaranteeMask RequiredV1 = Mask(EGuarantee::PreExecution) | Mask(EGuarantee::PinnedLaunch) | Mask(EGuarantee::RestrictedPrivileges) | Mask(EGuarantee::RestrictedResources) | Mask(EGuarantee::ControlledInheritance) | Mask(EGuarantee::ControlledEnvironment) | Mask(EGuarantee::EnforcedLimits) | Mask(EGuarantee::DescendantContainment);`
+- `inline constexpr SVersion ProfileV1{1, 0, 0};`
+- `[[nodiscard]] constexpr bool SameVersion(SVersion left, SVersion right) noexcept;`
+- `using ResourceMask = std::uint32_t;`
+- `enum class EResource : ResourceMask { Filesystem = 1U << 0, Network = 1U << 1, Process = 1U << 2, Device = 1U << 3, Ipc = 1U << 4 };`
+- `[[nodiscard]] constexpr ResourceMask Mask(EResource resource) noexcept;`
+- `inline constexpr ResourceMask KnownResources = Mask(EResource::Filesystem) | Mask(EResource::Network) | Mask(EResource::Process) | Mask(EResource::Device) | Mask(EResource::Ipc);`
+
+**struct SAccessPolicy**
+
+- `ResourceMask Mediated = 0;`
+- `bool operator==(const SAccessPolicy&) const = default;`
+
+**struct SResourceLimits**
+
+- `std::uint64_t MemoryBytes = 0;`
+- `std::uint64_t CpuTimeMilliseconds = 0;`
+- `std::uint64_t WallTimeMilliseconds = 0;`
+- `std::uint32_t ProcessCount = 0;`
+- `std::uint32_t OpenResources = 0;`
+- `std::uint64_t WritableStorageBytes = 0;`
+- `bool operator==(const SResourceLimits&) const = default;`
+
+**struct SProtectionProfile**
+
+- `SVersion Version = ProfileV1;`
+- `GuaranteeMask Required = RequiredV1;`
+- `SAccessPolicy Access;`
+- `SResourceLimits Limits;`
+- `[[nodiscard]] constexpr bool operator==(const SProtectionProfile& other) const noexcept;`
+- `using SubjectIdentity = std::array<std::byte, 32>;`
+
+**struct SIsolationSubject**
+
+- `ESubjectTrust Trust = ESubjectTrust::Untrusted;`
+- `SubjectIdentity Artifact{};`
+- `SubjectIdentity LaunchPlan{};`
+- `bool operator==(const SIsolationSubject&) const = default;`
+
+**struct SIsolationRequest**
+
+- `SIsolationSubject Subject;`
+- `SProtectionProfile Profile;`
+- `bool operator==(const SIsolationRequest&) const = default;`
+
+**struct SIsolationCapabilities**
+
+- `SVersion Version{};`
+- `GuaranteeMask Supported = 0;`
+- `ResourceMask SupportedMediation = 0;`
+
+**struct SProtectionEvidence**
+
+- `SIsolationRequest BoundRequest;`
+- `GuaranteeMask Established = 0;`
+- `std::uint64_t PreparationIdentity = 0;`
+- `std::uint64_t EnvironmentRevision = 0;`
+- `bool ExactPreparationPinned = false;`
+- `bool operator==(const SProtectionEvidence&) const = default;`
+- `enum class EAdmissionPhase { Request, InitialAuthority, Capability, Preparation, Verification, FinalAuthority, FinalVerification };`
+- `enum class EAdmissionReason { InvalidRequest, UnsupportedProfile, MissingGuarantees, UnsupportedMediation, AuthorityDenied, BackendFailure, EvidenceMismatch, ChangedPreparation };`
+
+**struct SAdmissionFailure**
+
+- `EAdmissionPhase Phase;`
+- `EAdmissionReason Reason;`
+- `GuaranteeMask Missing = 0;`
+- `std::error_code Error{};`
+
+**struct SSimulatedAdmission**
+
+- `SProtectionEvidence Evidence;`
+- `using IsolationAuthorize = bool (*)(const SIsolationRequest&, EAdmissionPhase, void*) noexcept;`
+
+**struct SIsolationPolicy**
+
+- `IsolationAuthorize Authorize = nullptr;`
+- `void* Context = nullptr;`
+- `template <typename BackendType> [[nodiscard]] std::expected<SSimulatedAdmission, SAdmissionFailure> SimulateAdmission(SIsolationRequest request, SIsolationPolicy policy, BackendType& backend) noexcept;`
