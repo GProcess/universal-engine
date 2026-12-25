@@ -25,28 +25,159 @@ jobs:
   impact:
     uses: ./.github/workflows/impact.yml
 
-  package:
+  linux-gcc-producer:
     needs: impact
     if: ${{ needs.impact.outputs.full != 'false' }}
-    name: Distribution / ${{ matrix.platform }} / ${{ matrix.toolchain }}
-
-    runs-on: ${{ matrix.runner }}
+    name: Distribution work / Linux / GCC / producer
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      artifact-id: ${{ steps.stage.outputs.artifact-id }}
+      artifact-digest: ${{ steps.stage.outputs.artifact-digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+
+      # Disposable GitHub-hosted VM only: RLIMIT_CORE is ignored by piped
+      # core collectors. Use a file pattern so the backend's zero limit
+      # is effective. Builds, tests and the backend remain unprivileged.
+      - name: Provision Linux native isolation qualification
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(id -u)" -ne 0
+          if [[ "$(cat /proc/sys/kernel/core_pattern)" == '|'* ]]; then
+            sudo -n sysctl -w kernel.core_pattern=core
+          fi
+          test "$(cat /proc/sys/kernel/core_pattern)" != ""
+          [[ "$(cat /proc/sys/kernel/core_pattern)" != '|'* ]]
+          printf 'Qualification host: uid=%s; non-piped core pattern\n' "$(id -u)"
+
+      - name: Build native producer and stage distributions
+        shell: bash
+        env:
+          UE_COMPILER: g++-14
+        run: |
+          set -euo pipefail
+
+          "$UE_COMPILER" --version
+          cmake --version
+          ninja --version
+
+          cmake -S . -B build/ci-distribution -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER="$UE_COMPILER" \
+            -DUE_BUILD_APP=ON \
+            -DUE_BUILD_REMOTE_INTERACTION=ON \
+            -DBUILD_TESTING=ON \
+            -DUE_WARNINGS_AS_ERRORS=ON
+
+          cmake --build build/ci-distribution
+
+          cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -DUE_CI_DEFER_SDK=ON -P cmake/Qualification.cmake
+
+          cmake --build build/ci-distribution --target ue_ci_stage_package
+          python3 -B .github/scripts/linux_distribution.py gcc prepare build/ci-distribution build/linux-distribution-stage
+      - name: Upload unqualified same-run stage
+        id: stage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-gcc-distribution-stage-${{ github.run_attempt }}
+          path: build/linux-distribution-stage/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  linux-gcc-consumers:
+    needs: [impact, linux-gcc-producer]
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: Distribution work / Linux / GCC / ${{ matrix.role }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: Linux
-            runner: ubuntu-24.04
-            toolchain: GCC
-            compiler: g++-14
+        role: [installed, sdk, complete]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-          - platform: Linux
-            runner: ubuntu-24.04
-            toolchain: Clang
-            compiler: clang++-19
+      - name: Verify OpenSSL development installation
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
 
+      # Disposable GitHub-hosted VM only: RLIMIT_CORE is ignored by piped
+      # core collectors. Use a file pattern so the backend's zero limit
+      # is effective. Builds, tests and the backend remain unprivileged.
+      - name: Provision Linux native isolation qualification
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(id -u)" -ne 0
+          if [[ "$(cat /proc/sys/kernel/core_pattern)" == '|'* ]]; then
+            sudo -n sysctl -w kernel.core_pattern=core
+          fi
+          test "$(cat /proc/sys/kernel/core_pattern)" != ""
+          [[ "$(cat /proc/sys/kernel/core_pattern)" != '|'* ]]
+          printf 'Qualification host: uid=%s; non-piped core pattern\n' "$(id -u)"
+
+      - name: Qualify staged SDK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_ID: ${{ needs.linux-gcc-producer.outputs.artifact-id }}
+          STAGE_DIGEST: ${{ needs.linux-gcc-producer.outputs.artifact-digest }}
+          SDK_ROLE: ${{ matrix.role }}
+        run: python3 -B .github/scripts/linux_distribution.py gcc consume "$SDK_ROLE" "$STAGE_ID" "$STAGE_DIGEST" build/linux-sdk-consumer
+
+  linux-gcc-package:
+    needs: [impact, linux-gcc-producer, linux-gcc-consumers]
+    if: ${{ always() && needs.impact.outputs.full != 'false' }}
+    name: Distribution / Linux / GCC
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require complete consumer evidence and original archive bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_ID: ${{ needs.linux-gcc-producer.outputs.artifact-id }}
+          STAGE_DIGEST: ${{ needs.linux-gcc-producer.outputs.artifact-digest }}
+          IMPACT_RESULT: ${{ needs.impact.result }}
+          PRODUCER_RESULT: ${{ needs.linux-gcc-producer.result }}
+          CONSUMERS_RESULT: ${{ needs.linux-gcc-consumers.result }}
+        run: python3 -B .github/scripts/linux_distribution.py gcc finalize "$STAGE_ID" "$STAGE_DIGEST" build/qualified-linux-distribution
+      - name: Upload qualified distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: universal-engine-Linux-GCC-${{ github.run_attempt }}
+          path: build/qualified-linux-distribution/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  linux-clang-producer:
+    needs: impact
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: Distribution work / Linux / Clang / producer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      artifact-id: ${{ steps.stage.outputs.artifact-id }}
+      artifact-digest: ${{ steps.stage.outputs.artifact-digest }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,7 +185,6 @@ jobs:
           persist-credentials: false
 
       - name: Install Clang toolchain
-        if: matrix.toolchain == 'Clang'
         shell: bash
         timeout-minutes: 8
         run: bash .github/scripts/setup_clang.sh compiler
@@ -79,10 +209,10 @@ jobs:
           [[ "$(cat /proc/sys/kernel/core_pattern)" != '|'* ]]
           printf 'Qualification host: uid=%s; non-piped core pattern\n' "$(id -u)"
 
-      - name: Build, test and package Linux
+      - name: Build native producer and stage distributions
         shell: bash
         env:
-          UE_COMPILER: ${{ matrix.compiler }}
+          UE_COMPILER: clang++-19
         run: |
           set -euo pipefail
 
@@ -100,76 +230,95 @@ jobs:
 
           cmake --build build/ci-distribution
 
-          cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
+          cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -DUE_CI_DEFER_SDK=ON -P cmake/Qualification.cmake
 
-          cmake --build build/ci-distribution --target ue_package
+          cmake --build build/ci-distribution --target ue_ci_stage_package
+          python3 -B .github/scripts/linux_distribution.py clang prepare build/ci-distribution build/linux-distribution-stage
+      - name: Upload unqualified same-run stage
+        id: stage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-clang-distribution-stage-${{ github.run_attempt }}
+          path: build/linux-distribution-stage/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
 
-      - name: Verify build metadata and artifacts
+  linux-clang-consumers:
+    needs: [impact, linux-clang-producer]
+    if: ${{ needs.impact.outputs.full != 'false' }}
+    name: Distribution work / Linux / Clang / ${{ matrix.role }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [installed, sdk, complete]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Clang toolchain
+        shell: bash
+        timeout-minutes: 8
+        run: bash .github/scripts/setup_clang.sh compiler
+
+      - name: Verify OpenSSL development installation
         shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+
+      # Disposable GitHub-hosted VM only: RLIMIT_CORE is ignored by piped
+      # core collectors. Use a file pattern so the backend's zero limit
+      # is effective. Builds, tests and the backend remain unprivileged.
+      - name: Provision Linux native isolation qualification
+        shell: bash
         run: |
-          $ErrorActionPreference = "Stop"
-          $PSNativeCommandUseErrorActionPreference = $true
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(id -u)" -ne 0
+          if [[ "$(cat /proc/sys/kernel/core_pattern)" == '|'* ]]; then
+            sudo -n sysctl -w kernel.core_pattern=core
+          fi
+          test "$(cat /proc/sys/kernel/core_pattern)" != ""
+          [[ "$(cat /proc/sys/kernel/core_pattern)" != '|'* ]]
+          printf 'Qualification host: uid=%s; non-piped core pattern\n' "$(id -u)"
 
-          $buildInfo = Get-Content `
-            "build/ci-distribution/ue-build-info/Release/build-info.txt"
+      - name: Qualify staged SDK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_ID: ${{ needs.linux-clang-producer.outputs.artifact-id }}
+          STAGE_DIGEST: ${{ needs.linux-clang-producer.outputs.artifact-digest }}
+          SDK_ROLE: ${{ matrix.role }}
+        run: python3 -B .github/scripts/linux_distribution.py clang consume "$SDK_ROLE" "$STAGE_ID" "$STAGE_DIGEST" build/linux-sdk-consumer
 
-          if ($buildInfo -cnotcontains "source_revision=$env:GITHUB_SHA") {
-              throw "Unexpected source revision."
-          }
-
-          if ($buildInfo -cnotcontains "source_state=clean") {
-              throw "Distribution source tree was not clean."
-          }
-
-          if ($buildInfo -cnotcontains "architecture=x64") {
-              throw "Unexpected target architecture."
-          }
-
-          if (git status --porcelain) {
-              throw "Distribution modified the source tree."
-          }
-
-          $directory = "build/ci-distribution/distribution/Release"
-
-          $files = @(Get-ChildItem -LiteralPath $directory -File)
-
-          if ($files.Count -ne 6) {
-              throw "Unexpected distribution artifact count."
-          }
-
-          $archives = @(
-              $files | Where-Object {
-                  $_.Name -match '\.(zip|tar\.gz)$'
-              }
-          )
-
-          if ($archives.Count -ne 3) {
-              throw "Unexpected distribution archive count."
-          }
-
-          foreach ($archive in $archives) {
-              $hash = (
-                  Get-FileHash -LiteralPath $archive.FullName `
-                    -Algorithm SHA256
-              ).Hash.ToLowerInvariant()
-
-              $checksum = (
-                  Get-Content -LiteralPath "$($archive.FullName).sha256" -Raw
-              ).TrimEnd()
-
-              if ($checksum -cne "$hash  $($archive.Name)") {
-                  throw "Archive checksum mismatch: $($archive.Name)"
-              }
-
-              Write-Output "$($archive.Name): $($archive.Length) bytes"
-              Write-Output "SHA-256: $hash"
-          }
-
+  linux-clang-package:
+    needs: [impact, linux-clang-producer, linux-clang-consumers]
+    if: ${{ always() && needs.impact.outputs.full != 'false' }}
+    name: Distribution / Linux / Clang
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require complete consumer evidence and original archive bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_ID: ${{ needs.linux-clang-producer.outputs.artifact-id }}
+          STAGE_DIGEST: ${{ needs.linux-clang-producer.outputs.artifact-digest }}
+          IMPACT_RESULT: ${{ needs.impact.result }}
+          PRODUCER_RESULT: ${{ needs.linux-clang-producer.result }}
+          CONSUMERS_RESULT: ${{ needs.linux-clang-consumers.result }}
+        run: python3 -B .github/scripts/linux_distribution.py clang finalize "$STAGE_ID" "$STAGE_DIGEST" build/qualified-linux-distribution
       - name: Upload qualified distributions
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: universal-engine-${{ matrix.platform }}-${{ matrix.toolchain }}-${{ github.run_attempt }}
-          path: build/ci-distribution/distribution/Release/
+          name: universal-engine-Linux-Clang-${{ github.run_attempt }}
+          path: build/qualified-linux-distribution/
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

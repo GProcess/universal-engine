@@ -137,3 +137,21 @@ benchmark and Clang options paths unchanged. Require real provider measurements
 and full pre/post independent archive audit before adopting. No public release,
 protection or paid runner tier change. Linux distribution optimization remains
 a separate subsequent experiment.
+
+## Linux distribution experiment
+
+[PR99 main closure](https://github.com/GProcess/universal-engine/pull/99#issuecomment-8062568189)
+confirms Windows 538s versus 1059s. [PR100 pre-integration proof](https://github.com/GProcess/universal-engine/pull/100#issuecomment-8062991938)
+qualified 45 jobs and 305 physical benchmark outputs, 47 allocation and 48 timing
+operations. Main100 qualification remains pending. Linux distribution now limits
+elapsed time (GCC 598s on PR100, Clang 426s; earlier Clang 726s). Apply the same
+single-producer, three-consumer, original-byte aggregate protocol separately to
+GCC and Clang, preserving all native isolation provisioning and SDK tests.
+Keep TAR bytes and sidecars unchanged, check regular member permissions (0644
+for data, 0755 for the application), reject unsafe/special members and preserve
+modes on controlled extraction. Require same-run compiler-specific provider
+identity, manifest, toolchain and OpenSSL fingerprints, and all three receipts.
+Windows transport and local/library-only behavior remain intact. Full 53-job
+matrix; independently audit five final artifacts and eleven inner archives plus
+all three stage archives. Measure actual elapsed and cumulative runner times.
+No protected status names, public API, paid runner tier or release change.

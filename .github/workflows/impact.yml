@@ -32,6 +32,7 @@ jobs:
           python3 -B .github/scripts/test_workflow_tools.py
           python3 -B .github/scripts/test_windows_distribution.py
           python3 -B .github/scripts/test_benchmark_shards.py
+          python3 -B .github/scripts/test_linux_distribution.py
       - name: Classify exact candidate
         id: classify
         env:

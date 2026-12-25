@@ -1,5 +1,11 @@
 # Development workflow changelog
 
+## 2026-12-25 — Linux distribution consumer parallelism experiment
+
+- Extend same-run distribution staging to separate GCC and Clang producers.
+- Preserve TAR bytes, file modes, all three SDK consumers and named gates.
+- Require compiler-specific provenance and independent stage/final audits.
+
 ## 2026-12-25 — Parallel qualification configuration and benchmark experiment
 
 - Separate MSVC/GCC optional configurations while retaining all existing gates.
