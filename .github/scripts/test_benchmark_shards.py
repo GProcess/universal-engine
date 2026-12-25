@@ -33,12 +33,17 @@ class BenchmarkShardTests(unittest.TestCase):
         self.assertEqual(len(self.groups["native"]), 3)
         self.assertEqual(shards.partition(list(reversed(self.targets))), self.groups)
 
+    def test_outgoing_aliases_are_not_prerequisites(self):
+        for suffix in ("    D:/a/project/build/all\n",
+                       "    C:/Program Files/project/build/all\n    another-consumer\n"):
+            self.assertEqual(shards.default_targets(self.graph + suffix), sorted(self.targets))
+
     def test_invalid_graphs(self):
         for graph in (self.graph.replace("input: phony", "input: CUSTOM_COMMAND"),
                       self.graph.replace("    ue_core.lib", "    | ue_core.lib"),
                       self.graph.replace("    ue_core.lib", "    ../ue_core.lib"),
                       self.graph.replace("    ue_core.lib", "    universal-engine.exe"),
-                      self.graph + "    unexpected\n"):
+                      self.graph + "unexpected\n"):
             with self.subTest(graph=graph), self.assertRaises(ValueError):
                 shards.default_targets(graph)
         with self.assertRaises(ValueError):

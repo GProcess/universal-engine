@@ -48,9 +48,14 @@ def default_targets(output):
                 "Unsafe or unsupported default build target")
         targets.append(name)
     require(targets and len(targets) == len(set(targets)), "Missing or duplicate build targets")
-    # 'all' must not feed another build action in this root Ninja graph.
-    require(all(not line.strip() for line in lines[end + 1:]),
-            "Unexpected Ninja default target output")
+    # Outgoing edges consume 'all'; they are not prerequisites of 'all'.
+    # CMake/Ninja may expose an absolute-path phony alias on Windows.
+    # Validate the query structure, but never include those consumers in
+    # the default-build partition.
+    for line in lines[end + 1:]:
+        require(not line.strip() or (line.startswith("    ") and
+                bool(line[4:].strip()) and not any(ord(c) < 32 for c in line[4:])),
+                "Malformed Ninja outgoing edge")
     return sorted(targets)
 
 
@@ -142,7 +147,11 @@ def run(role, build, workers):
     # Independent worktrees; no compiled object or timing-runner handoff.
     toolchain = digest(fingerprint())
     graph = subprocess.check_output(["ninja", "-C", str(build), "-t", "query", "all"], text=True)
-    targets = default_targets(graph)
+    try:
+        targets = default_targets(graph)
+    except ValueError:
+        print("Rejected Ninja default query:\n" + graph, flush=True)
+        raise
     groups = partition(targets)
     print("Default build target plan: " + json.dumps(groups, sort_keys=True), flush=True)
     # All direct inputs of 'all' are compiled across the three workers.
