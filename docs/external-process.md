@@ -191,3 +191,95 @@ A successful nonblocking waitid with no status is an unconfirmed
 observation, not a native I/O error. Deadline-bound waits continue
 until collection or expiry; unbounded waits may block in waitid after
 readability under the exclusive-collection precondition.
+
+## Installed public declaration reference
+
+PreparedProcess owns a validated specification and is consumed at launch. Trust, environment, authorization and abandonment evidence are independently required; LaunchWithEndpoint consumes the exact endpoint even on refusal and separately authorizes transfer. ExternalProcess owns a trusted direct child, not a sandbox or descendant supervisor. Observe and Wait report actual known exit or absence; termination requires live policy, cleanup and release are explicit. Destruction may block while terminating or collecting an abandoned child. Preserve exclusive native collection and serialize operations.
+
+The following signatures are taken from the installed public headers;
+implementation bodies, private members and internal detail declarations
+are omitted. Defaults, ownership-related deleted overloads and explicit
+exception specifications are retained. The mechanism rules above apply.
+
+### ExternalProcess.hpp
+
+Include `ue/process/ExternalProcess.hpp`; namespace `ue::process`.
+
+
+**struct SProcessEnvironmentEntry**
+
+- `std::string Name;`
+- `std::string Value;`
+
+**struct SProcessSpecification**
+
+- `std::filesystem::path Executable;`
+- `std::filesystem::path WorkingDirectory;`
+- `std::vector<std::string> Arguments;`
+- `std::vector<SProcessEnvironmentEntry> Environment;`
+
+**Namespace declarations (continued)**
+
+- `enum class EProcessAdmissionPhase { Preparation, Launch, Abandonment, Termination, EndpointTransfer };`
+- `using ProcessAdmission = bool (*)(const SProcessSpecification&, EProcessAdmissionPhase, void*) noexcept;`
+
+**struct SProcessPolicy**
+
+- `ProcessAdmission Trust = nullptr;`
+- `ProcessAdmission Environment = nullptr;`
+- `ProcessAdmission Authorize = nullptr;`
+- `void* Context = nullptr;`
+
+**Namespace declarations (continued)**
+
+- `using EndpointTransferAuthorization = bool (*)(const SProcessSpecification&, const boundary::LocalEndpoint&, void*) noexcept;`
+
+**struct SEndpointTransferPolicy**
+
+- `EndpointTransferAuthorization Authorize = nullptr;`
+- `void* Context = nullptr;`
+
+**Namespace declarations (continued)**
+
+- `enum class EProcessExitKind { NativeExitCode, Signal };`
+
+**struct SProcessExit**
+
+- `EProcessExitKind Kind;`
+- `std::uint32_t Value;`
+- `bool operator==(const SProcessExit&) const = default;`
+
+**Namespace declarations (continued)**
+
+- `enum class EProcessLaunchPhase { Admission, NativePreparation, Creation, Identity };`
+
+**struct SProcessLaunchFailure**
+
+- `EProcessLaunchPhase Phase;`
+- `std::error_code Error;`
+- `bool NativeCodeMayHaveRun = false;`
+- `std::error_code CleanupError{};`
+
+**class PreparedProcess final**
+
+- `PreparedProcess(const PreparedProcess&) = delete;`
+- `PreparedProcess& operator=(const PreparedProcess&) = delete;`
+- `PreparedProcess(PreparedProcess&&) noexcept = default;`
+- `PreparedProcess& operator=(PreparedProcess&&) noexcept = default;`
+- `static TResult<PreparedProcess> Prepare(SProcessSpecification spec, SProcessPolicy policy);`
+- `[[nodiscard]] bool HasValue() const noexcept;`
+
+**class ExternalProcess final**
+
+- `ExternalProcess(const ExternalProcess&) = delete;`
+- `ExternalProcess& operator=(const ExternalProcess&) = delete;`
+- `ExternalProcess(ExternalProcess&&) noexcept = default;`
+- `ExternalProcess& operator=(ExternalProcess&&) = delete;`
+- `static std::expected<ExternalProcess, SProcessLaunchFailure> Launch(PreparedProcess prepared, SProcessPolicy policy);`
+- `static std::expected<ExternalProcess, SProcessLaunchFailure> LaunchWithEndpoint(PreparedProcess prepared, SProcessPolicy policy, boundary::LocalEndpoint endpoint, SEndpointTransferPolicy transferPolicy);`
+- `[[nodiscard]] std::uint64_t Id() const noexcept;`
+- `[[nodiscard]] TResult<std::optional<SProcessExit>> Observe() noexcept;`
+- `[[nodiscard]] TResult<std::optional<SProcessExit>> Wait(execution::OptionalDeadline deadline = std::nullopt) noexcept;`
+- `[[nodiscard]] TResult<void> RequestTermination(SProcessPolicy policy) noexcept;`
+- `[[nodiscard]] TResult<void> Cleanup() noexcept;`
+- `[[nodiscard]] TResult<void> Release() noexcept;`
