@@ -522,7 +522,9 @@ has the same guarantees.
 | Target unavailable | Check its configure option, required compiler languages and platform prerequisites above. |
 | Main consumer fails before printing the version | Run from its build directory and verify both generated fixture files exist. Inspect the diagnostic and exit status. |
 | Loader or process run fails | Use the corresponding run target; check producer artifact integrity, host admission and platform requirements. |
-| Native or remote isolation unavailable | Keep the refusal; check documented native prerequisites and select only a supported profile. |
+| Linux native preparation reports `bootstrap.environment.identity` or `Operation not permitted` | The native profile requires a stable nonprivileged host and supported kernel protections. Check [Linux native isolation](linux-native-isolation.md) and its environment requirements. A privileged or restricted environment may refuse before subject execution. Do not elevate privileges, weaken the environment or substitute ordinary execution to pass this check. |
+| Windows LPAC example run outside Windows | A portable strict-refusal result is expected; it does not demonstrate Windows native enforcement. Use a qualified Windows environment for native enforcement evidence. |
+| Remote example cannot configure or establish a session | Check the selected `remote` component, OpenSSL development and runtime dependencies, numeric address, bounded deadline, explicit certificate trust and exact peer pin; see [remote interaction](remote-distributed-interaction.md). Do not downgrade trust or retry an indeterminate invocation. |
 
 Record the exact SDK version and archive identity, platform, compiler
 version, configure flags, target, process status and non-sensitive
