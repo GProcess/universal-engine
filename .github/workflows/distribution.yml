@@ -330,7 +330,7 @@ jobs:
 
   windows-producer:
     needs: [impact, openssl]
-    if: ${{ always() && needs.impact.outputs.full != 'false' }}
+    if: ${{ always() && needs.impact.result == 'success' && needs.impact.outputs.full == 'true' }}
     name: Distribution work / Windows / MSVC / producer
     runs-on: windows-2025
     timeout-minutes: 20

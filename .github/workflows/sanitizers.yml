@@ -30,7 +30,7 @@ jobs:
 
   qualify:
     needs: [impact, openssl]
-    if: ${{ always() && needs.impact.outputs.full != 'false' }}
+    if: ${{ always() && needs.impact.result == 'success' && needs.impact.outputs.full == 'true' }}
     name: Sanitizers / ${{ matrix.toolchain }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30

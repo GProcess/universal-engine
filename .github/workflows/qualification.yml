@@ -30,7 +30,7 @@ jobs:
 
   work:
     needs: [impact, openssl]
-    if: ${{ always() && needs.impact.outputs.full != 'false' }}
+    if: ${{ always() && needs.impact.result == 'success' && needs.impact.outputs.full == 'true' }}
     name: Qualification work / ${{ matrix.toolchain }} / ${{ matrix.mode }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
