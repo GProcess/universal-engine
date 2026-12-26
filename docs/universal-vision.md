@@ -331,6 +331,68 @@ Select future milestones collaboratively according to needs and
 dependencies. Preserve the minimal core and the existing architectural
 decisions unless a justified, explicitly approved revision is required.
 
+### 8.3. Approved V1 strategic review (2026-12-26)
+
+Baseline main: `5b104fd1c58e82e2a4714337573d86c214190fac`. Official V1:
+[v1.0.0](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0)
+at `89a7959a9281b7057fd8601e2a813a7c0ce54ccd`.
+The [V1 publication receipt](https://github.com/GProcess/universal-engine/pull/122#issuecomment-8087128703)
+and existing qualification evidence remain applicable within their scope.
+The [operational coverage audit](https://github.com/GProcess/universal-engine/blob/5b104fd1c58e82e2a4714337573d86c214190fac/development/decisions/081-operational-coverage-audit.md)
+is historical traceability, not new execution evidence.
+
+| Dimension | Demonstrated V1 scope and evidence | Remaining coverage and limits |
+| --- | --- | --- |
+| U-01 | Representative native behavior and dynamic contributions, M02/M03 | Concrete domains and broader catalogs; compatible providers rather than mandatory core features |
+| U-02 | Native/dynamic types, custom representations and explicit conversions, M03 | Formats, persistence and knowledge; lossy or incompatible conversions may require refusal |
+| U-03 | Native, asynchronous, concurrent and extensible execution, M04/M07 | Accelerators, strict real-time and alternative execution models require separate contracts and qualification |
+| U-04 | Typed control, repetition and recursive composition, M07 | Declarative persistence, visual editing and industrialized orchestration |
+| U-05 | Native lifecycle and recursive integration mechanisms, M05/M07 | Independent extension ecosystem and additional environments; trust is not implicit |
+| U-06 | C++ SDK, C ABI, external process and representative protocols, M05/M06 | Other language/runtime/format integrations; no universal C++ binary compatibility |
+| U-07 | SDK, narrow CLI, messages, events and streams, M02/M04 | General user and machine interfaces, accessibility and AI |
+| U-08 | Qualified Windows/Linux x64 profiles, M06/M08 | Other OS, architectures, constrained and OS-less targets not qualified by these profiles |
+| U-09 | Independent local instances and authenticated TLS loopback, M06 | Real cross-host/WAN, infrastructure and deployment; no guaranteed definitive remote outcome |
+| U-10 | Conceptual resource and behavior model | Physical, firmware, bare-metal and robotic operation not demonstrated as a domain; integration is not certification |
+| U-11 | Authority, delegation, revocation, trust, bounded isolation and refusal, M03/M06/M08 | Additional threat models, attestation and specialized protections; trusted native code is not confined |
+| U-12 | Versioned contracts, controlled replacement and recursive extension, M05/M07/M08 | Large-scale migration and new paradigms require explicit compatible adaptation or approved revision |
+
+Representative combination evidence:
+[composition and recursive extension](composition-recursive-qualification.md)
+demonstrates selected loading, typed composition, execution, interaction
+and restrictive authority with an observed protected effect;
+[isolation and distributed interaction](isolation-distributed-qualification.md)
+demonstrates loopback TLS, a trusted external producer and separate
+mediated resource authority. Native confinement is separately tested.
+Neither scenario establishes arbitrary combinations or universal coverage.
+
+Further representative combinations to investigate include persisted
+composition, cross-host composition, confined untrusted contributions,
+heterogeneous runtimes, declarative/visual interfaces, authorized hardware
+effects, AI-generated composition and distributed migration. Measure
+actual results and refusals, bounded resource use and applicable failure
+semantics; do not infer safety from successful execution.
+
+The strategic review identifies no demonstrated architectural blocker
+requiring redesign in the evidence examined. The twelve dimensions
+remain an open taxonomy; no change is justified at this stage. The
+review is not an exhaustive audit of every technology or a quantitative
+percentage of universality. Impossible guarantees (unlimited resources,
+universal lossless conversion, strict timing without a supporting
+environment, or certain outcomes after arbitrary remote interruption)
+remain outside unconditional claims.
+
+Approved orientation D: multidirectional progression according to
+demonstrated needs and dependencies, initially prioritizing Horizon II.
+Approved first milestone A: [M09 — Operational Software Platform](roadmap.md#181-m09---operational-software-platform).
+The priority gap is direct exploitation of the foundation without a
+custom C++ host for every use. The initial local on-demand host,
+declarative composition and representative integrations are optional
+relative to the core SDK; a permanent daemon is deferred until justified.
+The full plan and exit criteria are in the roadmap. Other horizons and
+candidate products remain prospective, not abandoned or approved for
+implementation. Detailed architecture and publication retain separate
+approval gates.
+
 ## 9. Strategic decision record
 
 Approved: foundation first; all-level long-term universality; the twelve
@@ -339,9 +401,12 @@ directions; component-role distinctions; future ecosystem candidates
 with Universal + descriptive naming; security across all levels;
 unmodified V1 roadmap; prospective horizons instead of fixed major
 versions; common semantic release version; universality review at V1.
+Post-V1 review conclusions, multidirectional orientation D, initial
+Horizon II priority and M09 orientation A are approved (2026-12-26).
 
-The exact future products, interfaces, implementations, repositories,
-milestones, resource requirements, dates and guarantees remain undecided.
+Except for the approved M09 plan, future products, interfaces,
+implementations, repositories, milestones, resource requirements, dates
+and guarantees remain undecided.
 This document consolidates the useful strategic substance recovered from
 earlier discussions, not a verbatim transcript or a claim that every
 historical detail was retrieved. It is the approved reference going
