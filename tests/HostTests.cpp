@@ -331,8 +331,8 @@ namespace
         }
 
         probe.Deny = true;
-        if (!Check(!env.Invoke(binding, endpoint, {}, approved, policy) &&
-                       probe.Admissions == 1 && probe.Calls == 0 && probe.Effects == 0,
+        if (!Check(!env.Invoke(binding, endpoint, {}, approved, policy) && probe.Admissions == 1 &&
+                       probe.Calls == 0 && probe.Effects == 0,
                    "Denied admission prevents business callback and effect"))
         {
             return false;
