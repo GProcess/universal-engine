@@ -1,0 +1,129 @@
+#pragma once
+
+#include "Environment.hpp"
+
+#include <ue/extension/NativeLifetime.hpp>
+
+#include <memory>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace ue::host
+{
+    // Private deployment inputs. Operators select a profile, never supply its
+    // policies. Keep every referenced definition, observation and policy alive
+    // and stable throughout the request, including explicit cleanup.
+    struct SOffer
+    {
+        information::ContributionId Id;
+        SVersion Version;
+        information::ContributionKindId Kind;
+        contract::ContractView Contract;
+    };
+
+    struct SModule
+    {
+        const extension::ExtensionMetadata& Declaration;
+        std::filesystem::path Path;
+        extension::SHostEvidence Evidence;
+        std::span<const SOffer> Offers;
+    };
+
+    struct SProfile
+    {
+        information::ExtensionId Id;
+        std::span<const SModule> Modules;
+        std::span<const contract::ContractView> Contracts;
+        extension::STrustPolicy Trust;
+        extension::SNativeEnvironmentPolicy EnvironmentPolicy;
+        extension::SActivationPolicy Admission;
+    };
+
+    struct SListing
+    {
+        std::string Id;
+        SVersion Version;
+        std::string Kind;
+        std::string Origin;
+        std::string Contract;
+        SVersion ContractVersion;
+    };
+
+    enum class EDiscoveryError
+    {
+        None,
+        Busy,
+        Inventory,
+        Capacity,
+        Trust,
+        Incompatible,
+        Dependencies,
+        Preparation,
+        Load,
+        Activation,
+        Publication,
+        Verification,
+        Observation,
+        Resources
+    };
+
+    struct SDiscoveryReport
+    {
+        EDiscoveryError Failure = EDiscoveryError::None;
+        std::optional<extension::ERemovalReason> Cleanup;
+        bool NativeCodeMayHaveRun = false;
+        bool UnconfirmedActivationCleanup = false;
+        std::size_t OptionalOmissions = 0;
+        std::size_t ReleasedInstances = 0;
+        std::size_t RetainedModules = 0;
+    };
+
+    [[nodiscard]] bool FitsInventory(std::span<const SProfile> profiles,
+                                     std::size_t limit) noexcept;
+
+    // Serial, one-shot scope. Only the visitor sees the fully staged catalog.
+    // Views derived from acquired leases cannot outlive their canonical owners.
+    class Discovery final
+    {
+    public:
+        using Visitor = bool (*)(Discovery&, void*);
+        [[nodiscard]] static SDiscoveryReport Run(Environment& environment, const SProfile& profile,
+                                                  Visitor visitor, void* context) noexcept;
+        Discovery(const Discovery&) = delete;
+        Discovery& operator=(const Discovery&) = delete;
+        [[nodiscard]] std::vector<SListing> Snapshot() const;
+        [[nodiscard]] TResult<extension::ContributionLease>
+        Acquire(const information::ContributionId& id, std::optional<SVersion> version = {});
+        [[nodiscard]] std::expected<extension::SRemovalReceipt, extension::ERemovalReason>
+        Withdraw(const information::ExtensionId& id) noexcept;
+
+    private:
+        struct SSlot
+        {
+            const SModule* Module;
+            std::size_t Index;
+            std::size_t FirstLease = 0;
+            std::size_t Count = 0;
+        };
+        explicit Discovery(const SProfile& profile, SDiscoveryReport& report)
+            : Profile_(profile), Report_(report)
+        {
+        }
+        EDiscoveryError Stage(const contributions::ContributionCatalog& base);
+        EDiscoveryError Publish(SSlot& slot);
+        bool OwnedBy(const SSlot& slot, contributions::ContributionView view) const noexcept;
+        void Close() noexcept;
+        std::expected<extension::SRemovalReceipt, extension::ERemovalReason>
+        Retire(const SSlot& slot) noexcept;
+
+        const SProfile& Profile_;
+        SDiscoveryReport& Report_;
+        std::vector<SSlot> Order_;
+        std::optional<extension::ActivationCoordinator> Coordinator_;
+        std::optional<extension::NativePublication> Publication_;
+        std::vector<std::optional<extension::ContributionLease>> Leases_;
+        std::unique_ptr<contributions::ContributionCatalog> Catalog_;
+        bool Busy_ = false;
+    };
+} // namespace ue::host

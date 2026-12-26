@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <string>
 #include <string_view>
 
 namespace ue::host
@@ -34,6 +35,8 @@ namespace ue::host
         std::size_t MaxContributions_ = 64;
     };
 
+    [[nodiscard]] TResult<std::string> ReadDocument(const std::filesystem::path& path,
+                                                    std::size_t limit) noexcept;
     [[nodiscard]] TResult<Configuration> ParseConfiguration(std::string_view bytes) noexcept;
     [[nodiscard]] TResult<Configuration>
     ReadConfiguration(const std::filesystem::path& path) noexcept;

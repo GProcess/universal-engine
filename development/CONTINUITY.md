@@ -29,7 +29,11 @@ on 2026-12-26; [Task 091 closure](https://github.com/GProcess/universal-engine/p
 is integrated at `2195e06accad2fbccb6b7fbe067e1def250f4285`.
 The maintainer approved [HA-092-01–06](decisions/092-host-assembly.md)
 and the [prospective M10–M15 trajectory](../docs/roadmap.md#182-prospective-ecosystem-trajectory-m10m15)
-on 2026-12-26. Resume approved Task 092 implementation and qualification.
+on 2026-12-26. [Task 092 qualified and closed](https://github.com/GProcess/universal-engine/pull/127#issuecomment-8103458613)
+at `053c87dfd6e950260aa202f1490993bc4b7ffd97`.
+The maintainer approved [DL-093-01–06](decisions/093-operational-discovery.md)
+on 2026-12-26. Resume Task 093 implementation and qualification from the
+latest verified PR evidence.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

@@ -200,11 +200,12 @@ namespace ue::host
 #endif
     } // namespace
 
-    TResult<Configuration> ReadConfiguration(const std::filesystem::path& path) noexcept
+    TResult<std::string> ReadDocument(const std::filesystem::path& path, std::size_t limit) noexcept
     {
 #if defined(_WIN32) || defined(__linux__)
-        if (path.empty() || path.native().find(std::filesystem::path::value_type{}) !=
-                                std::filesystem::path::string_type::npos)
+        if (limit > MaximumDocumentBytes || path.empty() ||
+            path.native().find(std::filesystem::path::value_type{}) !=
+                std::filesystem::path::string_type::npos)
         {
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         }
@@ -222,7 +223,7 @@ namespace ue::host
 
             for (;;)
             {
-                const auto remaining = MaximumDocumentBytes + 1 - bytes.size();
+                const auto remaining = limit + 1 - bytes.size();
                 const auto read =
                     file->Read(std::span{chunk}.first(std::min(remaining, chunk.size())));
                 if (!read)
@@ -236,7 +237,7 @@ namespace ue::host
                 }
 
                 bytes.append(chunk.data(), *read);
-                if (bytes.size() > MaximumDocumentBytes)
+                if (bytes.size() > limit)
                 {
                     return std::unexpected(std::make_error_code(std::errc::file_too_large));
                 }
@@ -247,7 +248,7 @@ namespace ue::host
                 return std::unexpected(std::make_error_code(std::errc::io_error));
             }
 
-            return ParseConfiguration(bytes);
+            return bytes;
         }
         catch (const std::bad_alloc&)
         {
@@ -261,5 +262,12 @@ namespace ue::host
         static_cast<void>(path);
         return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
 #endif
+    }
+    TResult<Configuration> ReadConfiguration(const std::filesystem::path& path) noexcept
+    {
+        const auto bytes = ReadDocument(path, MaximumDocumentBytes);
+        if (!bytes)
+            return std::unexpected(bytes.error());
+        return ParseConfiguration(*bytes);
     }
 } // namespace ue::host
