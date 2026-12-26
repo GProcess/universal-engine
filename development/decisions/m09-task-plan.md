@@ -55,5 +55,8 @@ public contract, package membership or version identity.
 No fresh native qualification is claimed; applicable evidence is retained
 only after successful impact assessment. No official release is authorized.
 
-Next action after planning integration and its applicable main checks:
-Task 091 — Operational Platform Preflight.
+The [planning gate](https://github.com/GProcess/universal-engine/pull/124#issuecomment-8087568299)
+is closed. [Task 091](091-operational-platform-preflight.md) records the
+approved OP-091-01–06 and reference evidence. After its qualification
+and integration, resume Task 092 — Host Assembly, Configuration and
+Authority; detailed decisions remain separate.
