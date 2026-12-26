@@ -120,7 +120,7 @@ namespace ue::host
         const SProfile& Profile_;
         SDiscoveryReport& Report_;
         std::vector<SSlot> Order_;
-        std::optional<extension::ActivationCoordinator> Coordinator_;
+        std::unique_ptr<extension::ActivationCoordinator> Coordinator_;
         std::optional<extension::NativePublication> Publication_;
         std::vector<std::optional<extension::ContributionLease>> Leases_;
         std::unique_ptr<contributions::ContributionCatalog> Catalog_;

@@ -11,7 +11,9 @@ namespace
         const auto& declared = module.Declaration;
         const std::array assessments{
             TrustAssessment::Evaluate(Take(declared.Clone()), module.Evidence, profile.Trust)};
-        ActivationCoordinator coordinator{Take(DependencyPlan::Resolve(assessments))};
+        auto owner =
+            std::make_unique<ActivationCoordinator>(Take(DependencyPlan::Resolve(assessments)));
+        auto& coordinator = *owner;
         auto prepared = Take(coordinator.PrepareNext(module.Path, profile.EnvironmentPolicy));
         const auto index =
             Take(coordinator.LoadNext(std::move(prepared), *module.Evidence.ObservedMetadata,
@@ -58,15 +60,23 @@ namespace
         };
 #if defined(UE_DISCOVERY_ALLOCATIONS)
         using namespace ue::benchmarks;
-        SAllocationStats injected;
-        injected.FailOnAttempt = 1;
+        for (bool targetCoordinator : {false, true})
         {
-            AllocationScope scope(injected);
-            const auto refused = host::Discovery::Run(owner, profile, Unexpected, nullptr);
-            Check(refused.Failure == host::EDiscoveryError::Resources &&
-                  !refused.NativeCodeMayHaveRun);
+            SAllocationStats injected;
+            if (targetCoordinator)
+                injected.FailOnBytes = sizeof(ActivationCoordinator);
+            else
+                injected.FailOnAttempt = 1;
+            {
+                AllocationScope scope(injected);
+                const auto refused = host::Discovery::Run(owner, profile, Unexpected, nullptr);
+                Check(refused.Failure == host::EDiscoveryError::Resources &&
+                      !refused.NativeCodeMayHaveRun);
+            }
+            Check(injected.InjectedFailures == 1 && injected.Allocations == injected.Deallocations);
         }
-        Check(injected.InjectedFailures == 1 && injected.Allocations == injected.Deallocations);
+        std::cout << "Pre-load allocation failures verified, coordinator bytes="
+                  << sizeof(ActivationCoordinator) << '\n';
         for (bool direct : {true, false})
         {
             SAllocationStats stats;

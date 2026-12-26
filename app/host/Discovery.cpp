@@ -160,7 +160,9 @@ namespace ue::host
         for (const auto& entry : base.Entries())
             if (!Catalog_->Register(entry.Contribution, entry.Availability))
                 return Inventory;
-        Coordinator_.emplace(std::move(*plan));
+        // The coordinator contains all 128 slots. Allocate once after admission
+        // to keep the request stack small and its address stable.
+        Coordinator_ = std::make_unique<ActivationCoordinator>(std::move(*plan));
         Publication_.emplace(*Coordinator_);
         for (auto& slot : Order_)
         {
