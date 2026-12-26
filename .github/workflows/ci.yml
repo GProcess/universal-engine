@@ -95,7 +95,7 @@ jobs:
         run: .github/scripts/setup_openssl.ps1
 
       - name: Provision exact host JSON dependency
-        run: cmake -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -P cmake/ProvisionHostJson.cmake
+        run: cmake "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -P cmake/ProvisionHostJson.cmake
 
       - name: Configure, build and test
         shell: pwsh
@@ -126,7 +126,7 @@ jobs:
 
           cmake --preset "${{ env.UE_PRESET }}" `
             -DCMAKE_CXX_COMPILER=cl `
-            -DUE_BUILD_HOST=ON -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -DUE_BUILD_REMOTE_INTERACTION=ON `
+            -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -DUE_BUILD_REMOTE_INTERACTION=ON `
             -DUE_WARNINGS_AS_ERRORS=ON
 
           cmake --build --preset "${{ env.UE_PRESET }}"
@@ -176,7 +176,7 @@ jobs:
         run: .github/scripts/setup_openssl.ps1
 
       - name: Provision exact host JSON dependency
-        run: cmake -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -P cmake/ProvisionHostJson.cmake
+        run: cmake "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -P cmake/ProvisionHostJson.cmake
 
       - name: Configure
         shell: bash
@@ -192,7 +192,7 @@ jobs:
 
           cmake --preset "${{ env.UE_PRESET }}" \
             -DCMAKE_CXX_COMPILER="$cxx" \
-            -DUE_BUILD_HOST=ON -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -DUE_BUILD_REMOTE_INTERACTION=ON \
+            -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -DUE_BUILD_REMOTE_INTERACTION=ON \
             -DUE_WARNINGS_AS_ERRORS=ON
 
       - name: Build
