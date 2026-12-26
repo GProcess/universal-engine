@@ -37,6 +37,12 @@ option(
 )
 
 option(
+    UE_BUILD_HOST
+    "Build the optional operational host"
+    OFF
+)
+
+option(
     UE_BUILD_BENCHMARKS
     "Build Universal Engine performance benchmarks"
     OFF
@@ -68,6 +74,8 @@ function(ue_enable_warnings target)
 endfunction()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/CoreTargets.cmake")
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/HostTargets.cmake")
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/NativeTests.cmake")
 

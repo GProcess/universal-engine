@@ -45,11 +45,13 @@ jobs:
       - name: Verify OpenSSL development installation
         shell: pwsh
         run: .github/scripts/setup_openssl.ps1
+      - name: Provision exact host JSON dependency
+        run: cmake -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -P cmake/ProvisionHostJson.cmake
       - name: Configure all applicable Linux source roles
         run: |
           cmake --preset qualification-benchmarks -B build/assurance-analysis \
             -DCMAKE_CXX_COMPILER=clang++-19 -DCMAKE_C_COMPILER=clang-19 \
-            -DUE_BUILD_REMOTE_INTERACTION=ON
+            -DUE_BUILD_REMOTE_INTERACTION=ON -DUE_BUILD_HOST=ON -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp
       - name: Test exact diagnostic disposition policy
         run: python3 -B .github/scripts/review_analysis_tests.py
       - name: Analyze distinct compilation commands
@@ -99,6 +101,8 @@ jobs:
           UE_OPENSSL_ARTIFACT_ID: ${{ needs.openssl.outputs.artifact-id }}
           UE_OPENSSL_ARTIFACT_DIGEST: ${{ needs.openssl.outputs.artifact-digest }}
         run: .github/scripts/setup_openssl.ps1
+      - name: Provision exact host JSON dependency
+        run: cmake -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -P cmake/ProvisionHostJson.cmake
       - name: Analyze Windows native roles
         shell: pwsh
         run: |
@@ -124,11 +128,11 @@ jobs:
               if ($matches.Count -ne 1) { throw "Missing or ambiguous $prefix" }
               return ($matches[0].Substring($prefix.Length) + " /analyze /analyze:WX-").Trim()
           }
-          Invoke-Cmake --preset qualification-without-app -B build/assurance-windows -DCMAKE_CXX_COMPILER=cl -DUE_BUILD_APP=ON -DUE_BUILD_REMOTE_INTERACTION=ON
+          Invoke-Cmake --preset qualification-without-app -B build/assurance-windows -DCMAKE_CXX_COMPILER=cl -DUE_BUILD_APP=ON -DUE_BUILD_REMOTE_INTERACTION=ON -DUE_BUILD_HOST=ON -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp
           $cxx = Get-AnalysisFlags "build/assurance-windows" "CXX"
           $c = Get-AnalysisFlags "build/assurance-windows" "C"
           Invoke-Cmake -S . -B build/assurance-windows "-DCMAKE_CXX_FLAGS=$cxx" "-DCMAKE_C_FLAGS=$c"
-          $targets = @("ue_app", "ue_windows_job_tests", "ue_resource_control_tests",
+          $targets = @("ue_app", "ue_host", "ue_host_tests", "ue_windows_job_tests", "ue_resource_control_tests",
                        "ue_native_loader_tests", "ue_native_activation_tests",
                        "ue_native_publication_tests", "ue_native_lifetime_tests",
                        "ue_extension_loading_tests", "ue_native_replacement_tests",
@@ -187,11 +191,13 @@ jobs:
       - name: Verify OpenSSL development installation
         shell: pwsh
         run: .github/scripts/setup_openssl.ps1
+      - name: Provision exact host JSON dependency
+        run: cmake -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -P cmake/ProvisionHostJson.cmake
       - name: Configure isolated coverage build
         run: |
           cmake --preset qualification-without-app -B build/assurance-coverage \
             -DCMAKE_CXX_COMPILER=clang++-19 -DCMAKE_C_COMPILER=clang-19 \
-            -DUE_BUILD_REMOTE_INTERACTION=ON \
+            -DUE_BUILD_REMOTE_INTERACTION=ON -DUE_BUILD_HOST=ON -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp \
             "-DCMAKE_CXX_FLAGS=-fprofile-instr-generate -fcoverage-mapping" \
             "-DCMAKE_C_FLAGS=-fprofile-instr-generate -fcoverage-mapping" \
             -DCMAKE_EXE_LINKER_FLAGS=-fprofile-instr-generate
@@ -219,6 +225,8 @@ jobs:
           persist-credentials: false
       - name: Prepare libFuzzer and sanitizers
         run: bash .github/scripts/setup_clang.sh assurance
+      - name: Provision exact host JSON dependency
+        run: cmake -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -P cmake/ProvisionHostJson.cmake
       - name: Build seed generator and fuzz target
         run: |
           set -euo pipefail
@@ -229,6 +237,11 @@ jobs:
           build/assurance-fuzz/seeds build/assurance-results/fuzz/corpus
           clang++-19 "${common[@]}" -fsanitize=fuzzer,address,undefined \
             -fno-sanitize-recover=all tests/BoundaryFuzz.cpp -o build/assurance-fuzz/fuzzer
+          mkdir -p build/assurance-results/fuzz/host-corpus
+          printf '%s' '{"schema":1,"limits":{"max_contributions":17}}' > build/assurance-results/fuzz/host-corpus/valid
+          printf '%s' '{"schema":1,"schema":1}' > build/assurance-results/fuzz/host-corpus/duplicate
+          clang++-19 "${common[@]}" -isystem build/dependencies/host-json -fsanitize=fuzzer,address,undefined \
+            -fno-sanitize-recover=all tests/HostConfigFuzz.cpp app/host/Configuration.cpp -o build/assurance-fuzz/host-fuzzer
       - name: Run bounded deterministic-seed fuzzing
         env:
           ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
@@ -240,6 +253,11 @@ jobs:
             -rss_limit_mb=1024 -max_total_time=120 -print_final_stats=1 \
             -artifact_prefix=build/assurance-results/fuzz/failures/ \
             2>&1 | tee build/assurance-results/fuzz/fuzzer.log
+          build/assurance-fuzz/host-fuzzer build/assurance-results/fuzz/host-corpus \
+            -seed=1831565813 -runs=50000 -max_len=16385 -timeout=5 \
+            -rss_limit_mb=1024 -max_total_time=120 -print_final_stats=1 \
+            -artifact_prefix=build/assurance-results/fuzz/failures/ \
+            2>&1 | tee build/assurance-results/fuzz/host-fuzzer.log
       - name: Preserve fuzz evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

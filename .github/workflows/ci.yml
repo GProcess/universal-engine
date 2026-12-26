@@ -94,6 +94,9 @@ jobs:
           UE_OPENSSL_ARTIFACT_DIGEST: ${{ needs.openssl.outputs.artifact-digest }}
         run: .github/scripts/setup_openssl.ps1
 
+      - name: Provision exact host JSON dependency
+        run: cmake -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -P cmake/ProvisionHostJson.cmake
+
       - name: Configure, build and test
         shell: pwsh
         run: |
@@ -123,11 +126,15 @@ jobs:
 
           cmake --preset "${{ env.UE_PRESET }}" `
             -DCMAKE_CXX_COMPILER=cl `
-            -DUE_BUILD_REMOTE_INTERACTION=ON `
+            -DUE_BUILD_HOST=ON -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -DUE_BUILD_REMOTE_INTERACTION=ON `
             -DUE_WARNINGS_AS_ERRORS=ON
 
           cmake --build --preset "${{ env.UE_PRESET }}"
-          cmake "-DUE_BUILD_DIR=build/Windows/${{ env.UE_PRESET }}" -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
+          cmake "-DUE_BUILD_DIR=build/Windows/${{ env.UE_PRESET }}" -DUE_EXPECT_HOST=ON -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
+
+      - name: Measure host process costs
+        if: env.UE_PRESET == 'release'
+        run: python .github/scripts/host_process_probe.py build/Windows/release
 
   msvc-release:
     name: Windows / MSVC / release
@@ -168,6 +175,9 @@ jobs:
         shell: pwsh
         run: .github/scripts/setup_openssl.ps1
 
+      - name: Provision exact host JSON dependency
+        run: cmake -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -P cmake/ProvisionHostJson.cmake
+
       - name: Configure
         shell: bash
         run: |
@@ -182,7 +192,7 @@ jobs:
 
           cmake --preset "${{ env.UE_PRESET }}" \
             -DCMAKE_CXX_COMPILER="$cxx" \
-            -DUE_BUILD_REMOTE_INTERACTION=ON \
+            -DUE_BUILD_HOST=ON -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -DUE_BUILD_REMOTE_INTERACTION=ON \
             -DUE_WARNINGS_AS_ERRORS=ON
 
       - name: Build
@@ -205,7 +215,11 @@ jobs:
           printf 'Qualification host: uid=%s; non-piped core pattern\n' "$(id -u)"
 
       - name: Test
-        run: cmake "-DUE_BUILD_DIR=build/Linux/${{ env.UE_PRESET }}" -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
+        run: cmake "-DUE_BUILD_DIR=build/Linux/${{ env.UE_PRESET }}" -DUE_EXPECT_HOST=ON -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
+
+      - name: Measure host process costs
+        if: env.UE_PRESET == 'release'
+        run: python3 .github/scripts/host_process_probe.py build/Linux/release
 
   gcc-release:
     name: Linux / gcc / release

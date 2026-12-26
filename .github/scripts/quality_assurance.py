@@ -30,7 +30,7 @@ COVERAGE_SUITES = (
     "completion", "cancellation_temporal", "concurrent_execution",
     "messages", "events", "streams", "flow_control", "execution_interaction",
     "extension_discovery", "extension_dependencies", "boundary_frame",
-    "remote_tls",
+    "remote_tls", "host",
 )
 CRITICAL = (
     "include/ue/authority/AuthorityGrant.hpp",
@@ -38,6 +38,8 @@ CRITICAL = (
     "include/ue/execution/ExecutionWorker.hpp",
     "include/ue/composition/CompositionDefinition.hpp",
     "include/ue/boundary/Frame.hpp",
+    "app/host/Configuration.cpp",
+    "app/host/Environment.cpp",
 )
 
 
@@ -91,6 +93,7 @@ def analyze(build, results, shard=None):
     supplemental = {
         "examples/sdk-consumer/Main.cpp": [()],
         "probes/isolation/Main.cpp": [()],
+        "tests/HostConfigFuzz.cpp": [()],
         "tests/BoundaryFuzz.cpp": [(), ("-DUE_FUZZ_SEED_GENERATOR=1",)],
     }
     for source, roles in supplemental.items():

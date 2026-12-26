@@ -1,0 +1,35 @@
+file(MAKE_DIRECTORY "${UE_FIXTURE_DIR}")
+file(WRITE "${UE_FIXTURE_DIR}/valid.json" "{\"schema\":1}")
+file(WRITE "${UE_FIXTURE_DIR}/invalid.json" "{\"schema\":1,\"authority\":true}")
+
+function(check_success expected)
+    execute_process(COMMAND "${UE_HOST_PATH}" ${ARGN}
+        RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 5)
+    if(NOT code STREQUAL "0" OR NOT out STREQUAL expected OR NOT err STREQUAL "")
+        message(FATAL_ERROR "Unexpected host result: ${code}, ${out}, ${err}")
+    endif()
+endfunction()
+
+function(check_failure)
+    execute_process(COMMAND "${UE_HOST_PATH}" ${ARGN}
+        RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 5)
+    if(NOT code STREQUAL "1" OR NOT out STREQUAL "" OR NOT err MATCHES "^Error:")
+        message(FATAL_ERROR "Expected a host refusal: ${code}, ${out}, ${err}")
+    endif()
+endfunction()
+
+check_success("Universal Engine Host ${UE_EXPECTED_VERSION}\n" --version)
+check_success("Host check: OK\n" check)
+check_success("Host check: OK\n" check --config "${UE_FIXTURE_DIR}/valid.json")
+check_failure(check --config "${UE_FIXTURE_DIR}/invalid.json")
+check_failure(check --config "${UE_FIXTURE_DIR}/missing.json")
+check_failure(check --config "${UE_FIXTURE_DIR}")
+check_failure(check --config)
+check_failure(check extra)
+check_failure(--version extra)
+check_failure(invoke)
+execute_process(COMMAND "${UE_HOST_PATH}" --help
+    RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 5)
+if(NOT code STREQUAL "0" OR NOT out MATCHES "check" OR NOT err STREQUAL "")
+    message(FATAL_ERROR "Unexpected host help result")
+endif()

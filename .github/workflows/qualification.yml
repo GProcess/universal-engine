@@ -127,6 +127,10 @@ jobs:
           UE_OPENSSL_ARTIFACT_DIGEST: ${{ needs.openssl.outputs.artifact-digest }}
         run: .github/scripts/setup_openssl.ps1
 
+      - name: Provision exact host JSON dependency
+        if: startsWith(matrix.mode, 'benchmark')
+        run: cmake -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp -P cmake/ProvisionHostJson.cmake
+
       - name: Configure, build and qualify
         shell: pwsh
         env:
@@ -161,9 +165,12 @@ jobs:
               $timer = [Diagnostics.Stopwatch]::StartNew()
               $build = "build/ci-$mode"
               $remote = if ($mode -eq "library-only") { "OFF" } else { "ON" }
-              cmake --preset $preset -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" "-DUE_BUILD_REMOTE_INTERACTION=$remote" @launcher
+              $hostEnabled = if ($mode -eq "benchmarks") { "ON" } else { "OFF" }
+              $hostArguments = @("-DUE_BUILD_HOST=$hostEnabled")
+              if ($hostEnabled -eq "ON") { $hostArguments += "-DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp" }
+              cmake --preset $preset -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" "-DUE_BUILD_REMOTE_INTERACTION=$remote" @launcher @hostArguments
               cmake --build $build --parallel $jobs --verbose
-              cmake "-DUE_BUILD_DIR=$build" "-DUE_QUALIFICATION=$mode" -P cmake/Qualification.cmake
+              cmake "-DUE_BUILD_DIR=$build" "-DUE_QUALIFICATION=$mode" "-DUE_EXPECT_HOST=$hostEnabled" -P cmake/Qualification.cmake
               $timer.Stop()
               Write-Output "Qualification phase ${mode}: $($timer.Elapsed.TotalSeconds) seconds"
           }
@@ -173,7 +180,7 @@ jobs:
               if (-not $IsWindows) { throw "Unexpected benchmark shard platform." }
               $role = $env:UE_MODE.Substring("benchmark-".Length)
               $build = "build/ci-benchmarks"
-              cmake --preset qualification-benchmarks -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" -DUE_BUILD_REMOTE_INTERACTION=ON
+              cmake --preset qualification-benchmarks -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" -DUE_BUILD_REMOTE_INTERACTION=ON -DUE_BUILD_HOST=ON -DUE_HOST_JSON_HEADER=build/dependencies/host-json/json.hpp
               python -B .github/scripts/benchmark_shards.py run $role $build $jobs
           } elseif ($env:UE_MODE -in @("options", "without-app", "library-only")) {
           # No cache from another job, revision, or contributor is imported.
