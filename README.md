@@ -17,8 +17,8 @@ the accumulation of domain-specific functionality.
 
 The approved [Universal Ecosystem vision](docs/universal-vision.md) defines
 long-term universality dimensions and prospective post-1.0 directions.
-The current [implementation roadmap](docs/roadmap.md) through 1.0 remains
-unchanged; prospective products do not expand its scope.
+The [V1 roadmap](docs/roadmap.md) is complete. Future milestones depend
+on the [joint universality review](docs/universal-vision.md#82-review-of-demonstrated-universality-at-v1).
 
 ## Principles
 
@@ -54,20 +54,19 @@ No specific application domain is required by the core.
 
 ## Development Status
 
-The latest stable release is [v0.6.0](https://github.com/GProcess/universal-engine/releases/tag/v0.6.0).
+The latest stable release is [v1.0.0](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0).
 It includes the native C++ foundation, dynamic information and invocation,
 explicit authority, execution and interaction primitives, the native C ABI,
 trusted extension integration, process isolation, local and optional remote
 interaction, and typed recursive composition. The release evidence and limits
 are linked from the [roadmap](docs/roadmap.md).
 
-[v1.0.0-rc.1](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0-rc.1)
-is available for compatibility and deployment testing. Use the
-[SDK guide](docs/sdk-integration.md#minimal-cmake-project) to select its
-full identity explicitly. The [publication receipt](https://github.com/GProcess/universal-engine/pull/120#issuecomment-8074715743)
-lists the nine archives and their SHA-256 sidecars. M08 has completed
-Tasks 081–089. The current build identifies itself as `1.0.0` for final
-qualification. Official publication requires a separate decision.
+Choose Runtime for the CLI, SDK for C++ development or Complete for both.
+Download the matching SHA-256 file and verify the archive before extraction.
+The [publication receipt](https://github.com/GProcess/universal-engine/pull/122#issuecomment-8087128703)
+lists the nine archives and their checksums. See the
+[SDK guide](docs/sdk-integration.md#minimal-cmake-project) for version
+selection and migration from 1.0.0-rc.1.
 
 The shipped standalone application is a small CLI, not a general-purpose
 daemon or service. The SDK provides the foundation mechanisms for compatible

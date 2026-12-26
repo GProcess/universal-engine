@@ -26,7 +26,7 @@ explicitly document justified revisions.
 | --- | --- |
 | Current development version | 1.0.0 |
 | Latest published prerelease | [1.0.0-rc.1](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0-rc.1) |
-| Latest stable release | [0.6.0](https://github.com/GProcess/universal-engine/releases/tag/v0.6.0) |
+| Latest stable release | [1.0.0](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0) |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
 | Architecture documentation | Integrated |
@@ -75,7 +75,10 @@ records all applicable evidence. M07 is qualified and complete. The official
 The [M07 qualification map](composition-recursive-qualification.md),
 [qualification receipt](https://github.com/GProcess/universal-engine/pull/77#issuecomment-8031774644) and
 [publication receipt](https://github.com/GProcess/universal-engine/pull/77#issuecomment-8032390481) document the applicable evidence.
-The approved M08 plan targets version 1.0.0 after full foundation qualification.
+M08 completed the V1 roadmap. The official
+[v1.0.0 release](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0)
+was published on 2026-12-26 at the qualified revision
+`89a7959a9281b7057fd8601e2a813a7c0ce54ccd`.
 
 ## 3. Milestone Overview
 
@@ -89,7 +92,7 @@ The approved M08 plan targets version 1.0.0 after full foundation qualification.
 | M05 | Native Extension and Integration | 0.4.0 | Completed |
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Completed |
 | M07 | Composition and Recursive Extension | 0.6.0 | Completed |
-| M08 | Universal Foundation Qualification | 1.0.0 | In progress |
+| M08 | Universal Foundation Qualification | 1.0.0 | Completed |
 
 ```mermaid
 flowchart TD
@@ -654,7 +657,7 @@ Stable task identifiers and the initial architectural obligations remain.
 | 087 | ABI and Boundary Compatibility Stabilization | Review versioned C ABI, negotiation, layout, calling conventions, ownership/lifetime, independent native module fixtures, protocol/schema identities, compatibility and refusal. Establish evolution/deprecation and migration rules in conjunction with stable API; no universal cross-toolchain C++ ABI. | Versioned API/ABI compatibility envelope and evolution policy, executable independent producer/consumer matrix, malformed/unsupported versions refused; sub-gates 087.1–087.3. | 086 | Qualified |
 | 088 | Distribution, Supply Chain and Provenance Qualification | Review final Runtime/SDK/Complete and library-only inventories, optional dependencies, installation in clean independent Windows/Linux environments, integrity, exact dependency inventory/SBOM, licensing, vulnerabilities and reporting policy, provenance, reproducible process and controlled binary comparison as justified. | Release-ready manifests, dependency/license/SBOM and vulnerability dispositions, reporting channel, actual clean installation/consumption and independent package audits, reproducible build observations and limits; sub-gates 088.1–088.4. Recheck final documentation distribution membership in 089/090. | 082–087 | Qualified and closed |
 | 089 | Documentation, Developer Experience and Integrated Release Candidate | Refactor all product documentation around reader needs, preserve historical decisions/evidence, build complete SDK quickstart, tutorials, API/ABI reference, extension, security, architecture, deployment, performance, contribution, compatibility/migration and troubleshooting guides; test examples and independently use extracted SDK from documentation alone. Define approved prerelease identity and construct 1.0.0-rc.1 only after prior gates and documentation quality gate. | Canonical English navigable documentation and diagrams, complete stable API/ABI coverage, executable examples and independent developer journey, documentation/SDK distribution inventory and actual links/examples checks, release notes/changelog, integrated Q-01–30 and additional scenarios, exact full RC qualification/audits and receipt. Sub-gates 089.1–089.5; RC publication separately authorized. | 081–088 | Qualified and closed. RC published |
-| 090 | Final 1.0 Qualification and Publication Gate | Fresh cross-cutting review of implementation, tests, docs, SDK, distribution, security, resources and all remaining findings against every V1 criterion. Resolve RC findings and qualify exact final 1.0.0 transition; further RCs if justified; no schedule-based release. | Signed-off traceability and quality closure ledger, no unresolved blocking defect, full exact-final remote matrix and independent original archive audit, explicit maintainer publication decision and verified tag/asset receipt. Sub-gates 090.1–090.4. | 089 and all mandatory findings resolved | 090.1–090.2 closed. 090.3 final qualification in progress |
+| 090 | Final 1.0 Qualification and Publication Gate | Fresh cross-cutting review of implementation, tests, docs, SDK, distribution, security, resources and all remaining findings against every V1 criterion. Resolve RC findings and qualify exact final 1.0.0 transition; further RCs if justified; no schedule-based release. | Signed-off traceability and quality closure ledger, no unresolved blocking defect, full exact-final remote matrix and independent original archive audit, explicit maintainer publication decision and verified tag/asset receipt. Sub-gates 090.1–090.4. | 089 and all mandatory findings resolved | Qualified, published and closed |
 
 Execute 081–090 in order. Independent inventory, security test and
 benchmark preparation may proceed after applicable scope approval.
@@ -684,8 +687,8 @@ plan amendment. Final exact-release qualification is mandatory.
 The [Task 081 coverage and gap ledger (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/081-operational-coverage-audit.md)
 records all 10 fundamental responsibilities, 40 operational obligations,
 30 scenarios and 10 architecture risks. Tasks 082–089 closed G01–G09
-within their qualified scopes. The integrated RC satisfies the candidate
-portion of G10. Final qualification and publication remain open. All V1 acceptance criteria still apply.
+within their qualified scopes. Task 090 closed G10 with the candidate
+review, exact final qualification and verified stable publication.
 [Task 081 closure](https://github.com/GProcess/universal-engine/pull/79#issuecomment-8032766985)
 confirms the original inventory.
 [Task 082 architecture audit (repository)](https://github.com/GProcess/universal-engine/blob/04464a5774da66dc889e2bddfc65e8752ec9157f/development/decisions/082-architecture-minimality-audit.md)
@@ -744,8 +747,7 @@ closed the documentation, executable examples and independent SDK review.
 qualified the complete RC identity and maintained OpenSSL inputs at
 `576ad8151d872be1d713206dd9b59d37eb2037c3`. The
 [publication receipt](https://github.com/GProcess/universal-engine/pull/120#issuecomment-8074715743)
-confirms all 18 files of the 2026-12-25 prerelease. Repeat the full
-applicable matrix and independent archive audit for the exact final version.
+confirms all 18 files of the 2026-12-25 prerelease.
 
 Q-28 is assigned to 083, Q-29 to 084 and Q-30 to 085. All Q-01–30
 are reassessed at integrated candidate and final gates. Historical
@@ -755,8 +757,12 @@ evidence is retained only when applicable.
 [Tasks 090.1 and 090.2](https://github.com/GProcess/universal-engine/pull/121#issuecomment-8074826616)
 closed the candidate review and current-status correction.
 [FINAL-0903-01](https://github.com/GProcess/universal-engine/pull/121#issuecomment-8075774564)
-authorizes the 1.0.0 build identity and final qualification.
-Task 090.4 requires separate authorization for the exact release.
+authorized the 1.0.0 build identity and final qualification.
+[090.3 technical acceptance](https://github.com/GProcess/universal-engine/pull/122#issuecomment-8076806397)
+records the full matrix, independent archive audits, release manifest and SBOM.
+After [separate approval](https://github.com/GProcess/universal-engine/pull/122#issuecomment-8077283141),
+the [090.4 publication receipt](https://github.com/GProcess/universal-engine/pull/122#issuecomment-8087128703)
+confirmed the stable tag, latest release and all 18 public files.
 
 ### 11.4. Exit Criteria
 
