@@ -404,9 +404,11 @@ versions; common semantic release version; universality review at V1.
 Post-V1 review conclusions, multidirectional orientation D, initial
 Horizon II priority and M09 orientation A are approved (2026-12-26).
 
-Except for the approved M09 plan, future products, interfaces,
-implementations, repositories, milestones, resource requirements, dates
-and guarantees remain undecided.
+The maintainer approved M10–M15 as a [prospective ecosystem trajectory](roadmap.md#182-prospective-ecosystem-trajectory-m10m15)
+on 2026-12-26. This does not fix release versions or authorize implementation.
+Except for the approved M09 plan and these prospective objectives,
+future products, interfaces, implementations, repositories, resource
+requirements, dates and guarantees remain undecided.
 This document consolidates the useful strategic substance recovered from
 earlier discussions, not a verbatim transcript or a claim that every
 historical detail was retrieved. It is the approved reference going

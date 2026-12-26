@@ -25,9 +25,12 @@ The maintainer approved M09-P01–P07 on 2026-12-26. See the
 The [planning gate](https://github.com/GProcess/universal-engine/pull/124#issuecomment-8087568299)
 is qualified and integrated at `18bc0bae6204cd16f6dc96dfb8e073002283672e`.
 The maintainer approved [OP-091-01–06](decisions/091-operational-platform-preflight.md)
-on 2026-12-26. After qualification and integration of Task 091,
-resume Task 092 — Host Assembly, Configuration and Authority.
-Detailed material choices and official publication require separate approval.
+on 2026-12-26; [Task 091 closure](https://github.com/GProcess/universal-engine/pull/125#issuecomment-8087730560)
+is integrated at `2195e06accad2fbccb6b7fbe067e1def250f4285`.
+The maintainer approved [HA-092-01–06](decisions/092-host-assembly.md)
+and the [prospective M10–M15 trajectory](../docs/roadmap.md#182-prospective-ecosystem-trajectory-m10m15)
+on 2026-12-26. Resume approved Task 092 implementation and qualification.
+Future milestone planning gates and official publication remain separate.
 
 ## Next material decision
 
