@@ -16,9 +16,9 @@ The approved [Universal Ecosystem vision](../docs/universal-vision.md)
 consolidates the long-term scope, naming, twelve dimensions and prospective
 post-V1 horizons. The pre-V1 conceptual review is recorded in section 8.1
 of the vision; it found no demonstrated architectural blocker and is not
-a proof of total coverage. Finish the current V1 roadmap first. At V1,
-jointly review actual coverage and choose future directions; do not start
-additional prospective products merely because the vision is recorded.
+a proof of total coverage. The V1 roadmap is complete.
+Next, [jointly review demonstrated universality](../docs/universal-vision.md#82-review-of-demonstrated-universality-at-v1)
+before selecting a post-V1 milestone. No new implementation plan is approved.
 
 ## Next material decision
 
@@ -272,19 +272,21 @@ closed 089.5, Task 089 and G09 at `576ad8151d872be1d713206dd9b59d37eb2037c3`.
 The [approved](https://github.com/GProcess/universal-engine/pull/120#issuecomment-8074601813)
 [v1.0.0-rc.1 prerelease](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0-rc.1)
 was published on 2026-12-25. The [publication receipt](https://github.com/GProcess/universal-engine/pull/120#issuecomment-8074715743)
-confirms all 18 files. Latest stable remains v0.6.0.
+confirms all 18 files. The stable release at that point was v0.6.0.
 
 [090.1 review and 090.2 dispositions](decisions/090-1-2-rc-review.md)
 cover the published candidate and the documentation corrections.
 [Both gates closed](https://github.com/GProcess/universal-engine/pull/121#issuecomment-8074826616)
 at `d12fefa905b1d2e52c76d45960fcedca33a3bd6a`.
 The maintainer approved [FINAL-0903-01](https://github.com/GProcess/universal-engine/pull/121#issuecomment-8075774564)
-on 2026-12-25. The 1.0.0 build uses the existing numeric version and
-empty release suffix. Preserve all API, ABI, wire and schema identities.
-Require full PR and main qualification, independent original archive
-audits, the final acceptance ledger, SBOM, notes and asset manifest.
-Resume from the actual 090.3 PR receipts. No tag, draft, asset upload
-or publication is authorized. Task 090.4 requires separate approval.
-Local synchronization can be grouped.
+on 2026-12-25. [090.3 technical acceptance](https://github.com/GProcess/universal-engine/pull/122#issuecomment-8076806397)
+qualified the 1.0.0 identity with unchanged API, ABI, wire and schema
+contracts. Following [separate publication approval](https://github.com/GProcess/universal-engine/pull/122#issuecomment-8077283141),
+[v1.0.0](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0)
+was published as the latest stable release on 2026-12-26 at
+`89a7959a9281b7057fd8601e2a813a7c0ce54ccd`.
+The [publication receipt](https://github.com/GProcess/universal-engine/pull/122#issuecomment-8087128703)
+confirms all 18 public files and closes 090.4, Task 090, G10, M08 and
+the V1 roadmap. The tag and published files retain the qualified snapshot.
 
 No private repository is required to resume new development. Historical migration and retirement considerations: [MIGRATION.md](MIGRATION.md).
