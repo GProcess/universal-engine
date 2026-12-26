@@ -1105,7 +1105,7 @@ decision gates. No new mandatory core dependency is authorized.
 | Task | Subject | Prerequisites | Scope | Deliverable and qualification | Status |
 | --- | --- | --- | --- | --- | --- |
 | 091 | Operational Platform Preflight | M08 and integrated planning gate | Inventory reusable V1 mechanisms, host responsibilities, interfaces, threat model, dependencies, scenarios and reference budgets; no speculative redesign. | Architecture and gap ledger; traceability, reference measurements and approved OP-091-01–06 ([record, repository](https://github.com/GProcess/universal-engine/blob/main/development/decisions/091-operational-platform-preflight.md)). | Completed |
-| 092 | Host Assembly, Configuration and Authority | 091 | Independent local on-demand environments, bounded explicit configuration, policy, lifecycle, shutdown and diagnostics; no permanent service. | Minimal host; valid/invalid configuration, independent environments, default refusal and failure cleanup. | Planned |
+| 092 | Host Assembly, Configuration and Authority | 091 | Independent local on-demand environments, bounded explicit configuration, policy, lifecycle, shutdown and diagnostics; no permanent service. | Minimal host; valid/invalid configuration, independent environments, default refusal and failure cleanup. [Approved HA-092-01–06 (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/092-host-assembly.md). | In progress |
 | 093 | Operational Discovery and Extension Lifecycle | 092 | Catalogs, metadata, compatibility, dependencies, trust, activation and explicit removal; no automatic installation or marketplace. | Operational contribution discovery and management; independent contributions, ambiguity, incompatibility, altered artifacts and active-reference removal controls. | Planned |
 | 094 | Generic Invocation and Command Interface | 093 | Contract selection, typed arguments, validation, results, errors, deadlines and machine-readable output; preserve V1 CLI. | Generic automatable command interface; multiple contributions, exact outputs, pre-effect refusal, bounds and observable errors. | Planned |
 | 095 | Declarative and Reusable Composition | 094 | Versioned declarative representation, references, inputs/outputs, sequence, conditions, bounded repetition and reuse; no new VM or general-purpose language. | Adapter reusing M07; saved/reloaded composition, both branches, recursion limits, malformed document and forbidden-effect controls. | Planned |
@@ -1162,6 +1162,37 @@ publication, new product repository or incompatible public contract is
 included.
 
 See the [approved planning record (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/m09-task-plan.md).
+
+### 18.2. Prospective ecosystem trajectory (M10–M15)
+
+Approved as strategic direction on 2026-12-26, not as implementation
+plans, fixed release versions or delivery commitments. M09 remains the
+active approved milestone. Progress remains multidirectional,
+dependency-driven and evidence-led; the following candidate order may
+be revised with explicit approval as needs and dependencies emerge.
+
+| Candidate | Strategic objective | Representative scope |
+| --- | --- | --- |
+| M10 — Integration & Interoperability | Richer heterogeneous software integration | Versioned representations, adapters, languages, WebAssembly and representative functional domains |
+| M11 — Persistent & Distributed Operation | Long-lived and cross-host operation | Optional daemon/services, explicit persistence, real multi-host communication and failure semantics |
+| M12 — Universal Development & Toolkit | Make the foundation useful for software development | Development tools, complementary SDKs, extension development and automation |
+| M13 — Universal Interaction & Intelligence | Broaden human and machine interaction | Graphical/web interfaces, visual composition, optional AI integration with explicit authority |
+| M14 — Platform & System Integration | Extend the supported environments and execution mechanisms | Additional platforms, OS integration, specialized execution and representative hardware |
+| M15 — Universal Ecosystem Qualification | Demonstrate an operational heterogeneous software ecosystem | Product interoperability, industrialization, security, compatibility, resource evidence and integrated qualification |
+
+The generation objective is an operational heterogeneous software
+ecosystem, not completion of every systemic or physical domain.
+Products, boundaries, repositories, public contracts, exact scope,
+acceptance criteria and implementation tasks require separate approval.
+Apply the complete milestone planning gate before the first task of
+each adopted milestone, and the separate official publication gate
+after qualification. No mandatory service, centralized infrastructure,
+new core dependency or incompatible change is approved by this
+trajectory. Do not equate the generation objective with a mandatory
+2.0.0 release: preserve semantic versioning; compatible functionality
+may remain in the 1.x series. An incompatible public contract change
+requires its own justified approval and a major version transition.
+Other horizons remain eligible when justified by evidence.
 
 ## 19. Approved Decisions
 
