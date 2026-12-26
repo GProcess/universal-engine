@@ -50,7 +50,8 @@ namespace ue::host
 
         [[nodiscard]] TResult<void> Start() noexcept;
         [[nodiscard]] TResult<void> Stop() noexcept;
-        [[nodiscard]] TResult<void> CheckContributionCapacity(std::size_t additional) const noexcept;
+        [[nodiscard]] TResult<void>
+        CheckContributionCapacity(std::size_t additional) const noexcept;
 
         [[nodiscard]] invocation::InvocationResult
         Invoke(const contributions::ContributionBinding& binding,

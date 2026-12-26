@@ -21,8 +21,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         if (first->MaxContributions() != second->MaxContributions() ||
             first->MaxContributions() == 0 ||
             first->MaxContributions() > ue::host::MaximumContributions ||
-            size > ue::host::MaximumDocumentBytes ||
-            input.find('\0') != std::string_view::npos ||
+            size > ue::host::MaximumDocumentBytes || input.find('\0') != std::string_view::npos ||
             input.starts_with("\xEF\xBB\xBF"))
         {
             std::abort();

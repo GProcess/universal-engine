@@ -1,5 +1,5 @@
-#include "AllocationTracking.hpp"
 #include "../app/host/Configuration.hpp"
+#include "AllocationTracking.hpp"
 
 #include <cstdlib>
 #include <iostream>

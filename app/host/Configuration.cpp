@@ -223,8 +223,8 @@ namespace ue::host
         {
             ConfigurationSax sax;
 
-            if (!Json::sax_parse(bytes.begin(), bytes.end(), &sax, Json::input_format_t::json,
-                                 true, false) ||
+            if (!Json::sax_parse(bytes.begin(), bytes.end(), &sax, Json::input_format_t::json, true,
+                                 false) ||
                 !sax.Complete())
             {
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));

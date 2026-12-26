@@ -113,8 +113,8 @@ namespace ue::host
 #ifdef _WIN32
         bool IsLocalDrivePath(std::wstring_view path) noexcept
         {
-            if (path.size() < 3 || !((path[0] >= L'A' && path[0] <= L'Z') ||
-                                     (path[0] >= L'a' && path[0] <= L'z')) ||
+            if (path.size() < 3 ||
+                !((path[0] >= L'A' && path[0] <= L'Z') || (path[0] >= L'a' && path[0] <= L'z')) ||
                 path[1] != L':' || (path[2] != L'\\' && path[2] != L'/') ||
                 path.find(L':', 2) != std::wstring_view::npos)
             {
@@ -203,9 +203,8 @@ namespace ue::host
     TResult<Configuration> ReadConfiguration(const std::filesystem::path& path) noexcept
     {
 #if defined(_WIN32) || defined(__linux__)
-        if (path.empty() ||
-            path.native().find(std::filesystem::path::value_type{}) !=
-                std::filesystem::path::string_type::npos)
+        if (path.empty() || path.native().find(std::filesystem::path::value_type{}) !=
+                                std::filesystem::path::string_type::npos)
         {
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         }
@@ -224,7 +223,8 @@ namespace ue::host
             for (;;)
             {
                 const auto remaining = MaximumDocumentBytes + 1 - bytes.size();
-                const auto read = file->Read(std::span{chunk}.first(std::min(remaining, chunk.size())));
+                const auto read =
+                    file->Read(std::span{chunk}.first(std::min(remaining, chunk.size())));
                 if (!read)
                 {
                     return std::unexpected(read.error());

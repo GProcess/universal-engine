@@ -11,9 +11,9 @@ namespace ue::host
     {
         std::unexpected<invocation::SInvocationFailure> Refuse(std::error_code error) noexcept
         {
-            return std::unexpected(
-                invocation::SInvocationFailure{invocation::EInvocationPhase::Admission,
-                                               error ? error : make_error_code(EErrorCode::InvalidState)});
+            return std::unexpected(invocation::SInvocationFailure{
+                invocation::EInvocationPhase::Admission,
+                error ? error : make_error_code(EErrorCode::InvalidState)});
         }
     } // namespace
 
@@ -92,7 +92,8 @@ namespace ue::host
     invocation::InvocationResult
     Environment::Invoke(const contributions::ContributionBinding& binding,
                         const invocation::ProtectedInvocationEndpoint& endpoint,
-                        contract::ArgumentSequenceView inputs, std::optional<SApprovedEffect> approved,
+                        contract::ArgumentSequenceView inputs,
+                        std::optional<SApprovedEffect> approved,
                         invocation::SProtectedInvocationPolicy policy)
     {
         if (State_ != EEnvironmentState::Running)

@@ -1,6 +1,6 @@
-#include "Check.hpp"
 #include "../app/host/Configuration.hpp"
 #include "../app/host/Environment.hpp"
+#include "Check.hpp"
 
 #include <ue/contract/ContractDescriptor.hpp>
 #include <ue/contract/ContractSignature.hpp>
@@ -45,19 +45,28 @@ namespace
             return false;
         }
 
-        for (const std::string_view invalid : {
-                 "", "null", "[]", "{}", R"({"schema":2})", R"({"schema":1.0})",
-                 R"({"schema":true})", R"({"schema":1,"schema":1})",
-                 R"({"schema":1,"sch\u0065ma":1})", R"({"schema":1,"authority":true})",
-                 R"({"schema":1,"limits":null})",
-                 R"({"schema":1,"limits":{"max_contributions":0}})",
-                 R"({"schema":1,"limits":{"max_contributions":1025}})",
-                 R"({"schema":1,"limits":{"max_contributions":-1}})",
-                 R"({"schema":1,"limits":{"max_contributions":1,"max_contributions":2}})",
-                 R"({"schema":1,"limits":{"unknown":[]}})",
-                 R"({"schema":1,"limits":{"unknown":{"a":{"b":{"c":1}}}}})",
-                 R"({"schema":1,})", R"({"schema":1} {})", "\xEF\xBB\xBF{\"schema\":1}",
-                 "{\"schema\":1,\"\xFF\":0}"})
+        for (const std::string_view invalid :
+             {"",
+              "null",
+              "[]",
+              "{}",
+              R"({"schema":2})",
+              R"({"schema":1.0})",
+              R"({"schema":true})",
+              R"({"schema":1,"schema":1})",
+              R"({"schema":1,"sch\u0065ma":1})",
+              R"({"schema":1,"authority":true})",
+              R"({"schema":1,"limits":null})",
+              R"({"schema":1,"limits":{"max_contributions":0}})",
+              R"({"schema":1,"limits":{"max_contributions":1025}})",
+              R"({"schema":1,"limits":{"max_contributions":-1}})",
+              R"({"schema":1,"limits":{"max_contributions":1,"max_contributions":2}})",
+              R"({"schema":1,"limits":{"unknown":[]}})",
+              R"({"schema":1,"limits":{"unknown":{"a":{"b":{"c":1}}}}})",
+              R"({"schema":1,})",
+              R"({"schema":1} {})",
+              "\xEF\xBB\xBF{\"schema\":1}",
+              "{\"schema\":1,\"\xFF\":0}"})
         {
             if (!Check(!host::ParseConfiguration(invalid), "Invalid configuration refused"))
             {
@@ -193,9 +202,9 @@ namespace
 
         const int request = 4;
         int response = 0;
-        const auto performed = access.Perform(*state.Operation,
-                                               information::ValueView::Borrow(request),
-                                               information::MutableValueView::Borrow(response));
+        const auto performed =
+            access.Perform(*state.Operation, information::ValueView::Borrow(request),
+                           information::MutableValueView::Borrow(response));
         if (!performed)
         {
             return performed;
@@ -222,7 +231,8 @@ namespace
             return false;
         }
 
-        const auto restricted = host::ParseConfiguration(R"({"schema":1,"limits":{"max_contributions":1}})");
+        const auto restricted =
+            host::ParseConfiguration(R"({"schema":1,"limits":{"max_contributions":1}})");
         if (!restricted)
         {
             return false;
@@ -238,58 +248,74 @@ namespace
         }
 
         SProbe probe{&env};
-        const auto signature = contract::ContractSignature::Create(
-            contract::ContractDescriptor::Create(
-                information::ContractId::Parse("test.host.invoke").value(), {1, 0, 0})
-                .value(), {}, {}).value();
-        const auto declarations = contract::ContractDeclarations::Create(
-            signature.Descriptor(),
-            {contract::ContractProperty::Create(
-                 information::ContractPropertyId::Parse("test.effect").value(),
-                 contract::EContractPropertyKind::Effect,
-                 contract::EPropertyRequirement::Descriptive).value(),
-             contract::ContractProperty::Create(
-                 information::ContractPropertyId::Parse("test.authority").value(),
-                 contract::EContractPropertyKind::AuthorityRequirement,
-                 contract::EPropertyRequirement::Descriptive).value()},
-            {.Effects = contract::EDeclarationCoverage::Complete,
-             .Authority = contract::EDeclarationCoverage::Complete}).value();
-        const auto view = contract::ContractView::Create(
-            signature, {.Declarations = std::cref(declarations)}).value();
-        const auto descriptor = contributions::ContributionDescriptor::Create(
-            information::ContributionId::Parse("test.host.native").value(), {1, 0, 0},
-            information::ContributionKindId::Parse("test.native").value()).value();
+        const auto signature =
+            contract::ContractSignature::Create(
+                contract::ContractDescriptor::Create(
+                    information::ContractId::Parse("test.host.invoke").value(), {1, 0, 0})
+                    .value(),
+                {}, {})
+                .value();
+        const auto declarations =
+            contract::ContractDeclarations::Create(
+                signature.Descriptor(),
+                {contract::ContractProperty::Create(
+                     information::ContractPropertyId::Parse("test.effect").value(),
+                     contract::EContractPropertyKind::Effect,
+                     contract::EPropertyRequirement::Descriptive)
+                     .value(),
+                 contract::ContractProperty::Create(
+                     information::ContractPropertyId::Parse("test.authority").value(),
+                     contract::EContractPropertyKind::AuthorityRequirement,
+                     contract::EPropertyRequirement::Descriptive)
+                     .value()},
+                {.Effects = contract::EDeclarationCoverage::Complete,
+                 .Authority = contract::EDeclarationCoverage::Complete})
+                .value();
+        const auto view =
+            contract::ContractView::Create(signature, {.Declarations = std::cref(declarations)})
+                .value();
+        const auto descriptor =
+            contributions::ContributionDescriptor::Create(
+                information::ContributionId::Parse("test.host.native").value(), {1, 0, 0},
+                information::ContributionKindId::Parse("test.native").value())
+                .value();
         const auto contribution = contributions::ContributionView::Create(descriptor, view).value();
         const auto binding = contributions::ContributionBinding::Create(view, contribution).value();
         auto operation = authority::ProtectedOperation::Create<STarget, int, int, Observe, Effect>(
-            declarations, declarations.Properties()[0],
-            information::Value::Make<STarget>(&probe)).value();
+                             declarations, declarations.Properties()[0],
+                             information::Value::Make<STarget>(&probe))
+                             .value();
         auto foreign = authority::ProtectedOperation::Create<STarget, int, int, Observe, Effect>(
-            declarations, declarations.Properties()[0],
-            information::Value::Make<STarget>(&probe)).value();
+                           declarations, declarations.Properties()[0],
+                           information::Value::Make<STarget>(&probe))
+                           .value();
         const auto& requirement = declarations.Properties()[1];
         const std::array requirements{std::cref(requirement)};
         const std::array mappings{authority::SEffectBinding{operation, requirements}};
         const auto effects = authority::EffectBindings::Create(contribution, mappings).value();
         const SState state{&probe, &operation};
         const auto endpoint = invocation::ProtectedInvocationEndpoint::Create(
-            effects, Business, information::ValueView::Borrow(state)).value();
+                                  effects, Business, information::ValueView::Borrow(state))
+                                  .value();
         const auto until = std::chrono::steady_clock::now() + std::chrono::minutes(1);
         const host::SApprovedEffect approved{operation, requirement, until};
         const auto copiedRequirement = requirement;
         const invocation::SProtectedInvocationPolicy policy{.Admit = Admit};
 
-        if (!Check(!env.Invoke(binding, endpoint, {}, std::nullopt, policy) &&
-                       !env.Invoke(binding, endpoint, {}, approved) &&
-                       !env.Invoke(binding, endpoint, {},
-                                   host::SApprovedEffect{foreign, requirement, until}, policy) &&
-                       !env.Invoke(binding, endpoint, {},
-                                   host::SApprovedEffect{operation, copiedRequirement, until}, policy) &&
-                       !env.Invoke(binding, endpoint, {},
-                                   host::SApprovedEffect{operation, requirement,
-                                       std::chrono::steady_clock::time_point::min()}, policy) &&
-                       probe.Admissions == 0 && probe.Calls == 0,
-                   "Exact host approval and independent admission required"))
+        if (!Check(
+                !env.Invoke(binding, endpoint, {}, std::nullopt, policy) &&
+                    !env.Invoke(binding, endpoint, {}, approved) &&
+                    !env.Invoke(binding, endpoint, {},
+                                host::SApprovedEffect{foreign, requirement, until}, policy) &&
+                    !env.Invoke(binding, endpoint, {},
+                                host::SApprovedEffect{operation, copiedRequirement, until},
+                                policy) &&
+                    !env.Invoke(binding, endpoint, {},
+                                host::SApprovedEffect{operation, requirement,
+                                                      std::chrono::steady_clock::time_point::min()},
+                                policy) &&
+                    probe.Admissions == 0 && probe.Calls == 0,
+                "Exact host approval and independent admission required"))
         {
             return false;
         }
@@ -303,9 +329,8 @@ namespace
 
         probe.Deny = false;
         probe.Revoke = true;
-        if (!Check(!env.Invoke(binding, endpoint, {}, approved, policy) &&
-                       probe.Effects == 0 && probe.ReentryDenied &&
-                       env.State() == host::EEnvironmentState::Running &&
+        if (!Check(!env.Invoke(binding, endpoint, {}, approved, policy) && probe.Effects == 0 &&
+                       probe.ReentryDenied && env.State() == host::EEnvironmentState::Running &&
                        !env.RevokeActiveAuthority(),
                    "Revocation before effect and cleanup"))
         {
@@ -328,9 +353,9 @@ namespace
         return Check(threw && env.State() == host::EEnvironmentState::Running &&
                          !env.RevokeActiveAuthority() &&
                          env.Invoke(binding, endpoint, {}, approved, policy) &&
-                         probe.Effects == 1 && !env.RevokeActiveAuthority() &&
-                         env.Stop() && env.State() == host::EEnvironmentState::Stopped &&
-                         !env.Start() && !env.Invoke(binding, endpoint, {}, approved, policy),
+                         probe.Effects == 1 && !env.RevokeActiveAuthority() && env.Stop() &&
+                         env.State() == host::EEnvironmentState::Stopped && !env.Start() &&
+                         !env.Invoke(binding, endpoint, {}, approved, policy),
                      "Exception cleanup, authorized effect and terminal stop");
     }
 } // namespace
@@ -342,7 +367,6 @@ int main(int argc, char** argv)
         return EXIT_FAILURE;
     }
 
-    return ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests()
-               ? EXIT_SUCCESS
-               : EXIT_FAILURE;
+    return ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests() ? EXIT_SUCCESS
+                                                                            : EXIT_FAILURE;
 }
