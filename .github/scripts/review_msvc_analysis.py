@@ -1,4 +1,4 @@
-"""Review the exact observed external SDK diagnostic; fail closed otherwise."""
+"""Review exact bounded external diagnostics; fail closed otherwise."""
 import argparse
 import json
 from pathlib import Path
@@ -22,19 +22,32 @@ SDK_ENABLED_WARNING = (
     "the function does not set the named _Out_ parameter. : "
     "Lines: 1136, 1141, 1142, 1143, 1144, 1146, 1147, 1162, 1136"
 )
-SDK_REVIEWS = {SDK_WARNING.casefold(), SDK_ENABLED_WARNING.casefold()}
+# Exact pinned JSON header, same-run verified SHA-256 by HostTargets.cmake.
+# Job 160534746644: two identical C6294 observations in byte_swap, an
+# instantiated binary-reader path excluded by the host JSON-text contract.
+# Preserve raw warnings; no analyzer checker is disabled.
+JSON_WARNING = (
+    r"D:\a\universal-engine\universal-engine\build\assurance-windows\host-json\json.hpp(12612)"
+    " : warning C6294: Ill-defined for-loop.  Loop body not executed."
+)
+EXTERNAL_REVIEWS = {
+    SDK_WARNING.casefold(): 1,
+    SDK_ENABLED_WARNING.casefold(): 1,
+    JSON_WARNING.casefold(): 2,
+}
 
 
 def classify(lines):
     reviewed = []
-    observed = set()
+    observed = {}
     unexpected = []
     for line in lines:
         if not WARNING.search(line):
             continue
         identity = line.strip().casefold()
-        if identity in SDK_REVIEWS and identity not in observed:
-            observed.add(identity)
+        count = observed.get(identity, 0)
+        if count < EXTERNAL_REVIEWS.get(identity, 0):
+            observed[identity] = count + 1
             reviewed.append(line)
         else:
             unexpected.append(line)

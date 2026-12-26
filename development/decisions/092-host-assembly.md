@@ -35,6 +35,49 @@ or native qualification is claimed yet. Direct network access from the
 local analysis environment was unavailable; CI provisioning must verify
 the actual acquired header again. No dependency added to the core.
 
+## MSVC dependency diagnostic disposition
+
+The exact candidate `da8375b1a58bbf7af5a0e8edb14fc8abe9adc8ff`
+completed all five workflows. Qualification and Distribution passed;
+all Linux native configurations, formatting, Clang analysis, coverage,
+fuzzing, Linux sanitizers and MSVC Release passed. MSVC Debug
+([job](https://github.com/GProcess/universal-engine/actions/runs/51921910359/job/160535806888))
+and MSVC sanitizer
+([job](https://github.com/GProcess/universal-engine/actions/runs/51921910339/job/160536446600))
+failed at C2220 caused by C4702 in the verified vendor header
+(lines 12607, 12611, 12612, 12614).
+MSVC analysis
+([job](https://github.com/GProcess/universal-engine/actions/runs/51921910458/job/160534746644))
+reported two identical C6294 occurrences at line 12612, in addition to
+the two previously reviewed Windows SDK diagnostics.
+
+The pinned
+[byte_swap definition](https://github.com/nlohmann/json/blob/v3.12.0/single_include/nlohmann/json.hpp#L12595-L12615)
+uses an early constexpr return for one-byte and integral types with
+C++23 byteswap, followed by a generic byte loop. The public SAX
+dispatch instantiates binary readers although the host passes only
+the JSON text format. No binary reader is selected by configuration.
+The observed unreachable/empty loop diagnostics refer to that
+instantiated vendor path, not host-owned control flow.
+
+Keep the exact approved header bytes, public SAX API, /WX for host
+and all other project code and all existing sanitizer/analysis gates.
+Use a single MSVC compiler warning disposition (C4702) only while
+including that exact hash-verified private header in Configuration.cpp;
+restore the warning state immediately afterwards. No target-wide
+suppression, no source patch to the dependency, no binary format
+enabled. Retain the C6294 analyzer messages in the raw log and accept
+at most two occurrences of the exact observed path, line, code and
+message in the existing fail-closed review. Added positive/negative
+policy tests for exact, excessive, relocated, changed and other
+diagnostics. Unknown and project-owned analyzer warnings still fail.
+This is a scoped compatibility correction, not a proof of vendor
+correctness or a general exception for external diagnostics.
+
+Verify the actual next candidate through full native and assurance
+qualification; if the scoped disposition fails, record the real
+diagnostic and reassess without weakening project-wide gates.
+
 ## Disposition
 
 This record approves implementation within the specified scope. The

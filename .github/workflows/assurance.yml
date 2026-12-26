@@ -153,7 +153,7 @@ jobs:
           Invoke-Cmake --build build/assurance-openssl-probe --parallel 2 --verbose
           # /analyze:WX- preserves compiler /WX, but permits collection of
           # all analyzer warnings. The review below independently fails on
-          # every warning except the exact bounded vendor SDK disposition.
+          # every warning except exact bounded external dependency dispositions.
           python -B .github/scripts/review_msvc_analysis_tests.py
           if ($LASTEXITCODE -ne 0) { throw "MSVC diagnostic policy tests failed." }
           python -B .github/scripts/review_msvc_analysis.py $log (Join-Path $results "diagnostic-review.json")

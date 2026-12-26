@@ -1,6 +1,18 @@
 #include "Configuration.hpp"
 
+// The exact hash-verified nlohmann/json 3.12.0 header instantiates binary
+// readers through sax_parse, even for the JSON-text-only input format.
+// MSVC emits C4702 in byte_swap after its constexpr integral return.
+// Limit this compiler-only disposition to the vendor include; restore /WX
+// and the original warning state before compiling any host-owned code.
+#if defined(_MSC_VER) && !defined(__clang__)
+#pragma warning(push)
+#pragma warning(disable : 4702)
+#endif
 #include <json.hpp>
+#if defined(_MSC_VER) && !defined(__clang__)
+#pragma warning(pop)
+#endif
 
 #include <expected>
 #include <new>
