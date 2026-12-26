@@ -85,6 +85,9 @@ jobs:
           UE_OPENSSL_ARTIFACT_DIGEST: ${{ needs.openssl.outputs.artifact-digest }}
         run: .github/scripts/setup_openssl.ps1
 
+      - name: Provision exact host JSON dependency
+        run: cmake "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -P cmake/ProvisionHostJson.cmake
+
       - name: Configure, build and qualify
         shell: pwsh
         env:
@@ -101,9 +104,9 @@ jobs:
           }
           function Invoke-Qualification($preset, $mode) {
               $build = "build/ci-$mode"
-              cmake --preset $preset -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" -DUE_BUILD_REMOTE_INTERACTION=ON
+              cmake --preset $preset -B $build "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -DUE_BUILD_REMOTE_INTERACTION=ON
               cmake --build $build --parallel 2 --verbose
-              cmake "-DUE_BUILD_DIR=$build" "-DUE_QUALIFICATION=$mode" -P cmake/Qualification.cmake
+              cmake "-DUE_BUILD_DIR=$build" "-DUE_QUALIFICATION=$mode" -DUE_EXPECT_HOST=ON -P cmake/Qualification.cmake
           }
           Invoke-Qualification $env:UE_SANITIZER "sanitizers"
           if (git status --porcelain) { throw "Qualification changed the source tree." }
