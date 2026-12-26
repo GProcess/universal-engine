@@ -1,0 +1,383 @@
+#include "../app/host/Configuration.hpp"
+#include "../app/host/Environment.hpp"
+#include "Check.hpp"
+
+#include <ue/contract/ContractDescriptor.hpp>
+#include <ue/contract/ContractSignature.hpp>
+#include <ue/contract/ContractView.hpp>
+#include <ue/contributions/ContributionDescriptor.hpp>
+#include <ue/contributions/ContributionView.hpp>
+#include <ue/information/Identity.hpp>
+
+#include <array>
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <limits>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+
+namespace
+{
+    namespace host = ue::host;
+    namespace contract = ue::contract;
+    namespace authority = ue::authority;
+    namespace invocation = ue::invocation;
+    namespace information = ue::information;
+    namespace contributions = ue::contributions;
+    using ue::tests::Check;
+
+    bool ConfigurationTests()
+    {
+        const auto defaults = host::ParseConfiguration(R"({"schema":1})");
+        const auto minimum =
+            host::ParseConfiguration(R"({"schema":1,"limits":{"max_contributions":1}})");
+        const auto maximum =
+            host::ParseConfiguration(R"({"limits":{"max_contributions":1024},"schema":1})");
+
+        if (!Check(defaults && defaults->MaxContributions() == 64 && minimum &&
+                       minimum->MaxContributions() == 1 && maximum &&
+                       maximum->MaxContributions() == 1024,
+                   "Configuration defaults, order and limits"))
+        {
+            return false;
+        }
+
+        for (const std::string_view invalid :
+             {"",
+              "null",
+              "[]",
+              "{}",
+              R"({"schema":2})",
+              R"({"schema":1.0})",
+              R"({"schema":1e0})",
+              R"({"schema":true})",
+              R"({"schema":1,"schema":1})",
+              R"({"schema":1,"sch\u0065ma":1})",
+              R"({"schema":1,"authority":true})",
+              R"({"schema":1,"limits":null})",
+              R"({"schema":1,"limits":{"max_contributions":0}})",
+              R"({"schema":1,"limits":{"max_contributions":1025}})",
+              R"({"schema":1,"limits":{"max_contributions":-1}})",
+              R"({"schema":1,"limits":{"max_contributions":1.0}})",
+              R"({"schema":1,"limits":{"max_contributions":18446744073709551616}})",
+              R"({"schema":1,"limits":{"max_contributions":1,"max_contributions":2}})",
+              R"({"schema":1,"limits":{"unknown":[]}})",
+              R"({"schema":1,"limits":{"unknown":{"a":{"b":{"c":1}}}}})",
+              R"({"schema":1,})",
+              R"({"schema":1/* comment */})",
+              R"({"sch\uD800ema":1})",
+              R"({"sch\u0000ema":1})",
+              R"({"schema":1} {})",
+              "\xEF\xBB\xBF{\"schema\":1}",
+              "{\"schema\":1,\"\xFF\":0}"})
+        {
+            if (!Check(!host::ParseConfiguration(invalid), "Invalid configuration refused"))
+            {
+                return false;
+            }
+        }
+
+        std::string padded = R"({"schema":1})";
+        padded.resize(host::MaximumDocumentBytes - 1, ' ');
+        if (!Check(static_cast<bool>(host::ParseConfiguration(padded)), "Below byte limit"))
+        {
+            return false;
+        }
+
+        padded.push_back(' ');
+        if (!Check(static_cast<bool>(host::ParseConfiguration(padded)), "Exact byte limit"))
+        {
+            return false;
+        }
+
+        padded.push_back(' ');
+        std::string nul = R"({"schema":1})";
+        nul.push_back('\0');
+        nul += "{}";
+        return Check(!host::ParseConfiguration(padded) && !host::ParseConfiguration(nul),
+                     "Oversized and NUL-containing documents refused");
+    }
+
+    bool FileTests(const std::filesystem::path& directory)
+    {
+        std::filesystem::create_directories(directory);
+        const auto valid = directory / "valid.json";
+        const auto oversized = directory / "oversized.json";
+        {
+            std::ofstream out(valid, std::ios::binary);
+            out << R"({"schema":1,"limits":{"max_contributions":7}})";
+            if (!out)
+            {
+                return false;
+            }
+        }
+        {
+            std::ofstream out(oversized, std::ios::binary);
+            out << std::string(host::MaximumDocumentBytes + 1, ' ');
+            if (!out)
+            {
+                return false;
+            }
+        }
+
+        const auto loaded = host::ReadConfiguration(valid);
+        return Check(loaded && loaded->MaxContributions() == 7 &&
+                         !host::ReadConfiguration(oversized) &&
+                         !host::ReadConfiguration(directory) &&
+                         !host::ReadConfiguration(directory / "missing.json") &&
+                         !host::ReadConfiguration({}),
+                     "Regular file only, bounded input and absent path");
+    }
+
+    struct SProbe
+    {
+        host::Environment* Owner;
+        bool Deny = false;
+        bool Revoke = false;
+        bool Throw = false;
+        unsigned int Observations = 0;
+        unsigned int Admissions = 0;
+        unsigned int Calls = 0;
+        unsigned int Effects = 0;
+        bool ReentryDenied = false;
+    };
+
+    struct STarget
+    {
+        SProbe* Probe;
+    };
+
+    struct SState
+    {
+        SProbe* Probe;
+        const authority::ProtectedOperation* Operation;
+    };
+
+    ue::TResult<void> Observe(const STarget& target)
+    {
+        ++target.Probe->Observations;
+        return {};
+    }
+
+    ue::TResult<void> Effect(STarget& target, const int& request, int& response)
+    {
+        ++target.Probe->Effects;
+        response = request;
+        return {};
+    }
+
+    ue::TResult<void> Admit(const contributions::ContributionBinding&,
+                            const invocation::ProtectedInvocationEndpoint& endpoint,
+                            contract::ArgumentSequenceView, authority::AuthorityScopeView scope,
+                            contract::SArgumentValidationPolicy)
+    {
+        auto& probe = *endpoint.State().TryGet<SState>()->Probe;
+        ++probe.Admissions;
+        if (probe.Deny || scope.size() != 1)
+        {
+            return std::unexpected(std::make_error_code(std::errc::permission_denied));
+        }
+
+        const auto restrictions = scope.front().get().Restrictions();
+        if (!restrictions || restrictions->DelegationDepth != 0 || !restrictions->ExpiresAt)
+        {
+            return std::unexpected(std::make_error_code(std::errc::permission_denied));
+        }
+
+        return {};
+    }
+
+    ue::TResult<void> Business(information::ValueView value, contract::ArgumentSequenceView,
+                               invocation::ProtectedEffectAccess& access,
+                               invocation::InvocationOutputWriter&)
+    {
+        const auto& state = *value.TryGet<SState>();
+        auto& probe = *state.Probe;
+        ++probe.Calls;
+        probe.ReentryDenied = !probe.Owner->Stop();
+        if (probe.Throw)
+        {
+            throw std::runtime_error("test callback failure");
+        }
+
+        if (probe.Revoke && !probe.Owner->RevokeActiveAuthority())
+        {
+            return std::unexpected(std::make_error_code(std::errc::permission_denied));
+        }
+
+        const int request = 4;
+        int response = 0;
+        const auto performed =
+            access.Perform(*state.Operation, information::ValueView::Borrow(request),
+                           information::MutableValueView::Borrow(response));
+        if (!performed)
+        {
+            return performed;
+        }
+
+        if (response != request)
+        {
+            return std::unexpected(std::make_error_code(std::errc::io_error));
+        }
+
+        return {};
+    }
+
+    bool EnvironmentTests()
+    {
+        host::Environment env;
+        if (!Check(env.State() == host::EEnvironmentState::Created &&
+                       !env.CheckContributionCapacity(0) && !env.Stop() && env.Start() &&
+                       !env.Start() && env.CheckContributionCapacity(64) &&
+                       !env.CheckContributionCapacity(65) &&
+                       !env.CheckContributionCapacity(std::numeric_limits<std::size_t>::max()),
+                   "Lifecycle and capacity gates"))
+        {
+            return false;
+        }
+
+        const auto restricted =
+            host::ParseConfiguration(R"({"schema":1,"limits":{"max_contributions":1}})");
+        if (!restricted)
+        {
+            return false;
+        }
+
+        host::Environment independent(*restricted);
+        if (!Check(independent.Start() && independent.CheckContributionCapacity(1) &&
+                       !independent.CheckContributionCapacity(2) && independent.Stop() &&
+                       env.State() == host::EEnvironmentState::Running,
+                   "Independent environments and configuration"))
+        {
+            return false;
+        }
+
+        SProbe probe{&env};
+        const auto signature =
+            contract::ContractSignature::Create(
+                contract::ContractDescriptor::Create(
+                    information::ContractId::Parse("test.host.invoke").value(), {1, 0, 0})
+                    .value(),
+                {}, {})
+                .value();
+        const auto declarations =
+            contract::ContractDeclarations::Create(
+                signature.Descriptor(),
+                {contract::ContractProperty::Create(
+                     information::ContractPropertyId::Parse("test.effect").value(),
+                     contract::EContractPropertyKind::Effect,
+                     contract::EPropertyRequirement::Descriptive)
+                     .value(),
+                 contract::ContractProperty::Create(
+                     information::ContractPropertyId::Parse("test.authority").value(),
+                     contract::EContractPropertyKind::AuthorityRequirement,
+                     contract::EPropertyRequirement::Descriptive)
+                     .value()},
+                {.Effects = contract::EDeclarationCoverage::Complete,
+                 .Authority = contract::EDeclarationCoverage::Complete})
+                .value();
+        const auto view =
+            contract::ContractView::Create(signature, {.Declarations = std::cref(declarations)})
+                .value();
+        const auto descriptor =
+            contributions::ContributionDescriptor::Create(
+                information::ContributionId::Parse("test.host.native").value(), {1, 0, 0},
+                information::ContributionKindId::Parse("test.native").value())
+                .value();
+        const auto contribution = contributions::ContributionView::Create(descriptor, view).value();
+        const auto binding = contributions::ContributionBinding::Create(view, contribution).value();
+        auto operation = authority::ProtectedOperation::Create<STarget, int, int, Observe, Effect>(
+                             declarations, declarations.Properties()[0],
+                             information::Value::Make<STarget>(&probe))
+                             .value();
+        auto foreign = authority::ProtectedOperation::Create<STarget, int, int, Observe, Effect>(
+                           declarations, declarations.Properties()[0],
+                           information::Value::Make<STarget>(&probe))
+                           .value();
+        const auto& requirement = declarations.Properties()[1];
+        const std::array requirements{std::cref(requirement)};
+        const std::array mappings{authority::SEffectBinding{operation, requirements}};
+        const auto effects = authority::EffectBindings::Create(contribution, mappings).value();
+        const SState state{&probe, &operation};
+        const auto endpoint = invocation::ProtectedInvocationEndpoint::Create(
+                                  effects, Business, information::ValueView::Borrow(state))
+                                  .value();
+        const auto until = std::chrono::steady_clock::now() + std::chrono::minutes(1);
+        const host::SApprovedEffect approved{operation, requirement, until};
+        const auto copiedRequirement = requirement;
+        const invocation::SProtectedInvocationPolicy policy{.Admit = Admit};
+        const auto initialObservations = probe.Observations;
+
+        if (!Check(
+                !env.Invoke(binding, endpoint, {}, std::nullopt, policy) &&
+                    !env.Invoke(binding, endpoint, {}, approved) &&
+                    !env.Invoke(binding, endpoint, {},
+                                host::SApprovedEffect{foreign, requirement, until}, policy) &&
+                    !env.Invoke(binding, endpoint, {},
+                                host::SApprovedEffect{operation, copiedRequirement, until},
+                                policy) &&
+                    !env.Invoke(binding, endpoint, {},
+                                host::SApprovedEffect{operation, requirement,
+                                                      std::chrono::steady_clock::time_point::min()},
+                                policy) &&
+                    probe.Observations == initialObservations && probe.Admissions == 0 &&
+                    probe.Calls == 0 && probe.Effects == 0,
+                "Exact host approval and independent admission required"))
+        {
+            return false;
+        }
+
+        probe.Deny = true;
+        if (!Check(!env.Invoke(binding, endpoint, {}, approved, policy) && probe.Admissions == 1 &&
+                       probe.Calls == 0 && probe.Effects == 0,
+                   "Denied admission prevents business callback and effect"))
+        {
+            return false;
+        }
+
+        probe.Deny = false;
+        probe.Revoke = true;
+        if (!Check(!env.Invoke(binding, endpoint, {}, approved, policy) && probe.Effects == 0 &&
+                       probe.ReentryDenied && env.State() == host::EEnvironmentState::Running &&
+                       !env.RevokeActiveAuthority(),
+                   "Revocation before effect and cleanup"))
+        {
+            return false;
+        }
+
+        probe.Revoke = false;
+        probe.Throw = true;
+        bool threw = false;
+        try
+        {
+            static_cast<void>(env.Invoke(binding, endpoint, {}, approved, policy));
+        }
+        catch (const std::runtime_error&)
+        {
+            threw = true;
+        }
+
+        probe.Throw = false;
+        return Check(threw && env.State() == host::EEnvironmentState::Running &&
+                         !env.RevokeActiveAuthority() &&
+                         env.Invoke(binding, endpoint, {}, approved, policy) &&
+                         probe.Effects == 1 && !env.RevokeActiveAuthority() && env.Stop() &&
+                         env.State() == host::EEnvironmentState::Stopped && !env.Start() &&
+                         !env.Invoke(binding, endpoint, {}, approved, policy),
+                     "Exception cleanup, authorized effect and terminal stop");
+    }
+} // namespace
+
+int main(int argc, char** argv)
+{
+    if (argc != 2)
+    {
+        return EXIT_FAILURE;
+    }
+
+    return ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests() ? EXIT_SUCCESS
+                                                                            : EXIT_FAILURE;
+}

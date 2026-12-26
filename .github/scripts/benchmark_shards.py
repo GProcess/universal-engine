@@ -208,7 +208,7 @@ def run(role, build, workers):
     # All direct inputs of 'all' are compiled across the three workers.
     # Explicit core/app aliases satisfy the existing configured-tree checks
     # even when another role owns these default targets.
-    selected = sorted(set(groups[role]) | {"ue_core", "ue_app"})
+    selected = sorted(set(groups[role]) | {"ue_core", "ue_app", "ue_host"})
     subprocess.run(["cmake", "--build", str(build), "--parallel", str(workers),
                     "--target", *selected], check=True)
     leaves = verify_outputs(build, groups[role], plan)
@@ -216,7 +216,7 @@ def run(role, build, workers):
     # The existing CMake gate checks the complete CTest inventory and exact
     # config. Each actual workload executes sequentially in its own role.
     result = subprocess.run(["cmake", f"-DUE_BUILD_DIR={build}", "-DUE_QUALIFICATION=benchmarks",
-                             f"-DUE_CI_BENCHMARK_ROLE={role}", "-P", "cmake/Qualification.cmake"],
+                             f"-DUE_CI_BENCHMARK_ROLE={role}", "-DUE_EXPECT_HOST=ON", "-P", "cmake/Qualification.cmake"],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print(result.stdout, end="", flush=True)
     result.check_returncode()
