@@ -11,9 +11,10 @@ The roadmap translates the approved architecture into progressive
 functional increments, implementation milestones and qualification
 objectives.
 
-The primary objective is to realize the smallest justified
+The initial objective was to realize the smallest justified
 operational foundation satisfying the approved version 1.0
-requirements.
+requirements. Post-V1 milestones extend that foundation through
+explicitly approved increments.
 
 The roadmap may evolve according to implementation evidence.
 
@@ -93,6 +94,7 @@ was published on 2026-12-26 at the qualified revision
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Completed |
 | M07 | Composition and Recursive Extension | 0.6.0 | Completed |
 | M08 | Universal Foundation Qualification | 1.0.0 | Completed |
+| M09 | Operational Software Platform | 1.1.0 | Planned |
 
 ```mermaid
 flowchart TD
@@ -105,6 +107,7 @@ flowchart TD
     M06["M06 - Isolation and Distributed Interaction - 0.5.0"]
     M07["M07 - Composition and Recursive Extension - 0.6.0"]
     M08["M08 - Universal Foundation Qualification - 1.0.0"]
+    M09["M09 - Operational Software Platform - 1.1.0"]
 
     M00 --> M01
     M01 --> M02
@@ -114,6 +117,7 @@ flowchart TD
     M05 --> M06
     M06 --> M07
     M07 --> M08
+    M08 --> M09
 ```
 
 Target versions establish intended functional progression.
@@ -1063,6 +1067,97 @@ necessary.
 
 No claim of compatibility with every unknown future technology
 is established in advance.
+
+### 18.1. M09 - Operational Software Platform
+
+Target version: `1.1.0`, conditional on compatible public contract
+evolution under the unified versioning policy. This is a target, not a
+change to the current build identity or a release authorization.
+
+Approved 2026-12-26: M09-P01–P07. Enable users and external software to
+discover, select, configure, compose and invoke independent capabilities
+without programming a custom C++ host. Preserve direct independent SDK
+use, the existing CLI behavior and minimal mandatory core.
+
+Use progressive hybrid architecture: implement a local on-demand host
+first, with clean boundaries for future permanent services. Establish
+explicit authority before effects, separate trust from permission,
+retain effect-time checks, and refuse unsupported protection. Configuration
+and composition are potentially untrusted inputs; neither grants authority.
+Reuse V1 mechanisms and introduce optional integrations as justified.
+
+Scope: explicit configuration, host lifecycle, contribution discovery,
+extension management, generic invocation, machine-readable outputs,
+declarative reusable composition, representative native and external
+integrations, diagnostics and installed distribution experience.
+Deferred: permanent daemon, full GUI, marketplace, Universal Development,
+AI, cloud/clusters, mandatory database, general-purpose language, OS,
+kernel and firmware. Formats, CLI grammar, trust policy, exact contracts,
+resource thresholds and implementation organization remain detailed
+decision gates. No new mandatory core dependency is authorized.
+
+#### 18.1.1. Complete task plan
+
+| Task | Subject | Prerequisites | Scope | Deliverable and qualification | Status |
+| --- | --- | --- | --- | --- | --- |
+| 091 | Operational Platform Preflight | M08 and integrated planning gate | Inventory reusable V1 mechanisms, host responsibilities, interfaces, threat model, dependencies, scenarios and reference budgets; no speculative redesign. | Architecture and gap ledger; traceability, dependency graph, baseline measurements where applicable and detailed decision proposals. | Planned |
+| 092 | Host Assembly, Configuration and Authority | 091 | Independent local on-demand environments, bounded explicit configuration, policy, lifecycle, shutdown and diagnostics; no permanent service. | Minimal host; valid/invalid configuration, independent environments, default refusal and failure cleanup. | Planned |
+| 093 | Operational Discovery and Extension Lifecycle | 092 | Catalogs, metadata, compatibility, dependencies, trust, activation and explicit removal; no automatic installation or marketplace. | Operational contribution discovery and management; independent contributions, ambiguity, incompatibility, altered artifacts and active-reference removal controls. | Planned |
+| 094 | Generic Invocation and Command Interface | 093 | Contract selection, typed arguments, validation, results, errors, deadlines and machine-readable output; preserve V1 CLI. | Generic automatable command interface; multiple contributions, exact outputs, pre-effect refusal, bounds and observable errors. | Planned |
+| 095 | Declarative and Reusable Composition | 094 | Versioned declarative representation, references, inputs/outputs, sequence, conditions, bounded repetition and reuse; no new VM or general-purpose language. | Adapter reusing M07; saved/reloaded composition, both branches, recursion limits, malformed document and forbidden-effect controls. | Planned |
+| 096 | Representative Functional Integrations | 093, 094; final combined integration after 095 | At least two independent contributions including trusted native extension and explicitly selected external process integration; no arbitrary shell command execution. | Usable composable integrations; no core modification, real data exchange, independent effect observation and invalid input/authority refusal. | Planned |
+| 097 | Platform Usability, Distribution and Hardening | 095, 096 | Packaging, installation, migration, user configuration, documentation, diagnostics, confidentiality and resource measurements. | Installable platform and user journey; installed archive execution, independent SDK, dependency and compatibility checks, justified regressions only. | Planned |
+| 098 | Integrated Operational Platform Qualification | 091–097 | Integrated positive/negative scenarios, V1 contracts, security, portability, performance, distributions and independent audit; no publication. | Qualified candidate and evidence dossier satisfying M09-E01–E12, exact workflow and archive receipts. | Planned |
+
+```mermaid
+flowchart TD
+    A["091 Preflight"] --> B["092 Host and authority"]
+    B --> C["093 Discovery and lifecycle"]
+    C --> D["094 Generic invocation"]
+    D --> E["095 Declarative composition"]
+    D --> F["096 Functional integrations"]
+    E --> G["097 Distribution and hardening"]
+    F --> G
+    E -. "Combined integration" .-> F
+    G --> H["098 Integrated qualification"]
+    H --> I{"Explicit publication approval"}
+    I -->|"Approved"| J["Official release"]
+```
+
+Execute in dependency order. Independent contribution and test
+preparation may proceed after their necessary detailed contracts are
+approved; final 096 integration depends on 095. Documentation and
+test preparation may overlap where independent. No implementation
+starts before the integrated planning gate; no task bypasses applicable
+material decision or integration gates.
+
+#### 18.1.2. Exit criteria and evidence mapping
+
+| ID | Acceptance evidence | Tasks |
+| --- | --- | --- |
+| M09-E01 | Complete user journey without compiling a custom C++ host. | 092–098 |
+| M09-E02 | At least two independent contributions introduced without core modifications. | 093, 096 |
+| M09-E03 | Common discovery and invocation mechanism for contributions. | 093, 094 |
+| M09-E04 | Saved and reloaded composition executes with independently verifiable expected result. | 095, 096 |
+| M09-E05 | Forbidden effects refused and absence independently observed. | 092–096, 098 |
+| M09-E06 | Invalid inputs, exceeded limits and failures handled according to contracts. | 092–098 |
+| M09-E07 | V1 public consumers remain compatible within the declared contract guarantees. | 091–098 |
+| M09-E08 | Minimal SDK remains usable without the host or its functionality. | 091, 092, 097 |
+| M09-E09 | Applicable Windows/Linux profiles pass required qualification. | 097, 098 |
+| M09-E10 | CPU, memory, storage, startup and invocation costs measured and justified against references. | 091, 097, 098 |
+| M09-E11 | Independent user journey executed from actual installed distributions. | 097, 098 |
+| M09-E12 | Candidate identity and archives have integrated and independent evidence. | 098 |
+
+Task 091 establishes reference measurements and proposes justified
+quantitative acceptance thresholds where needed; no arbitrary numeric
+budgets are approved by this plan. Retain applicable V1 qualification;
+apply impact-based qualification, full required transition qualification
+and independent actual archive audits under the active workflow.
+The separate official publication gate follows 098. No approval of
+publication, new product repository or incompatible public contract is
+included.
+
+See the [approved planning record (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/m09-task-plan.md).
 
 ## 19. Approved Decisions
 

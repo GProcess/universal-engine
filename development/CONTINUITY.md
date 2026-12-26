@@ -17,8 +17,14 @@ consolidates the long-term scope, naming, twelve dimensions and prospective
 post-V1 horizons. The pre-V1 conceptual review is recorded in section 8.1
 of the vision; it found no demonstrated architectural blocker and is not
 a proof of total coverage. The V1 roadmap is complete.
-Next, [jointly review demonstrated universality](../docs/universal-vision.md#82-review-of-demonstrated-universality-at-v1)
-before selecting a post-V1 milestone. No new implementation plan is approved.
+The [post-V1 strategic review](../docs/universal-vision.md#83-approved-v1-strategic-review-2026-12-26)
+selected multidirectional orientation D and initial milestone A, M09.
+The maintainer approved M09-P01–P07 on 2026-12-26. See the
+[complete planning record](decisions/m09-task-plan.md) and
+[canonical roadmap](../docs/roadmap.md#181-m09---operational-software-platform).
+After this planning increment is qualified and integrated, resume
+Task 091 — Operational Platform Preflight. Detailed material choices
+and official publication require separate approval.
 
 ## Next material decision
 
