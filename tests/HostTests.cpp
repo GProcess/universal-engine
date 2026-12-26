@@ -52,6 +52,7 @@ namespace
               "{}",
               R"({"schema":2})",
               R"({"schema":1.0})",
+              R"({"schema":1e0})",
               R"({"schema":true})",
               R"({"schema":1,"schema":1})",
               R"({"schema":1,"sch\u0065ma":1})",
@@ -60,10 +61,15 @@ namespace
               R"({"schema":1,"limits":{"max_contributions":0}})",
               R"({"schema":1,"limits":{"max_contributions":1025}})",
               R"({"schema":1,"limits":{"max_contributions":-1}})",
+              R"({"schema":1,"limits":{"max_contributions":1.0}})",
+              R"({"schema":1,"limits":{"max_contributions":18446744073709551616}})",
               R"({"schema":1,"limits":{"max_contributions":1,"max_contributions":2}})",
               R"({"schema":1,"limits":{"unknown":[]}})",
               R"({"schema":1,"limits":{"unknown":{"a":{"b":{"c":1}}}}})",
               R"({"schema":1,})",
+              R"({"schema":1/* comment */})",
+              R"({"sch\uD800ema":1})",
+              R"({"sch\u0000ema":1})",
               R"({"schema":1} {})",
               "\xEF\xBB\xBF{\"schema\":1}",
               "{\"schema\":1,\"\xFF\":0}"})
@@ -132,6 +138,7 @@ namespace
         bool Deny = false;
         bool Revoke = false;
         bool Throw = false;
+        unsigned int Observations = 0;
         unsigned int Admissions = 0;
         unsigned int Calls = 0;
         unsigned int Effects = 0;
@@ -149,8 +156,9 @@ namespace
         const authority::ProtectedOperation* Operation;
     };
 
-    ue::TResult<void> Observe(const STarget&)
+    ue::TResult<void> Observe(const STarget& target)
     {
+        ++target.Probe->Observations;
         return {};
     }
 
@@ -301,6 +309,7 @@ namespace
         const host::SApprovedEffect approved{operation, requirement, until};
         const auto copiedRequirement = requirement;
         const invocation::SProtectedInvocationPolicy policy{.Admit = Admit};
+        const auto initialObservations = probe.Observations;
 
         if (!Check(
                 !env.Invoke(binding, endpoint, {}, std::nullopt, policy) &&
@@ -314,15 +323,17 @@ namespace
                                 host::SApprovedEffect{operation, requirement,
                                                       std::chrono::steady_clock::time_point::min()},
                                 policy) &&
-                    probe.Admissions == 0 && probe.Calls == 0,
+                    probe.Observations == initialObservations && probe.Admissions == 0 &&
+                    probe.Calls == 0 && probe.Effects == 0,
                 "Exact host approval and independent admission required"))
         {
             return false;
         }
 
         probe.Deny = true;
-        if (!Check(!env.Invoke(binding, endpoint, {}, approved, policy) && probe.Effects == 0,
-                   "Denied admission performs no effect"))
+        if (!Check(!env.Invoke(binding, endpoint, {}, approved, policy) &&
+                       probe.Admissions == 1 && probe.Calls == 0 && probe.Effects == 0,
+                   "Denied admission prevents business callback and effect"))
         {
             return false;
         }
