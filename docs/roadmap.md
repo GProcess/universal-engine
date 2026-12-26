@@ -1092,15 +1092,19 @@ declarative reusable composition, representative native and external
 integrations, diagnostics and installed distribution experience.
 Deferred: permanent daemon, full GUI, marketplace, Universal Development,
 AI, cloud/clusters, mandatory database, general-purpose language, OS,
-kernel and firmware. Formats, CLI grammar, trust policy, exact contracts,
-resource thresholds and implementation organization remain detailed
+kernel and firmware. The approved preflight selects a distinct optional on-demand host,
+independently owned environments, separate operator admission and
+scoped authority, strict versioned JSON at the host boundary, existing
+scalar integration profiles and resource/compatibility safeguards.
+Parser selection, CLI grammar, trust policy mechanics, exact contracts,
+resource thresholds and detailed implementation organization remain
 decision gates. No new mandatory core dependency is authorized.
 
 #### 18.1.1. Complete task plan
 
 | Task | Subject | Prerequisites | Scope | Deliverable and qualification | Status |
 | --- | --- | --- | --- | --- | --- |
-| 091 | Operational Platform Preflight | M08 and integrated planning gate | Inventory reusable V1 mechanisms, host responsibilities, interfaces, threat model, dependencies, scenarios and reference budgets; no speculative redesign. | Architecture and gap ledger; traceability, dependency graph, baseline measurements where applicable and detailed decision proposals. | Planned |
+| 091 | Operational Platform Preflight | M08 and integrated planning gate | Inventory reusable V1 mechanisms, host responsibilities, interfaces, threat model, dependencies, scenarios and reference budgets; no speculative redesign. | Architecture and gap ledger; traceability, reference measurements and approved OP-091-01–06 ([record, repository](https://github.com/GProcess/universal-engine/blob/main/development/decisions/091-operational-platform-preflight.md)). | Completed |
 | 092 | Host Assembly, Configuration and Authority | 091 | Independent local on-demand environments, bounded explicit configuration, policy, lifecycle, shutdown and diagnostics; no permanent service. | Minimal host; valid/invalid configuration, independent environments, default refusal and failure cleanup. | Planned |
 | 093 | Operational Discovery and Extension Lifecycle | 092 | Catalogs, metadata, compatibility, dependencies, trust, activation and explicit removal; no automatic installation or marketplace. | Operational contribution discovery and management; independent contributions, ambiguity, incompatibility, altered artifacts and active-reference removal controls. | Planned |
 | 094 | Generic Invocation and Command Interface | 093 | Contract selection, typed arguments, validation, results, errors, deadlines and machine-readable output; preserve V1 CLI. | Generic automatable command interface; multiple contributions, exact outputs, pre-effect refusal, bounds and observable errors. | Planned |

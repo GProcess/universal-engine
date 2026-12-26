@@ -22,9 +22,12 @@ selected multidirectional orientation D and initial milestone A, M09.
 The maintainer approved M09-P01–P07 on 2026-12-26. See the
 [complete planning record](decisions/m09-task-plan.md) and
 [canonical roadmap](../docs/roadmap.md#181-m09---operational-software-platform).
-After this planning increment is qualified and integrated, resume
-Task 091 — Operational Platform Preflight. Detailed material choices
-and official publication require separate approval.
+The [planning gate](https://github.com/GProcess/universal-engine/pull/124#issuecomment-8087568299)
+is qualified and integrated at `18bc0bae6204cd16f6dc96dfb8e073002283672e`.
+The maintainer approved [OP-091-01–06](decisions/091-operational-platform-preflight.md)
+on 2026-12-26. After qualification and integration of Task 091,
+resume Task 092 — Host Assembly, Configuration and Authority.
+Detailed material choices and official publication require separate approval.
 
 ## Next material decision
 
