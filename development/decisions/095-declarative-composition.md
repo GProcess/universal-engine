@@ -148,3 +148,31 @@ inspect exact canonical representations and effect coverage, and check
 the unchanged native-entry marker. Apply the reference formatter's
 reported diff for the preceding candidate. No new test pass or
 integration is claimed until the actual hosted results are inspected.
+
+## Fifth implementation increment — executable M07 associations
+
+Build address-stable private executable owners above the compiled
+structural graphs. Each sequence node receives one explicit binding
+and endpoint from its caller, checked against the exact selected
+contribution identity, origin, version and contract facets. Protected
+leaves must use protected endpoints without captured authority.
+Reused graphs borrow stable child endpoints and explicit step order;
+repetition reuses the separately named state-output sequence variant.
+The host-owned predicate implements only the two approved scalar
+comparisons. Construct actual SequencePlan, ControlPlan and composed
+endpoints, then use RecursiveExecution for structural validation and
+execution with the approved expansion limits and explicit depth-first
+call-site scope arrays. No replacement interpreter is introduced.
+
+All three admission policies are required. The executable does not
+issue grants, load modules or own publication leases. A trusted caller
+must retain actual leaf leases, endpoint state and the structural
+owners until dependent results are destroyed, and provide current
+scope/admission policy. Local test endpoints exercise the bounded
+repetition acceptance case (40, 42, 39), missing scope/admission,
+deadline refusal and independent callback counts without native
+loading. These are adapter tests, not live session or authority
+qualification. Live native publication dispatch, grant issuance and
+revocation, command/outcome integration and full acceptance remain
+outstanding. Hosted compilation and tests for this increment are
+pending.

@@ -1,4 +1,5 @@
 #include "../app/host/Commands.hpp"
+#include "../app/host/CompositionExecution.hpp"
 #include "../app/host/CompositionSelection.hpp"
 #include "../app/host/CompositionStructure.hpp"
 #include "../examples/sdk-consumer/NativePublicationFixture.hpp"
@@ -166,6 +167,117 @@ namespace
         policy.Modules = original;
     }
 
+    struct SCompositionProbe
+    {
+        const NativeRepresentation* Representation;
+        std::size_t* Calls;
+    };
+
+    TResult<void> Increment(ValueView state, ArgumentSequenceView inputs,
+                            InvocationOutputWriter& writer)
+    {
+        const auto* probe = state.TryGet<SCompositionProbe>();
+        const auto* value = inputs.size() == 1
+                                ? inputs.front().Value.NativeView().TryGet<std::uint64_t>()
+                                : nullptr;
+        if (!probe || !value || *value == UINT64_MAX)
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        ++*probe->Calls;
+        auto output = Take(SemanticValue::Bind(
+            *probe->Representation, Value::Make<std::uint64_t>(*value + 1)));
+        return writer.Add("output", std::move(output));
+    }
+
+    TResult<void> AdmitSequence(const composition::CompositionDefinition&, ArgumentSequenceView)
+    {
+        return {};
+    }
+
+    TResult<void> AdmitControl(ContractView, ArgumentSequenceView)
+    {
+        return {};
+    }
+
+    TResult<void> AdmitComposed(const ContributionBinding& binding,
+                                const composition::SComposedEndpoint& endpoint,
+                                ArgumentSequenceView, SArgumentValidationPolicy)
+    {
+        if (&binding.Contribution().Descriptor() != &endpoint.Contribution.Descriptor())
+            return std::unexpected(std::make_error_code(std::errc::permission_denied));
+        return {};
+    }
+
+    void ExecutableCompositionTests(const host::SProfile& profile, const Definitions& definitions,
+                                    const std::filesystem::path& marker)
+    {
+        const std::string source =
+            R"({"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},)"
+            R"("entry":"root","definitions":[{"name":"inc","kind":"sequence","nodes":[)"
+            R"({"name":"step","contribution":{"id":"demo.scalar","version":"1.0.0"},)"
+            R"("contract":{"id":"demo.scalar_contract","version":"1.0.0"},)"
+            R"("inputs":{"input":{"input":"input"}}}],)"
+            R"("outputs":{"output":{"node":"step","output":"output"}}},)"
+            R"({"name":"root","kind":"repetition","max_iterations":2,)"
+            R"("predicate":{"input":"input","op":"less_than",)"
+            R"("constant":{"type":"uint64","value":"42"}},)"
+            R"("body":{"definition":"inc","inputs":{"input":"input"},)"
+            R"("outputs":{"input":"output"}},)"
+            R"("finalizer":{"definition":"inc","inputs":{"input":"input"},)"
+            R"("outputs":{"output":"output"}}}]})";
+        const auto plan = Take(host::ParseCompositionPlan(source));
+        const auto selection = Take(host::SelectCompositionPlan(profile, plan, 4));
+        const auto structure = Take(host::CompileCompositionStructure(plan, selection));
+        const auto& selected = selection.Leaves.front().Selected;
+        const auto& offer = *selected.Offer;
+        // Test-only local endpoint with the exact declared identity. This is
+        // not a native publication or an integration/authority test.
+        auto descriptor = Take(ContributionDescriptor::Create(
+            offer.Id, offer.Version, offer.Kind, selected.Module->Declaration.Id()));
+        const auto contribution = Take(ContributionView::Create(descriptor, offer.Contract));
+        const auto binding = Take(ContributionBinding::Create(offer.Contract, contribution));
+        std::size_t calls = 0;
+        const SCompositionProbe state{&definitions.Rep, &calls};
+        const auto endpoint =
+            Take(InvocationEndpoint::Create(contribution, Increment, ValueView::Borrow(state)));
+        const std::array leaves{host::SExecutionLeaf{
+            0, {0, binding, composition::SNativeSequenceEndpoint{endpoint, InvokePolicy}}}};
+        constexpr host::SCompositionPolicies policies{
+            {AdmitSequence, nullptr, {true}},
+            {AdmitControl, nullptr, {true}},
+            {AdmitComposed, nullptr, {true}}};
+        const auto executable =
+            Take(host::CompileExecutableComposition(plan, *structure, selection, leaves, policies));
+        const std::array<authority::AuthorityScopeView, 1> empty{};
+        const std::array scopes{
+            composition::ComposedScope{composition::SControlScopes{empty, empty, empty}}};
+        Check(executable->Validate(scopes) && calls == 0);
+        Check(!executable->Validate({}) && calls == 0);
+        Check(!host::CompileExecutableComposition(plan, *structure, selection, {}, policies));
+        Check(!host::CompileExecutableComposition(plan, *structure, selection, leaves, {}));
+        const auto exercise = [&](std::uint64_t input, std::uint64_t expected,
+                                  std::size_t expectedCalls, std::size_t completed)
+        {
+            calls = 0;
+            const auto result = executable->Execute(Inputs(definitions, input), scopes);
+            Check(result && result->CompletedInvocations() == completed && calls == expectedCalls);
+            const auto outputs = result->Arguments();
+            Check(outputs.size() == 1 && outputs.front().Name == "output");
+            const auto* scalar = outputs.front().Value.NativeView().TryGet<std::uint64_t>();
+            Check(scalar && *scalar == expected);
+        };
+        exercise(40, 43, 3, 6);
+        exercise(42, 43, 1, 2);
+        calls = 0;
+        const std::uint64_t initial = 39;
+        const auto failure = executable->Execute(Inputs(definitions, initial), scopes);
+        Check(!failure && failure.error().Error == std::errc::value_too_large && calls == 2);
+        calls = 0;
+        const auto stopped = executable->Execute(
+            Inputs(definitions, initial), scopes, {{}, host::Clock::time_point::min()});
+        Check(!stopped && stopped.error().Error == std::errc::timed_out && calls == 0);
+        Check(Marker(marker).empty());
+    }
+
     void PlanSelectionTests(const host::SProfile& profile, const Definitions& definitions,
                             const std::filesystem::path& marker)
     {
@@ -298,6 +410,7 @@ namespace
               host::EDiscoveryError::Capacity);
         Check(small.Stop());
         PlanSelectionTests(profile, definitions, marker);
+        ExecutableCompositionTests(profile, definitions, marker);
         Refusals(owner, profile, definitions);
         Check(Marker(marker).empty());
         TestContext context{owner, profile, {}};

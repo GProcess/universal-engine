@@ -27,6 +27,7 @@ add_library(ue_host_support STATIC
     app/host/CompositionPlan.cpp
     app/host/CompositionSelection.cpp
     app/host/CompositionStructure.cpp
+    app/host/CompositionExecution.cpp
     app/host/ConfigurationFile.cpp
     app/host/Environment.cpp
     app/host/Discovery.cpp
