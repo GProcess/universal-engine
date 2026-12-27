@@ -146,11 +146,7 @@ namespace ue::host
                 }
                 if (!effect || !requirement)
                     return std::unexpected(Invalid);
-                auto operation =
-                    authority::ProtectedOperation::Create<NativeLeaf*, std::uint64_t, std::uint64_t,
-                                                          CheckTarget, Perform>(
-                        std::cref(declarations), std::cref(*effect),
-                        information::Value::Make<NativeLeaf*>(this));
+                auto operation = BindOperation(declarations, *effect);
                 if (!operation)
                     return std::unexpected(operation.error());
                 Operation_.emplace(std::move(*operation));
@@ -181,6 +177,10 @@ namespace ue::host
             }
 
         private:
+            TResult<authority::ProtectedOperation>
+            BindOperation(const contract::ContractDeclarations& declarations,
+                          const contract::ContractProperty& effect);
+
             static NativeLeaf* From(information::ValueView state) noexcept
             {
                 const auto* pointer = state.TryGet<NativeLeaf*>();
@@ -367,6 +367,17 @@ namespace ue::host
             std::optional<invocation::InvocationEndpoint> Native_;
             std::optional<invocation::ProtectedInvocationEndpoint> Protected_;
         };
+
+        // Instantiate the constrained factory after both callbacks are defined.
+        TResult<authority::ProtectedOperation>
+        NativeLeaf::BindOperation(const contract::ContractDeclarations& declarations,
+                                  const contract::ContractProperty& effect)
+        {
+            return authority::ProtectedOperation::Create<NativeLeaf*, std::uint64_t, std::uint64_t,
+                                                         CheckTarget, Perform>(
+                std::cref(declarations), std::cref(effect),
+                information::Value::Make<NativeLeaf*>(this));
+        }
 
         TResult<void> AdmitSequence(const comp::CompositionDefinition& definition, Inputs)
         {
