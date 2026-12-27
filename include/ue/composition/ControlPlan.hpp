@@ -339,9 +339,11 @@ namespace ue::composition
         }
 
     private:
+        friend class RecursiveExecution;
         [[nodiscard]] ControlResult ExecuteImpl(contract::ArgumentSequenceView inputs,
                                                 SControlPolicy policy, SSequenceControl control,
-                                                std::optional<SControlScopes> scopes) const
+                                                std::optional<SControlScopes> scopes,
+                                                std::size_t* predicates = nullptr) const
         {
             using Phase = EControlPhase;
             if (const auto checked = CheckAssociations(); !checked)
@@ -426,10 +428,14 @@ namespace ue::composition
                         Predicate_, scopes ? scopes->Predicate : SequenceAuthorityScopes{});
                     if (!evaluated)
                     {
+                        if (predicates)
+                            *predicates += evaluated.error().CompletedNodes;
                         return ChildFailure(Phase::Predicate, evaluated.error(), result);
                     }
 
                     result.Invocations_ += Predicate_.Plan.get().Steps().size();
+                    if (predicates)
+                        *predicates += Predicate_.Plan.get().Steps().size();
                     const auto arguments = evaluated->Arguments();
                     const auto* value =
                         arguments.size() == 1 &&

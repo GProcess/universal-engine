@@ -14,10 +14,11 @@
 #pragma warning(pop)
 #endif
 
+#include "CompositionRequest.hpp"
+#include "DocumentLexical.hpp"
 #include "Request.hpp"
 
 #include <array>
-#include <charconv>
 #include <expected>
 #include <new>
 #include <system_error>
@@ -29,92 +30,15 @@ namespace ue::host
     {
         using Json = nlohmann::json;
 
-        template <typename T> bool Decimal(std::string_view text, T& value) noexcept
-        {
-            if (text.empty() || (text.size() > 1 && text.front() == '0'))
-                return false;
-            const auto* end = text.data() + text.size();
-            const auto result = std::from_chars(text.data(), end, value);
-            return result.ec == std::errc{} && result.ptr == end;
-        }
+        using detail::Decimal;
+        using detail::Identifier;
+        using detail::Version;
 
-        bool Version(std::string_view text, SVersion& version) noexcept
-        {
-            for (auto* part : {&version.Major, &version.Minor})
-            {
-                const auto dot = text.find('.');
-                if (dot == text.npos || !Decimal(text.substr(0, dot), *part))
-                    return false;
-                text.remove_prefix(dot + 1);
-            }
-            return Decimal(text, version.Patch);
-        }
-
-        template <typename Id> bool Identifier(std::string_view text, Id& target)
-        {
-            if (text.size() > 127)
-                return false;
-            auto id = Id::Parse(text);
-            if (!id)
-                return false;
-            target = std::move(*id);
-            return true;
-        }
-
-        // Each object occurs at most once. A key belongs to one exact object
-        // and must be consumed by its declared scalar or nested object.
-        enum class EField
-        {
-            None,
-            Config,
-            Request,
-            Schema,
-            Limits,
-            Maximum,
-            Contribution,
-            Contract,
-            Inputs,
-            Input,
-            Type,
-            Value,
-            ContributionId,
-            ContributionVersion,
-            ContractId,
-            ContractVersion,
-            Timeout,
-            Count
-        };
-
-        struct SField
-        {
-            EField Parent;
-            std::string_view Name;
-            EField Field;
-        };
-
-        constexpr SField Fields[] = {
-            {EField::Config, "schema", EField::Schema},
-            {EField::Config, "limits", EField::Limits},
-            {EField::Limits, "max_contributions", EField::Maximum},
-            {EField::Request, "schema", EField::Schema},
-            {EField::Request, "contribution", EField::Contribution},
-            {EField::Request, "contract", EField::Contract},
-            {EField::Request, "inputs", EField::Inputs},
-            {EField::Request, "timeout_ms", EField::Timeout},
-            {EField::Contribution, "id", EField::ContributionId},
-            {EField::Contribution, "version", EField::ContributionVersion},
-            {EField::Contract, "id", EField::ContractId},
-            {EField::Contract, "version", EField::ContractVersion},
-            {EField::Inputs, "input", EField::Input},
-            {EField::Input, "type", EField::Type},
-            {EField::Input, "value", EField::Value},
-        };
-
-        class DocumentSax final : public nlohmann::json_sax<Json>
+        // One text-only SAX instantiation for every host grammar.
+        class JsonReader final : public nlohmann::json_sax<Json>
         {
         public:
-            explicit DocumentSax(SRequest* request) noexcept
-                : Request_(request), Pending_(request ? EField::Request : EField::Config)
+            explicit JsonReader(detail::DocumentHandler& handler) noexcept : Handler_(handler)
             {
             }
             bool null() override
@@ -137,13 +61,33 @@ namespace ue::host
             {
                 return false;
             }
+            bool number_unsigned(number_unsigned_t value) override
+            {
+                return Handler_.Unsigned(value);
+            }
+            bool string(string_t& value) override
+            {
+                return Handler_.String(value);
+            }
+            bool key(string_t& name) override
+            {
+                return Handler_.Key(name);
+            }
+            bool start_object(std::size_t) override
+            {
+                return Handler_.StartObject();
+            }
+            bool end_object() override
+            {
+                return Handler_.EndObject();
+            }
             bool start_array(std::size_t) override
             {
-                return false;
+                return Handler_.StartArray();
             }
             bool end_array() override
             {
-                return false;
+                return Handler_.EndArray();
             }
             bool parse_error(std::size_t, const std::string&,
                              const nlohmann::detail::exception&) override
@@ -151,7 +95,89 @@ namespace ue::host
                 return false;
             }
 
-            bool number_unsigned(number_unsigned_t value) override
+        private:
+            detail::DocumentHandler& Handler_;
+        };
+
+        // Each object occurs at most once. A key belongs to one exact object
+        // and must be consumed by its declared scalar or nested object.
+        enum class EField
+        {
+            None,
+            Config,
+            Request,
+            CompositionRequest,
+            Schema,
+            Limits,
+            Maximum,
+            Contribution,
+            Contract,
+            Inputs,
+            Input,
+            Type,
+            Value,
+            ContributionId,
+            ContributionVersion,
+            ContractId,
+            ContractVersion,
+            Plan,
+            PlanId,
+            PlanVersion,
+            Timeout,
+            Count
+        };
+
+        struct SField
+        {
+            EField Parent;
+            std::string_view Name;
+            EField Field;
+        };
+
+        constexpr SField Fields[] = {
+            {EField::Config, "schema", EField::Schema},
+            {EField::Config, "limits", EField::Limits},
+            {EField::Limits, "max_contributions", EField::Maximum},
+            {EField::Request, "schema", EField::Schema},
+            {EField::Request, "contribution", EField::Contribution},
+            {EField::Request, "contract", EField::Contract},
+            {EField::Request, "inputs", EField::Inputs},
+            {EField::Request, "timeout_ms", EField::Timeout},
+            {EField::CompositionRequest, "schema", EField::Schema},
+            {EField::CompositionRequest, "plan", EField::Plan},
+            {EField::CompositionRequest, "inputs", EField::Inputs},
+            {EField::CompositionRequest, "timeout_ms", EField::Timeout},
+            {EField::Plan, "id", EField::PlanId},
+            {EField::Plan, "version", EField::PlanVersion},
+            {EField::Contribution, "id", EField::ContributionId},
+            {EField::Contribution, "version", EField::ContributionVersion},
+            {EField::Contract, "id", EField::ContractId},
+            {EField::Contract, "version", EField::ContractVersion},
+            {EField::Inputs, "input", EField::Input},
+            {EField::Input, "type", EField::Type},
+            {EField::Input, "value", EField::Value},
+        };
+
+        class DocumentSax final : public detail::DocumentHandler
+        {
+        public:
+            DocumentSax(SRequest* request, SCompositionRequest* composition) noexcept
+                : Request_(request), Composition_(composition),
+                  Pending_(composition ? EField::CompositionRequest
+                           : request   ? EField::Request
+                                       : EField::Config)
+            {
+            }
+            bool StartArray() override
+            {
+                return false;
+            }
+            bool EndArray() override
+            {
+                return false;
+            }
+
+            bool Unsigned(std::uint64_t value) override
             {
                 if (!Event())
                     return false;
@@ -165,39 +191,46 @@ namespace ue::host
                     Maximum_ = static_cast<std::size_t>(value);
                     return true;
                 case EField::Timeout:
-                    if (!Request_ || value < 1 || value > 60000)
+                    if ((!Request_ && !Composition_) || value < 1 || value > 60000)
                         return false;
-                    Request_->TimeoutMs = static_cast<std::uint32_t>(value);
+                    if (Request_)
+                        Request_->TimeoutMs = static_cast<std::uint32_t>(value);
+                    else
+                        Composition_->TimeoutMs = static_cast<std::uint32_t>(value);
                     return true;
                 default:
                     return false;
                 }
             }
 
-            bool string(string_t& text) override
+            bool String(std::string& text) override
             {
-                if (!Event() || !Request_)
+                if (!Event() || (!Request_ && !Composition_))
                     return false;
                 switch (std::exchange(Pending_, EField::None))
                 {
                 case EField::ContributionId:
-                    return Identifier(text, Request_->Contribution);
+                    return Request_ && Identifier(text, Request_->Contribution);
                 case EField::ContractId:
-                    return Identifier(text, Request_->Contract);
+                    return Request_ && Identifier(text, Request_->Contract);
                 case EField::ContributionVersion:
-                    return Version(text, Request_->ContributionVersion);
+                    return Request_ && Version(text, Request_->ContributionVersion);
                 case EField::ContractVersion:
-                    return Version(text, Request_->ContractVersion);
+                    return Request_ && Version(text, Request_->ContractVersion);
+                case EField::PlanId:
+                    return Composition_ && Identifier(text, Composition_->Plan);
+                case EField::PlanVersion:
+                    return Composition_ && Version(text, Composition_->PlanVersion);
                 case EField::Type:
                     return text == "uint64";
                 case EField::Value:
-                    return Decimal(text, Request_->Input);
+                    return Decimal(text, Request_ ? Request_->Input : Composition_->Input);
                 default:
                     return false;
                 }
             }
 
-            bool start_object(std::size_t) override
+            bool StartObject() override
             {
                 if (!Event() || Depth_ >= MaximumDocumentDepth)
                     return false;
@@ -210,7 +243,7 @@ namespace ue::host
                 return false;
             }
 
-            bool key(string_t& name) override
+            bool Key(std::string& name) override
             {
                 if (!Event() || !Depth_ || Pending_ != EField::None ||
                     name.size() > MaximumKeyBytes)
@@ -228,7 +261,7 @@ namespace ue::host
                 return false;
             }
 
-            bool end_object() override
+            bool EndObject() override
             {
                 if (!Event() || Pending_ != EField::None || !Depth_)
                     return false;
@@ -256,6 +289,7 @@ namespace ue::host
                 return ++Events_ <= MaximumDocumentEvents;
             }
             SRequest* Request_;
+            SCompositionRequest* Composition_;
             EField Pending_;
             std::array<EField, MaximumDocumentDepth> Stack_{};
             std::array<bool, static_cast<std::size_t>(EField::Count)> Seen_{};
@@ -264,7 +298,8 @@ namespace ue::host
             std::size_t Maximum_ = Configuration{}.MaxContributions();
         };
 
-        TResult<std::size_t> Parse(std::string_view bytes, SRequest* request) noexcept
+        TResult<std::size_t> Parse(std::string_view bytes, SRequest* request,
+                                   SCompositionRequest* composition = nullptr) noexcept
         {
             if (bytes.size() > MaximumDocumentBytes)
                 return std::unexpected(std::make_error_code(std::errc::file_too_large));
@@ -275,10 +310,8 @@ namespace ue::host
                 return std::unexpected(invalid);
             try
             {
-                DocumentSax sax{request};
-                if (!Json::sax_parse(bytes.begin(), bytes.end(), &sax, Json::input_format_t::json,
-                                     true, false) ||
-                    !sax.Complete())
+                DocumentSax sax{request, composition};
+                if (!detail::ParseJson(bytes, sax) || !sax.Complete())
                     return std::unexpected(invalid);
                 return sax.Maximum();
             }
@@ -293,6 +326,13 @@ namespace ue::host
         }
     } // namespace
 
+    bool detail::ParseJson(std::string_view bytes, DocumentHandler& handler)
+    {
+        JsonReader sax{handler};
+        return Json::sax_parse(bytes.begin(), bytes.end(), &sax, Json::input_format_t::json, true,
+                               false);
+    }
+
     TResult<Configuration> ParseConfiguration(std::string_view bytes) noexcept
     {
         const auto maximum = Parse(bytes, nullptr);
@@ -305,6 +345,14 @@ namespace ue::host
     {
         SRequest request;
         if (const auto parsed = Parse(bytes, &request); !parsed)
+            return std::unexpected(parsed.error());
+        return request;
+    }
+
+    TResult<SCompositionRequest> ParseCompositionRequest(std::string_view bytes) noexcept
+    {
+        SCompositionRequest request;
+        if (const auto parsed = Parse(bytes, nullptr, &request); !parsed)
             return std::unexpected(parsed.error());
         return request;
     }

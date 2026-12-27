@@ -35,7 +35,10 @@ The maintainer approved [DL-093-01–06](decisions/093-operational-discovery.md)
 on 2026-12-26. [Task 093 qualified and closed](https://github.com/GProcess/universal-engine/pull/128#issuecomment-8120026082)
 at `4232cdd2639074b9e585ba63491412f2cb0dad0c`.
 The maintainer approved [IC-094-01–06](decisions/094-generic-invocation.md)
-on 2026-12-27. Resume Task 094 from its latest verified PR evidence.
+on 2026-12-27. [Task 094 qualified and closed](https://github.com/GProcess/universal-engine/pull/129#issuecomment-8121601103)
+at `ae606c59bb488736082619de2fda422054796df9`.
+The maintainer approved [DC-095-01–06](decisions/095-declarative-composition.md).
+Resume Task 095 from the actual branch and PR evidence.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

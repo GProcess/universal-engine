@@ -17,6 +17,11 @@
 #include <expected>
 #include <system_error>
 
+namespace ue::extension::detail
+{
+    class NativeCompositionAccess;
+}
+
 namespace ue::invocation
 {
     class ProtectedEffectAccess;
@@ -161,6 +166,7 @@ namespace ue::invocation
         }
 
     private:
+        friend class ue::extension::detail::NativeCompositionAccess;
         friend InvocationResult InvokeProtected(const contributions::ContributionBinding&,
                                                 const ProtectedInvocationEndpoint&,
                                                 contract::ArgumentSequenceView,

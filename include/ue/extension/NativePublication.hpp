@@ -367,6 +367,7 @@ namespace ue::extension
     private:
         friend class NativeLifetime;
         friend class NativeReplacement;
+        friend class detail::NativeCompositionAccess;
         static constexpr std::size_t MaxEntries = 1024;
 
         struct Entry
@@ -601,8 +602,8 @@ namespace ue::extension
             return Call(*call, inputs, writer, &effect);
         }
 
-        template <typename Execute>
-        [[nodiscard]] NativeInvocationResult
+        template <typename Output = invocation::InvocationOutputs, typename Execute>
+        [[nodiscard]] std::expected<Output, SNativeInvocationFailure>
         InvokeChecked(const contributions::ContributionBinding& binding, std::uint32_t profile,
                       const SHostEvidence& evidence, STrustPolicy trust, SActivationPolicy policy,
                       const Execute& execute)
@@ -647,7 +648,10 @@ namespace ue::extension
                 if (!result)
                     return std::unexpected(
                         SNativeInvocationFailure{result.error(), state.Called, state.Status});
-                return std::move(*result);
+                if constexpr (std::is_void_v<Output>)
+                    return {};
+                else
+                    return std::move(*result);
             }
             catch (const std::bad_alloc&)
             {

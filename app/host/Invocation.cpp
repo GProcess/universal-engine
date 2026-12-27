@@ -1,5 +1,7 @@
 #include "Discovery.hpp"
 
+#include "CompositionSelection.hpp"
+
 #include <algorithm>
 #include <array>
 #include <utility>
@@ -65,31 +67,6 @@ namespace ue::host
             return endpoint.Effects().CheckAuthority(scope);
         }
 
-        ECode DiscoveryCode(EDiscoveryError failure) noexcept
-        {
-            using enum EDiscoveryError;
-            switch (failure)
-            {
-            case None:
-                return ECode::Ok;
-            case Deadline:
-                return ECode::DeadlineExceeded;
-            case Resources:
-            case Capacity:
-                return ECode::LimitExceeded;
-            case Trust:
-                return ECode::Denied;
-            case Inventory:
-            case Incompatible:
-            case Dependencies:
-            case Verification:
-                return ECode::Incompatible;
-            case Observation:
-                return ECode::InternalError;
-            default:
-                return ECode::ActivationFailed;
-            }
-        }
     } // namespace
 
     // One synchronous visitor. No borrowed view, operation, grant or producer
@@ -111,35 +88,13 @@ namespace ue::host
                 return {ECode::Denied, EPhase::Admission};
             if (!FitsInventory({&Profile_, 1}, Owner_.Config_.MaxContributions()))
                 return {ECode::LimitExceeded, EPhase::Selection};
-            for (const auto& module : Profile_.Modules)
-                for (const auto& offer : module.Offers)
-                {
-                    if (offer.Id != Request_.Contribution ||
-                        !information::VersionsEqual(offer.Version, Request_.ContributionVersion))
-                        continue;
-                    if (Offer_)
-                        return {ECode::Ambiguous, EPhase::Selection};
-                    Offer_ = &offer;
-                    Module_ = &module;
-                }
-            if (!Offer_)
-                return {ECode::NotFound, EPhase::Selection};
-            const auto contract = Offer_->Contract;
-            const auto& descriptor = contract.Signature().Descriptor();
-            if (descriptor.Id() != Request_.Contract ||
-                !information::VersionsEqual(descriptor.Version(), Request_.ContractVersion) ||
-                contract::detail::ClassifyScalarProfile(contract) == Profile::Unsupported)
-                return {ECode::Incompatible, EPhase::Selection};
-            const auto matches = [&](contract::ContractView candidate)
-            {
-                if (!candidate.CheckAssociations())
-                    return false;
-                const auto& id = candidate.Signature().Descriptor();
-                return id.Id() == descriptor.Id() &&
-                       information::VersionsEqual(id.Version(), descriptor.Version());
-            };
-            if (std::ranges::count_if(Profile_.Contracts, matches) != 1)
-                return {ECode::Ambiguous, EPhase::Selection};
+            const auto selected =
+                SelectOffer(Profile_, Request_.Contribution, Request_.ContributionVersion,
+                            Request_.Contract, Request_.ContractVersion);
+            if (!selected)
+                return {selected.error(), EPhase::Selection};
+            Offer_ = selected->Offer;
+            Module_ = selected->Module;
             if (!Profile_.Invocation.Admit)
                 return {ECode::Denied, EPhase::Admission};
 

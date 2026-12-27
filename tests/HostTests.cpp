@@ -1,3 +1,5 @@
+#include "../app/host/CompositionPlan.hpp"
+#include "../app/host/CompositionRequest.hpp"
 #include "../app/host/Configuration.hpp"
 #include "../app/host/Environment.hpp"
 #include "../app/host/Request.hpp"
@@ -102,6 +104,179 @@ namespace
                      "Strict request framing");
     }
 
+    bool CompositionRequestTests()
+    {
+        const std::string source =
+            R"({"schema":1,"plan":{"id":"demo.plan","version":"4294967295.0.1"},)"
+            R"("inputs":{"input":{"type":"uint64","value":"18446744073709551615"}},"timeout_ms":1})";
+        const auto replace = [&](std::string_view from, std::string_view to)
+        {
+            auto bytes = source;
+            bytes.replace(bytes.find(from), from.size(), to);
+            return bytes;
+        };
+        const auto exact = host::ParseCompositionRequest(source);
+        const auto reordered = host::ParseCompositionRequest(
+            R"({"timeout_ms":60000,"inputs":{"input":{"value":"0","type":"uint64"}},)"
+            R"("plan":{"version":"0.0.0","id":"demo.plan"},"schema":1})");
+        if (!Check(exact && exact->Plan.Text() == "demo.plan" &&
+                       exact->PlanVersion.Major == UINT32_MAX && exact->PlanVersion.Minor == 0 &&
+                       exact->PlanVersion.Patch == 1 && exact->Input == UINT64_MAX &&
+                       exact->TimeoutMs == 1 && reordered && reordered->Input == 0 &&
+                       reordered->TimeoutMs == 60000 && reordered->PlanVersion.Major == 0 &&
+                       !host::ParseRequest(source) && !host::ParseConfiguration(source),
+                   "Exact and distinct composition request"))
+            return false;
+
+        const auto maxId = std::string{"a."} + std::string(125, 'b');
+        auto padded = source;
+        padded.resize(host::MaximumDocumentBytes, ' ');
+        if (!Check(host::ParseCompositionRequest(replace("demo.plan", maxId)) &&
+                       !host::ParseCompositionRequest(replace("demo.plan", maxId + "b")) &&
+                       host::ParseCompositionRequest(padded) &&
+                       !host::ParseCompositionRequest(padded + " "),
+                   "Composition request bounds"))
+            return false;
+
+        for (const auto& pair :
+             std::initializer_list<std::pair<std::string_view, std::string_view>>{
+                 {"demo.plan", "demo..plan"},
+                 {"demo.plan", "demo.Plan"},
+                 {"4294967295.0.1", "4294967296.0.1"},
+                 {"4294967295.0.1", "1.00.0"},
+                 {"4294967295.0.1", "1.0.0.0"},
+                 {"18446744073709551615", "18446744073709551616"},
+                 {"18446744073709551615", "01"},
+                 {"18446744073709551615", "-1"},
+                 {"uint64", "int64"},
+                 {R"("value":"18446744073709551615")", R"("value":42)"},
+                 {R"("plan":)", R"("contribution":)"},
+                 {R"("plan":)", R"("grant":true,"plan":)"},
+                 {R"("id":"demo.plan")", R"("id":"demo.plan","i\u0064":"demo.other")"},
+                 {R"("schema":1,)", ""},
+                 {R"(,"version":"4294967295.0.1")", ""},
+                 {R"("timeout_ms":1)", R"("timeout_ms":0)"},
+                 {R"("timeout_ms":1)", R"("timeout_ms":60001)"},
+                 {R"("timeout_ms":1)", R"("timeout_ms":1.0)"},
+                 {R"("timeout_ms":1)", R"("timeout_ms":1e0)"}})
+        {
+            if (!Check(!host::ParseCompositionRequest(replace(pair.first, pair.second)),
+                       "Invalid composition request"))
+                return false;
+        }
+        return Check(!host::ParseCompositionRequest(source + '\0') &&
+                         !host::ParseCompositionRequest(source + "{}") &&
+                         !host::ParseCompositionRequest("\xEF\xBB\xBF" + source),
+                     "Strict composition request framing");
+    }
+
+    bool CompositionPlanTests()
+    {
+        const std::string sequence =
+            R"({"name":"increment","kind":"sequence","nodes":[{"name":"step",)"
+            R"("contribution":{"id":"demo.scalar","version":"1.0.0"},)"
+            R"("contract":{"id":"demo.contract","version":"1.0.0"},)"
+            R"("inputs":{"input":{"input":"input"}}}],)"
+            R"("outputs":{"output":{"node":"step","output":"output"}}})";
+        const std::string repetition =
+            R"({"name":"repeat","kind":"repetition",)"
+            R"("predicate":{"input":"input","op":"less_than",)"
+            R"("constant":{"type":"uint64","value":"42"}},"max_iterations":2,)"
+            R"("body":{"definition":"increment","inputs":{"input":"input"},)"
+            R"("outputs":{"input":"output"}},)"
+            R"("finalizer":{"definition":"increment","inputs":{"input":"input"},)"
+            R"("outputs":{"output":"output"}}})";
+        const std::string graph = R"({"name":"entry","kind":"graph","nodes":[{"name":"first",)"
+                                  R"("definition":"repeat","inputs":{"input":{"input":"input"}}},)"
+                                  R"({"name":"second","definition":"increment",)"
+                                  R"("inputs":{"input":{"node":"first","output":"output"}}}],)"
+                                  R"("outputs":{"output":{"node":"second","output":"output"}}})";
+        const std::string prefix = R"({"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},)"
+                                   R"("entry":"entry","definitions":[)";
+        const std::string source = prefix + sequence + "," + repetition + "," + graph + "]}";
+        const auto replace = [&](std::string_view from, std::string_view to)
+        {
+            auto bytes = source;
+            bytes.replace(bytes.find(from), from.size(), to);
+            return bytes;
+        };
+        const auto exact = host::ParseCompositionPlan(source);
+        if (!Check(exact && exact->Id.Text() == "demo.plan" && exact->Entry == "entry" &&
+                       exact->Definitions.size() == 3 && exact->Definitions[0].Nodes[0].Offer &&
+                       exact->Definitions[0].Nodes[0].Offer->Contribution.Text() == "demo.scalar" &&
+                       exact->Definitions[1].Kind == host::EPlanKind::Repetition &&
+                       exact->Definitions[1].Predicate.Constant == 42 &&
+                       exact->Definitions[1].MaxIterations == 2 &&
+                       exact->Definitions[2].Nodes[1].Input.Node == "first",
+                   "Owned plan and reusable explicit graph"))
+            return false;
+        const std::string conditional =
+            R"({"name":"repeat","kind":"conditional",)"
+            R"("predicate":{"input":"input","op":"equal",)"
+            R"("constant":{"type":"uint64","value":"42"}},)"
+            R"("when_true":{"definition":"increment","inputs":{"input":"input"},)"
+            R"("outputs":{"output":"output"}},)"
+            R"("when_false":{"definition":"increment","inputs":{"input":"input"},)"
+            R"("outputs":{"output":"output"}}})";
+        auto padded = source;
+        padded.resize(host::MaximumPlanBytes, ' ');
+        if (!Check(host::ParseCompositionPlan(prefix + sequence + "," + conditional + "," + graph +
+                                              "]}") &&
+                       host::ParseCompositionPlan(
+                           replace("max_iterations\":2", "max_iterations\":0")) &&
+                       host::ParseCompositionPlan(padded) &&
+                       !host::ParseCompositionPlan(padded + " ") &&
+                       !host::ParseCompositionRequest(source) && !host::ParseRequest(source),
+                   "Conditional, zero iteration, size and distinct root"))
+            return false;
+        for (const auto& pair :
+             std::initializer_list<std::pair<std::string_view, std::string_view>>{
+                 {"demo.plan", "demo..plan"},
+                 {"demo.scalar", "demo.Scalar"},
+                 {"1.0.0", "1.00.0"},
+                 {R"("value":"42")", R"("value":"18446744073709551616")"},
+                 {R"("value":"42")", R"("value":"042")"},
+                 {R"("max_iterations":2)", R"("max_iterations":65)"},
+                 {R"("max_iterations":2)", R"("max_iterations":2.0)"},
+                 {R"("kind":"sequence")", R"("kind":"unknown")"},
+                 {R"("node":"step")", R"("node":"missing")"},
+                 {R"({"node":"step","output":"output"})", R"({"input":"input"})"},
+                 {R"("definition":"repeat")", R"("definition":"entry")"},
+                 {R"("definition":"repeat")", R"("definition":"missing")"},
+                 {R"("entry":"entry")", R"("entry":"increment")"},
+                 {R"("name":"second")", R"("name":"first")"},
+                 {R"("node":"first")", R"("node":"second")"},
+                 {R"("outputs":{"input":"output"})", R"("outputs":{"output":"output"})"},
+                 {R"("id":"demo.plan")", R"("id":"demo.plan","i\u0064":"demo.other")"},
+                 {R"("schema":1)", R"("schema":1,"grant":true)"}})
+            if (!Check(!host::ParseCompositionPlan(replace(pair.first, pair.second)),
+                       "Reject invalid plan structure or lexical input"))
+                return false;
+        // Repeated use charges the expanded occurrences, not only definitions.
+        auto manyNodes = sequence;
+        const auto leafBegin = manyNodes.find(R"([{"name":"step")") + 1;
+        const auto leafEnd = manyNodes.find("}],") + 1;
+        const auto leaf = manyNodes.substr(leafBegin, leafEnd - leafBegin);
+        for (std::size_t index = 0; index < 8; ++index)
+        {
+            auto additional = leaf;
+            additional.replace(additional.find("step"), 4, "step" + std::to_string(index));
+            manyNodes.insert(manyNodes.find("}],") + 1, "," + additional);
+        }
+        auto expanded = prefix + manyNodes + "," + repetition + "," + graph + "]}";
+        expanded.replace(expanded.find(R"("max_iterations":2)"),
+                         std::string_view{R"("max_iterations":2)"}.size(),
+                         R"("max_iterations":64)");
+        const auto overBudget = host::ParseCompositionPlan(expanded);
+        if (!Check(!overBudget && overBudget.error() == std::errc::value_too_large,
+                   "Conservative repeated expansion budget"))
+            return false;
+        return Check(!host::ParseCompositionPlan(source + '\0') &&
+                         !host::ParseCompositionPlan(source + "{}") &&
+                         !host::ParseCompositionPlan("\xEF\xBB\xBF" + source),
+                     "Strict plan framing");
+    }
+
     bool ConfigurationTests()
     {
         const auto defaults = host::ParseConfiguration(R"({"schema":1})");
@@ -195,6 +370,13 @@ namespace
                 return false;
             }
         }
+
+        const auto plan = host::ReadDocument(oversized, host::MaximumPlanBytes);
+        if (!Check(plan && plan->size() == host::MaximumDocumentBytes + 1 &&
+                       !host::ReadDocument(valid, host::MaximumPlanBytes + 1) &&
+                       !host::ReadDocument(valid, host::MaximumDocumentBytes + 1),
+                   "Only the plan reader accepts the larger document budget"))
+            return false;
 
         const auto loaded = host::ReadConfiguration(valid);
         return Check(loaded && loaded->MaxContributions() == 7 &&
@@ -451,7 +633,8 @@ int main(int argc, char** argv)
         return EXIT_FAILURE;
     }
 
-    return RequestTests() && ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests()
+    return RequestTests() && CompositionRequestTests() && CompositionPlanTests() &&
+                   ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests()
                ? EXIT_SUCCESS
                : EXIT_FAILURE;
 }

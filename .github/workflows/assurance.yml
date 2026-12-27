@@ -241,8 +241,11 @@ jobs:
           printf '%s' '{"schema":1,"limits":{"max_contributions":17}}' > build/assurance-results/fuzz/host-corpus/valid
           printf '%s' '{"schema":1,"schema":1}' > build/assurance-results/fuzz/host-corpus/duplicate
           printf '%s' '{"schema":1,"contribution":{"id":"demo.scalar","version":"1.0.0"},"contract":{"id":"demo.scalar_contract","version":"1.0.0"},"inputs":{"input":{"type":"uint64","value":"18446744073709551615"}},"timeout_ms":60000}' > build/assurance-results/fuzz/host-corpus/invoke
+          printf '%s' '{"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},"entry":"run","definitions":[{"name":"run","kind":"sequence","nodes":[{"name":"one","contribution":{"id":"demo.scalar","version":"1.0.0"},"contract":{"id":"demo.scalar_contract","version":"1.0.0"},"inputs":{"input":{"input":"input"}}}],"outputs":{"output":{"node":"one","output":"output"}}}]}' > build/assurance-results/fuzz/host-corpus/plan
+          printf '%s' '{"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},"inputs":{"input":{"type":"uint64","value":"40"}},"timeout_ms":5000}' > build/assurance-results/fuzz/host-corpus/compose-request
           clang++-19 "${common[@]}" -isystem build/dependencies/host-json -fsanitize=fuzzer,address,undefined \
-            -fno-sanitize-recover=all tests/HostConfigFuzz.cpp app/host/Configuration.cpp -o build/assurance-fuzz/host-fuzzer
+            -fno-sanitize-recover=all tests/HostConfigFuzz.cpp app/host/Configuration.cpp \
+            app/host/CompositionPlan.cpp -o build/assurance-fuzz/host-fuzzer
       - name: Run bounded deterministic-seed fuzzing
         env:
           ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
@@ -255,7 +258,7 @@ jobs:
             -artifact_prefix=build/assurance-results/fuzz/failures/ \
             2>&1 | tee build/assurance-results/fuzz/fuzzer.log
           build/assurance-fuzz/host-fuzzer build/assurance-results/fuzz/host-corpus \
-            -seed=1831565813 -runs=50000 -max_len=16385 -timeout=5 \
+            -seed=1831565813 -runs=50000 -max_len=65537 -timeout=5 \
             -rss_limit_mb=1024 -max_total_time=120 -print_final_stats=1 \
             -artifact_prefix=build/assurance-results/fuzz/failures/ \
             2>&1 | tee build/assurance-results/fuzz/host-fuzzer.log

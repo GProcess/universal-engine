@@ -185,3 +185,124 @@ These paired measurements exclude JSON parsing and process startup.
 The separate Release process probe measures the test executable with
 two modules, request file and exact expected record over 15 launches
 after warm-up. It measures wall time, not peak memory or CPU usage.
+
+## Declarative composition
+
+Save a plan separately from its run input. In the isolated deployment
+that declares the example offers, the following commands validate and
+execute the same plan. Both accept an optional final `--config PATH`.
+The default host has no declared profiles.
+
+```sh
+universal-engine-host validate --profile demo.fixture --plan plan.json
+universal-engine-host compose --profile demo.fixture --plan plan.json --request run.json
+```
+
+Save this as `plan.json`.
+
+```json
+{
+  "schema": 1,
+  "plan": {"id": "demo.plan", "version": "1.0.0"},
+  "entry": "root",
+  "definitions": [
+    {
+      "name": "inc",
+      "kind": "sequence",
+      "nodes": [
+        {
+          "name": "step",
+          "contribution": {"id": "demo.scalar", "version": "1.0.0"},
+          "contract": {"id": "demo.scalar_contract", "version": "1.0.0"},
+          "inputs": {"input": {"input": "input"}}
+        }
+      ],
+      "outputs": {"output": {"node": "step", "output": "output"}}
+    },
+    {
+      "name": "root",
+      "kind": "repetition",
+      "max_iterations": 2,
+      "predicate": {
+        "input": "input",
+        "op": "less_than",
+        "constant": {"type": "uint64", "value": "42"}
+      },
+      "body": {"definition": "inc", "inputs": {"input": "input"},
+               "outputs": {"input": "output"}},
+      "finalizer": {"definition": "inc", "inputs": {"input": "input"},
+                    "outputs": {"output": "output"}}
+    }
+  ]
+}
+```
+
+Save this separately as `run.json`.
+
+```json
+{"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},
+ "inputs":{"input":{"type":"uint64","value":"40"}},"timeout_ms":5000}
+```
+
+Validation checks declared inventory and structural definitions without
+loading producers or evaluating deployment trust/admission. It reports
+`ok:true`, `structurally_valid:true`, and `outputs:null` on success.
+It does not promise runtime availability or permission. Plan identity
+and version select an exact declaration; they do not authenticate bytes.
+
+```mermaid
+flowchart TD
+    P["Saved plan"] --> V["Passive selection and structure"]
+    V --> R["Validate: structural record"]
+    D["Separate typed run"] --> A["Compose: exact identity and admission"]
+    V --> A
+    A --> S["One staged profile and all live leases"]
+    S --> M["M07 sequence / control / graph execution"]
+    M --> C["Revoke scopes; release leases and instances"]
+    C --> O["One bounded result record"]
+```
+
+The example repeats while the current value is less than 42, then runs
+the same increment sequence as its finalizer. With input 40 it produces
+43 (two completed iterations); with input 42 it produces 43 (zero).
+Input 39 reaches its body limit before the condition becomes false, so
+the finalizer is not entered and no output is returned. A graph may
+reuse named definitions via ordered nodes with explicit input mappings;
+conditional definitions name `when_true` and `when_false` sequences.
+The private host predicate accepts only `equal` or `less_than` against
+a typed uint64 decimal constant.
+
+The plan limit is 65536 bytes, 12 container levels, 4096 SAX events,
+32 definitions, 128 declared nodes, 256 connections, 512 declared port
+and property occurrences each, and 65536 cumulative identifier bytes.
+Local names have at most 63 bytes; keys at most 64 bytes. The run request
+retains the single-invocation file and lexical limits. Expanded work is
+bounded to depth 16, 1024 activations and 512 invocations including
+predicates, with no more than 64 iterations per repetition.
+
+Both commands append `command`, `structurally_valid`,
+`completed_leaves` (completed producer leaf invocations),
+`completed_iterations`, `producer_calls`, `effects_entered`,
+`effects_completed` and `failure_path` to the existing outcome record.
+The latter is an array of zero-based graph node positions, optionally
+followed by a control child (0 predicate, 1 body/true, 2 finalizer/false)
+and its sequence node. An empty path denotes a failure without a
+selected node, including an exhausted repetition budget. Counts describe
+returned M07 progress; they are not claims about unobserved work after
+exceptions. The effect counts describe mediated host actions only.
+
+A composition requires independent trusted plan, node and producer
+admission and explicit call-site authority. The deadline covers both
+document reads and execution; cleanup continues after expiry. No partial
+result, implicit retry or rollback is provided. Trusted native code is
+not sandboxed.
+
+The composition parser allocation probe measures successful plan/run
+parsing and injects failure at every observed allocation attempt. The
+paired composition adapter probe compares setup and execution of a
+bounded repetition with the equivalent direct M07 control, using common
+precompiled structural graphs and local endpoints. It excludes parsing
+and native module activation; separate host lifecycle measurements
+cover those costs. Allocation counts and requested bytes are measured
+separately from 15 alternating-order timing samples. Hosted timings are
+not controlled local timing measurements.

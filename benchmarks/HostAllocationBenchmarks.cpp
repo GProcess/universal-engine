@@ -1,3 +1,5 @@
+#include "../app/host/CompositionPlan.hpp"
+#include "../app/host/CompositionRequest.hpp"
 #include "../app/host/Configuration.hpp"
 #include "../app/host/Request.hpp"
 #include "AllocationTracking.hpp"
@@ -62,14 +64,38 @@ int main()
             },
             [](const auto& config) { return config.MaxContributions() == 17; }) != EXIT_SUCCESS)
         return EXIT_FAILURE;
+    if (Probe(
+            "Invocation JSON",
+            []
+            {
+                return ue::host::ParseRequest(
+                    R"({"schema":1,"contribution":{"id":"demo.scalar","version":"1.0.0"},)"
+                    R"("contract":{"id":"demo.scalar_contract","version":"1.0.0"},)"
+                    R"("inputs":{"input":{"type":"uint64","value":"18446744073709551615"}},"timeout_ms":60000})");
+            },
+            [](const auto& request) { return request.Input == UINT64_MAX; }) != EXIT_SUCCESS)
+        return EXIT_FAILURE;
+    if (Probe(
+            "Composition run JSON",
+            []
+            {
+                return ue::host::ParseCompositionRequest(
+                    R"({"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},)"
+                    R"("inputs":{"input":{"type":"uint64","value":"40"}},"timeout_ms":5000})");
+            },
+            [](const auto& request) { return request.Input == 40; }) != EXIT_SUCCESS)
+        return EXIT_FAILURE;
     return Probe(
-        "Invocation JSON",
+        "Composition plan JSON",
         []
         {
-            return ue::host::ParseRequest(
-                R"({"schema":1,"contribution":{"id":"demo.scalar","version":"1.0.0"},)"
+            return ue::host::ParseCompositionPlan(
+                R"({"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},"entry":"run",)"
+                R"("definitions":[{"name":"run","kind":"sequence","nodes":[)"
+                R"({"name":"step","contribution":{"id":"demo.scalar","version":"1.0.0"},)"
                 R"("contract":{"id":"demo.scalar_contract","version":"1.0.0"},)"
-                R"("inputs":{"input":{"type":"uint64","value":"18446744073709551615"}},"timeout_ms":60000})");
+                R"("inputs":{"input":{"input":"input"}}}],)"
+                R"("outputs":{"output":{"node":"step","output":"output"}}}]})");
         },
-        [](const auto& request) { return request.Input == UINT64_MAX; });
+        [](const auto& plan) { return plan.Definitions.size() == 1 && plan.Entry == "run"; });
 }
