@@ -224,3 +224,23 @@ allocations and OS allocations are not measured by C++ instrumentation.
 This is direct external invocation evidence, not yet a full mixed-plan
 or controlled local performance measurement. All new evidence remains
 pending actual execution; no weakened gate or inherited success.
+
+## Ninth increment — exact diagnostic correction and late outcome controls
+
+The prior candidate 124cf10 failed formatting in two files. Apply its
+exact formatter patch after checking all old hunk bytes. The authenticated
+Clang analysis artifact 17996644179 (SHA-256
+`557ceaf2a806d336cd8190ddc328f72040d20f54e27aa1af256d5bfa2ba89df3`)
+identifies both unexpected failures as missing ResolveExplicit declarations
+in the two benchmark roles. Add the direct ContributionResolution include;
+do not weaken the analyzer or add a diagnostic allowance.
+
+A serial test-only clock expires on the host observation after final
+external invocation admission, without changing the real V1 transport
+deadline. The expected terminal success count survives while the late
+output is suppressed. A separate fault-only child accepts a protected
+effect reply then exits without a terminal result. The test observes the
+exact receipt remains, one completed effect, one indeterminate external
+outcome and no published output. This is not a rollback or a confirmed
+remote callback receipt. No new fault switch is compiled into the actual
+producer. Current runtime verification and full qualification are pending.

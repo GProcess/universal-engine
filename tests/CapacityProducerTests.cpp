@@ -30,6 +30,33 @@ namespace
 
     using namespace ue::host::capacity_test;
 
+    // Serial test-only clock: expire at the first host observation after the
+    // final invocation admission, while V1 still uses its real deadline.
+    bool LateArmed = false;
+    bool LateAdmissionObserved = false;
+
+    host::Clock::time_point LateClock() noexcept
+    {
+        if (LateArmed)
+        {
+            if (LateAdmissionObserved)
+                return host::Clock::time_point::max();
+            LateAdmissionObserved = true;
+        }
+        return host::Clock::now();
+    }
+
+    bool LateSession(const ExternalProcess& child, const ExtensionId& origin,
+                     const ContributionDescriptor* contribution, ESessionAdmissionPhase phase,
+                     void* context) noexcept
+    {
+        if (!AdmitSession(child, origin, contribution, phase, context))
+            return false;
+        if (phase == ESessionAdmissionPhase::Invocation)
+            LateArmed = true;
+        return true;
+    }
+
     void NativeTests()
     {
         ue_abi_extension_descriptor abi{};
@@ -332,25 +359,40 @@ namespace
         Check(failed.Status.Code == host::ECode::InvocationFailed && !failed.Status.Output &&
               failed.Status.External.ConfirmedSuccess == 1 &&
               failed.Status.External.ConfirmedFailure == 1 && failed.FailurePathSize != 0);
+        // A confirmed terminal result must not escape after the host deadline.
+        auto lateSources = sources;
+        lateSources.front().Session = {LateSession, &gate};
+        auto lateProfile = profile;
+        lateProfile.External = lateSources;
+        gate.Child = 0;
+        LateArmed = false;
+        LateAdmissionObserved = false;
+        const auto late = host::InvokeRequest(
+            environment, lateProfile, request,
+            {host::Clock::now() + std::chrono::seconds{15}, LateClock},
+            host::EOutcomeSchema::Transport);
+        Check(late.Code == host::ECode::DeadlineExceeded && late.DeadlineExpired &&
+              late.External.ConfirmedSuccess == 1 && !late.Output &&
+              late.Cleanup == host::ECleanup::Complete && !late.ExternalCleanupUnconfirmed);
         // A successful negotiation followed by an interrupted or invalid reply
         // is never a confirmed failure, success or native callback.
         for (const auto* mode : {"interrupt", "malformed", "wrong_id"})
         {
             auto faultSpec = Specification(faultProducer);
             faultSpec.Environment.push_back({"UE_CAPACITY_TEST_FAULT", mode});
-            const std::array faultSources{host::SExternalSource{
-                sources.front().Origin,
-                faultSpec,
-                offers,
-                {AdmitProcess, AdmitProcess, AdmitProcess, &faultSpec},
-                {AdmitTransfer, &faultSpec},
-                sessionPolicy}};
+            const std::array faultSources{
+                host::SExternalSource{sources.front().Origin,
+                                      faultSpec,
+                                      offers,
+                                      {AdmitProcess, AdmitProcess, AdmitProcess, &faultSpec},
+                                      {AdmitTransfer, &faultSpec},
+                                      sessionPolicy}};
             auto faultProfile = profile;
             faultProfile.External = faultSources;
             gate.Child = 0;
             const auto outcome = host::InvokeRequest(
-                environment, faultProfile, request,
-                {host::Clock::now() + std::chrono::seconds{15}}, host::EOutcomeSchema::Transport);
+                environment, faultProfile, request, {host::Clock::now() + std::chrono::seconds{15}},
+                host::EOutcomeSchema::Transport);
             Check(outcome.Code == host::ECode::InvocationFailed && !outcome.Output &&
                   outcome.External.Indeterminate == 1 && outcome.External.ConfirmedFailure == 0 &&
                   outcome.External.ConfirmedSuccess == 0 && !outcome.ProducerCalled &&

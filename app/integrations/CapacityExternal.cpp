@@ -116,8 +116,15 @@ namespace
                     reply->Request != previous)
                     return 1;
                 const auto response = boundary::DecodeUInt64(reply->Payload);
-                if (!response || *response != *input ||
-                    !Send(channel, {wire::EMessage::Result, previous, reply->Payload}))
+                if (!response || *response != *input)
+                    return 1;
+#if defined(UE_CAPACITY_TEST_FAULTS)
+                // The exact receipt has already been created by the host.
+                // Lose the terminal reply without undoing that effect.
+                if (mode == "late_effect")
+                    return 1;
+#endif
+                if (!Send(channel, {wire::EMessage::Result, previous, reply->Payload}))
                     return 1;
                 continue;
             }

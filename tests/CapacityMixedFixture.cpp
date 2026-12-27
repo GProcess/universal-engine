@@ -117,7 +117,7 @@ int main(int argc, char** argv)
     const auto externalPath = std::filesystem::absolute(std::filesystem::path{argv[3]});
     const auto receipt = std::filesystem::absolute(std::filesystem::path{argv[4]});
     const auto mode = std::filesystem::path{argv[5]}.string();
-    Check(mode == "allow" || mode == "deny" || mode == "effect-deny");
+    Check(mode == "allow" || mode == "deny" || mode == "effect-deny" || mode == "late_effect");
     // Only the isolated launcher supplies this preselected target in its
     // dedicated, trusted build directory. This is not a general path policy.
     Check(receipt.filename() == "capacity-receipt.txt" &&
@@ -145,8 +145,10 @@ int main(int argc, char** argv)
     std::array modules{
         host::SModule{metadata, nativePath, {&metadata, metadata.DeclaredSha256()}, nativeOffers}};
     auto spec = Specification(externalPath);
+    if (mode == "late_effect")
+        spec.Environment.push_back({"UE_CAPACITY_TEST_FAULT", mode});
     Gate gate{};
-    gate.AllowEffect = mode == "allow";
+    gate.AllowEffect = mode == "allow" || mode == "late_effect";
     const std::array sources{
         host::SExternalSource{Take(ExtensionId::Parse("ue.capacity.external")),
                               spec,

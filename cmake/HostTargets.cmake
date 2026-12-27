@@ -166,7 +166,8 @@ if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
             target_link_libraries(ue_capacity_mixed_fixture PRIVATE advapi32)
         endif()
         ue_enable_warnings(ue_capacity_mixed_fixture)
-        add_dependencies(ue_capacity_mixed_fixture ue_capacity_native ue_capacity_external)
+        add_dependencies(ue_capacity_mixed_fixture ue_capacity_native ue_capacity_external
+            ue_capacity_fault_external)
         set(capacity_policy_control "")
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             add_executable(ue_capacity_policy_control app/integrations/CapacityDeployment.cpp)
@@ -210,6 +211,7 @@ if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
             "-DUE_FIXTURE=$<TARGET_FILE:ue_capacity_mixed_fixture>"
             "-DUE_NATIVE=$<TARGET_FILE:ue_capacity_native>"
             "-DUE_EXTERNAL=$<TARGET_FILE:ue_capacity_external>"
+            "-DUE_FAULT_EXTERNAL=$<TARGET_FILE:ue_capacity_fault_external>"
             "-DUE_FIXTURE_DIR=${CMAKE_CURRENT_BINARY_DIR}/capacity-mixed-files"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/CapacityMixed.cmake")
         set_tests_properties(ue.capacity_mixed PROPERTIES TIMEOUT 120)

@@ -5,6 +5,8 @@
 #include "AllocationTracking.hpp"
 #endif
 
+#include <ue/contributions/ContributionResolution.hpp>
+
 #include <array>
 #include <chrono>
 #include <filesystem>
@@ -51,12 +53,8 @@ namespace
                          kind,
                          definitions.Record}};
         const std::array sources{
-            host::SExternalSource{Take(ExtensionId::Parse("ue.capacity.external")),
-                                  spec,
-                                  offers,
-                                  processPolicy,
-                                  transferPolicy,
-                                  sessionPolicy}};
+            host::SExternalSource{Take(ExtensionId::Parse("ue.capacity.external")), spec, offers,
+                                  processPolicy, transferPolicy, sessionPolicy}};
         const host::SProfile profile{Take(ExtensionId::Parse("ue.capacity.benchmark")),
                                      {},
                                      definitions.Views,
@@ -69,8 +67,9 @@ namespace
         host::Environment environment;
         Check(environment.Start());
         const auto& offer = offers.front();
-        host::SRequest request{offer.Id, offer.Version,
-                               offer.Contract.Signature().Descriptor().Id(), {1, 0, 0}, 2, 15000};
+        host::SRequest request{
+            offer.Id, offer.Version, offer.Contract.Signature().Descriptor().Id(), {1, 0, 0},
+            2,        15000};
 
         // Same complete session lifecycle, one scalar invocation, output copy,
         // deadline and exact closure. Stable definitions/setup are outside both.
@@ -102,12 +101,13 @@ namespace
                     Check(entry.Contribution.Descriptor().Origin() == sources.front().Origin &&
                           entry.Contribution.Descriptor().Kind() == declared.Kind);
                 }
-                const auto entry = Take(ResolveExplicit(session->Entries(), offer.Id, offer.Version,
-                                                        {offer.Contract}));
-                const auto binding = Take(ContributionBinding::Create(offer.Contract,
-                                                                       entry.Contribution));
+                const auto entry = Take(
+                    ResolveExplicit(session->Entries(), offer.Id, offer.Version, {offer.Contract}));
+                const auto binding =
+                    Take(ContributionBinding::Create(offer.Contract, entry.Contribution));
                 const std::array args{SNamedArgument{
-                    "input", Take(SemanticValueView::Bind(definitions.Rep, ValueView::Borrow(input)))}};
+                    "input",
+                    Take(SemanticValueView::Bind(definitions.Rep, ValueView::Borrow(input)))}};
                 Check(AllowCall(offer, input, nullptr));
                 const auto result = session->Invoke(binding, args, sessionPolicy,
                                                     {Admit, nullptr, {true}}, control);
@@ -129,8 +129,9 @@ namespace
                 operation(direct, 2);
             }
             Check(stats.Allocations > 0 && stats.RequestedBytes > 0);
-            std::cout << (direct ? "direct" : "host") << " capacity C++ allocations="
-                      << stats.Allocations << " requested bytes=" << stats.RequestedBytes << '\n';
+            std::cout << (direct ? "direct" : "host")
+                      << " capacity C++ allocations=" << stats.Allocations
+                      << " requested bytes=" << stats.RequestedBytes << '\n';
         }
         SAllocationStats failure;
         failure.FailOnAttempt = 1;
@@ -157,9 +158,9 @@ namespace
                 const auto role = (i + j) % 2;
                 const auto begin = host::Clock::now();
                 operation(role == 0, i % 3 == 0 ? 0 : (i % 3 == 1 ? 2 : 1048576));
-                samples[role][i] = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                                       host::Clock::now() - begin)
-                                       .count();
+                samples[role][i] =
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(host::Clock::now() - begin)
+                        .count();
             }
         }
         for (std::size_t role = 0; role < 2; ++role)

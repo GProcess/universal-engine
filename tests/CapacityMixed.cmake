@@ -128,7 +128,28 @@ if(NOT code STREQUAL "1" OR NOT err STREQUAL "" OR NOT after STREQUAL existing O
    NOT output_type STREQUAL "NULL" OR NOT completed EQUAL 0)
     message(FATAL_ERROR "Existing receipt was overwritten or falsely confirmed: ${out}")
 endif()
-message(STATUS "Protected receipt: refusal, effect-time refusal, exact creation and no overwrite checked")
+# The fault-only child receives the successful effect reply, then drops its
+# terminal response. Independently verify the committed receipt still exists.
+file(REMOVE "${receipt}")
+execute_process(COMMAND "${UE_FIXTURE}" "${UE_NATIVE}" "${native_digest}"
+    "${UE_FAULT_EXTERNAL}" "${receipt}" late_effect ${protected_args}
+    RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 20)
+if(NOT code STREQUAL "1" OR NOT err STREQUAL "" OR NOT EXISTS "${receipt}")
+    message(FATAL_ERROR "Late effect failure was not observed: ${code}, ${out}, ${err}")
+endif()
+file(READ "${receipt}" late_bytes HEX)
+string(JSON uncertain GET "${out}" external indeterminate)
+string(JSON success GET "${out}" external confirmed_success)
+string(JSON completed GET "${out}" effects_completed)
+string(JSON managed GET "${out}" managed_effect)
+string(JSON output_type TYPE "${out}" outputs)
+string(JSON cleanup GET "${out}" cleanup)
+if(NOT late_bytes STREQUAL expected_receipt OR NOT uncertain EQUAL 1 OR
+   NOT success EQUAL 1 OR NOT completed EQUAL 1 OR NOT managed STREQUAL "completed" OR
+   NOT output_type STREQUAL "NULL" OR NOT cleanup STREQUAL "complete")
+    message(FATAL_ERROR "Late remote failure hid a completed effect or exposed output: ${out}")
+endif()
+message(STATUS "Protected receipt: refusal, effect-time refusal, exact creation, no overwrite and late failure checked")
 file(SHA256 "${UE_NATIVE}" native_after)
 file(SHA256 "${UE_EXTERNAL}" external_after)
 if(NOT native_after STREQUAL native_digest OR NOT external_after STREQUAL external_digest)
