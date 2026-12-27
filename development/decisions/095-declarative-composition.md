@@ -72,7 +72,8 @@ another definition. Both have an explicit `inputs` mapping for the
 required scalar port and a definition-level `outputs` mapping. A source
 is either `{"input":"input"}` or `{"node":"previous","output":"output"}`.
 Nodes execute in document order; references must target an earlier node.
-The fixed single-scalar profile permits direct pass-through.
+A direct borrowed-input to outer-output edge is refused, as both M07
+execution paths require an owned result.
 
 Conditional and repetition definitions declare a pure equal or less-than
 predicate with explicit input and a typed decimal constant. Both children
@@ -99,3 +100,28 @@ decimal, version and qualified-ID lexical helpers are extracted without
 changing their logic. Correct the two formatting differences reported
 by CI for the first candidate. The reference formatter, actual compile
 and test results for this new candidate are still outstanding.
+
+## Third implementation increment — passive exact declaration selection
+
+Use a shared selector for Task 094 invocation and plan leaves. Select
+one exact contribution and contract version; require the declared
+contract to be the canonical live signature/facet association. Validate
+the scalar profile and exact shared representation identity across
+all declared leaf occurrences, including unselected alternatives.
+Refuse unsupported protected mappings and bound leaf property
+occurrences before any module is loaded. These are early structural
+checks only; the eventual compiled M07 definitions must charge all
+applicable port, property and identifier occurrences and conservatively
+cover effects and authority. No admission or effect callback runs here.
+
+The M07 check of execution ownership also forbids direct pass-through
+of a borrowed outer argument as an owned output. The local expansion
+now charges the predicate block plus node and does not charge an
+impossible zero-budget body execution; it still validates its declared
+structure and selection. Tests cover exact versions, ambiguity,
+representation identity, deadline/capacity refusal, expansion limits
+and independently empty native-entry marker. Fix the shared header's
+linkage and include plan parsing in the assurance fuzz executable,
+with plan/run seeds and a 65537-byte maximum input. All new checks
+remain pending actual hosted execution; no preflight qualification
+or integration is claimed.

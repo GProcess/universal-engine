@@ -3,6 +3,7 @@
 #include <ue/Version.hpp>
 
 #include <charconv>
+#include <initializer_list>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -18,7 +19,7 @@ namespace ue::host::detail
         return result.ec == std::errc{} && result.ptr == end;
     }
 
-    bool Version(std::string_view text, SVersion& version) noexcept
+    inline bool Version(std::string_view text, SVersion& version) noexcept
     {
         for (auto* part : {&version.Major, &version.Minor})
         {

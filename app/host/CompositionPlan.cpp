@@ -299,7 +299,9 @@ namespace ue::host
                     definition.Nodes.push_back(std::move(node));
                 }
                 definition.Output = Port(value.at("outputs"), "output", budget);
-                Require(Available(definition.Nodes, definition.Output));
+                // M07 cannot publish a borrowed outer input as an owned result.
+                Require(!definition.Output.Node.empty() &&
+                        Available(definition.Nodes, definition.Output));
                 return definition;
             }
 
@@ -384,11 +386,16 @@ namespace ue::host
                                                 : definition.MaxIterations;
                     const auto predicates =
                         definition.Kind == EPlanKind::Conditional ? 1 : iterations + 1;
-                    Charge(Activations_, predicates);
+                    // M07 charges the predicate sequence and its single node.
+                    Charge(Activations_, 2 * predicates);
                     Charge(Leaves_, predicates);
-                    // Even a zero-budget loop has a structurally required body.
+                    // A zero-budget body is still a declared sequence, but its
+                    // impossible execution must not consume expansion budget.
                     if (iterations == 0)
-                        Visit(first, depth + 1);
+                    {
+                        Require(depth < MaximumExpansionDepth, std::errc::value_too_large);
+                        Reached_[first] = true;
+                    }
                     for (std::size_t count = 0; count < iterations; ++count)
                         Visit(first, depth + 1);
                     Visit(second, depth + 1);

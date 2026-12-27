@@ -242,6 +242,7 @@ namespace
                  {R"("max_iterations":2)", R"("max_iterations":2.0)"},
                  {R"("kind":"sequence")", R"("kind":"unknown")"},
                  {R"("node":"step")", R"("node":"missing")"},
+                 {R"({"node":"step","output":"output"})", R"({"input":"input"})"},
                  {R"("definition":"repeat")", R"("definition":"entry")"},
                  {R"("definition":"repeat")", R"("definition":"missing")"},
                  {R"("entry":"entry")", R"("entry":"increment")"},
@@ -253,6 +254,25 @@ namespace
             if (!Check(!host::ParseCompositionPlan(replace(pair.first, pair.second)),
                        "Reject invalid plan structure or lexical input"))
                 return false;
+        // Repeated use charges the expanded occurrences, not only definitions.
+        auto manyNodes = sequence;
+        const auto leafBegin = manyNodes.find(R"([{"name":"step")") + 1;
+        const auto leafEnd = manyNodes.find("}],") + 1;
+        const auto leaf = manyNodes.substr(leafBegin, leafEnd - leafBegin);
+        for (std::size_t index = 0; index < 8; ++index)
+        {
+            auto additional = leaf;
+            additional.replace(additional.find("step"), 4, "step" + std::to_string(index));
+            manyNodes.insert(manyNodes.find("}],") + 1, "," + additional);
+        }
+        auto expanded = prefix + manyNodes + "," + repetition + "," + graph + "]}";
+        expanded.replace(expanded.find(R"("max_iterations":2)"),
+                         std::string_view{R"("max_iterations":2)"}.size(),
+                         R"("max_iterations":64)");
+        const auto overBudget = host::ParseCompositionPlan(expanded);
+        if (!Check(!overBudget && overBudget.error() == std::errc::value_too_large,
+                   "Conservative repeated expansion budget"))
+            return false;
         return Check(!host::ParseCompositionPlan(source + '\0') &&
                          !host::ParseCompositionPlan(source + "{}") &&
                          !host::ParseCompositionPlan("\xEF\xBB\xBF" + source),

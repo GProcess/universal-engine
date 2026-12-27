@@ -39,6 +39,8 @@ CRITICAL = (
     "include/ue/composition/CompositionDefinition.hpp",
     "include/ue/boundary/Frame.hpp",
     "app/host/Configuration.cpp",
+    "app/host/CompositionPlan.cpp",
+    "app/host/CompositionSelection.cpp",
     "app/host/Environment.cpp",
     "app/host/Discovery.cpp",
     "app/host/Invocation.cpp",

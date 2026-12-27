@@ -1,4 +1,5 @@
 #include "../app/host/Commands.hpp"
+#include "../app/host/CompositionSelection.hpp"
 #include "../examples/sdk-consumer/NativePublicationFixture.hpp"
 
 #if defined(UE_DISCOVERY_ALLOCATIONS)
@@ -164,6 +165,80 @@ namespace
         policy.Modules = original;
     }
 
+    void PlanSelectionTests(const host::SProfile& profile, const Definitions& definitions,
+                            const std::filesystem::path& marker)
+    {
+        const std::string source =
+            R"({"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},)"
+            R"("entry":"run","definitions":[{"name":"run","kind":"sequence","nodes":[)"
+            R"({"name":"first","contribution":{"id":"demo.scalar","version":"1.0.0"},)"
+            R"("contract":{"id":"demo.scalar_contract","version":"1.0.0"},)"
+            R"("inputs":{"input":{"input":"input"}}},)"
+            R"({"name":"second","contribution":{"id":"demo.protected","version":"1.1.0"},)"
+            R"("contract":{"id":"demo.protected_contract","version":"1.0.0"},)"
+            R"("inputs":{"input":{"node":"first","output":"output"}}}],)"
+            R"("outputs":{"output":{"node":"second","output":"output"}}}]})";
+        const auto plan = Take(host::ParseCompositionPlan(source));
+        const auto selected = host::SelectCompositionPlan(profile, plan, 4);
+        Check(selected && selected->Representation == &definitions.Rep &&
+              selected->Leaves.size() == 2 && selected->Leaves[0].Definition == 0 &&
+              selected->Leaves[0].Node == 0 &&
+              selected->Leaves[0].Selected.Module == &profile.Modules[1] &&
+              selected->Leaves[1].Selected.Module == &profile.Modules[0]);
+        const auto refuse = [&](std::string_view before, std::string_view after, host::ECode code)
+        {
+            auto bytes = source;
+            bytes.replace(bytes.find(before), before.size(), after);
+            const auto result =
+                host::SelectCompositionPlan(profile, Take(host::ParseCompositionPlan(bytes)), 4);
+            Check(!result && result.error() == code);
+        };
+        refuse("demo.scalar", "demo.absent", host::ECode::NotFound);
+        refuse("1.1.0", "1.2.0", host::ECode::NotFound);
+        refuse("demo.protected_contract", "demo.scalar_contract", host::ECode::Incompatible);
+        auto changed = profile;
+        const std::array duplicates{profile.Modules[1], profile.Modules[1]};
+        changed.Modules = duplicates;
+        const auto ambiguous = host::SelectCompositionPlan(changed, plan, 4);
+        Check(!ambiguous && ambiguous.error() == host::ECode::Ambiguous);
+        const std::array duplicateContracts{definitions.Pure, definitions.Pure,
+                                            definitions.Protected};
+        changed = profile;
+        changed.Contracts = duplicateContracts;
+        const auto repeated = host::SelectCompositionPlan(changed, plan, 4);
+        Check(!repeated && repeated.error() == host::ECode::Ambiguous);
+
+        // A separate representation with the same native type and identity
+        // text is not the same live representation association.
+        auto otherRep = Representation();
+        auto signature = Signature("demo.other_contract", otherRep);
+        auto declarations = Declarations(signature, true);
+        auto other = Take(ContractView::Create(std::cref(signature),
+                                               {std::nullopt, std::cref(declarations)}));
+        auto childOffers = Offers(definitions, 1);
+        childOffers[1].Contract = other;
+        const std::array modules{
+            host::SModule{profile.Modules[0].Declaration, profile.Modules[0].Path,
+                          profile.Modules[0].Evidence, childOffers},
+            profile.Modules[1]};
+        const std::array contracts{definitions.Pure, definitions.Protected, other};
+        changed = profile;
+        changed.Modules = modules;
+        changed.Contracts = contracts;
+        auto bytes = source;
+        bytes.replace(bytes.find("demo.protected_contract"),
+                      std::string_view{"demo.protected_contract"}.size(), "demo.other_contract");
+        const auto incompatible =
+            host::SelectCompositionPlan(changed, Take(host::ParseCompositionPlan(bytes)), 4);
+        Check(!incompatible && incompatible.error() == host::ECode::Incompatible);
+        const auto capacity = host::SelectCompositionPlan(profile, plan, 3);
+        Check(!capacity && capacity.error() == host::ECode::LimitExceeded);
+        const host::SDeadline expired{host::Clock::time_point::min()};
+        const auto late = host::SelectCompositionPlan(profile, plan, 4, &expired);
+        Check(!late && late.error() == host::ECode::DeadlineExceeded);
+        Check(Marker(marker).empty());
+    }
+
     void Tests(const host::SProfile& profile, const Definitions& definitions,
                const std::filesystem::path& marker)
     {
@@ -176,6 +251,7 @@ namespace
         Check(host::Discovery::Run(small, profile, Unexpected, nullptr).Failure ==
               host::EDiscoveryError::Capacity);
         Check(small.Stop());
+        PlanSelectionTests(profile, definitions, marker);
         Refusals(owner, profile, definitions);
         Check(Marker(marker).empty());
         TestContext context{owner, profile, {}};
