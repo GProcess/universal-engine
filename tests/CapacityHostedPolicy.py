@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 
@@ -44,9 +45,14 @@ def main():
         (f"schema=1\napproval=hosted-policy-test\nnative_sha256={digest(native)}\n"
          f"external_sha256={digest(external)}\nreceipt=on\n").encode("ascii"))
 
-    def run(*args, expected=0):
+    def run(*args, expected=0, environment=None):
+        # The approved test launcher supplies a minimal, known environment
+        # rather than inheriting the CI toolchain's loader overrides.
+        if environment is None:
+            environment = {"LC_ALL": "C"}
         result = subprocess.run([str(host), *map(str, args)], capture_output=True,
-                                text=True, timeout=15, check=False)
+                                text=True, timeout=15, check=False, cwd="/",
+                                env=environment)
         require(result.returncode == expected and not result.stderr,
                 f"Policy command failed: {result.returncode} {result.stdout} {result.stderr}")
         return result.stdout
@@ -63,7 +69,28 @@ def main():
         admin("install", "-d", "-o", os.getuid(), "-g", os.getgid(), "-m", "0700", "--", receipt_dir)
         require(run("list") == "No declared profiles.\n", "Missing manifest admitted")
         admin("install", "-o", "root", "-g", "root", "-m", "0644", "--", manifest, manifest_dest)
-        require("Declared profile: ue.capacity" in run("list"), "Approved profile not exposed")
+        # Observe actual protected ancestry without changing shared runner
+        # directories or relaxing the production policy.
+        for directory in (Path("/"), Path("/opt"), root, Path("/dev")):
+            info = directory.lstat()
+            require(stat.S_ISDIR(info.st_mode) and info.st_uid == 0
+                    and not info.st_mode & 0o022,
+                    f"Unprotected test ancestry: {directory}, uid={info.st_uid}, "
+                    f"mode={stat.S_IMODE(info.st_mode):04o}")
+        for original, installed in ((native, native_dest), (external, external_dest)):
+            info = installed.lstat()
+            require(stat.S_ISREG(info.st_mode) and info.st_uid == 0
+                    and info.st_nlink == 1 and not info.st_mode & 0o6022
+                    and 0 < info.st_size <= 16 * 1024 * 1024
+                    and digest(original) == digest(installed),
+                    f"Test artifact violates policy: {installed.name}, "
+                    f"bytes={info.st_size}, mode={stat.S_IMODE(info.st_mode):04o}")
+        decision = run("--test-initial-policy").strip()
+        require(decision == "admitted", f"Initial policy refused: {decision}")
+        require("Declared profile: ue.capacity" in run("list"),
+                "Profile construction refused after initial admission")
+        require(run("list", environment={"LC_ALL": "C", "LD_UE_TEST_CONTROL": "1"})
+                == "No declared profiles.\n", "Loader override environment admitted")
         request = fixture / "hosted-request.json"
         request.write_text(json.dumps({"schema": 1, "plan": {"id": "ue.capacity.plan",
             "version": "1.0.0"}, "inputs": {"input": {"type": "uint64", "value": "4097"}},

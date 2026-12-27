@@ -10,6 +10,7 @@
 #endif
 
 #include <array>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
@@ -370,13 +371,35 @@ namespace
         return {};
     }
 
+    const char* InitialRefusal(SDeployment& deployment)
+    {
+        if (!TrustedEnvironment())
+            return "environment";
+        if (!ReadApprovedManifest(deployment.Manifest))
+            return "manifest";
+        if (!VerifyArtifact(NativePath, NativePin, deployment.Native))
+            return "native_artifact";
+        if (!VerifyArtifact(ExternalPath, ExternalPin, deployment.External))
+            return "external_artifact";
+        if (!deployment.Current())
+            return "changed";
+        return nullptr;
+    }
+
     int Run(int argc, char** argv)
     {
         SDeployment deployment;
-        if (!TrustedEnvironment() || !ReadApprovedManifest(deployment.Manifest) ||
-            !VerifyArtifact(NativePath, NativePin, deployment.Native) ||
-            !VerifyArtifact(ExternalPath, ExternalPin, deployment.External) ||
-            !deployment.Current())
+        const auto refusal = InitialRefusal(deployment);
+#if defined(UE_CAPACITY_TEST_PINS)
+        // The isolated test may observe which initial gate refused. This
+        // passive diagnostic is not compiled into the production host.
+        if (argc == 2 && std::string_view{argv[1]} == "--test-initial-policy")
+        {
+            std::puts(refusal ? refusal : "admitted");
+            return 0;
+        }
+#endif
+        if (refusal)
             return host::RunHost(argc, argv, {});
 
         using host::capacity::Require;

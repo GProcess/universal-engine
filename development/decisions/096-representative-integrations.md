@@ -244,3 +244,18 @@ exact receipt remains, one completed effect, one indeterminate external
 outcome and no published output. This is not a rollback or a confirmed
 remote callback receipt. No new fault switch is compiled into the actual
 producer. Current runtime verification and full qualification are pending.
+
+## Hosted policy launcher correction
+
+The prior GCC Debug job 161301255888 at 124cf10 passed the producer
+fault controls, but the positive deployment test failed to expose a
+profile after provisioning. The initial refusal reason was not recorded;
+no specific runtime policy defect is established. Use a minimal explicit
+launcher environment (LC_ALL=C, fixed working directory) for hosted test
+commands, independently check protected ancestry and installed artifact
+metadata/bytes, and add a passive initial-gate diagnostic only in the
+positive test-pin executable. Check refusal of an inert LD_ environment
+entry. The production gate order and fail-closed behavior are unchanged;
+no shared runner directory permissions are altered. A further exact-head
+successful positive policy test is required. This correction is based on
+a completed failing test, not a speculative reduction of qualification.
