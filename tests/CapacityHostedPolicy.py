@@ -33,7 +33,7 @@ def main():
             and os.environ.get("UE_QUALIFY_REMOTE") == "ON"
             and os.getuid() != 0, "Hosted non-root policy test only")
     host, native, external, fixture = map(Path, sys.argv[1:])
-    root = Path("/opt/universal-engine-capacity")
+    root = Path("/var/lib/universal-engine-capacity")
     require(not root.exists() and not root.is_symlink(), "Deployment path already exists")
     native_dest = root / "libue_capacity_native.so"
     external_dest = root / "ue_capacity_external"
@@ -71,7 +71,7 @@ def main():
         admin("install", "-o", "root", "-g", "root", "-m", "0644", "--", manifest, manifest_dest)
         # Observe actual protected ancestry without changing shared runner
         # directories or relaxing the production policy.
-        for directory in (Path("/"), Path("/opt"), root, Path("/dev")):
+        for directory in (Path("/"), Path("/var"), Path("/var/lib"), root, Path("/dev")):
             info = directory.lstat()
             require(stat.S_ISDIR(info.st_mode) and info.st_uid == 0
                     and not info.st_mode & 0o022,

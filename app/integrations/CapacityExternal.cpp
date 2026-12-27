@@ -137,6 +137,10 @@ namespace
             if (!Send(channel, {overflow ? wire::EMessage::Failure : wire::EMessage::Result,
                                 previous, value}))
                 return 1;
+#if defined(UE_CAPACITY_TEST_FAULTS)
+            if (mode == "exit_after_result")
+                return 0;
+#endif
         }
     }
 

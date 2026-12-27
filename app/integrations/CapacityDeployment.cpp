@@ -35,12 +35,12 @@ namespace
     constexpr std::string_view ExternalPin = UE_CAPACITY_EXTERNAL_SHA256;
     constexpr std::string_view Approval = UE_CAPACITY_APPROVAL;
     constexpr bool ReceiptEnabled = UE_CAPACITY_ALLOW_RECEIPT;
-    constexpr auto Root = "/opt/universal-engine-capacity";
-    constexpr auto NativePath = "/opt/universal-engine-capacity/libue_capacity_native.so";
-    constexpr auto ExternalPath = "/opt/universal-engine-capacity/ue_capacity_external";
-    constexpr auto ManifestPath = "/opt/universal-engine-capacity/deployment.approval";
-    constexpr auto ReceiptDirectory = "/opt/universal-engine-capacity/receipt";
-    constexpr auto ReceiptPath = "/opt/universal-engine-capacity/receipt/capacity-receipt.txt";
+    constexpr auto Root = "/var/lib/universal-engine-capacity";
+    constexpr auto NativePath = "/var/lib/universal-engine-capacity/libue_capacity_native.so";
+    constexpr auto ExternalPath = "/var/lib/universal-engine-capacity/ue_capacity_external";
+    constexpr auto ManifestPath = "/var/lib/universal-engine-capacity/deployment.approval";
+    constexpr auto ReceiptDirectory = "/var/lib/universal-engine-capacity/receipt";
+    constexpr auto ReceiptPath = "/var/lib/universal-engine-capacity/receipt/capacity-receipt.txt";
     constexpr std::size_t MaximumArtifactBytes = 16 * 1024 * 1024;
 
     struct SFile
@@ -72,8 +72,8 @@ namespace
         // trusted launcher, local mounts, loader/import closure and no
         // privileged or concurrent replacement throughout the command.
         if (::getuid() == 0 || ::getuid() != ::geteuid() || ::getgid() != ::getegid() ||
-            !RootDirectory("/") || !RootDirectory("/opt") || !RootDirectory(Root) ||
-            !RootDirectory("/dev"))
+            !RootDirectory("/") || !RootDirectory("/var") || !RootDirectory("/var/lib") ||
+            !RootDirectory(Root) || !RootDirectory("/dev"))
             return false;
         for (auto entry = ::environ; entry && *entry; ++entry)
         {
@@ -276,7 +276,9 @@ namespace
             return false;
         if (phase == ESessionAdmissionPhase::Negotiation)
         {
-            if (contribution || deployment->Child)
+            // V1 rechecks negotiation after receiving the catalog. Only
+            // the same already-admitted child may pass that second check.
+            if (contribution || (deployment->Child && deployment->Child != child.Id()))
                 return false;
             deployment->Child = child.Id();
             return true;

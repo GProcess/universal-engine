@@ -259,3 +259,30 @@ entry. The production gate order and fail-closed behavior are unchanged;
 no shared runner directory permissions are altered. A further exact-head
 successful positive policy test is required. This correction is based on
 a completed failing test, not a speculative reduction of qualification.
+
+## Tenth increment — protected ancestry and cleanup control
+
+GCC Debug job 161306332510 at 3657108 completed the build and producer
+controls, but the positive deployment test correctly refused the runner's
+`/opt` directory (root-owned mode 0777). Do not relax permissions or
+change shared runner ancestry. Use the fixed administrator-controlled
+`/var/lib/universal-engine-capacity` path instead; verify each ancestor
+and the exact artifacts as before. The test verifies the new ancestry.
+The V1 session negotiates admission twice (before and after its catalog);
+accept repeated admission only for the exact same already-approved child,
+not a replacement child. This is a separate defect found by source review.
+Apply the exact formatter patch from 161306332549. Benchmark-only builds
+also require their independently built producer target.
+
+The Linux-only cleanup negative control deliberately violates exclusive
+collection for the exact fault-only child, after a confirmed scalar
+response; the host must suppress output and report confirmed success
+plus unconfirmed cleanup. The child exits immediately after its result,
+no arbitrary child or PID is collected, and the observation is bounded.
+A separate local probe of the unchanged, previously qualified SDK archive
+with GCC 14.2 verified `ECHILD` after independently collecting its own
+nonprivileged test child; this is mechanism evidence, not candidate
+qualification. No production fault flag, new SDK API or rollback claim.
+The earlier late-result/late-effect controls passed Clang Debug on fc09bd5
+(103/103); all four Clang analyzer shards and aggregate passed on 3657108.
+Retain exact-revision receipts. Current execution remains pending.

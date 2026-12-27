@@ -329,10 +329,10 @@ This build does not install or approve its own outputs.
 
 | Fixed path | Purpose |
 | --- | --- |
-| `/opt/universal-engine-capacity/libue_capacity_native.so` | Native block-count producer |
-| `/opt/universal-engine-capacity/ue_capacity_external` | External capacity producer |
-| `/opt/universal-engine-capacity/deployment.approval` | Independently root-controlled approval manifest |
-| `/opt/universal-engine-capacity/receipt/capacity-receipt.txt` | Optional exact receipt target |
+| `/var/lib/universal-engine-capacity/libue_capacity_native.so` | Native block-count producer |
+| `/var/lib/universal-engine-capacity/ue_capacity_external` | External capacity producer |
+| `/var/lib/universal-engine-capacity/deployment.approval` | Independently root-controlled approval manifest |
+| `/var/lib/universal-engine-capacity/receipt/capacity-receipt.txt` | Optional exact receipt target |
 
 The manifest is exact LF text, in this order, with the approved values:
 ```text

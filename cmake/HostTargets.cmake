@@ -87,7 +87,7 @@ if(UE_BUILD_BENCHMARKS)
         DEPENDS ue_host_allocation_benchmarks)
 endif()
 
-if(BUILD_TESTING OR UE_BUILD_CAPACITY_DEPLOYMENT)
+if(BUILD_TESTING OR UE_BUILD_BENCHMARKS OR UE_BUILD_CAPACITY_DEPLOYMENT)
     include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeAbi.cmake")
     add_library(ue_capacity_native SHARED app/integrations/CapacityNative.c)
     target_include_directories(ue_capacity_native PRIVATE include)

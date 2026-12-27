@@ -18,6 +18,12 @@
 #include <string>
 #include <vector>
 
+#if defined(__linux__)
+#include <cerrno>
+#include <sys/wait.h>
+#include <thread>
+#endif
+
 namespace
 {
     using namespace ue;
@@ -56,6 +62,49 @@ namespace
             LateArmed = true;
         return true;
     }
+
+#if defined(__linux__)
+    // Negative control only: deliberately violate exclusive child collection
+    // for the exact test child after its successful terminal response.
+    struct SCollectionControl
+    {
+        const Gate& SessionGate;
+        bool Attempted = false;
+        bool Collected = false;
+    };
+
+    SCollectionControl* Collection = nullptr;
+
+    bool CollectTestChild(std::uint64_t child) noexcept
+    {
+        if (!child || child > static_cast<std::uint64_t>(std::numeric_limits<pid_t>::max()))
+            return false;
+        const auto pid = static_cast<pid_t>(child);
+        const auto end = host::Clock::now() + std::chrono::seconds{2};
+        while (host::Clock::now() < end)
+        {
+            int status = 0;
+            const auto observed = ::waitpid(pid, &status, WNOHANG);
+            if (observed == pid)
+                return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+            if (observed < 0 && errno != EINTR)
+                return false;
+            std::this_thread::sleep_for(std::chrono::milliseconds{1});
+        }
+        return false;
+    }
+
+    host::Clock::time_point CollectionClock() noexcept
+    {
+        if (LateArmed && LateAdmissionObserved && Collection && !Collection->Attempted)
+        {
+            Collection->Attempted = true;
+            Collection->Collected = CollectTestChild(Collection->SessionGate.Child);
+        }
+        LateAdmissionObserved = LateArmed;
+        return host::Clock::now();
+    }
+#endif
 
     void NativeTests()
     {
@@ -367,10 +416,10 @@ namespace
         gate.Child = 0;
         LateArmed = false;
         LateAdmissionObserved = false;
-        const auto late = host::InvokeRequest(
-            environment, lateProfile, request,
-            {host::Clock::now() + std::chrono::seconds{15}, LateClock},
-            host::EOutcomeSchema::Transport);
+        const auto late =
+            host::InvokeRequest(environment, lateProfile, request,
+                                {host::Clock::now() + std::chrono::seconds{15}, LateClock},
+                                host::EOutcomeSchema::Transport);
         Check(late.Code == host::ECode::DeadlineExceeded && late.DeadlineExpired &&
               late.External.ConfirmedSuccess == 1 && !late.Output &&
               late.Cleanup == host::ECleanup::Complete && !late.ExternalCleanupUnconfirmed);
@@ -399,6 +448,36 @@ namespace
                   outcome.ExternalCodeMayHaveRun && !outcome.ExternalCleanupUnconfirmed &&
                   outcome.Cleanup == host::ECleanup::Complete);
         }
+#if defined(__linux__)
+        // A confirmed remote response does not imply a confirmed cleanup.
+        // Force ECHILD by collecting the exited fault-only child ourselves.
+        auto cleanupSpec = Specification(faultProducer);
+        cleanupSpec.Environment.push_back({"UE_CAPACITY_TEST_FAULT", "exit_after_result"});
+        const std::array cleanupSources{
+            host::SExternalSource{sources.front().Origin,
+                                  cleanupSpec,
+                                  offers,
+                                  {AdmitProcess, AdmitProcess, AdmitProcess, &cleanupSpec},
+                                  {AdmitTransfer, &cleanupSpec},
+                                  {LateSession, &gate}}};
+        auto cleanupProfile = profile;
+        cleanupProfile.External = cleanupSources;
+        gate.Child = 0;
+        LateArmed = false;
+        LateAdmissionObserved = false;
+        SCollectionControl collection{gate};
+        Collection = &collection;
+        const auto unconfirmed =
+            host::InvokeRequest(environment, cleanupProfile, request,
+                                {host::Clock::now() + std::chrono::seconds{15}, CollectionClock},
+                                host::EOutcomeSchema::Transport);
+        Collection = nullptr;
+        Check(collection.Attempted && collection.Collected &&
+              unconfirmed.Code == host::ECode::CleanupFailed &&
+              unconfirmed.External.ConfirmedSuccess == 1 && !unconfirmed.Output &&
+              unconfirmed.ExternalCodeMayHaveRun && unconfirmed.ExternalCleanupUnconfirmed &&
+              unconfirmed.Cleanup == host::ECleanup::Unconfirmed && !unconfirmed.DeadlineExpired);
+#endif
         Check(environment.Stop());
     }
 } // namespace
