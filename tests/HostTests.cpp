@@ -1,3 +1,4 @@
+#include "../app/host/CompositionRequest.hpp"
 #include "../app/host/Configuration.hpp"
 #include "../app/host/Environment.hpp"
 #include "../app/host/Request.hpp"
@@ -100,6 +101,72 @@ namespace
                          !host::ParseRequest("\xEF\xBB\xBF" + source) &&
                          !host::ParseConfiguration(source),
                      "Strict request framing");
+    }
+
+    bool CompositionRequestTests()
+    {
+        const std::string source =
+            R"({"schema":1,"plan":{"id":"demo.plan","version":"4294967295.0.1"},)"
+            R"("inputs":{"input":{"type":"uint64","value":"18446744073709551615"}},"timeout_ms":1})";
+        const auto replace = [&](std::string_view from, std::string_view to)
+        {
+            auto bytes = source;
+            bytes.replace(bytes.find(from), from.size(), to);
+            return bytes;
+        };
+        const auto exact = host::ParseCompositionRequest(source);
+        const auto reordered = host::ParseCompositionRequest(
+            R"({"timeout_ms":60000,"inputs":{"input":{"value":"0","type":"uint64"}},)"
+            R"("plan":{"version":"0.0.0","id":"demo.plan"},"schema":1})");
+        if (!Check(exact && exact->Plan.Text() == "demo.plan" &&
+                       exact->PlanVersion.Major == UINT32_MAX && exact->PlanVersion.Minor == 0 &&
+                       exact->PlanVersion.Patch == 1 && exact->Input == UINT64_MAX &&
+                       exact->TimeoutMs == 1 && reordered && reordered->Input == 0 &&
+                       reordered->TimeoutMs == 60000 && reordered->PlanVersion.Major == 0 &&
+                       !host::ParseRequest(source) && !host::ParseConfiguration(source),
+                   "Exact and distinct composition request"))
+            return false;
+
+        const auto maxId = std::string{"a."} + std::string(125, 'b');
+        auto padded = source;
+        padded.resize(host::MaximumDocumentBytes, ' ');
+        if (!Check(host::ParseCompositionRequest(replace("demo.plan", maxId)) &&
+                       !host::ParseCompositionRequest(replace("demo.plan", maxId + "b")) &&
+                       host::ParseCompositionRequest(padded) &&
+                       !host::ParseCompositionRequest(padded + " "),
+                   "Composition request bounds"))
+            return false;
+
+        for (const auto& pair :
+             std::initializer_list<std::pair<std::string_view, std::string_view>>{
+                 {"demo.plan", "demo..plan"},
+                 {"demo.plan", "demo.Plan"},
+                 {"4294967295.0.1", "4294967296.0.1"},
+                 {"4294967295.0.1", "1.00.0"},
+                 {"4294967295.0.1", "1.0.0.0"},
+                 {"18446744073709551615", "18446744073709551616"},
+                 {"18446744073709551615", "01"},
+                 {"18446744073709551615", "-1"},
+                 {"uint64", "int64"},
+                 {R"("value":"18446744073709551615")", R"("value":42)"},
+                 {R"("plan":)", R"("contribution":)"},
+                 {R"("plan":)", R"("grant":true,"plan":)"},
+                 {R"("id":"demo.plan")", R"("id":"demo.plan","i\u0064":"demo.other")"},
+                 {R"("schema":1,)", ""},
+                 {R"(,"version":"4294967295.0.1")", ""},
+                 {R"("timeout_ms":1)", R"("timeout_ms":0)"},
+                 {R"("timeout_ms":1)", R"("timeout_ms":60001)"},
+                 {R"("timeout_ms":1)", R"("timeout_ms":1.0)"},
+                 {R"("timeout_ms":1)", R"("timeout_ms":1e0)"}})
+        {
+            if (!Check(!host::ParseCompositionRequest(replace(pair.first, pair.second)),
+                       "Invalid composition request"))
+                return false;
+        }
+        return Check(!host::ParseCompositionRequest(source + '\0') &&
+                         !host::ParseCompositionRequest(source + "{}") &&
+                         !host::ParseCompositionRequest("\xEF\xBB\xBF" + source),
+                     "Strict composition request framing");
     }
 
     bool ConfigurationTests()
@@ -451,7 +518,8 @@ int main(int argc, char** argv)
         return EXIT_FAILURE;
     }
 
-    return RequestTests() && ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests()
+    return RequestTests() && CompositionRequestTests() && ConfigurationTests() &&
+                   FileTests(argv[1]) && EnvironmentTests()
                ? EXIT_SUCCESS
                : EXIT_FAILURE;
 }

@@ -14,6 +14,7 @@
 #pragma warning(pop)
 #endif
 
+#include "CompositionRequest.hpp"
 #include "Request.hpp"
 
 #include <array>
@@ -68,6 +69,7 @@ namespace ue::host
             None,
             Config,
             Request,
+            CompositionRequest,
             Schema,
             Limits,
             Maximum,
@@ -81,6 +83,9 @@ namespace ue::host
             ContributionVersion,
             ContractId,
             ContractVersion,
+            Plan,
+            PlanId,
+            PlanVersion,
             Timeout,
             Count
         };
@@ -101,6 +106,12 @@ namespace ue::host
             {EField::Request, "contract", EField::Contract},
             {EField::Request, "inputs", EField::Inputs},
             {EField::Request, "timeout_ms", EField::Timeout},
+            {EField::CompositionRequest, "schema", EField::Schema},
+            {EField::CompositionRequest, "plan", EField::Plan},
+            {EField::CompositionRequest, "inputs", EField::Inputs},
+            {EField::CompositionRequest, "timeout_ms", EField::Timeout},
+            {EField::Plan, "id", EField::PlanId},
+            {EField::Plan, "version", EField::PlanVersion},
             {EField::Contribution, "id", EField::ContributionId},
             {EField::Contribution, "version", EField::ContributionVersion},
             {EField::Contract, "id", EField::ContractId},
@@ -113,8 +124,10 @@ namespace ue::host
         class DocumentSax final : public nlohmann::json_sax<Json>
         {
         public:
-            explicit DocumentSax(SRequest* request) noexcept
-                : Request_(request), Pending_(request ? EField::Request : EField::Config)
+            DocumentSax(SRequest* request, SCompositionRequest* composition) noexcept
+                : Request_(request), Composition_(composition),
+                  Pending_(composition ? EField::CompositionRequest
+                                       : request ? EField::Request : EField::Config)
             {
             }
             bool null() override
@@ -165,9 +178,12 @@ namespace ue::host
                     Maximum_ = static_cast<std::size_t>(value);
                     return true;
                 case EField::Timeout:
-                    if (!Request_ || value < 1 || value > 60000)
+                    if ((!Request_ && !Composition_) || value < 1 || value > 60000)
                         return false;
-                    Request_->TimeoutMs = static_cast<std::uint32_t>(value);
+                    if (Request_)
+                        Request_->TimeoutMs = static_cast<std::uint32_t>(value);
+                    else
+                        Composition_->TimeoutMs = static_cast<std::uint32_t>(value);
                     return true;
                 default:
                     return false;
@@ -176,22 +192,26 @@ namespace ue::host
 
             bool string(string_t& text) override
             {
-                if (!Event() || !Request_)
+                if (!Event() || (!Request_ && !Composition_))
                     return false;
                 switch (std::exchange(Pending_, EField::None))
                 {
                 case EField::ContributionId:
-                    return Identifier(text, Request_->Contribution);
+                    return Request_ && Identifier(text, Request_->Contribution);
                 case EField::ContractId:
-                    return Identifier(text, Request_->Contract);
+                    return Request_ && Identifier(text, Request_->Contract);
                 case EField::ContributionVersion:
-                    return Version(text, Request_->ContributionVersion);
+                    return Request_ && Version(text, Request_->ContributionVersion);
                 case EField::ContractVersion:
-                    return Version(text, Request_->ContractVersion);
+                    return Request_ && Version(text, Request_->ContractVersion);
+                case EField::PlanId:
+                    return Composition_ && Identifier(text, Composition_->Plan);
+                case EField::PlanVersion:
+                    return Composition_ && Version(text, Composition_->PlanVersion);
                 case EField::Type:
                     return text == "uint64";
                 case EField::Value:
-                    return Decimal(text, Request_->Input);
+                    return Decimal(text, Request_ ? Request_->Input : Composition_->Input);
                 default:
                     return false;
                 }
@@ -256,6 +276,7 @@ namespace ue::host
                 return ++Events_ <= MaximumDocumentEvents;
             }
             SRequest* Request_;
+            SCompositionRequest* Composition_;
             EField Pending_;
             std::array<EField, MaximumDocumentDepth> Stack_{};
             std::array<bool, static_cast<std::size_t>(EField::Count)> Seen_{};
@@ -264,7 +285,8 @@ namespace ue::host
             std::size_t Maximum_ = Configuration{}.MaxContributions();
         };
 
-        TResult<std::size_t> Parse(std::string_view bytes, SRequest* request) noexcept
+        TResult<std::size_t> Parse(std::string_view bytes, SRequest* request,
+                                   SCompositionRequest* composition = nullptr) noexcept
         {
             if (bytes.size() > MaximumDocumentBytes)
                 return std::unexpected(std::make_error_code(std::errc::file_too_large));
@@ -275,7 +297,7 @@ namespace ue::host
                 return std::unexpected(invalid);
             try
             {
-                DocumentSax sax{request};
+                DocumentSax sax{request, composition};
                 if (!Json::sax_parse(bytes.begin(), bytes.end(), &sax, Json::input_format_t::json,
                                      true, false) ||
                     !sax.Complete())
@@ -305,6 +327,14 @@ namespace ue::host
     {
         SRequest request;
         if (const auto parsed = Parse(bytes, &request); !parsed)
+            return std::unexpected(parsed.error());
+        return request;
+    }
+
+    TResult<SCompositionRequest> ParseCompositionRequest(std::string_view bytes) noexcept
+    {
+        SCompositionRequest request;
+        if (const auto parsed = Parse(bytes, nullptr, &request); !parsed)
             return std::unexpected(parsed.error());
         return request;
     }
