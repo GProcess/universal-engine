@@ -1,4 +1,6 @@
 #include "../app/host/CompositionNative.hpp"
+#include "../app/integrations/CapacityContracts.hpp"
+#include "CapacityTestSupport.hpp"
 
 #include <ue/abi/Activation.h>
 #include <ue/abi/Contribution.h>
@@ -26,21 +28,7 @@ namespace
     using namespace ue::process;
     constexpr auto Maximum = std::numeric_limits<std::uint64_t>::max();
 
-    template <typename T>
-    void Check(const T& condition, std::source_location location = std::source_location::current())
-    {
-        if (!condition)
-        {
-            std::cerr << "Representative producer check failed at line " << location.line() << '\n';
-            std::abort();
-        }
-    }
-
-    template <typename T, typename E> T Take(std::expected<T, E> value)
-    {
-        Check(value);
-        return std::move(*value);
-    }
+    using namespace ue::host::capacity_test;
 
     void NativeTests()
     {
@@ -116,125 +104,18 @@ namespace
         Check(ue_extension_lifetime_release(independent) == UE_ABI_OK);
     }
 
-    // Only test-created producer paths and explicit test-runner environment are admitted.
-    // This is not a production trust or import-closure policy.
-    SProcessSpecification Specification(const std::filesystem::path& producer)
-    {
-        SProcessSpecification spec{producer, producer.parent_path(), {}, {}};
-#if defined(_WIN32)
-        for (const auto* name : {L"SystemRoot", L"PATH", L"ASAN_OPTIONS"})
-        {
-            const DWORD size = ::GetEnvironmentVariableW(name, nullptr, 0);
-            if (!size)
-                continue;
-            std::wstring value(size, L'\0');
-            const DWORD length = ::GetEnvironmentVariableW(name, value.data(), size);
-            Check(length > 0 && length < size);
-            value.resize(length);
-            const int count =
-                ::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
-                                      static_cast<int>(value.size()), nullptr, 0, nullptr, nullptr);
-            Check(count > 0);
-            std::string utf8(static_cast<std::size_t>(count), '\0');
-            Check(::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
-                                        static_cast<int>(value.size()), utf8.data(), count, nullptr,
-                                        nullptr) == count);
-            std::string ascii;
-            for (const wchar_t c : std::wstring_view{name})
-                ascii += static_cast<char>(c);
-            spec.Environment.push_back({std::move(ascii), std::move(utf8)});
-        }
-#else
-        for (const auto* name : {"ASAN_OPTIONS", "UBSAN_OPTIONS", "LSAN_OPTIONS"})
-            if (const char* value = std::getenv(name))
-                spec.Environment.push_back({name, value});
-#endif
-        return spec;
-    }
-
-    bool Match(const SProcessSpecification& actual, const SProcessSpecification& expected) noexcept
-    {
-        if (actual.Executable != expected.Executable ||
-            actual.WorkingDirectory != expected.WorkingDirectory ||
-            actual.Arguments != expected.Arguments ||
-            actual.Environment.size() != expected.Environment.size())
-            return false;
-        for (std::size_t index = 0; index < actual.Environment.size(); ++index)
-            if (actual.Environment[index].Name != expected.Environment[index].Name ||
-                actual.Environment[index].Value != expected.Environment[index].Value)
-                return false;
-        return true;
-    }
-
-    bool AdmitProcess(const SProcessSpecification& spec, EProcessAdmissionPhase,
-                      void* context) noexcept
-    {
-        return context && Match(spec, *static_cast<const SProcessSpecification*>(context));
-    }
-
-    bool AdmitTransfer(const SProcessSpecification& spec, const boundary::LocalEndpoint& endpoint,
-                       void* context) noexcept
-    {
-        return context && endpoint.HasValue() &&
-               Match(spec, *static_cast<const SProcessSpecification*>(context));
-    }
-
-    struct Gate
-    {
-        std::uint64_t Child = 0;
-        bool AllowInvocation = true;
-    };
-
-    bool AdmitSession(const ExternalProcess& child, const ExtensionId& origin,
-                      const ContributionDescriptor* contribution, ESessionAdmissionPhase phase,
-                      void* context) noexcept
-    {
-        if (!context || !child.Id() || origin.Text() != "ue.capacity.external")
-            return false;
-        auto& gate = *static_cast<Gate*>(context);
-        if (gate.Child && gate.Child != child.Id())
-            return false;
-        gate.Child = child.Id();
-        if (phase == ESessionAdmissionPhase::Negotiation)
-            return !contribution;
-        return phase == ESessionAdmissionPhase::Invocation && gate.AllowInvocation &&
-               contribution && contribution->Id().Text() == "ue.capacity.byte_capacity";
-    }
-
     TResult<void> Admit(const ContributionBinding&, const InvocationEndpoint&, ArgumentSequenceView,
                         SArgumentValidationPolicy)
     {
         return {};
     }
 
-    TResult<void> ValidateScalar(const std::uint64_t&)
-    {
-        return {};
-    }
-
     void ExternalTests(const std::filesystem::path& producer)
     {
-        const auto semantic = Take(SemanticTypeDescriptor::Create(
-            Take(SemanticTypeId::Parse("ue.capacity.scalar")), {1, 0, 0}));
-        const auto representation =
-            Take(NativeRepresentation::CreateValidated<std::uint64_t, ValidateScalar>(
-                Take(RepresentationDescriptor::Create(
-                    Take(RepresentationId::Parse("ue.capacity.u64")), {1, 0, 0}, semantic))));
-        auto descriptor = Take(ContractDescriptor::Create(
-            Take(ContractId::Parse("ue.capacity.blocks_to_bytes")), {1, 0, 0}));
-        std::vector<InformationRequirement> inputs;
-        std::vector<InformationRequirement> outputs;
-        inputs.push_back(Take(InformationRequirement::Create("input", std::cref(representation),
-                                                             EInformationPresence::Required)));
-        outputs.push_back(Take(InformationRequirement::Create("output", std::cref(representation),
-                                                              EInformationPresence::Required)));
-        const auto signature = Take(ContractSignature::Create(
-            std::move(descriptor), std::move(inputs), std::move(outputs)));
-        const auto declarations = Take(ContractDeclarations::Create(
-            std::cref(signature.Descriptor()), {},
-            {EDeclarationCoverage::Complete, EDeclarationCoverage::Complete}));
-        const auto contract = Take(
-            ContractView::Create(std::cref(signature), {std::nullopt, std::cref(declarations)}));
+        const host::capacity::Definitions definitions;
+        const auto& representation = definitions.Rep;
+        const auto& signature = definitions.CapacitySignature;
+        const auto contract = definitions.Capacity;
         const std::array contracts{contract};
         auto spec = Specification(producer);
         const SProcessPolicy processPolicy{&AdmitProcess, &AdmitProcess, &AdmitProcess, &spec};

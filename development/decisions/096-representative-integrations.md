@@ -136,3 +136,19 @@ suppresses late outputs. The new tests exercise an external-only sequence
 and a second-leaf overflow using M07. A real mixed native/external saved
 plan, production deployment, protected receipt and full qualification
 remain outstanding; no claim of completion or new SDK surface.
+
+## Fifth increment — independent mixed command fixture
+
+Canonical capacity definitions now share one stable private representation
+and exact versioned directional contracts. The separate test host links
+neither producer; an isolated CMake launcher establishes its fixed test
+artifact inputs and invokes the ordinary command parser. The saved plan
+converts 4097 bytes to two blocks then to 8192 bytes using both actual
+producers; zero and maximum-input overflow are also specified as tests.
+The legacy schema-1 refusal and passive validation are covered. The
+fixture assumes the isolated trusted runner/build and import environment,
+not a production trust guarantee. Artifact digests are computed by the
+launcher, the native loader checks the protected bytes, and the launcher
+checks the artifact bytes remain unchanged. No general deployment or
+installation is authorized by these test-only inputs. Actual production
+profile, protected receipt and full execution evidence remain outstanding.

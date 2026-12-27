@@ -110,6 +110,21 @@ if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
         add_test(NAME ue.capacity_producers COMMAND ue_capacity_tests
             "$<TARGET_FILE:ue_capacity_external>")
         set_tests_properties(ue.capacity_producers PROPERTIES TIMEOUT 60)
+
+        add_executable(ue_capacity_mixed_fixture tests/CapacityMixedFixture.cpp)
+        target_link_libraries(ue_capacity_mixed_fixture PRIVATE ue_host_support)
+        if(WIN32)
+            target_link_libraries(ue_capacity_mixed_fixture PRIVATE advapi32)
+        endif()
+        ue_enable_warnings(ue_capacity_mixed_fixture)
+        add_dependencies(ue_capacity_mixed_fixture ue_capacity_native ue_capacity_external)
+        add_test(NAME ue.capacity_mixed COMMAND "${CMAKE_COMMAND}"
+            "-DUE_FIXTURE=$<TARGET_FILE:ue_capacity_mixed_fixture>"
+            "-DUE_NATIVE=$<TARGET_FILE:ue_capacity_native>"
+            "-DUE_EXTERNAL=$<TARGET_FILE:ue_capacity_external>"
+            "-DUE_FIXTURE_DIR=${CMAKE_CURRENT_BINARY_DIR}/capacity-mixed-files"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/CapacityMixed.cmake")
+        set_tests_properties(ue.capacity_mixed PROPERTIES TIMEOUT 120)
     endif()
 
     foreach(role IN ITEMS base child failure partial)
