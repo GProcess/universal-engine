@@ -418,6 +418,9 @@ namespace ue::host
                 return Result_;
             if (Owner_.State_ != EEnvironmentState::Running)
                 return Refuse(ECode::Denied, EPhase::Admission);
+            // Preserve schema-1 semantics until explicit transport-aware execution.
+            if (!Profile_.External.empty())
+                return Refuse(ECode::Incompatible, EPhase::Selection);
             if (Request_.Plan != Plan_.Id ||
                 !information::VersionsEqual(Request_.PlanVersion, Plan_.Version))
                 return Refuse(ECode::InvalidRequest, EPhase::Request);

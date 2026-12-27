@@ -93,6 +93,9 @@ namespace ue::host
                             Request_.Contract, Request_.ContractVersion);
             if (!selected)
                 return {selected.error(), EPhase::Selection};
+            // Schema 1 cannot report external dispatch or cleanup uncertainty.
+            if (!Profile_.External.empty())
+                return {ECode::Incompatible, EPhase::Selection};
             Offer_ = selected->Offer;
             Module_ = selected->Module;
             if (!Profile_.Invocation.Admit)

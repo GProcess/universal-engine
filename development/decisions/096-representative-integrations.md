@@ -68,3 +68,22 @@ approved protected receipt and prove all positive/negative controls.
 Complete combined saved/reloaded host scenario, resource measurements
 and full applicable qualification before ready/merge. Do not merge this
 incomplete increment.
+
+## Second increment — external declaration and catalog staging
+
+The private deployment profile now includes explicit external sources with
+separate preparation, transfer and session policies. Combined inventory
+bounds, exact declared selection and duplicate contribution/origin checks
+apply across both transports. Prepare external specifications before native
+load; stage native dependencies, then external sessions, matching every
+negotiated entry to the expected identity, version, kind, origin and exact
+canonical contract. Only the complete catalog reaches the visitor. Drop
+catalog borrows, close external sessions in reverse order, then retire
+native modules. Track external execution and cleanup separately. Existing
+schema-1 invocation/compose and activation refuse external profiles before
+launch; passive list and validation can inspect declarations. An explicit
+private discovery mode is exercised by the producer test only. No external
+call dispatch or schema-2 command exists yet. The initial CI identified a
+strict CTest inventory mismatch; add the exact new host-only test name to
+the qualification inventory without weakening the gate. Compilation and
+runtime qualification of this increment remain outstanding.

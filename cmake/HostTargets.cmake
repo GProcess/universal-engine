@@ -100,7 +100,7 @@ if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
         ue_enable_warnings(ue_capacity_external)
 
         add_executable(ue_capacity_tests tests/CapacityProducerTests.cpp)
-        target_link_libraries(ue_capacity_tests PRIVATE ue::core ue_capacity_native)
+        target_link_libraries(ue_capacity_tests PRIVATE ue_host_support ue_capacity_native)
         target_compile_definitions(ue_capacity_tests PRIVATE UE_ABI_IMPORT_EXTENSION)
         if(WIN32)
             target_link_libraries(ue_capacity_tests PRIVATE advapi32)

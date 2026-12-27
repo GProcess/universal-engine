@@ -17,9 +17,9 @@ namespace ue::host
         bool ValidOffers(const SProfile& profile)
         {
             std::vector<const SOffer*> keys;
-            for (const auto& module : profile.Modules)
+            const auto collect = [&](std::span<const SOffer> offers)
             {
-                for (const auto& offer : module.Offers)
+                for (const auto& offer : offers)
                 {
                     if (std::ranges::count_if(profile.Contracts, [&](auto contract)
                                               { return SameContract(offer.Contract, contract); }) !=
@@ -35,6 +35,22 @@ namespace ue::host
                         return false;
                     keys.push_back(&offer);
                 }
+                return true;
+            };
+            for (const auto& module : profile.Modules)
+                if (!collect(module.Offers))
+                    return false;
+            for (std::size_t i = 0; i < profile.External.size(); ++i)
+            {
+                const auto& source = profile.External[i];
+                for (const auto& module : profile.Modules)
+                    if (module.Declaration.Id() == source.Origin)
+                        return false;
+                for (std::size_t j = 0; j < i; ++j)
+                    if (profile.External[j].Origin == source.Origin)
+                        return false;
+                if (!collect(source.Offers))
+                    return false;
             }
             return true;
         }
@@ -48,17 +64,18 @@ namespace ue::host
         {
             if (!profile.Id.HasValue() ||
                 profile.Id.Text().size() > extension::MaxExtensionIdBytes ||
-                profile.Modules.empty() ||
+                (profile.Modules.empty() && profile.External.empty()) ||
                 profile.Modules.size() > extension::MaxDependencyCandidates ||
+                profile.External.size() > extension::MaxDependencyCandidates -
+                                              profile.Modules.size() ||
                 profile.Contracts.empty() || profile.Contracts.size() > MaximumContributions)
                 return false;
-            for (const auto& module : profile.Modules)
+            const auto fits = [&](std::span<const SOffer> offers)
             {
-                if (!module.Declaration.HasValue() || module.Offers.empty() ||
-                    module.Offers.size() > UE_CONTRIBUTION_MAX_COUNT ||
-                    module.Offers.size() > limit)
+                if (offers.empty() || offers.size() > UE_CONTRIBUTION_MAX_COUNT ||
+                    offers.size() > limit)
                     return false;
-                for (const auto& offer : module.Offers)
+                for (const auto& offer : offers)
                 {
                     if (!offer.Id.HasValue() || !offer.Kind.HasValue() ||
                         offer.Id.Text().size() >= UE_CONTRIBUTION_ID_CAPACITY ||
@@ -68,8 +85,17 @@ namespace ue::host
                             UE_CONTRIBUTION_ID_CAPACITY)
                         return false;
                 }
-                limit -= module.Offers.size();
-            }
+                limit -= offers.size();
+                return true;
+            };
+            for (const auto& module : profile.Modules)
+                if (!module.Declaration.HasValue() || !fits(module.Offers))
+                    return false;
+            for (const auto& source : profile.External)
+                if (!source.Origin.HasValue() ||
+                    source.Origin.Text().size() > extension::MaxExtensionIdBytes ||
+                    !fits(source.Offers))
+                    return false;
         }
         return true;
     }
@@ -102,9 +128,14 @@ namespace ue::host
 
     SDiscoveryReport Discovery::Run(Environment& environment, const SProfile& profile,
                                     Visitor visitor, void* context,
-                                    const SDeadline* deadline) noexcept
+                                    const SDeadline* deadline, EDiscoveryMode mode) noexcept
     {
         SDiscoveryReport report;
+        if (!profile.External.empty() && mode != EDiscoveryMode::IncludeExternal)
+        {
+            report.Failure = EDiscoveryError::Incompatible;
+            return report;
+        }
         if (environment.State_ != EEnvironmentState::Running || !environment.Catalog_)
         {
             report.Failure = EDiscoveryError::Busy;
@@ -143,12 +174,53 @@ namespace ue::host
 
     EDiscoveryError Discovery::Stage(const contributions::ContributionCatalog& base)
     {
-        using namespace extension;
         using enum EDiscoveryError;
-        if (!ValidOffers(Profile_) || !Profile_.Admission.Authorize ||
-            !Profile_.EnvironmentPolicy.Evaluate)
+        if (!ValidOffers(Profile_) ||
+            (!Profile_.Modules.empty() &&
+             (!Profile_.Admission.Authorize || !Profile_.EnvironmentPolicy.Evaluate)))
             return Inventory;
 
+        // Prepare every external specification before native load or launch.
+        // Launch rechecks the deployment policy.
+        std::vector<process::PreparedProcess> prepared;
+        prepared.reserve(Profile_.External.size());
+        External_.reserve(Profile_.External.size());
+        for (const auto& source : Profile_.External)
+        {
+            if (Expired())
+                return Deadline;
+            if (!source.Transfer.Authorize || !source.Session.Authorize)
+                return Trust;
+            auto next = process::PreparedProcess::Prepare(source.Specification, source.Process);
+            if (!next)
+            {
+                if (next.error() == std::errc::permission_denied)
+                    return Trust;
+                if (next.error() == std::errc::not_enough_memory)
+                    return Resources;
+                return Preparation;
+            }
+            prepared.push_back(std::move(*next));
+        }
+
+        Catalog_ = std::make_unique<contributions::ContributionCatalog>();
+        for (const auto& entry : base.Entries())
+            if (!Catalog_->Register(entry.Contribution, entry.Availability))
+                return Inventory;
+        if (!Profile_.Modules.empty())
+            if (const auto result = StageNative(); result != None)
+                return result;
+        for (std::size_t i = 0; i < Profile_.External.size(); ++i)
+            if (const auto result = StageExternal(Profile_.External[i], std::move(prepared[i]));
+                result != None)
+                return result;
+        return Expired() ? Deadline : None;
+    }
+
+    EDiscoveryError Discovery::StageNative()
+    {
+        using namespace extension;
+        using enum EDiscoveryError;
         std::vector<TrustAssessment> assessments;
         assessments.reserve(Profile_.Modules.size());
         for (const auto& module : Profile_.Modules)
@@ -187,10 +259,6 @@ namespace ue::host
         }
         if (Order_.size() != Profile_.Modules.size())
             return Dependencies;
-        Catalog_ = std::make_unique<contributions::ContributionCatalog>();
-        for (const auto& entry : base.Entries())
-            if (!Catalog_->Register(entry.Contribution, entry.Availability))
-                return Inventory;
         // The coordinator contains all 128 slots. Allocate once after admission
         // to keep the request stack small and its address stable.
         Coordinator_ = std::make_unique<ActivationCoordinator>(std::move(*plan));
@@ -232,6 +300,58 @@ namespace ue::host
                 return result;
         }
         return None;
+    }
+
+    EDiscoveryError Discovery::StageExternal(const SExternalSource& source,
+                                             process::PreparedProcess prepared)
+    {
+        using enum EDiscoveryError;
+        if (Expired())
+            return Deadline;
+        process::SInteractionControl control;
+        if (Deadline_)
+            control.Deadline = Deadline_->End;
+        auto opened = process::ExternalSession::Open(
+            std::move(prepared), source.Origin, Profile_.Contracts, source.Process, source.Transfer,
+            source.Session, control);
+        if (!opened)
+        {
+            const auto& failure = opened.error();
+            Report_.ExternalCodeMayHaveRun |= failure.NativeCodeMayHaveRun;
+            Report_.ExternalCleanupUnconfirmed |= bool(failure.CleanupError);
+            if (failure.Error == std::errc::permission_denied)
+                return Trust;
+            if (failure.Error == std::errc::timed_out)
+                return Deadline;
+            if (failure.Error == std::errc::not_enough_memory)
+                return Resources;
+            return Activation;
+        }
+        Report_.ExternalCodeMayHaveRun = true;
+        External_.push_back(std::move(*opened));
+        const auto entries = External_.back()->Entries();
+        if (entries.size() != source.Offers.size())
+            return Verification;
+        for (const auto& offer : source.Offers)
+        {
+            const auto entry = std::ranges::find_if(
+                entries, [&](const auto& candidate)
+                {
+                    const auto& descriptor = candidate.Contribution.Descriptor();
+                    return descriptor.Id() == offer.Id &&
+                           information::VersionsEqual(descriptor.Version(), offer.Version);
+                });
+            if (entry == entries.end())
+                return Verification;
+            const auto view = entry->Contribution;
+            if (entry->Availability != contributions::EContributionAvailability::Available ||
+                view.Descriptor().Origin() != source.Origin ||
+                view.Descriptor().Kind() != offer.Kind || !view.Contract() ||
+                !SameContract(*view.Contract(), offer.Contract) ||
+                !Catalog_->Register(view, entry->Availability))
+                return Verification;
+        }
+        return Expired() ? Deadline : None;
     }
 
     EDiscoveryError Discovery::Publish(SSlot& slot)
@@ -301,7 +421,7 @@ namespace ue::host
                 return std::unexpected(make_error_code(EErrorCode::Ambiguous));
             selected = descriptor.Version();
         }
-        if (!selected)
+        if (!selected || !Publication_)
             return std::unexpected(make_error_code(EErrorCode::NotFound));
         return Publication_->Acquire(id, *selected);
     }
@@ -387,6 +507,16 @@ namespace ue::host
     {
         Busy_ = true;
         Catalog_.reset();
+        // External sources are staged after native modules. Drop catalog
+        // borrows first, then close in reverse staging order.
+        for (auto it = External_.rbegin(); it != External_.rend(); ++it)
+        {
+            if ((*it)->Close())
+                ++Report_.ClosedExternalSessions;
+            else
+                Report_.ExternalCleanupUnconfirmed = true;
+        }
+        External_.clear();
         if (!Coordinator_)
             return;
         for (auto it = Order_.rbegin(); it != Order_.rend(); ++it)

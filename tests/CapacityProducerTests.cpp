@@ -1,3 +1,5 @@
+#include "../app/host/CompositionSelection.hpp"
+
 #include <ue/abi/Activation.h>
 #include <ue/abi/Contribution.h>
 #include <ue/abi/Lifetime.h>
@@ -289,6 +291,46 @@ namespace
         }
         Check(session->Close());
         Check(!session->IsActive() && session->ProcessId() == 0);
+
+        // A separate host-owned discovery scope must see the exact catalog
+        // only after negotiation, and must close the child on every exit.
+        gate.Child = 0;
+        const std::array offers{host::SOffer{
+            Take(ContributionId::Parse("ue.capacity.byte_capacity")), {1, 0, 0},
+            Take(ContributionKindId::Parse("ue.capacity.operation")), contract}};
+        const std::array sources{host::SExternalSource{
+            Take(ExtensionId::Parse("ue.capacity.external")), spec, offers,
+            processPolicy, transferPolicy, sessionPolicy}};
+        host::SProfile profile{Take(ExtensionId::Parse("ue.capacity.test")), {}, contracts,
+                               {}, {}, {}, {}, {}, sources};
+        Check(host::FitsInventory({&profile, 1}, 1));
+        Check(!host::FitsInventory({&profile, 1}, 0));
+        const auto selected = Take(host::SelectOffer(
+            profile, offers.front().Id, {1, 0, 0}, signature.Descriptor().Id(), {1, 0, 0}));
+        Check(!selected.Module && selected.External == &sources.front() &&
+              selected.Offer == &offers.front() && gate.Child == 0);
+        host::Environment environment;
+        Check(environment.Start());
+        std::size_t visited = 0;
+        const auto visit = [](host::Discovery& discovery, void* context)
+        {
+            ++*static_cast<std::size_t*>(context);
+            const auto entries = discovery.Snapshot();
+            return entries.size() == 1 && entries.front().Id == "ue.capacity.byte_capacity" &&
+                   entries.front().Origin == "ue.capacity.external" &&
+                   entries.front().Contract == "ue.capacity.blocks_to_bytes";
+        };
+        const auto refused = host::Discovery::Run(environment, profile, visit, &visited);
+        Check(refused.Failure == host::EDiscoveryError::Incompatible && visited == 0 &&
+              gate.Child == 0 && !refused.ExternalCodeMayHaveRun);
+        const host::SDeadline deadline{host::Clock::now() + std::chrono::seconds{15}};
+        const auto report = host::Discovery::Run(environment, profile, visit, &visited, &deadline,
+                                                 host::EDiscoveryMode::IncludeExternal);
+        Check(report.Failure == host::EDiscoveryError::None && visited == 1 &&
+              report.ExternalCodeMayHaveRun && !report.NativeCodeMayHaveRun &&
+              !report.ExternalCleanupUnconfirmed && report.ClosedExternalSessions == 1);
+        Check(environment.State() == host::EEnvironmentState::Running);
+        Check(environment.Stop());
     }
 } // namespace
 

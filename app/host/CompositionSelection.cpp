@@ -11,18 +11,30 @@ namespace ue::host
                 SVersion contractVersion) noexcept
     {
         const SModule* moduleFound = nullptr;
+        const SExternalSource* externalFound = nullptr;
         const SOffer* offerFound = nullptr;
-        for (const auto& module : profile.Modules)
-            for (const auto& offer : module.Offers)
+        const auto select = [&](std::span<const SOffer> offers, const SModule* module,
+                                const SExternalSource* external)
+        {
+            for (const auto& offer : offers)
             {
                 if (offer.Id != contribution ||
                     !information::VersionsEqual(offer.Version, contributionVersion))
                     continue;
                 if (offerFound)
-                    return std::unexpected(ECode::Ambiguous);
-                moduleFound = &module;
+                    return false;
+                moduleFound = module;
+                externalFound = external;
                 offerFound = &offer;
             }
+            return true;
+        };
+        for (const auto& module : profile.Modules)
+            if (!select(module.Offers, &module, nullptr))
+                return std::unexpected(ECode::Ambiguous);
+        for (const auto& source : profile.External)
+            if (!select(source.Offers, nullptr, &source))
+                return std::unexpected(ECode::Ambiguous);
         if (!offerFound)
             return std::unexpected(ECode::NotFound);
         const auto view = offerFound->Contract;
@@ -50,13 +62,13 @@ namespace ue::host
             canonical->Conditions() != view.Conditions() ||
             canonical->Declarations() != view.Declarations())
             return std::unexpected(ECode::Incompatible);
-        return SSelectedOffer{moduleFound, offerFound};
+        return SSelectedOffer{moduleFound, offerFound, externalFound};
     }
 
     TResult<void> CheckSelectedBinding(const SSelectedOffer& selected,
                                        const contributions::ContributionBinding& binding) noexcept
     {
-        if (!selected.Module || !selected.Offer)
+        if (!selected.Offer || bool(selected.Module) == bool(selected.External))
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         if (const auto checked = binding.CheckAssociations(); !checked)
             return checked;
@@ -69,10 +81,12 @@ namespace ue::host
             return &a.Signature() == &b.Signature() && a.Conditions() == b.Conditions() &&
                    a.Declarations() == b.Declarations();
         };
+        const auto& origin = selected.Module ? selected.Module->Declaration.Id()
+                                             : selected.External->Origin;
         if (descriptor.Id() != offer.Id ||
             !information::VersionsEqual(descriptor.Version(), offer.Version) ||
             descriptor.Kind() != offer.Kind ||
-            descriptor.Origin() != selected.Module->Declaration.Id() || !offered ||
+            descriptor.Origin() != origin || !offered ||
             !same(*offered, offer.Contract) || !same(binding.RequestedContract(), offer.Contract))
             return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
         return {};

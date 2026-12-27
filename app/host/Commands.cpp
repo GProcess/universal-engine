@@ -159,6 +159,15 @@ namespace
                                     contract.Version()))
                         return Fail("Error: output failed.\n");
                 }
+            for (const auto& source : profile.External)
+                for (const auto& offer : source.Offers)
+                {
+                    const auto& contract = offer.Contract.Signature().Descriptor();
+                    if (!PrintOffer(offer.Id.Text(), offer.Version, offer.Kind.Text(),
+                                    source.Origin.Text(), contract.Id().Text(),
+                                    contract.Version()))
+                        return Fail("Error: output failed.\n");
+                }
         }
         return Finish();
     }

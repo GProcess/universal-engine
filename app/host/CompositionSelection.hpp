@@ -11,6 +11,7 @@ namespace ue::host
     {
         const SModule* Module;
         const SOffer* Offer;
+        const SExternalSource* External = nullptr;
     };
 
     [[nodiscard]] std::expected<SSelectedOffer, ECode>
