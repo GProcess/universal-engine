@@ -4,7 +4,13 @@
 
 #include <ue/Version.hpp>
 
+#include <array>
+#include <cinttypes>
 #include <cstdio>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 #include <cstdlib>
 #include <filesystem>
 #include <string_view>
@@ -23,6 +29,8 @@ namespace
     constexpr NativeStringView Metadata = L"--metadata";
     constexpr NativeStringView List = L"list";
     constexpr NativeStringView Activate = L"activate";
+    constexpr NativeStringView Invoke = L"invoke";
+    constexpr NativeStringView Request = L"--request";
     constexpr NativeStringView Profile = L"--profile";
 #else
     constexpr NativeStringView Help = "--help";
@@ -33,6 +41,8 @@ namespace
     constexpr NativeStringView Metadata = "--metadata";
     constexpr NativeStringView List = "list";
     constexpr NativeStringView Activate = "activate";
+    constexpr NativeStringView Invoke = "invoke";
+    constexpr NativeStringView Request = "--request";
     constexpr NativeStringView Profile = "--profile";
 #endif
 
@@ -54,14 +64,16 @@ namespace
 
     int PrintHelp()
     {
-        if (std::fputs("Usage:\n"
-                       "  universal-engine-host --help\n"
-                       "  universal-engine-host --version\n"
-                       "  universal-engine-host check [--config PATH]\n"
-                       "  universal-engine-host inspect --metadata PATH\n"
-                       "  universal-engine-host list [--config PATH]\n"
-                       "  universal-engine-host activate --profile ID [--config PATH]\n",
-                       stdout) == EOF)
+        if (std::fputs(
+                "Usage:\n"
+                "  universal-engine-host --help\n"
+                "  universal-engine-host --version\n"
+                "  universal-engine-host check [--config PATH]\n"
+                "  universal-engine-host inspect --metadata PATH\n"
+                "  universal-engine-host list [--config PATH]\n"
+                "  universal-engine-host activate --profile ID [--config PATH]\n"
+                "  universal-engine-host invoke --profile ID --request PATH [--config PATH]\n",
+                stdout) == EOF)
         {
             return Fail("Error: output failed.\n");
         }
@@ -152,23 +164,167 @@ namespace
         return true;
     }
 
-    int ActivateProfile(ue::host::Environment& environment, NativeStringView name,
-                        std::span<const ue::host::SProfile> profiles)
+    using namespace ue::host;
+
+    std::expected<const SProfile*, ECode> SelectProfile(NativeStringView name,
+                                                        std::span<const SProfile> profiles)
     {
-        const ue::host::SProfile* selected = nullptr;
         if (profiles.size() > ue::extension::MaxDependencyCandidates)
-            return Fail("Error: inventory refused.\n");
+            return std::unexpected(ECode::LimitExceeded);
+        const SProfile* selected = nullptr;
         for (const auto& profile : profiles)
         {
             if (!std::ranges::equal(name, profile.Id.Text()))
                 continue;
             if (selected)
-                return Fail("Error: ambiguous profile.\n");
+                return std::unexpected(ECode::Ambiguous);
             selected = &profile;
         }
         if (!selected)
-            return Fail("Error: profile unavailable.\n");
+            return std::unexpected(ECode::NotFound);
+        return selected;
+    }
 
+    ECode DocumentError(std::error_code error, ECode fallback)
+    {
+        return error == std::errc::file_too_large || error == std::errc::not_enough_memory
+                   ? ECode::LimitExceeded
+                   : fallback;
+    }
+
+    SOutcome InvokeCommand(int argc, NativeChar* argv[], std::span<const SProfile> profiles)
+    {
+        const auto start = Clock::now();
+        if ((argc != 6 && argc != 8) || NativeStringView{argv[2]} != Profile || !*argv[3] ||
+            NativeStringView{argv[4]} != Request || !*argv[5] ||
+            (argc == 8 && (NativeStringView{argv[6]} != Config || !*argv[7])))
+            return {ECode::InvalidArguments, EPhase::Command};
+
+        const auto bytes = ReadDocument(argv[5], MaximumDocumentBytes);
+        if (!bytes)
+            return {DocumentError(bytes.error(), ECode::IoError), EPhase::Request};
+        const auto request = ParseRequest(*bytes);
+        if (!request)
+            return {DocumentError(request.error(), ECode::InvalidRequest), EPhase::Request};
+
+        const auto budget = std::chrono::milliseconds{request->TimeoutMs};
+        if (start > Clock::time_point::max() - budget)
+            return {ECode::LimitExceeded, EPhase::Request};
+        const SDeadline deadline{start + budget};
+        SOutcome result{ECode::Ok, EPhase::Complete};
+        if (!result.CheckDeadline(deadline, EPhase::Request))
+            return result;
+        Configuration config;
+        if (argc == 8)
+        {
+            const auto file = ReadDocument(argv[7], MaximumDocumentBytes);
+            if (!file)
+                result.Fail(DocumentError(file.error(), ECode::IoError), EPhase::Config);
+            else
+            {
+                const auto parsed = ParseConfiguration(*file);
+                if (!parsed)
+                    result.Fail(DocumentError(parsed.error(), ECode::InvalidConfig),
+                                EPhase::Config);
+                else
+                    config = *parsed;
+            }
+            if (!result.CheckDeadline(deadline, EPhase::Config) || result.Code != ECode::Ok)
+                return result;
+        }
+        const auto selected = SelectProfile(argv[3], profiles);
+        if (!selected)
+            return {selected.error(), EPhase::Selection};
+        Environment environment{config};
+        if (!environment.Start())
+            return {ECode::InternalError, EPhase::Activation};
+        result = InvokeRequest(environment, **selected, *request, deadline);
+        if (!environment.Stop())
+        {
+            result.Cleanup = ECleanup::Unconfirmed;
+            result.Fail(ECode::CleanupFailed, EPhase::Cleanup);
+        }
+        return result;
+    }
+
+    // Only closed vocabulary and a validated decimal scalar can reach stdout.
+    // Keep an allocation-independent error path even when parsing failed.
+    int WriteOutcome(const SOutcome& result) noexcept
+    {
+        constexpr std::array codes{"ok",
+                                   "invalid_arguments",
+                                   "invalid_config",
+                                   "invalid_request",
+                                   "not_found",
+                                   "ambiguous",
+                                   "incompatible",
+                                   "denied",
+                                   "limit_exceeded",
+                                   "deadline_exceeded",
+                                   "activation_failed",
+                                   "invocation_failed",
+                                   "invalid_output",
+                                   "cleanup_failed",
+                                   "io_error",
+                                   "internal_error"};
+        constexpr std::array phases{"command",    "config",    "request",   "selection",
+                                    "activation", "admission", "execution", "validation",
+                                    "cleanup",    "complete"};
+        constexpr std::array effects{"none", "entered", "completed", "unknown"};
+        constexpr std::array cleanups{"not_needed", "complete", "unconfirmed"};
+        static_assert(codes.size() == static_cast<std::size_t>(ECode::InternalError) + 1);
+        static_assert(phases.size() == static_cast<std::size_t>(EPhase::Complete) + 1);
+        static_assert(effects.size() == static_cast<std::size_t>(EEffect::Unknown) + 1);
+        static_assert(cleanups.size() == static_cast<std::size_t>(ECleanup::Unconfirmed) + 1);
+        const auto boolean = [](bool value) { return value ? "true" : "false"; };
+        const bool ok = result.Code == ECode::Ok && result.Output.has_value();
+        char output[96] = "null";
+        if (ok)
+        {
+            const int size = std::snprintf(
+                output, sizeof output, R"({"output":{"type":"uint64","value":"%)" PRIu64 R"("}})",
+                *result.Output);
+            if (size < 0 || static_cast<std::size_t>(size) >= sizeof output)
+                return EXIT_FAILURE;
+        }
+        char record[512];
+        static_assert(sizeof record <= 4096);
+        const int length = std::snprintf(
+            record, sizeof record,
+            R"({"schema":1,"ok":%s,"code":"%s","phase":"%s","deadline_expired":%s,)"
+            R"("native_code_may_have_run":%s,"producer_called":%s,"managed_effect":"%s",)"
+            R"("cleanup":"%s","outputs":%s})"
+            "\n",
+            boolean(ok), codes[static_cast<std::size_t>(result.Code)],
+            phases[static_cast<std::size_t>(result.Phase)], boolean(result.DeadlineExpired),
+            boolean(result.NativeCodeMayHaveRun), boolean(result.ProducerCalled),
+            effects[static_cast<std::size_t>(result.ManagedEffect)],
+            cleanups[static_cast<std::size_t>(result.Cleanup)], output);
+        if (length <= 0 || static_cast<std::size_t>(length) >= sizeof record)
+            return EXIT_FAILURE;
+#ifdef _WIN32
+        if (_setmode(_fileno(stdout), _O_BINARY) == -1)
+            return EXIT_FAILURE;
+#endif
+        const auto size = static_cast<std::size_t>(length);
+        const bool written = std::fwrite(record, 1, size, stdout) == size;
+        const bool flushed = std::fflush(stdout) == 0 && !std::ferror(stdout);
+        return written && flushed && ok ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+
+    int ActivateProfile(Environment& environment, NativeStringView name,
+                        std::span<const SProfile> profiles)
+    {
+        const auto selection = SelectProfile(name, profiles);
+        if (!selection)
+        {
+            if (selection.error() == ECode::LimitExceeded)
+                return Fail("Error: inventory refused.\n");
+            if (selection.error() == ECode::Ambiguous)
+                return Fail("Error: ambiguous profile.\n");
+            return Fail("Error: profile unavailable.\n");
+        }
+        const auto* selected = *selection;
         const auto report = ue::host::Discovery::Run(environment, *selected, ShowActive, nullptr);
         if (report.Failure != ue::host::EDiscoveryError::None || report.Cleanup)
         {
@@ -198,6 +354,21 @@ namespace ue::host
             if (argc <= 1)
                 return PrintHelp();
             const NativeStringView command{argv[1]};
+            if (command == Invoke)
+            {
+                try
+                {
+                    return WriteOutcome(InvokeCommand(argc, argv, profiles));
+                }
+                catch (const std::bad_alloc&)
+                {
+                    return WriteOutcome({ECode::LimitExceeded, EPhase::Command});
+                }
+                catch (...)
+                {
+                    return WriteOutcome({ECode::InternalError, EPhase::Command});
+                }
+            }
             if (argc == 2 && command == Help)
                 return PrintHelp();
             if (argc == 2 && command == Version)

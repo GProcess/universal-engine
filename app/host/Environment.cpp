@@ -67,7 +67,7 @@ namespace ue::host
     Environment::SCallCleanup::~SCallCleanup()
     {
         Owner.RetireAuthority();
-        Owner.State_ = EEnvironmentState::Running;
+        Owner.State_ = Previous;
     }
 
     void Environment::RetireAuthority() noexcept
@@ -113,30 +113,34 @@ namespace ue::host
             return Refuse(checked.error());
         }
 
-        const auto effects = endpoint.Effects().Bindings();
-        if (effects.size() != 1 || effects.front().Requirements.size() != 1 ||
-            &effects.front().Operation.get() != &approved->Operation.get() ||
-            &effects.front().Requirements.front().get() != &approved->Requirement.get())
-        {
-            return Refuse(denied);
-        }
-
         State_ = EEnvironmentState::Invoking;
         const SCallCleanup cleanup{*this};
-
-        auto issued = authority::SControlledAuthority::Issue(
-            approved->Operation, approved->Requirement,
-            {.DelegationDepth = 0, .ExpiresAt = approved->ExpiresAt});
-        if (!issued)
-        {
+        if (const auto issued = Issue(endpoint.Effects(), *approved); !issued)
             return Refuse(issued.error());
-        }
-
-        ActiveAuthority_.emplace(std::move(*issued));
         const std::array scope{std::cref(ActiveAuthority_->Grant)};
 
         // Exceptions retain their original semantics. The guard retires authority
         // and restores the host lifecycle on every return or exception.
         return invocation::InvokeProtected(binding, endpoint, inputs, scope, policy);
+    }
+
+    TResult<void> Environment::Issue(const authority::EffectBindings& bindings,
+                                     const SApprovedEffect& approved)
+    {
+        const auto effects = bindings.Bindings();
+        if (State_ != EEnvironmentState::Invoking || ActiveAuthority_ ||
+            std::chrono::steady_clock::now() >= approved.ExpiresAt || effects.size() != 1 ||
+            effects.front().Requirements.size() != 1 ||
+            &effects.front().Operation.get() != &approved.Operation.get() ||
+            &effects.front().Requirements.front().get() != &approved.Requirement.get())
+            return std::unexpected(std::make_error_code(std::errc::permission_denied));
+
+        auto issued = authority::SControlledAuthority::Issue(
+            approved.Operation, approved.Requirement,
+            {.DelegationDepth = 0, .ExpiresAt = approved.ExpiresAt});
+        if (!issued)
+            return std::unexpected(issued.error());
+        ActiveAuthority_.emplace(std::move(*issued));
+        return {};
     }
 } // namespace ue::host

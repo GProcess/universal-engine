@@ -27,6 +27,7 @@ add_library(ue_host_support STATIC
     app/host/ConfigurationFile.cpp
     app/host/Environment.cpp
     app/host/Discovery.cpp
+    app/host/Invocation.cpp
     app/host/Commands.cpp
 )
 target_link_libraries(ue_host_support PUBLIC ue::core)

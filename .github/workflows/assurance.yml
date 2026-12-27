@@ -240,6 +240,7 @@ jobs:
           mkdir -p build/assurance-results/fuzz/host-corpus
           printf '%s' '{"schema":1,"limits":{"max_contributions":17}}' > build/assurance-results/fuzz/host-corpus/valid
           printf '%s' '{"schema":1,"schema":1}' > build/assurance-results/fuzz/host-corpus/duplicate
+          printf '%s' '{"schema":1,"contribution":{"id":"demo.scalar","version":"1.0.0"},"contract":{"id":"demo.scalar_contract","version":"1.0.0"},"inputs":{"input":{"type":"uint64","value":"18446744073709551615"}},"timeout_ms":60000}' > build/assurance-results/fuzz/host-corpus/invoke
           clang++-19 "${common[@]}" -isystem build/dependencies/host-json -fsanitize=fuzzer,address,undefined \
             -fno-sanitize-recover=all tests/HostConfigFuzz.cpp app/host/Configuration.cpp -o build/assurance-fuzz/host-fuzzer
       - name: Run bounded deterministic-seed fuzzing

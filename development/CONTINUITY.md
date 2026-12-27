@@ -32,8 +32,10 @@ and the [prospective M10–M15 trajectory](../docs/roadmap.md#182-prospective-ec
 on 2026-12-26. [Task 092 qualified and closed](https://github.com/GProcess/universal-engine/pull/127#issuecomment-8103458613)
 at `053c87dfd6e950260aa202f1490993bc4b7ffd97`.
 The maintainer approved [DL-093-01–06](decisions/093-operational-discovery.md)
-on 2026-12-26. Resume Task 093 implementation and qualification from the
-latest verified PR evidence.
+on 2026-12-26. [Task 093 qualified and closed](https://github.com/GProcess/universal-engine/pull/128#issuecomment-8120026082)
+at `4232cdd2639074b9e585ba63491412f2cb0dad0c`.
+The maintainer approved [IC-094-01–06](decisions/094-generic-invocation.md)
+on 2026-12-27. Resume Task 094 from its latest verified PR evidence.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

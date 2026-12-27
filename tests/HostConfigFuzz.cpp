@@ -1,4 +1,5 @@
 #include "../app/host/Configuration.hpp"
+#include "../app/host/Request.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -32,5 +33,18 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         std::abort();
     }
 
+    const auto request = ue::host::ParseRequest(input);
+    const auto repeated = ue::host::ParseRequest(input);
+    if (request.has_value() != repeated.has_value() ||
+        (!request && request.error() != repeated.error()))
+        std::abort();
+    if (request &&
+        (first || request->TimeoutMs < 1 || request->TimeoutMs > 60000 ||
+         request->Input != repeated->Input || request->TimeoutMs != repeated->TimeoutMs ||
+         request->Contribution != repeated->Contribution ||
+         request->Contract != repeated->Contract || !request->Contribution.HasValue() ||
+         !request->Contract.HasValue() || request->Contribution.Text().size() > 127 ||
+         request->Contract.Text().size() > 127 || size > ue::host::MaximumDocumentBytes))
+        std::abort();
     return 0;
 }

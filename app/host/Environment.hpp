@@ -64,9 +64,13 @@ namespace ue::host
 
     private:
         friend class Discovery;
+        friend class Invocation;
+        TResult<void> Issue(const authority::EffectBindings& bindings,
+                            const SApprovedEffect& approved);
         struct SCallCleanup
         {
             Environment& Owner;
+            EEnvironmentState Previous = EEnvironmentState::Running;
             ~SCallCleanup();
         };
 
