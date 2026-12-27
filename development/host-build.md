@@ -306,3 +306,63 @@ and native module activation; separate host lifecycle measurements
 cover those costs. Allocation counts and requested bytes are measured
 separately from 15 alternating-order timing samples. Hosted timings are
 not controlled local timing measurements.
+
+
+## Representative capacity deployment (Task 096)
+
+`invoke` and `compose` accept the exact trailing `--outcome-schema 2`
+after any existing `--config PATH`. Request and plan documents remain
+schema 1. Schema 2 retains the native fields and adds
+`external_code_may_have_run`, `external_cleanup_unconfirmed`, and the four
+transport outcome counts; a confirmed remote reply is not proof of
+internal callback entry. The default executable and schema 1 remain
+unchanged in behavior. See the [decision record](decisions/096-representative-integrations.md).
+
+An opt-in, noninstalled Linux capacity host target uses the same commands.
+`UE_BUILD_CAPACITY_DEPLOYMENT=ON` requires `UE_BUILD_HOST=ON`, independently
+approved lowercase 64-digit `UE_CAPACITY_NATIVE_SHA256` and
+`UE_CAPACITY_EXTERNAL_SHA256`, and `UE_CAPACITY_APPROVAL` (an administrator
+approval identifier). Build the independent producers separately. The
+approved files must be provisioned by a trusted administrator at the
+fixed paths below; Task 097 covers normal provisioning and distribution.
+This build does not install or approve its own outputs.
+
+| Fixed path | Purpose |
+| --- | --- |
+| `/var/lib/universal-engine-capacity/libue_capacity_native.so` | Native block-count producer |
+| `/var/lib/universal-engine-capacity/ue_capacity_external` | External capacity producer |
+| `/var/lib/universal-engine-capacity/deployment.approval` | Independently root-controlled approval manifest |
+| `/var/lib/universal-engine-capacity/receipt/capacity-receipt.txt` | Optional exact receipt target |
+
+The manifest is exact LF text, in this order, with the approved values:
+```text
+schema=1
+approval=APPROVAL_ID
+native_sha256=NATIVE_DIGEST
+external_sha256=EXTERNAL_DIGEST
+receipt=off
+```
+
+The administrator independently establishes the reviewed source/build
+provenance, trustworthy local mounts, loader and import closure, host
+launcher, exclusive native process collection and no privileged changes
+during commands. The approval identifier refers to that evidence, not
+just the digests. Runtime checks require non-root matching real/effective
+identities, root-owned non-group/other-writable ancestry and regular
+single-link artifacts and manifest, no loader/environment override
+variables, and the expected null device. Artifact SHA-256 and exact
+manifest are verified before exposing the profile; current stamps and
+policy are rechecked during execution, with fresh external hash at launch.
+An absent, mismatched or unsupported deployment exposes no profile.
+These checks do not prove safety of a compromised host or malicious
+administrator. The initial concrete policy is Linux-only; Windows
+continues to support the native/external SDK and test fixture but refuses
+this production opt-in. No sandbox, privilege elevation or implicit
+installation is supplied.
+
+The optional receipt requires both build-time `UE_CAPACITY_ALLOW_RECEIPT=ON`
+and `receipt=on` in the approved manifest, and an administrator-preselected
+private directory owned by the current non-root user (mode 0700). It
+writes at most one bounded record without overwriting existing bytes.
+A failed write may leave partial bytes; no reservation, rollback or
+durability is promised. Pure computation remains independently useful.

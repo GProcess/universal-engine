@@ -4,6 +4,7 @@
 #include "Invocation.hpp"
 
 #include <ue/extension/NativeLifetime.hpp>
+#include <ue/process/ExternalSession.hpp>
 
 #include <memory>
 #include <span>
@@ -29,6 +30,17 @@ namespace ue::host
         std::filesystem::path Path;
         extension::SHostEvidence Evidence;
         std::span<const SOffer> Offers;
+    };
+
+    // Immutable deployment-owned inputs, never derived from operator documents.
+    struct SExternalSource
+    {
+        information::ExtensionId Origin;
+        const process::SProcessSpecification& Specification;
+        std::span<const SOffer> Offers;
+        process::SProcessPolicy Process;
+        process::SEndpointTransferPolicy Transfer;
+        process::SSessionPolicy Session;
     };
 
     // A trusted deployment admits one exact offer and separately approves
@@ -66,6 +78,7 @@ namespace ue::host
         extension::SActivationPolicy Admission;
         SInvocationPolicy Invocation = {};
         SCompositionAdmission Composition = {};
+        std::span<const SExternalSource> External = {};
     };
 
     struct SListing
@@ -107,6 +120,9 @@ namespace ue::host
         std::size_t OptionalOmissions = 0;
         std::size_t ReleasedInstances = 0;
         std::size_t RetainedModules = 0;
+        bool ExternalCodeMayHaveRun = false;
+        bool ExternalCleanupUnconfirmed = false;
+        std::size_t ClosedExternalSessions = 0;
     };
 
     [[nodiscard]] ECode DiscoveryCode(EDiscoveryError failure) noexcept;
@@ -114,20 +130,40 @@ namespace ue::host
     [[nodiscard]] bool FitsInventory(std::span<const SProfile> profiles,
                                      std::size_t limit) noexcept;
 
+    enum class EDiscoveryMode
+    {
+        NativeOnly,
+        IncludeExternal
+    };
+
+    // Borrowed only for the current visitor; never retain after discovery closes.
+    struct SExternalBinding
+    {
+        process::ExternalSession& Session;
+        contributions::ContributionView View;
+    };
+
+    // Common transport observation, also used by the M07 adapter.
+    void ObserveExternal(SOutcome& status,
+                         const process::ExternalInvocationResult& result) noexcept;
+
     // Serial, one-shot scope. Only the visitor sees the fully staged catalog.
     // Views derived from acquired leases cannot outlive their canonical owners.
     class Discovery final
     {
     public:
         using Visitor = bool (*)(Discovery&, void*);
-        [[nodiscard]] static SDiscoveryReport Run(Environment& environment, const SProfile& profile,
-                                                  Visitor visitor, void* context,
-                                                  const SDeadline* deadline = nullptr) noexcept;
+        [[nodiscard]] static SDiscoveryReport
+        Run(Environment& environment, const SProfile& profile, Visitor visitor, void* context,
+            const SDeadline* deadline = nullptr,
+            EDiscoveryMode mode = EDiscoveryMode::NativeOnly) noexcept;
         Discovery(const Discovery&) = delete;
         Discovery& operator=(const Discovery&) = delete;
         [[nodiscard]] std::vector<SListing> Snapshot() const;
         [[nodiscard]] TResult<extension::ContributionLease>
         Acquire(const information::ContributionId& id, std::optional<SVersion> version = {});
+        [[nodiscard]] TResult<SExternalBinding> AcquireExternal(const SExternalSource& source,
+                                                                const SOffer& offer) noexcept;
         [[nodiscard]] std::expected<extension::SRemovalReceipt, extension::ERemovalReason>
         Withdraw(const information::ExtensionId& id) noexcept;
 
@@ -147,6 +183,9 @@ namespace ue::host
         {
         }
         EDiscoveryError Stage(const contributions::ContributionCatalog& base);
+        EDiscoveryError StageNative();
+        EDiscoveryError StageExternal(const SExternalSource& source,
+                                      process::PreparedProcess prepared);
         EDiscoveryError Publish(SSlot& slot);
         bool OwnedBy(const SSlot& slot, contributions::ContributionView view) const noexcept;
         void Close() noexcept;
@@ -164,6 +203,7 @@ namespace ue::host
         std::unique_ptr<extension::ActivationCoordinator> Coordinator_;
         std::optional<extension::NativePublication> Publication_;
         std::vector<std::optional<extension::ContributionLease>> Leases_;
+        std::vector<std::unique_ptr<process::ExternalSession>> External_;
         std::unique_ptr<contributions::ContributionCatalog> Catalog_;
         bool Busy_ = false;
     };

@@ -69,14 +69,55 @@ namespace ue::host
 
     } // namespace
 
+    void ObserveExternal(SOutcome& status, const process::ExternalInvocationResult& result) noexcept
+    {
+        using enum process::EExternalOutcome;
+        const auto outcome = result ? ConfirmedSuccess : result.error().Outcome;
+        switch (outcome)
+        {
+        case NotDispatched:
+            ++status.External.NotDispatched;
+            break;
+        case ConfirmedFailure:
+            ++status.External.ConfirmedFailure;
+            break;
+        case ConfirmedSuccess:
+            ++status.External.ConfirmedSuccess;
+            break;
+        case Indeterminate:
+            ++status.External.Indeterminate;
+            break;
+        }
+        if (!result)
+        {
+            const auto& failure = result.error().Failure;
+            if (failure.Error == std::errc::timed_out)
+            {
+                status.DeadlineExpired = true;
+                return status.Fail(ECode::DeadlineExceeded, EPhase::Execution);
+            }
+            if (failure.Error == std::errc::not_enough_memory)
+                return status.Fail(ECode::LimitExceeded, EPhase::Execution);
+            if (outcome == NotDispatched)
+                return status.Fail(failure.Phase == invocation::EInvocationPhase::BeforeExecution
+                                       ? ECode::InvalidRequest
+                                       : ECode::Denied,
+                                   EPhase::Admission);
+            if (outcome == ConfirmedSuccess)
+                return status.Fail(ECode::InvalidOutput, EPhase::Validation);
+            return status.Fail(ECode::InvocationFailed, EPhase::Execution);
+        }
+    }
+
     // One synchronous visitor. No borrowed view, operation, grant or producer
     // output crosses the discovery boundary.
     class Invocation final
     {
     public:
         Invocation(Environment& owner, const SProfile& profile, const SRequest& request,
-                   SDeadline deadline) noexcept
-            : Owner_(owner), Profile_(profile), Request_(request), Deadline_(deadline)
+                   SDeadline deadline, EOutcomeSchema schema) noexcept
+            : Owner_(owner), Profile_(profile), Request_(request), Deadline_(deadline),
+              Schema_(schema)
         {
         }
 
@@ -93,23 +134,54 @@ namespace ue::host
                             Request_.Contract, Request_.ContractVersion);
             if (!selected)
                 return {selected.error(), EPhase::Selection};
+            // Schema 1 cannot report external dispatch or cleanup uncertainty.
+            if (!Profile_.External.empty() && Schema_ != EOutcomeSchema::Transport)
+                return {ECode::Incompatible, EPhase::Selection};
             Offer_ = selected->Offer;
             Module_ = selected->Module;
+            External_ = selected->External;
             if (!Profile_.Invocation.Admit)
                 return {ECode::Denied, EPhase::Admission};
 
-            const auto report = Discovery::Run(Owner_, Profile_, Visit, this, &Deadline_);
+            if (External_)
+            {
+                const auto representation =
+                    Offer_->Contract.Signature().Inputs().front().Representation();
+                const auto value = information::SemanticValueView::Bind(
+                    *representation, information::ValueView::Borrow(Request_.Input));
+                if (!value || !value->Validate())
+                    return {ECode::InvalidRequest, EPhase::Admission};
+                if (contract::detail::ClassifyScalarProfile(Offer_->Contract) ==
+                        Profile::ProtectedScalar &&
+                    (!Profile_.Invocation.Approve || !Profile_.Invocation.Perform))
+                    return {ECode::Denied, EPhase::Admission};
+                Owner_.State_ = EEnvironmentState::Invoking;
+                const Environment::SCallCleanup restore{Owner_};
+                if (!Profile_.Invocation.Admit(*Offer_, Request_.Input,
+                                               Profile_.Invocation.Context))
+                    return {ECode::Denied, EPhase::Admission};
+                if (!Result_.CheckDeadline(Deadline_, EPhase::Admission))
+                    return Result_;
+            }
+            const auto mode = Schema_ == EOutcomeSchema::Transport ? EDiscoveryMode::IncludeExternal
+                                                                   : EDiscoveryMode::NativeOnly;
+            const auto report = Discovery::Run(Owner_, Profile_, Visit, this, &Deadline_, mode);
             Result_.NativeCodeMayHaveRun = report.NativeCodeMayHaveRun;
+            Result_.ExternalCodeMayHaveRun = report.ExternalCodeMayHaveRun;
+            Result_.ExternalCleanupUnconfirmed = report.ExternalCleanupUnconfirmed;
             if (report.Failure != EDiscoveryError::None)
                 Result_.Fail(DiscoveryCode(report.Failure), EPhase::Activation);
             Result_.DeadlineExpired |= report.DeadlineExpired;
-            if (report.Cleanup || report.UnconfirmedActivationCleanup)
+            if (report.Cleanup || report.UnconfirmedActivationCleanup ||
+                report.ExternalCleanupUnconfirmed)
             {
                 Result_.Cleanup = ECleanup::Unconfirmed;
                 Result_.Fail(ECode::CleanupFailed, EPhase::Cleanup);
             }
-            else if (report.NativeCodeMayHaveRun)
+            else if (report.NativeCodeMayHaveRun || report.ExternalCodeMayHaveRun)
                 Result_.Cleanup = ECleanup::Complete;
+            if (Schema_ == EOutcomeSchema::Transport)
+                Result_.CheckDeadline(Deadline_, EPhase::Cleanup);
             if (Result_.Code == ECode::Ok && !Result_.Output)
                 Result_.Fail(ECode::InternalError, EPhase::Validation);
             return Result_;
@@ -124,19 +196,34 @@ namespace ue::host
                 return false;
             if (!call.Result_.CheckDeadline(call.Deadline_, EPhase::Admission))
                 return true;
-            auto lease = session.Acquire(call.Offer_->Id, call.Offer_->Version);
-            if (!lease || !lease->View())
-                return false;
-            const auto view = *lease->View();
-            if (view.Descriptor().Origin() != call.Module_->Declaration.Id() ||
-                view.Descriptor().Kind() != call.Offer_->Kind)
+            std::optional<extension::ContributionLease> lease;
+            process::ExternalSession* external = nullptr;
+            std::optional<contributions::ContributionView> view;
+            if (call.External_)
+            {
+                const auto acquired = session.AcquireExternal(*call.External_, *call.Offer_);
+                if (!acquired)
+                    return false;
+                external = &acquired->Session;
+                view = acquired->View;
+            }
+            else
+            {
+                auto acquired = session.Acquire(call.Offer_->Id, call.Offer_->Version);
+                if (!acquired)
+                    return false;
+                lease.emplace(std::move(*acquired));
+                view = lease->View();
+            }
+            if (!view)
                 return false;
             session.Busy_ = true;
             call.Owner_.State_ = EEnvironmentState::Invoking;
             const Environment::SCallCleanup restore{call.Owner_, EEnvironmentState::Discovering};
             try
             {
-                call.Dispatch(*session.Publication_, view);
+                call.Dispatch(session.Publication_ ? &*session.Publication_ : nullptr, external,
+                              *view);
             }
             catch (const std::bad_alloc&)
             {
@@ -164,8 +251,26 @@ namespace ue::host
                    invoke.Admit(*call.Offer_, call.Request_.Input, invoke.Context) && inTime();
         }
 
-        void Protected(extension::NativePublication& publication, const Binding& binding,
-                       Inputs inputs)
+        static bool AuthorizeExternal(const process::ExternalProcess& child,
+                                      const information::ExtensionId& origin,
+                                      const contributions::ContributionDescriptor* contribution,
+                                      process::ESessionAdmissionPhase phase, void* context) noexcept
+        {
+            auto& call = *static_cast<Invocation*>(context);
+            const auto policy = call.External_->Session;
+            if (!call.Result_.CheckDeadline(call.Deadline_, EPhase::Admission) ||
+                !policy.Authorize ||
+                !policy.Authorize(child, origin, contribution, phase, policy.Context))
+                return false;
+            if (phase == process::ESessionAdmissionPhase::Invocation &&
+                !call.Profile_.Invocation.Admit(*call.Offer_, call.Request_.Input,
+                                                call.Profile_.Invocation.Context))
+                return false;
+            return call.Result_.CheckDeadline(call.Deadline_, EPhase::Admission);
+        }
+
+        void Protected(extension::NativePublication* publication,
+                       process::ExternalSession* external, const Binding& binding, Inputs inputs)
         {
             const auto policy = Profile_.Invocation;
             const auto& declarations = *Offer_->Contract.Declarations();
@@ -212,17 +317,23 @@ namespace ue::host
             // Retire the grant before destroying the exact operation it borrows.
             const Environment::SCallCleanup retire{Owner_, EEnvironmentState::Invoking};
             const std::array scope{std::cref(Owner_.ActiveAuthority_->Grant)};
-            Consume(publication.InvokeProtected(binding, inputs, Module_->Evidence, Profile_.Trust,
-                                                {Authorize, this}, *effects, scope,
-                                                {AdmitProtected, nullptr, {true}}));
+            if (external)
+                ConsumeExternal(external->InvokeProtected(
+                    binding, inputs, {AuthorizeExternal, this}, *effects, scope,
+                    {AdmitProtected, nullptr, {true}}, {{}, Deadline_.End}));
+            else
+                Consume(publication->InvokeProtected(binding, inputs, Module_->Evidence,
+                                                     Profile_.Trust, {Authorize, this}, *effects,
+                                                     scope, {AdmitProtected, nullptr, {true}}));
         }
 
-        void Dispatch(extension::NativePublication& publication,
+        void Dispatch(extension::NativePublication* publication, process::ExternalSession* external,
                       contributions::ContributionView view)
         {
             const auto contract = Offer_->Contract;
             const auto binding = Binding::Create(contract, view);
-            if (!binding)
+            if (!binding || !CheckSelectedBinding({Module_, Offer_, External_}, *binding) ||
+                (!publication && !external))
                 return Result_.Fail(ECode::Incompatible, EPhase::Admission);
             const auto value = information::SemanticValueView::Bind(
                 *contract.Signature().Inputs().front().Representation(),
@@ -235,9 +346,26 @@ namespace ue::host
             if (!Result_.CheckDeadline(Deadline_, EPhase::Admission))
                 return;
             if (contract::detail::ClassifyScalarProfile(contract) == Profile::ProtectedScalar)
-                return Protected(publication, *binding, inputs);
-            Consume(publication.Invoke(*binding, inputs, Module_->Evidence, Profile_.Trust,
-                                       {Authorize, this}, {Admit, nullptr, {true}}));
+                return Protected(publication, external, *binding, inputs);
+            if (external)
+                ConsumeExternal(external->Invoke(*binding, inputs, {AuthorizeExternal, this},
+                                                 {Admit, nullptr, {true}}, {{}, Deadline_.End}));
+            else
+                Consume(publication->Invoke(*binding, inputs, Module_->Evidence, Profile_.Trust,
+                                            {Authorize, this}, {Admit, nullptr, {true}}));
+        }
+
+        void ConsumeExternal(const process::ExternalInvocationResult& result)
+        {
+            ObserveExternal(Result_, result);
+            if (!result)
+                return;
+            const auto* output = result->Find("output");
+            const auto* scalar =
+                output ? output->Value.NativeView().TryGet<std::uint64_t>() : nullptr;
+            if (!scalar)
+                return Result_.Fail(ECode::InvalidOutput, EPhase::Validation);
+            Result_.Output = *scalar;
         }
 
         void Consume(const extension::NativeInvocationResult& result)
@@ -276,17 +404,20 @@ namespace ue::host
         const SProfile& Profile_;
         const SRequest& Request_;
         SDeadline Deadline_;
+        EOutcomeSchema Schema_;
         SOutcome Result_{ECode::Ok, EPhase::Complete};
         const SOffer* Offer_ = nullptr;
         const SModule* Module_ = nullptr;
+        const SExternalSource* External_ = nullptr;
     };
 
     SOutcome InvokeRequest(Environment& environment, const SProfile& profile,
-                           const SRequest& request, SDeadline deadline) noexcept
+                           const SRequest& request, SDeadline deadline,
+                           EOutcomeSchema schema) noexcept
     {
         try
         {
-            return Invocation{environment, profile, request, deadline}.Run();
+            return Invocation{environment, profile, request, deadline, schema}.Run();
         }
         catch (const std::bad_alloc&)
         {

@@ -37,6 +37,8 @@ namespace
     constexpr NativeStringView Plan = L"--plan";
     constexpr NativeStringView Request = L"--request";
     constexpr NativeStringView Profile = L"--profile";
+    constexpr NativeStringView OutcomeSchema = L"--outcome-schema";
+    constexpr NativeStringView Two = L"2";
 #else
     constexpr NativeStringView Help = "--help";
     constexpr NativeStringView Version = "--version";
@@ -52,6 +54,8 @@ namespace
     constexpr NativeStringView Plan = "--plan";
     constexpr NativeStringView Request = "--request";
     constexpr NativeStringView Profile = "--profile";
+    constexpr NativeStringView OutcomeSchema = "--outcome-schema";
+    constexpr NativeStringView Two = "2";
 #endif
 
     int Fail(const char* message)
@@ -72,19 +76,19 @@ namespace
 
     int PrintHelp()
     {
-        if (std::fputs(
-                "Usage:\n"
-                "  universal-engine-host --help\n"
-                "  universal-engine-host --version\n"
-                "  universal-engine-host check [--config PATH]\n"
-                "  universal-engine-host inspect --metadata PATH\n"
-                "  universal-engine-host list [--config PATH]\n"
-                "  universal-engine-host activate --profile ID [--config PATH]\n"
-                "  universal-engine-host invoke --profile ID --request PATH [--config PATH]\n"
-                "  universal-engine-host validate --profile ID --plan PATH [--config PATH]\n"
-                "  universal-engine-host compose --profile ID --plan PATH --request PATH "
-                "[--config PATH]\n",
-                stdout) == EOF)
+        if (std::fputs("Usage:\n"
+                       "  universal-engine-host --help\n"
+                       "  universal-engine-host --version\n"
+                       "  universal-engine-host check [--config PATH]\n"
+                       "  universal-engine-host inspect --metadata PATH\n"
+                       "  universal-engine-host list [--config PATH]\n"
+                       "  universal-engine-host activate --profile ID [--config PATH]\n"
+                       "  universal-engine-host invoke --profile ID --request PATH [--config PATH] "
+                       "[--outcome-schema 2]\n"
+                       "  universal-engine-host validate --profile ID --plan PATH [--config PATH]\n"
+                       "  universal-engine-host compose --profile ID --plan PATH --request PATH "
+                       "[--config PATH] [--outcome-schema 2]\n",
+                       stdout) == EOF)
         {
             return Fail("Error: output failed.\n");
         }
@@ -159,6 +163,14 @@ namespace
                                     contract.Version()))
                         return Fail("Error: output failed.\n");
                 }
+            for (const auto& source : profile.External)
+                for (const auto& offer : source.Offers)
+                {
+                    const auto& contract = offer.Contract.Signature().Descriptor();
+                    if (!PrintOffer(offer.Id.Text(), offer.Version, offer.Kind.Text(),
+                                    source.Origin.Text(), contract.Id().Text(), contract.Version()))
+                        return Fail("Error: output failed.\n");
+                }
         }
         return Finish();
     }
@@ -204,7 +216,8 @@ namespace
                    : fallback;
     }
 
-    SOutcome InvokeCommand(int argc, NativeChar* argv[], std::span<const SProfile> profiles)
+    SOutcome InvokeCommand(int argc, NativeChar* argv[], std::span<const SProfile> profiles,
+                           EOutcomeSchema schema)
     {
         const auto start = Clock::now();
         if ((argc != 6 && argc != 8) || NativeStringView{argv[2]} != Profile || !*argv[3] ||
@@ -250,7 +263,7 @@ namespace
         Environment environment{config};
         if (!environment.Start())
             return {ECode::InternalError, EPhase::Activation};
-        result = InvokeRequest(environment, **selected, *request, deadline);
+        result = InvokeRequest(environment, **selected, *request, deadline, schema);
         if (!environment.Stop())
         {
             result.Cleanup = ECleanup::Unconfirmed;
@@ -260,7 +273,8 @@ namespace
     }
 
     SCompositionOutcome CompositionCommand(int argc, NativeChar* argv[],
-                                           std::span<const SProfile> profiles, bool validate)
+                                           std::span<const SProfile> profiles, bool validate,
+                                           EOutcomeSchema schema)
     {
         const auto start = Clock::now();
         const int next = validate ? 6 : 8;
@@ -338,7 +352,7 @@ namespace
         Environment environment{config};
         if (!environment.Start())
             return refuse(ECode::InternalError, EPhase::Activation);
-        result = ComposeRequest(environment, **selected, *plan, *request, *deadline);
+        result = ComposeRequest(environment, **selected, *plan, *request, *deadline, schema);
         if (!environment.Stop())
         {
             status.Cleanup = ECleanup::Unconfirmed;
@@ -350,7 +364,7 @@ namespace
     // Only closed vocabulary and a validated decimal scalar can reach stdout.
     // Keep an allocation-independent error path even when parsing failed.
     int WriteOutcome(const SOutcome& result, const SCompositionOutcome* composition = nullptr,
-                     bool validate = false) noexcept
+                     bool validate = false, EOutcomeSchema schema = EOutcomeSchema::Native) noexcept
     {
         constexpr std::array codes{"ok",
                                    "invalid_arguments",
@@ -393,10 +407,10 @@ namespace
         char record[4096];
         const int length = std::snprintf(
             record, sizeof record,
-            R"({"schema":1,"ok":%s,"code":"%s","phase":"%s","deadline_expired":%s,)"
+            R"({"schema":%d,"ok":%s,"code":"%s","phase":"%s","deadline_expired":%s,)"
             R"("native_code_may_have_run":%s,"producer_called":%s,"managed_effect":"%s",)"
             R"("cleanup":"%s","outputs":%s)",
-            boolean(ok), codes[static_cast<std::size_t>(result.Code)],
+            static_cast<int>(schema), boolean(ok), codes[static_cast<std::size_t>(result.Code)],
             phases[static_cast<std::size_t>(result.Phase)], boolean(result.DeadlineExpired),
             boolean(result.NativeCodeMayHaveRun), boolean(result.ProducerCalled),
             effects[static_cast<std::size_t>(result.ManagedEffect)],
@@ -419,6 +433,16 @@ namespace
             used += value.size();
             return true;
         };
+        if (schema == EOutcomeSchema::Transport &&
+            !advance(std::snprintf(
+                record + used, sizeof record - used,
+                R"(,"external_code_may_have_run":%s,"external_cleanup_unconfirmed":%s,)"
+                R"("external":{"not_dispatched":%zu,"confirmed_failure":%zu,)"
+                R"("confirmed_success":%zu,"indeterminate":%zu})",
+                boolean(result.ExternalCodeMayHaveRun), boolean(result.ExternalCleanupUnconfirmed),
+                result.External.NotDispatched, result.External.ConfirmedFailure,
+                result.External.ConfirmedSuccess, result.External.Indeterminate)))
+            return EXIT_FAILURE;
         if (composition)
         {
             if (composition->FailurePathSize > composition->FailurePath.size() ||
@@ -494,10 +518,18 @@ namespace ue::host
             const NativeStringView command{argv[1]};
             if (command == Validate || command == Compose)
             {
+                auto schema = EOutcomeSchema::Native;
+                if (command == Compose && argc >= 4 &&
+                    NativeStringView{argv[argc - 2]} == OutcomeSchema &&
+                    NativeStringView{argv[argc - 1]} == Two)
+                {
+                    schema = EOutcomeSchema::Transport;
+                    argc -= 2;
+                }
                 SCompositionOutcome result;
                 try
                 {
-                    result = CompositionCommand(argc, argv, profiles, command == Validate);
+                    result = CompositionCommand(argc, argv, profiles, command == Validate, schema);
                 }
                 catch (const std::bad_alloc&)
                 {
@@ -507,21 +539,31 @@ namespace ue::host
                 {
                     result.Status.Fail(ECode::InternalError, EPhase::Command);
                 }
-                return WriteOutcome(result.Status, &result, command == Validate);
+                return WriteOutcome(result.Status, &result, command == Validate, schema);
             }
             if (command == Invoke)
             {
+                auto schema = EOutcomeSchema::Native;
+                if (argc >= 4 && NativeStringView{argv[argc - 2]} == OutcomeSchema &&
+                    NativeStringView{argv[argc - 1]} == Two)
+                {
+                    schema = EOutcomeSchema::Transport;
+                    argc -= 2;
+                }
                 try
                 {
-                    return WriteOutcome(InvokeCommand(argc, argv, profiles));
+                    return WriteOutcome(InvokeCommand(argc, argv, profiles, schema), nullptr, false,
+                                        schema);
                 }
                 catch (const std::bad_alloc&)
                 {
-                    return WriteOutcome({ECode::LimitExceeded, EPhase::Command});
+                    return WriteOutcome({ECode::LimitExceeded, EPhase::Command}, nullptr, false,
+                                        schema);
                 }
                 catch (...)
                 {
-                    return WriteOutcome({ECode::InternalError, EPhase::Command});
+                    return WriteOutcome({ECode::InternalError, EPhase::Command}, nullptr, false,
+                                        schema);
                 }
             }
             if (argc == 2 && command == Help)

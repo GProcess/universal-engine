@@ -56,6 +56,35 @@ namespace ue::extension::detail
                     return {};
                 });
         }
+        // Reuse the exact current M07 grant and operation through the public
+        // session invocation boundary. No new grant or authority is minted.
+        static process::ExternalInvocationResult InvokeExternalProtected(
+            process::ExternalSession& session, const contributions::ContributionBinding& binding,
+            contract::ArgumentSequenceView inputs, process::SSessionPolicy policy,
+            invocation::ProtectedEffectAccess& access, authority::ProtectedOperation* operation,
+            process::SInteractionControl control)
+        {
+            const auto mappings = access.Effects_->Bindings();
+            if (!operation || !access.Effects_->CheckBinding(binding) || mappings.size() != 1 ||
+                &mappings.front().Operation.get() != operation)
+                return std::unexpected(process::SExternalInvocationFailure{
+                    {invocation::EInvocationPhase::Admission,
+                     std::make_error_code(std::errc::permission_denied)}});
+            return session.InvokeProtected(
+                binding, inputs, policy, *access.Effects_, access.Scope_,
+                {[](const contributions::ContributionBinding& selected,
+                    const invocation::ProtectedInvocationEndpoint& endpoint,
+                    contract::ArgumentSequenceView, authority::AuthorityScopeView scope,
+                    contract::SArgumentValidationPolicy) -> TResult<void>
+                 {
+                     if (const auto checked = endpoint.Effects().CheckBinding(selected); !checked)
+                         return checked;
+                     return endpoint.Effects().CheckAuthority(scope);
+                 },
+                 nullptr,
+                 {true}},
+                control);
+        }
     };
 } // namespace ue::extension::detail
 
@@ -94,19 +123,19 @@ namespace ue::host
 
         // Stable owner for one declared live leaf. All invocation-specific
         // data, including producer admission context, is synchronous.
-        class NativeLeaf final
+        class OperationalLeaf final
         {
         public:
-            NativeLeaf(const SLeasedCompositionLeaf& leaf, const SCompositionPlan& plan,
-                       const SProfile& profile, extension::NativePublication& publication,
-                       SCompositionOutcome& result, SDeadline deadline)
+            OperationalLeaf(const SLeasedCompositionLeaf& leaf, const SCompositionPlan& plan,
+                            const SProfile& profile, extension::NativePublication* publication,
+                            SCompositionOutcome& result, SDeadline deadline)
                 : Leaf_(leaf), Plan_(plan), Profile_(profile), Publication_(publication),
                   Result_(result), Deadline_(deadline)
             {
             }
 
-            NativeLeaf(const NativeLeaf&) = delete;
-            NativeLeaf& operator=(const NativeLeaf&) = delete;
+            OperationalLeaf(const OperationalLeaf&) = delete;
+            OperationalLeaf& operator=(const OperationalLeaf&) = delete;
 
             TResult<void> Build()
             {
@@ -181,9 +210,9 @@ namespace ue::host
             BindOperation(const contract::ContractDeclarations& declarations,
                           const contract::ContractProperty& effect);
 
-            static NativeLeaf* From(information::ValueView state) noexcept
+            static OperationalLeaf* From(information::ValueView state) noexcept
             {
-                const auto* pointer = state.TryGet<NativeLeaf*>();
+                const auto* pointer = state.TryGet<OperationalLeaf*>();
                 return pointer ? *pointer : nullptr;
             }
 
@@ -240,7 +269,7 @@ namespace ue::host
 
             struct SProducerCall
             {
-                const NativeLeaf& Leaf;
+                const OperationalLeaf& Leaf;
                 std::uint64_t Input;
             };
 
@@ -259,14 +288,34 @@ namespace ue::host
                        leaf.InTime(EPhase::Admission);
             }
 
-            static TResult<void> CheckTarget(NativeLeaf* const& leaf)
+            static bool AuthorizeExternal(const process::ExternalProcess& child,
+                                          const information::ExtensionId& origin,
+                                          const contributions::ContributionDescriptor* contribution,
+                                          process::ESessionAdmissionPhase phase,
+                                          void* context) noexcept
+            {
+                const auto& call = *static_cast<const SProducerCall*>(context);
+                const auto& leaf = call.Leaf;
+                const auto policy = leaf.Leaf_.Selected.Selected.External->Session;
+                if (!leaf.InTime(EPhase::Admission) || !policy.Authorize ||
+                    !policy.Authorize(child, origin, contribution, phase, policy.Context))
+                    return false;
+                const auto invocation = leaf.Profile_.Invocation;
+                if (phase == process::ESessionAdmissionPhase::Invocation &&
+                    (!invocation.Admit ||
+                     !invocation.Admit(leaf.Offer(), call.Input, invocation.Context)))
+                    return false;
+                return leaf.InTime(EPhase::Admission);
+            }
+
+            static TResult<void> CheckTarget(OperationalLeaf* const& leaf)
             {
                 if (!leaf || !leaf->Profile_.Invocation.Perform)
                     return std::unexpected(Denied);
                 return {};
             }
 
-            static TResult<void> Perform(NativeLeaf*& leaf, const std::uint64_t& input,
+            static TResult<void> Perform(OperationalLeaf*& leaf, const std::uint64_t& input,
                                          std::uint64_t& output)
             {
                 if (!leaf || !leaf->InTime(EPhase::Execution))
@@ -323,8 +372,12 @@ namespace ue::host
                     return std::unexpected(Invalid);
                 EffectEntered_ = false;
                 SProducerCall call{*this, *scalar};
+                if (Leaf_.External)
+                    return DispatchExternal(inputs, writer, access, call);
+                if (!Publication_ || !Leaf_.Lease)
+                    return std::unexpected(Invalid);
                 const auto result = extension::detail::NativeCompositionAccess::Invoke(
-                    Publication_, Leaf_.Binding, inputs, Module().Evidence, Profile_.Trust,
+                    *Publication_, Leaf_.Binding, inputs, Module().Evidence, Profile_.Trust,
                     {Authorize, &call}, writer, access, Operation_ ? &*Operation_ : nullptr);
                 if (result || result.error().ProducerCalled)
                 {
@@ -352,13 +405,58 @@ namespace ue::host
                 return {};
             }
 
+            TResult<void> DispatchExternal(Inputs inputs,
+                                           invocation::InvocationOutputWriter& writer,
+                                           invocation::ProtectedEffectAccess* access,
+                                           SProducerCall& call)
+            {
+                const process::SSessionPolicy policy{AuthorizeExternal, &call};
+                const process::SInteractionControl control{{}, Deadline_.End};
+                const auto result =
+                    access
+                        ? extension::detail::NativeCompositionAccess::InvokeExternalProtected(
+                              *Leaf_.External, Leaf_.Binding, inputs, policy, *access,
+                              Operation_ ? &*Operation_ : nullptr, control)
+                        : Leaf_.External->Invoke(Leaf_.Binding, inputs, policy,
+                                                 {[](const Binding& binding,
+                                                     const invocation::InvocationEndpoint& endpoint,
+                                                     Inputs, contract::SArgumentValidationPolicy)
+                                                  { return endpoint.CheckBinding(binding); },
+                                                  nullptr,
+                                                  {true}},
+                                                 control);
+                ObserveExternal(Result_.Status, result);
+                if (!result)
+                    return std::unexpected(result.error().Failure.Error);
+                if (!InTime(EPhase::Validation))
+                    return std::unexpected(TimedOut);
+
+                // Copy only the exact validated scalar while the live owner and
+                // its canonical contract are still held by the visitor.
+                const auto* output = result->Find("output");
+                const auto* scalar =
+                    output ? output->Value.NativeView().TryGet<std::uint64_t>() : nullptr;
+                if (!scalar)
+                    return std::unexpected(Invalid);
+                const auto& representation = *Leaf_.Binding.RequestedContract()
+                                                  .Signature()
+                                                  .Outputs()
+                                                  .front()
+                                                  .Representation();
+                auto value = information::SemanticValue::Bind(
+                    representation, information::Value::Make<std::uint64_t>(*scalar));
+                if (!value)
+                    return std::unexpected(value.error());
+                return writer.Add("output", std::move(*value));
+            }
+
             const SLeasedCompositionLeaf& Leaf_;
             const SCompositionPlan& Plan_;
             const SProfile& Profile_;
-            extension::NativePublication& Publication_;
+            extension::NativePublication* Publication_;
             SCompositionOutcome& Result_;
             SDeadline Deadline_;
-            NativeLeaf* Self_ = this;
+            OperationalLeaf* Self_ = this;
             bool EffectEntered_ = false;
             std::optional<authority::ProtectedOperation> Operation_;
             std::optional<std::array<std::reference_wrapper<const contract::ContractProperty>, 1>>
@@ -370,13 +468,13 @@ namespace ue::host
 
         // Instantiate the constrained factory after both callbacks are defined.
         TResult<authority::ProtectedOperation>
-        NativeLeaf::BindOperation(const contract::ContractDeclarations& declarations,
-                                  const contract::ContractProperty& effect)
+        OperationalLeaf::BindOperation(const contract::ContractDeclarations& declarations,
+                                       const contract::ContractProperty& effect)
         {
-            return authority::ProtectedOperation::Create<NativeLeaf*, std::uint64_t, std::uint64_t,
-                                                         CheckTarget, Perform>(
+            return authority::ProtectedOperation::Create<OperationalLeaf*, std::uint64_t,
+                                                         std::uint64_t, CheckTarget, Perform>(
                 std::cref(declarations), std::cref(effect),
-                information::Value::Make<NativeLeaf*>(this));
+                information::Value::Make<OperationalLeaf*>(this));
         }
 
         TResult<void> AdmitSequence(const comp::CompositionDefinition& definition, Inputs)
@@ -407,8 +505,10 @@ namespace ue::host
     {
     public:
         CompositionRun(Environment& owner, const SProfile& profile, const SCompositionPlan& plan,
-                       const SCompositionRequest& request, SDeadline deadline)
-            : Owner_(owner), Profile_(profile), Plan_(plan), Request_(request), Deadline_(deadline)
+                       const SCompositionRequest& request, SDeadline deadline,
+                       EOutcomeSchema schema)
+            : Owner_(owner), Profile_(profile), Plan_(plan), Request_(request), Deadline_(deadline),
+              Schema_(schema)
         {
         }
 
@@ -418,6 +518,9 @@ namespace ue::host
                 return Result_;
             if (Owner_.State_ != EEnvironmentState::Running)
                 return Refuse(ECode::Denied, EPhase::Admission);
+            // Preserve schema-1 semantics until explicit transport-aware execution.
+            if (!Profile_.External.empty() && Schema_ != EOutcomeSchema::Transport)
+                return Refuse(ECode::Incompatible, EPhase::Selection);
             if (Request_.Plan != Plan_.Id ||
                 !information::VersionsEqual(Request_.PlanVersion, Plan_.Version))
                 return Refuse(ECode::InvalidRequest, EPhase::Request);
@@ -453,19 +556,26 @@ namespace ue::host
             }
             if (!Result_.Status.CheckDeadline(Deadline_, EPhase::Admission))
                 return Result_;
-            const auto report = Discovery::Run(Owner_, Profile_, Visit, this, &Deadline_);
+            const auto mode = Schema_ == EOutcomeSchema::Transport ? EDiscoveryMode::IncludeExternal
+                                                                   : EDiscoveryMode::NativeOnly;
+            const auto report = Discovery::Run(Owner_, Profile_, Visit, this, &Deadline_, mode);
             auto& status = Result_.Status;
             status.NativeCodeMayHaveRun = report.NativeCodeMayHaveRun;
+            status.ExternalCodeMayHaveRun = report.ExternalCodeMayHaveRun;
+            status.ExternalCleanupUnconfirmed = report.ExternalCleanupUnconfirmed;
             status.DeadlineExpired |= report.DeadlineExpired;
             if (report.Failure != EDiscoveryError::None)
                 status.Fail(DiscoveryCode(report.Failure), EPhase::Activation);
-            if (report.Cleanup || report.UnconfirmedActivationCleanup)
+            if (report.Cleanup || report.UnconfirmedActivationCleanup ||
+                report.ExternalCleanupUnconfirmed)
             {
                 status.Cleanup = ECleanup::Unconfirmed;
                 status.Fail(ECode::CleanupFailed, EPhase::Cleanup);
             }
-            else if (report.NativeCodeMayHaveRun)
+            else if (report.NativeCodeMayHaveRun || report.ExternalCodeMayHaveRun)
                 status.Cleanup = ECleanup::Complete;
+            if (Schema_ == EOutcomeSchema::Transport)
+                status.CheckDeadline(Deadline_, EPhase::Cleanup);
             if (status.Code == ECode::Ok && !status.Output)
                 status.Fail(ECode::InternalError, EPhase::Validation);
             return Result_;
@@ -497,7 +607,7 @@ namespace ue::host
                 call.Owner_.State_ = EEnvironmentState::Invoking;
                 const Environment::SCallCleanup restore{call.Owner_,
                                                         EEnvironmentState::Discovering};
-                call.Dispatch(*session.Publication_, *leases);
+                call.Dispatch(session.Publication_ ? &*session.Publication_ : nullptr, *leases);
             }
             catch (const std::bad_alloc&)
             {
@@ -511,9 +621,9 @@ namespace ue::host
             return true;
         }
 
-        void Dispatch(extension::NativePublication& publication, const CompositionLeases& leases)
+        void Dispatch(extension::NativePublication* publication, const CompositionLeases& leases)
         {
-            std::vector<std::unique_ptr<NativeLeaf>> owners;
+            std::vector<std::unique_ptr<OperationalLeaf>> owners;
             std::vector<SExecutionLeaf> steps;
             owners.reserve(leases.size());
             steps.reserve(leases.size());
@@ -521,8 +631,8 @@ namespace ue::host
             {
                 if (!Result_.Status.CheckDeadline(Deadline_, EPhase::Admission))
                     return;
-                auto owner = std::make_unique<NativeLeaf>(*lease, Plan_, Profile_, publication,
-                                                          Result_, Deadline_);
+                auto owner = std::make_unique<OperationalLeaf>(*lease, Plan_, Profile_, publication,
+                                                               Result_, Deadline_);
                 if (const auto built = owner->Build(); !built)
                 {
                     Result_.Status.Fail(ErrorCode(built.error(), ECode::Incompatible),
@@ -667,6 +777,7 @@ namespace ue::host
         const SCompositionPlan& Plan_;
         const SCompositionRequest& Request_;
         SDeadline Deadline_;
+        EOutcomeSchema Schema_;
         SPlanSelection Selection_;
         std::unique_ptr<SCompiledStructure> Structure_;
         SCompositionOutcome Result_;
@@ -693,12 +804,12 @@ namespace ue::host
 
     SCompositionOutcome ComposeRequest(Environment& environment, const SProfile& profile,
                                        const SCompositionPlan& plan,
-                                       const SCompositionRequest& request,
-                                       SDeadline deadline) noexcept
+                                       const SCompositionRequest& request, SDeadline deadline,
+                                       EOutcomeSchema schema) noexcept
     {
         try
         {
-            return CompositionRun{environment, profile, plan, request, deadline}.Run();
+            return CompositionRun{environment, profile, plan, request, deadline, schema}.Run();
         }
         catch (const std::bad_alloc&)
         {

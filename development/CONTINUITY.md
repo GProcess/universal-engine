@@ -38,7 +38,11 @@ The maintainer approved [IC-094-01–06](decisions/094-generic-invocation.md)
 on 2026-12-27. [Task 094 qualified and closed](https://github.com/GProcess/universal-engine/pull/129#issuecomment-8121601103)
 at `ae606c59bb488736082619de2fda422054796df9`.
 The maintainer approved [DC-095-01–06](decisions/095-declarative-composition.md).
-Resume Task 095 from the actual branch and PR evidence.
+[Task 095 qualified and closed](https://github.com/GProcess/universal-engine/pull/130#issuecomment-8128023224)
+at `5a32fcf98c3b7924000a6a3d6c9cb2e3f9b39cf8`.
+The maintainer approved [RI-096-01–06](decisions/096-representative-integrations.md)
+conditional on Task 095 closure, now satisfied. Resume Task 096 from the
+actual branch and PR evidence.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

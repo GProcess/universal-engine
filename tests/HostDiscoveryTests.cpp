@@ -87,7 +87,8 @@ namespace
             selection.Leaves.push_back({0, 0, {&module, &module.Offers[0]}});
             selection.Leaves.push_back({1, 0, {&module, &module.Offers[1]}});
             const auto leases = Take(host::AcquireCompositionLeases(discovery, selection));
-            Check(leases.size() == 2 && leases[0]->Lease.View() && leases[1]->Lease.View() &&
+            Check(leases.size() == 2 && leases[0]->Lease && leases[0]->Lease->View() &&
+                  leases[1]->Lease && leases[1]->Lease->View() &&
                   leases[0]->Binding.Contribution().Descriptor().Origin() == child &&
                   leases[1]->Binding.Contribution().Descriptor().Id().Text() == "demo.protected");
             selection.Leaves[1].Selected.Module = &test.Profile.Modules[1];
