@@ -135,3 +135,12 @@ if(NOT native_after STREQUAL native_digest OR NOT external_after STREQUAL extern
     message(FATAL_ERROR "Test deployment artifact changed")
 endif()
 message(STATUS "Saved mixed capacity plan: zero, 4097, overflow and legacy refusal verified")
+if(DEFINED UE_POLICY_POSITIVE)
+    find_program(python NAMES python3 REQUIRED)
+    execute_process(COMMAND "${python}" "${CMAKE_CURRENT_LIST_DIR}/CapacityHostedPolicy.py"
+        "${UE_POLICY_POSITIVE}" "${UE_NATIVE}" "${UE_EXTERNAL}" "${UE_FIXTURE_DIR}"
+        RESULT_VARIABLE code TIMEOUT 60)
+    if(NOT code STREQUAL "0")
+        message(FATAL_ERROR "Hosted capacity deployment policy failed: ${code}")
+    endif()
+endif()

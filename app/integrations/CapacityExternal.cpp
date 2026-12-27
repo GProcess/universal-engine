@@ -3,6 +3,7 @@
 
 #include <array>
 #include <charconv>
+#include <cstdlib>
 #include <limits>
 #include <string_view>
 
@@ -71,6 +72,27 @@ namespace
             if (!input)
                 return 1;
 
+#if defined(UE_CAPACITY_TEST_FAULTS)
+            // This branch is compiled only into the independent fault fixture.
+            if (const char* fault = std::getenv("UE_CAPACITY_TEST_FAULT"))
+            {
+                const std::string_view mode{fault};
+                if (mode == "interrupt")
+                    return 1;
+                if (mode == "malformed")
+                {
+                    constexpr std::array invalid{std::byte{0}};
+                    (void)channel.Send(invalid);
+                    return 1;
+                }
+                if (mode == "wrong_id")
+                {
+                    const auto value = boundary::EncodeUInt64(8192);
+                    (void)Send(channel, {wire::EMessage::Result, previous + 1, value});
+                    return 1;
+                }
+            }
+#endif
             if (message->Payload[1] == std::byte{1})
             {
                 // Request the host's one authorized receipt operation. The

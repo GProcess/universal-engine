@@ -140,6 +140,14 @@ endif()
 if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
     include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeAbi.cmake")
     if(BUILD_TESTING)
+        add_executable(ue_capacity_fault_external app/integrations/CapacityExternal.cpp)
+        target_compile_definitions(ue_capacity_fault_external PRIVATE UE_CAPACITY_TEST_FAULTS)
+        target_link_libraries(ue_capacity_fault_external PRIVATE ue::core)
+        if(WIN32)
+            target_link_libraries(ue_capacity_fault_external PRIVATE advapi32)
+        endif()
+        ue_enable_warnings(ue_capacity_fault_external)
+
         add_executable(ue_capacity_tests tests/CapacityProducerTests.cpp)
         target_link_libraries(ue_capacity_tests PRIVATE ue_host_support ue_capacity_native)
         target_compile_definitions(ue_capacity_tests PRIVATE UE_ABI_IMPORT_EXTENSION)
@@ -147,9 +155,9 @@ if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
             target_link_libraries(ue_capacity_tests PRIVATE advapi32)
         endif()
         ue_enable_warnings(ue_capacity_tests)
-        add_dependencies(ue_capacity_tests ue_capacity_external)
+        add_dependencies(ue_capacity_tests ue_capacity_external ue_capacity_fault_external)
         add_test(NAME ue.capacity_producers COMMAND ue_capacity_tests
-            "$<TARGET_FILE:ue_capacity_external>")
+            "$<TARGET_FILE:ue_capacity_external>" "$<TARGET_FILE:ue_capacity_fault_external>")
         set_tests_properties(ue.capacity_producers PROPERTIES TIMEOUT 60)
 
         add_executable(ue_capacity_mixed_fixture tests/CapacityMixedFixture.cpp)
@@ -171,8 +179,34 @@ if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
             set(capacity_policy_control
                 "-DUE_POLICY_CONTROL=$<TARGET_FILE:ue_capacity_policy_control>")
         endif()
+        set(capacity_policy_positive "")
+        # One ordinary GCC Debug hosted job proves the real policy using isolated
+        # test administrator inputs. Never provision a maintainer machine.
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
+           AND CMAKE_BUILD_TYPE STREQUAL "Debug"
+           AND "$ENV{GITHUB_ACTIONS}" STREQUAL "true"
+           AND "$ENV{RUNNER_ENVIRONMENT}" STREQUAL "github-hosted"
+           AND "$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON")
+            set(pin_dir "${CMAKE_CURRENT_BINARY_DIR}/capacity-test-pins")
+            set(pin_header "${pin_dir}/CapacityTestPins.hpp")
+            add_custom_command(OUTPUT "${pin_header}"
+                COMMAND "${CMAKE_COMMAND}" "-DNATIVE=$<TARGET_FILE:ue_capacity_native>"
+                    "-DEXTERNAL=$<TARGET_FILE:ue_capacity_external>" "-DOUTPUT=${pin_header}"
+                    -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/CapacityTestPins.cmake"
+                DEPENDS ue_capacity_native ue_capacity_external
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/CapacityTestPins.cmake"
+                VERBATIM)
+            add_executable(ue_capacity_policy_positive
+                app/integrations/CapacityDeployment.cpp "${pin_header}")
+            target_include_directories(ue_capacity_policy_positive PRIVATE "${pin_dir}")
+            target_compile_definitions(ue_capacity_policy_positive PRIVATE UE_CAPACITY_TEST_PINS)
+            target_link_libraries(ue_capacity_policy_positive PRIVATE ue_host_support OpenSSL::Crypto)
+            ue_enable_warnings(ue_capacity_policy_positive)
+            add_dependencies(ue_capacity_mixed_fixture ue_capacity_policy_positive)
+            set(capacity_policy_positive "-DUE_POLICY_POSITIVE=$<TARGET_FILE:ue_capacity_policy_positive>")
+        endif()
         add_test(NAME ue.capacity_mixed COMMAND "${CMAKE_COMMAND}"
-            ${capacity_policy_control}
+            ${capacity_policy_control} ${capacity_policy_positive}
             "-DUE_FIXTURE=$<TARGET_FILE:ue_capacity_mixed_fixture>"
             "-DUE_NATIVE=$<TARGET_FILE:ue_capacity_native>"
             "-DUE_EXTERNAL=$<TARGET_FILE:ue_capacity_external>"
@@ -224,5 +258,20 @@ if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
             UE_DISCOVERY_ALLOCATIONS UE_ALLOCATION_FAILURE_INJECTION)
         ue_discovery_probe(ue_host_discovery_benchmarks timing)
         target_compile_definitions(ue_host_discovery_benchmarks PRIVATE UE_DISCOVERY_TIMING)
+        foreach(target IN ITEMS ue_capacity_allocation_benchmarks ue_capacity_benchmarks)
+            add_executable(${target} benchmarks/CapacityBenchmarks.cpp)
+            target_link_libraries(${target} PRIVATE ue_host_support)
+            if(WIN32)
+                target_link_libraries(${target} PRIVATE advapi32)
+            endif()
+            ue_enable_warnings(${target})
+            add_dependencies(${target} ue_capacity_external)
+            add_custom_target(${target}-run
+                COMMAND "$<TARGET_FILE:${target}>" "$<TARGET_FILE:ue_capacity_external>"
+                DEPENDS ${target} VERBATIM USES_TERMINAL)
+        endforeach()
+        target_sources(ue_capacity_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
+        target_compile_definitions(ue_capacity_allocation_benchmarks PRIVATE
+            UE_CAPACITY_ALLOCATIONS UE_ALLOCATION_FAILURE_INJECTION)
     endif()
 endif()

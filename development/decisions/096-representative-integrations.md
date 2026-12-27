@@ -199,3 +199,28 @@ of this grouped increment. The connector-only environment has no usable
 checkout or pinned local formatter; the new candidate requires current
 format/build/test and all applicable final qualification. No reduced
 coverage or cross-candidate qualification transfer.
+
+## Eighth increment — grouped qualification controls
+
+Correct the typed metadata result in the new Linux deployment, identified
+by GCC and Clang build logs of 3945ee4; apply its exact formatter patch.
+The separate fault producer is compiled only for tests. A valid catalog
+followed by interruption, malformed frame or wrong request ID must yield
+one indeterminate external outcome and no output, with explicit cleanup.
+Add a disposable hosted GCC Debug positive policy control using the same
+deployment source and test-only independently generated pins, protected
+root-owned fixed location and manifest. Only the test administrator
+copies files as root; the host and producers run nonprivileged. The test
+must refuse missing approval, writable and altered artifacts, and verify
+the actual mixed sequence and exact protected receipt. It is not a
+production provenance claim or installation procedure.
+
+Add separate timing/allocation executables for the same external V1
+scalar session lifecycle versus private host invocation, 15 alternating
+samples at three inputs, with setup excluded, exact results and cleanup
+checked, and first-allocation failure control before launch. Include
+both operations in the existing qualification role inventory. Child
+allocations and OS allocations are not measured by C++ instrumentation.
+This is direct external invocation evidence, not yet a full mixed-plan
+or controlled local performance measurement. All new evidence remains
+pending actual execution; no weakened gate or inherited success.

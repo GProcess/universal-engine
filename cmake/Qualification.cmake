@@ -250,6 +250,8 @@ elseif(UE_QUALIFICATION STREQUAL "benchmarks")
         ue_benchmark_run(allocation "${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_host_allocation_benchmarks)
         ue_benchmark_run(allocation "${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_host_discovery_allocation_benchmarks-run)
         ue_benchmark_run(timing "${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_host_discovery_benchmarks-run)
+        ue_benchmark_run(allocation "${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_capacity_allocation_benchmarks-run)
+        ue_benchmark_run(timing "${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_capacity_benchmarks-run)
     endif()
     set(domains information representation conversion contract composition sequence control recursive points deferred framed restrictive contribution resolution
         invocation authority dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control native_abi abi_negotiation extension_discovery extension_dependencies)

@@ -5,6 +5,10 @@
 
 #include <openssl/evp.h>
 
+#if defined(UE_CAPACITY_TEST_PINS)
+#include "CapacityTestPins.hpp"
+#endif
+
 #include <array>
 #include <cstdlib>
 #include <filesystem>
@@ -56,8 +60,8 @@ namespace
     bool RootDirectory(const char* path) noexcept
     {
         struct stat status{};
-        return ::lstat(path, &status) == 0 && S_ISDIR(status.st_mode) &&
-               status.st_uid == 0 && !(status.st_mode & (S_IWGRP | S_IWOTH));
+        return ::lstat(path, &status) == 0 && S_ISDIR(status.st_mode) && status.st_uid == 0 &&
+               !(status.st_mode & (S_IWGRP | S_IWOTH));
     }
 
     bool TrustedEnvironment() noexcept
@@ -86,8 +90,7 @@ namespace
     bool ProtectedFile(const struct stat& status) noexcept
     {
         return S_ISREG(status.st_mode) && status.st_uid == 0 && status.st_nlink == 1 &&
-               !(status.st_mode & (S_IWGRP | S_IWOTH | S_ISUID | S_ISGID)) &&
-               status.st_size > 0;
+               !(status.st_mode & (S_IWGRP | S_IWOTH | S_ISUID | S_ISGID)) && status.st_size > 0;
     }
 
     bool SameStamp(const struct stat& a, const struct stat& b) noexcept
@@ -128,8 +131,7 @@ namespace
                 return false;
             used += static_cast<std::size_t>(count);
         }
-        return std::string_view{bytes.data(), used} == expected &&
-               CurrentFile(ManifestPath, stamp);
+        return std::string_view{bytes.data(), used} == expected && CurrentFile(ManifestPath, stamp);
     }
 
     bool VerifyArtifact(const char* path, std::string_view pin, struct stat& stamp) noexcept
@@ -259,8 +261,8 @@ namespace
     bool Transfer(const SProcessSpecification& spec, const boundary::LocalEndpoint& endpoint,
                   void* context) noexcept
     {
-        return endpoint.HasValue() && ProcessEnvironment(spec, EProcessAdmissionPhase::EndpointTransfer,
-                                                         context);
+        return endpoint.HasValue() &&
+               ProcessEnvironment(spec, EProcessAdmissionPhase::EndpointTransfer, context);
     }
 
     bool Session(const ExternalProcess& child, const ExtensionId& origin,
@@ -322,7 +324,8 @@ namespace
             return false;
         const auto& nodes = definition.Nodes;
         return ExactOffer(nodes[0], *deployment->Blocks) && nodes[0].Input.Node.empty() &&
-               ExactOffer(nodes[1], *deployment->Capacity) && nodes[1].Input.Node == nodes[0].Name &&
+               ExactOffer(nodes[1], *deployment->Capacity) &&
+               nodes[1].Input.Node == nodes[0].Name &&
                (!receipt || (ExactOffer(nodes[2], *deployment->Record) &&
                              nodes[2].Input.Node == nodes[1].Name)) &&
                definition.Output.Node == nodes.back().Name;
@@ -338,9 +341,10 @@ namespace
                AllowCall(offer, input, context);
     }
 
-    std::optional<host::SApprovedEffect>
-    Approve(const host::SOffer& offer, const authority::ProtectedOperation& operation,
-            const contract::ContractProperty& requirement, void* context) noexcept
+    std::optional<host::SApprovedEffect> Approve(const host::SOffer& offer,
+                                                 const authority::ProtectedOperation& operation,
+                                                 const contract::ContractProperty& requirement,
+                                                 void* context) noexcept
     {
         const auto* deployment = static_cast<const SDeployment*>(context);
         if (!deployment || &offer != deployment->Record || !deployment->ReceiptAllowed() ||
@@ -380,15 +384,24 @@ namespace
         const auto kind = Require(ContributionKindId::Parse("ue.capacity.operation"));
         const std::array nativeOffers{
             host::SOffer{Require(ContributionId::Parse("ue.capacity.block_count")),
-                         {1, 0, 0}, kind, definitions.Blocks}};
+                         {1, 0, 0},
+                         kind,
+                         definitions.Blocks}};
         const std::array externalOffers{
             host::SOffer{Require(ContributionId::Parse("ue.capacity.byte_capacity")),
-                         {1, 0, 0}, kind, definitions.Capacity},
+                         {1, 0, 0},
+                         kind,
+                         definitions.Capacity},
             host::SOffer{Require(ContributionId::Parse("ue.capacity.record")),
-                         {1, 0, 0}, kind, definitions.Record}};
+                         {1, 0, 0},
+                         kind,
+                         definitions.Record}};
         constexpr std::array versions{abi::AbiV1};
-        const auto metadata = Require(ExtensionMetadata::Create(
-            2, "ue.capacity.native", {1, 0, 0}, versions, NativePin));
+        const auto declared =
+            ExtensionMetadata::Create(2, "ue.capacity.native", {1, 0, 0}, versions, NativePin);
+        if (!declared)
+            return host::RunHost(argc, argv, {});
+        const auto& metadata = *declared;
         deployment.Metadata = &metadata;
         deployment.Blocks = &nativeOffers.front();
         deployment.Capacity = &externalOffers.front();
@@ -398,14 +411,20 @@ namespace
         const SProcessSpecification spec{ExternalPath, Root, {}, {}};
         const std::array sources{
             host::SExternalSource{Require(ExtensionId::Parse("ue.capacity.external")),
-                                  spec, externalOffers,
+                                  spec,
+                                  externalOffers,
                                   {TrustProcess, ProcessEnvironment, AuthorizeProcess, &deployment},
-                                  {Transfer, &deployment}, {Session, &deployment}}};
+                                  {Transfer, &deployment},
+                                  {Session, &deployment}}};
         const host::SProfile profile{Require(ExtensionId::Parse("ue.capacity")),
-                                     modules, definitions.Views, {TrustNative, &deployment},
-                                     {Location, &deployment}, {AdmitNative, &deployment},
+                                     modules,
+                                     definitions.Views,
+                                     {TrustNative, &deployment},
+                                     {Location, &deployment},
+                                     {AdmitNative, &deployment},
                                      {AllowCall, Approve, Perform, &deployment},
-                                     {AllowPlan, AllowNode, &deployment}, sources};
+                                     {AllowPlan, AllowNode, &deployment},
+                                     sources};
         return host::RunHost(argc, argv, {&profile, 1});
     }
 } // namespace

@@ -76,20 +76,19 @@ namespace
 
     int PrintHelp()
     {
-        if (std::fputs(
-                "Usage:\n"
-                "  universal-engine-host --help\n"
-                "  universal-engine-host --version\n"
-                "  universal-engine-host check [--config PATH]\n"
-                "  universal-engine-host inspect --metadata PATH\n"
-                "  universal-engine-host list [--config PATH]\n"
-                "  universal-engine-host activate --profile ID [--config PATH]\n"
-                "  universal-engine-host invoke --profile ID --request PATH [--config PATH] "
-                "[--outcome-schema 2]\n"
-                "  universal-engine-host validate --profile ID --plan PATH [--config PATH]\n"
-                "  universal-engine-host compose --profile ID --plan PATH --request PATH "
-                "[--config PATH] [--outcome-schema 2]\n",
-                stdout) == EOF)
+        if (std::fputs("Usage:\n"
+                       "  universal-engine-host --help\n"
+                       "  universal-engine-host --version\n"
+                       "  universal-engine-host check [--config PATH]\n"
+                       "  universal-engine-host inspect --metadata PATH\n"
+                       "  universal-engine-host list [--config PATH]\n"
+                       "  universal-engine-host activate --profile ID [--config PATH]\n"
+                       "  universal-engine-host invoke --profile ID --request PATH [--config PATH] "
+                       "[--outcome-schema 2]\n"
+                       "  universal-engine-host validate --profile ID --plan PATH [--config PATH]\n"
+                       "  universal-engine-host compose --profile ID --plan PATH --request PATH "
+                       "[--config PATH] [--outcome-schema 2]\n",
+                       stdout) == EOF)
         {
             return Fail("Error: output failed.\n");
         }

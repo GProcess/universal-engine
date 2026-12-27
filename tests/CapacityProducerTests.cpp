@@ -110,7 +110,8 @@ namespace
         return {};
     }
 
-    void ExternalTests(const std::filesystem::path& producer)
+    void ExternalTests(const std::filesystem::path& producer,
+                       const std::filesystem::path& faultProducer)
     {
         const host::capacity::Definitions definitions;
         const auto& representation = definitions.Rep;
@@ -331,6 +332,31 @@ namespace
         Check(failed.Status.Code == host::ECode::InvocationFailed && !failed.Status.Output &&
               failed.Status.External.ConfirmedSuccess == 1 &&
               failed.Status.External.ConfirmedFailure == 1 && failed.FailurePathSize != 0);
+        // A successful negotiation followed by an interrupted or invalid reply
+        // is never a confirmed failure, success or native callback.
+        for (const auto* mode : {"interrupt", "malformed", "wrong_id"})
+        {
+            auto faultSpec = Specification(faultProducer);
+            faultSpec.Environment.push_back({"UE_CAPACITY_TEST_FAULT", mode});
+            const std::array faultSources{host::SExternalSource{
+                sources.front().Origin,
+                faultSpec,
+                offers,
+                {AdmitProcess, AdmitProcess, AdmitProcess, &faultSpec},
+                {AdmitTransfer, &faultSpec},
+                sessionPolicy}};
+            auto faultProfile = profile;
+            faultProfile.External = faultSources;
+            gate.Child = 0;
+            const auto outcome = host::InvokeRequest(
+                environment, faultProfile, request,
+                {host::Clock::now() + std::chrono::seconds{15}}, host::EOutcomeSchema::Transport);
+            Check(outcome.Code == host::ECode::InvocationFailed && !outcome.Output &&
+                  outcome.External.Indeterminate == 1 && outcome.External.ConfirmedFailure == 0 &&
+                  outcome.External.ConfirmedSuccess == 0 && !outcome.ProducerCalled &&
+                  outcome.ExternalCodeMayHaveRun && !outcome.ExternalCleanupUnconfirmed &&
+                  outcome.Cleanup == host::ECleanup::Complete);
+        }
         Check(environment.Stop());
     }
 } // namespace
@@ -341,8 +367,9 @@ int wmain(int argc, wchar_t** argv)
 int main(int argc, char** argv)
 #endif
 {
-    Check(argc == 2);
+    Check(argc == 3);
     NativeTests();
-    ExternalTests(std::filesystem::absolute(std::filesystem::path{argv[1]}));
+    ExternalTests(std::filesystem::absolute(std::filesystem::path{argv[1]}),
+                  std::filesystem::absolute(std::filesystem::path{argv[2]}));
     std::cout << "Representative capacity producers: OK\n";
 }
