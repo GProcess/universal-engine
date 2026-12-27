@@ -20,8 +20,9 @@ namespace ue::host
 
     // Structural validation against declared inventory only: no load, admission,
     // permission grant or claim of current producer availability.
-    [[nodiscard]] SCompositionOutcome ValidateComposition(
-        const SProfile& profile, const SCompositionPlan& plan, std::size_t maxContributions) noexcept;
+    [[nodiscard]] SCompositionOutcome ValidateComposition(const SProfile& profile,
+                                                          const SCompositionPlan& plan,
+                                                          std::size_t maxContributions) noexcept;
 
     // The caller supplies parsed, owned documents and one work deadline.
     // All live associations and scopes remain within one discovery visitor.

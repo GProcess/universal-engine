@@ -271,12 +271,10 @@ namespace
             status.Fail(code, phase);
             return result;
         };
-        if ((argc != next && argc != next + 2) ||
-            NativeStringView{argv[2]} != Profile || !*argv[3] ||
-            NativeStringView{argv[4]} != Plan || !*argv[5] ||
+        if ((argc != next && argc != next + 2) || NativeStringView{argv[2]} != Profile ||
+            !*argv[3] || NativeStringView{argv[4]} != Plan || !*argv[5] ||
             (!validate && (NativeStringView{argv[6]} != Request || !*argv[7])) ||
-            (argc == next + 2 &&
-             (NativeStringView{argv[next]} != Config || !*argv[next + 1])))
+            (argc == next + 2 && (NativeStringView{argv[next]} != Config || !*argv[next + 1])))
             return refuse(ECode::InvalidArguments, EPhase::Command);
 
         std::optional<SCompositionRequest> request;
@@ -288,7 +286,8 @@ namespace
                 return refuse(DocumentError(bytes.error(), ECode::IoError), EPhase::Request);
             auto parsed = ParseCompositionRequest(*bytes);
             if (!parsed)
-                return refuse(DocumentError(parsed.error(), ECode::InvalidRequest), EPhase::Request);
+                return refuse(DocumentError(parsed.error(), ECode::InvalidRequest),
+                              EPhase::Request);
             const auto budget = std::chrono::milliseconds{parsed->TimeoutMs};
             if (start > Clock::time_point::max() - budget)
                 return refuse(ECode::LimitExceeded, EPhase::Request);
@@ -296,9 +295,7 @@ namespace
             request.emplace(std::move(*parsed));
         }
         const auto inTime = [&](EPhase phase)
-        {
-            return !deadline || status.CheckDeadline(*deadline, phase);
-        };
+        { return !deadline || status.CheckDeadline(*deadline, phase); };
         if (!inTime(EPhase::Request))
             return result;
         const auto bytes = ReadDocument(argv[5], MaximumPlanBytes);
@@ -322,7 +319,8 @@ namespace
             {
                 const auto parsed = ParseConfiguration(*file);
                 if (!parsed)
-                    status.Fail(DocumentError(parsed.error(), ECode::InvalidConfig), EPhase::Config);
+                    status.Fail(DocumentError(parsed.error(), ECode::InvalidConfig),
+                                EPhase::Config);
                 else
                     config = *parsed;
             }
@@ -380,9 +378,9 @@ namespace
         static_assert(effects.size() == static_cast<std::size_t>(EEffect::Unknown) + 1);
         static_assert(cleanups.size() == static_cast<std::size_t>(ECleanup::Unconfirmed) + 1);
         const auto boolean = [](bool value) { return value ? "true" : "false"; };
-        const bool ok = result.Code == ECode::Ok &&
-                        (validate ? composition && composition->StructurallyValid
-                                  : result.Output.has_value());
+        const bool ok =
+            result.Code == ECode::Ok &&
+            (validate ? composition && composition->StructurallyValid : result.Output.has_value());
         char output[96] = "null";
         if (ok && !validate)
         {
@@ -406,28 +404,37 @@ namespace
         if (length <= 0 || static_cast<std::size_t>(length) >= sizeof record)
             return EXIT_FAILURE;
         std::size_t used = static_cast<std::size_t>(length);
-        const auto append = [&](const char* format, auto... args)
+        const auto advance = [&](int count)
         {
-            const auto remaining = sizeof record - used;
-            const auto count = std::snprintf(record + used, remaining, format, args...);
-            if (count < 0 || static_cast<std::size_t>(count) >= remaining)
+            if (count < 0 || static_cast<std::size_t>(count) >= sizeof record - used)
                 return false;
             used += static_cast<std::size_t>(count);
+            return true;
+        };
+        const auto append = [&](std::string_view value)
+        {
+            if (value.size() >= sizeof record - used)
+                return false;
+            std::ranges::copy(value, record + used);
+            used += value.size();
             return true;
         };
         if (composition)
         {
             if (composition->FailurePathSize > composition->FailurePath.size() ||
-                !append(R"(,"command":"%s","structurally_valid":%s,"completed_leaves":%zu,)"
-                        R"("completed_iterations":%zu,"producer_calls":%zu,"effects_entered":%zu,)"
-                        R"("effects_completed":%zu,"failure_path":[)",
-                        validate ? "validate" : "compose", boolean(composition->StructurallyValid),
-                        composition->CompletedLeaves, composition->CompletedIterations,
-                        composition->ProducerCalls, composition->EffectsEntered,
-                        composition->EffectsCompleted))
+                !advance(std::snprintf(
+                    record + used, sizeof record - used,
+                    R"(,"command":"%s","structurally_valid":%s,"completed_leaves":%zu,)"
+                    R"("completed_iterations":%zu,"producer_calls":%zu,"effects_entered":%zu,)"
+                    R"("effects_completed":%zu,"failure_path":[)",
+                    validate ? "validate" : "compose", boolean(composition->StructurallyValid),
+                    composition->CompletedLeaves, composition->CompletedIterations,
+                    composition->ProducerCalls, composition->EffectsEntered,
+                    composition->EffectsCompleted)))
                 return EXIT_FAILURE;
             for (std::size_t index = 0; index < composition->FailurePathSize; ++index)
-                if (!append("%s%zu", index ? "," : "", composition->FailurePath[index]))
+                if (!advance(std::snprintf(record + used, sizeof record - used, "%s%zu",
+                                           index ? "," : "", composition->FailurePath[index])))
                     return EXIT_FAILURE;
             if (!append("]"))
                 return EXIT_FAILURE;

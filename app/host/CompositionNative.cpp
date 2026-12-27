@@ -547,8 +547,9 @@ namespace ue::host
             }
             const std::array inputs{contract::SNamedArgument{"input", *input}};
             const auto result =
-                (*executable)->Execute(inputs, (*scopes)->Views(), {{}, Deadline_.End},
-                                       &Result_.CompletedLeaves, &Result_.CompletedIterations);
+                (*executable)
+                    ->Execute(inputs, (*scopes)->Views(), {{}, Deadline_.End},
+                              &Result_.CompletedLeaves, &Result_.CompletedIterations);
             if (!result)
             {
                 const auto& failure = result.error();
@@ -660,8 +661,7 @@ namespace ue::host
         SCompositionOutcome Result_;
     };
 
-    SCompositionOutcome ValidateComposition(const SProfile& profile,
-                                            const SCompositionPlan& plan,
+    SCompositionOutcome ValidateComposition(const SProfile& profile, const SCompositionPlan& plan,
                                             std::size_t maxContributions) noexcept
     {
         SCompositionOutcome result;

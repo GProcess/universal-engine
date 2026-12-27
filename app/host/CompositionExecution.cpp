@@ -371,11 +371,9 @@ namespace ue::host
                                                          Policies_.Composed, scopes, Limits);
     }
 
-    composition::RecursiveResult
-    ExecutableComposition::Execute(contract::ArgumentSequenceView inputs,
-                                   std::span<const composition::ComposedScope> scopes,
-                                   composition::SSequenceControl control, std::size_t* leaves,
-                                   std::size_t* iterations) const
+    composition::RecursiveResult ExecutableComposition::Execute(
+        contract::ArgumentSequenceView inputs, std::span<const composition::ComposedScope> scopes,
+        composition::SSequenceControl control, std::size_t* leaves, std::size_t* iterations) const
     {
         if (!Root_)
             return std::unexpected(composition::SRecursiveFailure{

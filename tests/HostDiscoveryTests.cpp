@@ -539,11 +539,11 @@ namespace
         plan += ".plan.json";
         auto request = marker;
         request += ".run.json";
-        std::array args{Path{"fixture"}.native(),
-                        Path{validate ? "validate" : "compose"}.native(),
-                        Path{"--profile"}.native(), Path{"demo.fixture"}.native(),
-                        Path{"--plan"}.native(), plan.native(), Path{"--request"}.native(),
-                        request.native()};
+        std::array args{
+            Path{"fixture"}.native(),   Path{validate ? "validate" : "compose"}.native(),
+            Path{"--profile"}.native(), Path{"demo.fixture"}.native(),
+            Path{"--plan"}.native(),    plan.native(),
+            Path{"--request"}.native(), request.native()};
         std::array pointers{args[0].data(), args[1].data(), args[2].data(), args[3].data(),
                             args[4].data(), args[5].data(), args[6].data(), args[7].data()};
         const int result = host::RunHost(validate ? 6 : 8, pointers.data(), {&profile, 1});
@@ -635,16 +635,16 @@ namespace
         else
         {
             const bool scalar = mode == "composition";
-            const bool correct = status.Code == host::ECode::Ok && status.Output == (scalar ? 43 : 81) &&
-                  status.Cleanup == host::ECleanup::Complete && status.ProducerCalled &&
-                  outcome.ProducerCalls == (scalar ? 3u : 1u) &&
-                  outcome.CompletedInvocations == (scalar ? 6u : 1u) &&
-                  outcome.CompletedLeaves == (scalar ? 3u : 1u) &&
-                  outcome.CompletedIterations == (scalar ? 2u : 0u) &&
-                  outcome.EffectsEntered == (scalar ? 0u : 1u) &&
-                  outcome.EffectsCompleted == outcome.EffectsEntered &&
-                  control.Effects == outcome.EffectsCompleted &&
-                  probe.Nodes == outcome.ProducerCalls;
+            const bool correct =
+                status.Code == host::ECode::Ok && status.Output == (scalar ? 43 : 81) &&
+                status.Cleanup == host::ECleanup::Complete && status.ProducerCalled &&
+                outcome.ProducerCalls == (scalar ? 3u : 1u) &&
+                outcome.CompletedInvocations == (scalar ? 6u : 1u) &&
+                outcome.CompletedLeaves == (scalar ? 3u : 1u) &&
+                outcome.CompletedIterations == (scalar ? 2u : 0u) &&
+                outcome.EffectsEntered == (scalar ? 0u : 1u) &&
+                outcome.EffectsCompleted == outcome.EffectsEntered &&
+                control.Effects == outcome.EffectsCompleted && probe.Nodes == outcome.ProducerCalls;
             if (!correct)
                 report();
             Check(correct);

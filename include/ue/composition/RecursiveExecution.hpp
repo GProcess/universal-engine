@@ -180,11 +180,13 @@ namespace ue::composition
 
         // Private optional-host observation, without changing the existing
         // public execution result or its semantics.
-        static RecursiveResult ExecuteObserved(
-            const contributions::ContributionBinding& binding, const SComposedEndpoint& endpoint,
-            contract::ArgumentSequenceView inputs, SComposedPolicy policy,
-            std::span<const ComposedScope> scopes, SRecursiveLimits limits,
-            SSequenceControl control, std::size_t* leaves, std::size_t* iterations)
+        static RecursiveResult ExecuteObserved(const contributions::ContributionBinding& binding,
+                                               const SComposedEndpoint& endpoint,
+                                               contract::ArgumentSequenceView inputs,
+                                               SComposedPolicy policy,
+                                               std::span<const ComposedScope> scopes,
+                                               SRecursiveLimits limits, SSequenceControl control,
+                                               std::size_t* leaves, std::size_t* iterations)
         {
             RecursiveExecution call{scopes, limits, control};
             call.Leaves_ = leaves;
@@ -526,8 +528,8 @@ namespace ue::composition
             if (Leaves_)
                 *Leaves_ += completed - predicates;
             if (Iterations_)
-                *Iterations_ += result ? result->CompletedIterations()
-                                       : result.error().CompletedIterations;
+                *Iterations_ +=
+                    result ? result->CompletedIterations() : result.error().CompletedIterations;
             Result_.Completed_ += completed;
             if (!result)
             {

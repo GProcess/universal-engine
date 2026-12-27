@@ -298,3 +298,15 @@ are excluded from the paired workload and have separate probes.
 Document the saved plan, run request, passive validation, limits,
 progress and scope semantics in the host build guide. These are new
 test and measurement controls, not measured evidence until executed.
+
+## Twelfth implementation increment — literal bounded record formatting
+
+The CLI acceptance candidate failed GCC and Clang builds on the generic
+nonliteral format helper under the existing format-security warning.
+Use only fixed snprintf format literals, separately check numeric
+append lengths, and copy constant punctuation within the same bounded
+buffer. Do not suppress the diagnostic. Apply the preceding exact
+formatter changes, verified against the current hunk contents.
+The corrected native fixture candidate passed all four Linux compiler
+configurations; Windows preparation was interrupted by a cancelled
+OpenSSL dependency job. Neither proof qualifies the new revision.
