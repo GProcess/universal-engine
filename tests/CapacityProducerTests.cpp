@@ -29,8 +29,7 @@ namespace
     {
         if (!condition)
         {
-            std::cerr << "Representative producer check failed at line " << location.line()
-                      << '\n';
+            std::cerr << "Representative producer check failed at line " << location.line() << '\n';
             std::abort();
         }
     }
@@ -45,8 +44,8 @@ namespace
     {
         ue_abi_extension_descriptor abi{};
         Check(ue_extension_query(UE_ABI_MAJOR + 1, UE_ABI_MINOR,
-                                 UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE, &abi) ==
-              UE_ABI_INCOMPATIBLE_VERSION);
+                                 UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE,
+                                 &abi) == UE_ABI_INCOMPATIBLE_VERSION);
         Check(abi.struct_size == 0);
         Check(ue_extension_query(UE_ABI_MAJOR, UE_ABI_MINOR, UE_ABI_EXTENSION_DESCRIPTOR_V1_SIZE,
                                  &abi) == UE_ABI_OK);
@@ -60,10 +59,9 @@ namespace
         Check(ue_extension_activation_initialize(&independent) == UE_ABI_OK);
         Check(instance && independent && instance != independent);
         ue_contribution_query_result catalog{};
-        Check(ue_extension_contribution_query(instance, UE_CONTRIBUTION_ABI_MAJOR,
-                                              UE_CONTRIBUTION_ABI_MINOR,
-                                              UE_CONTRIBUTION_QUERY_V1_SIZE,
-                                              &catalog) == UE_ABI_OK);
+        Check(ue_extension_contribution_query(
+                  instance, UE_CONTRIBUTION_ABI_MAJOR, UE_CONTRIBUTION_ABI_MINOR,
+                  UE_CONTRIBUTION_QUERY_V1_SIZE, &catalog) == UE_ABI_OK);
         Check(catalog.count == 1);
         ue_contribution_description description{};
         Check(ue_extension_contribution_describe(instance, 1, UE_CONTRIBUTION_DESCRIPTION_V1_SIZE,
@@ -97,8 +95,8 @@ namespace
         std::uint32_t written = 0;
         const ue_contribution_effect_bridge unexpected{};
         Check(ue_extension_contribution_invoke(instance, 0, 4097, UE_CONTRIBUTION_SCALAR_SIZE,
-                                               &output, &written, &unexpected) ==
-              UE_ABI_INVALID_ARGUMENT);
+                                               &output, &written,
+                                               &unexpected) == UE_ABI_INVALID_ARGUMENT);
         Check(ue_extension_contribution_invoke(instance, 0, 4097, 7, &output, &written, nullptr) ==
               UE_ABI_INSUFFICIENT_CAPACITY);
         Check(output == 71 && written == 0);
@@ -216,25 +214,25 @@ namespace
     {
         const auto semantic = Take(SemanticTypeDescriptor::Create(
             Take(SemanticTypeId::Parse("ue.capacity.scalar")), {1, 0, 0}));
-        const auto representation = Take(NativeRepresentation::CreateValidated<std::uint64_t,
-                                                                                ValidateScalar>(
-            Take(RepresentationDescriptor::Create(Take(RepresentationId::Parse("ue.capacity.u64")),
-                                                  {1, 0, 0}, semantic))));
+        const auto representation =
+            Take(NativeRepresentation::CreateValidated<std::uint64_t, ValidateScalar>(
+                Take(RepresentationDescriptor::Create(
+                    Take(RepresentationId::Parse("ue.capacity.u64")), {1, 0, 0}, semantic))));
         auto descriptor = Take(ContractDescriptor::Create(
             Take(ContractId::Parse("ue.capacity.blocks_to_bytes")), {1, 0, 0}));
         std::vector<InformationRequirement> inputs;
         std::vector<InformationRequirement> outputs;
-        inputs.push_back(Take(InformationRequirement::Create(
-            "input", std::cref(representation), EInformationPresence::Required)));
-        outputs.push_back(Take(InformationRequirement::Create(
-            "output", std::cref(representation), EInformationPresence::Required)));
-        const auto signature = Take(ContractSignature::Create(std::move(descriptor),
-                                                              std::move(inputs), std::move(outputs)));
+        inputs.push_back(Take(InformationRequirement::Create("input", std::cref(representation),
+                                                             EInformationPresence::Required)));
+        outputs.push_back(Take(InformationRequirement::Create("output", std::cref(representation),
+                                                              EInformationPresence::Required)));
+        const auto signature = Take(ContractSignature::Create(
+            std::move(descriptor), std::move(inputs), std::move(outputs)));
         const auto declarations = Take(ContractDeclarations::Create(
             std::cref(signature.Descriptor()), {},
             {EDeclarationCoverage::Complete, EDeclarationCoverage::Complete}));
-        const auto contract = Take(ContractView::Create(
-            std::cref(signature), {std::nullopt, std::cref(declarations)}));
+        const auto contract = Take(
+            ContractView::Create(std::cref(signature), {std::nullopt, std::cref(declarations)}));
         const std::array contracts{contract};
         auto spec = Specification(producer);
         const SProcessPolicy processPolicy{&AdmitProcess, &AdmitProcess, &AdmitProcess, &spec};
@@ -243,12 +241,14 @@ namespace
         const SSessionPolicy sessionPolicy{&AdmitSession, &gate};
         const SInvocationPolicy invokePolicy{&Admit, nullptr, {true}};
         const auto control = []
-        { return SInteractionControl{{}, execution::MonotonicClock::now() +
-                                             std::chrono::seconds{15}}; };
-        auto session = Take(ExternalSession::Open(
-            Take(PreparedProcess::Prepare(spec, processPolicy)),
-            Take(ExtensionId::Parse("ue.capacity.external")), contracts, processPolicy,
-            transferPolicy, sessionPolicy, control()));
+        {
+            return SInteractionControl{{},
+                                       execution::MonotonicClock::now() + std::chrono::seconds{15}};
+        };
+        auto session =
+            Take(ExternalSession::Open(Take(PreparedProcess::Prepare(spec, processPolicy)),
+                                       Take(ExtensionId::Parse("ue.capacity.external")), contracts,
+                                       processPolicy, transferPolicy, sessionPolicy, control()));
         Check(session->Entries().size() == 1);
         {
             const auto entry = Take(ResolveExplicit(
@@ -258,7 +258,8 @@ namespace
             const auto invoke = [&](const std::uint64_t& input)
             {
                 const std::array arguments{SNamedArgument{
-                    "input", Take(SemanticValueView::Bind(representation, ValueView::Borrow(input)))}};
+                    "input",
+                    Take(SemanticValueView::Bind(representation, ValueView::Borrow(input)))}};
                 return session->Invoke(binding, arguments, sessionPolicy, invokePolicy, control());
             };
             const auto checkOutput = [&](std::uint64_t input, std::uint64_t expected)
