@@ -371,6 +371,13 @@ namespace
             }
         }
 
+        const auto plan = host::ReadDocument(oversized, host::MaximumPlanBytes);
+        if (!Check(plan && plan->size() == host::MaximumDocumentBytes + 1 &&
+                       !host::ReadDocument(valid, host::MaximumPlanBytes + 1) &&
+                       !host::ReadDocument(valid, host::MaximumDocumentBytes + 1),
+                   "Only the plan reader accepts the larger document budget"))
+            return false;
+
         const auto loaded = host::ReadConfiguration(valid);
         return Check(loaded && loaded->MaxContributions() == 7 &&
                          !host::ReadConfiguration(oversized) &&

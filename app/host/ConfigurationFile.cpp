@@ -1,5 +1,7 @@
 #include "Configuration.hpp"
 
+#include "CompositionPlan.hpp"
+
 #include <algorithm>
 #include <array>
 #include <expected>
@@ -203,7 +205,8 @@ namespace ue::host
     TResult<std::string> ReadDocument(const std::filesystem::path& path, std::size_t limit) noexcept
     {
 #if defined(_WIN32) || defined(__linux__)
-        if (limit > MaximumDocumentBytes || path.empty() ||
+        // Only saved plans use the larger read budget.
+        if ((limit > MaximumDocumentBytes && limit != MaximumPlanBytes) || path.empty() ||
             path.native().find(std::filesystem::path::value_type{}) !=
                 std::filesystem::path::string_type::npos)
         {

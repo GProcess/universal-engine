@@ -475,8 +475,8 @@ namespace
 } // namespace
 
 #if defined(UE_DISCOVERY_ALLOCATIONS) || defined(UE_DISCOVERY_TIMING)
-#include "HostDiscoveryProbe.hpp"
 #include "HostCompositionProbe.hpp"
+#include "HostDiscoveryProbe.hpp"
 #endif
 
 #include "HostInvocation.hpp"

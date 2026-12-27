@@ -7,7 +7,7 @@
 namespace
 {
     TResult<void> CompareForProbe(ValueView state, ArgumentSequenceView inputs,
-                                 InvocationOutputWriter& writer)
+                                  InvocationOutputWriter& writer)
     {
         const auto* predicate = state.TryGet<host::SPredicateState>();
         const auto* value = inputs.size() == 1
@@ -112,8 +112,7 @@ namespace
             const comp::SComposedEndpoint composed{
                 rootContribution, comp::SComposedControl{control, policies.Control}};
             const std::array<authority::AuthorityScopeView, 1> empty{};
-            const std::array scopes{
-                comp::ComposedScope{comp::SControlScopes{empty, empty, empty}}};
+            const std::array scopes{comp::ComposedScope{comp::SControlScopes{empty, empty, empty}}};
             Check(comp::RecursiveExecution::Validate(
                 rootBinding, composed, policies.Composed, scopes,
                 {host::MaximumExpansionDepth, host::MaximumActivations,
@@ -127,15 +126,14 @@ namespace
         };
         const auto adapter = [&]()
         {
-            const auto executable =
-                Take(host::CompileExecutableComposition(plan, *structure, selection, leaves,
-                                                       policies, &deadline));
-            const auto scopes = Take(host::IssueCompositionScopes(
-                plan, selection, leaves, *executable, {}, deadline));
+            const auto executable = Take(host::CompileExecutableComposition(
+                plan, *structure, selection, leaves, policies, &deadline));
+            const auto scopes = Take(
+                host::IssueCompositionScopes(plan, selection, leaves, *executable, {}, deadline));
             std::size_t completedLeaves = 0;
             std::size_t iterations = 0;
             const auto result = executable->Execute(inputs, scopes->Views(), {{}, deadline.End},
-                                                     &completedLeaves, &iterations);
+                                                    &completedLeaves, &iterations);
             Check(completedLeaves == 3 && iterations == 2);
             check(result);
         };
@@ -171,8 +169,9 @@ namespace
                 const auto role = (sample + offset) % 2;
                 const auto begin = host::Clock::now();
                 operation(role == 0);
-                samples[role][sample] = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                    host::Clock::now() - begin).count();
+                samples[role][sample] =
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(host::Clock::now() - begin)
+                        .count();
             }
         for (std::size_t role = 0; role < samples.size(); ++role)
         {

@@ -65,15 +65,15 @@ int main()
             [](const auto& config) { return config.MaxContributions() == 17; }) != EXIT_SUCCESS)
         return EXIT_FAILURE;
     if (Probe(
-        "Invocation JSON",
-        []
-        {
-            return ue::host::ParseRequest(
-                R"({"schema":1,"contribution":{"id":"demo.scalar","version":"1.0.0"},)"
-                R"("contract":{"id":"demo.scalar_contract","version":"1.0.0"},)"
-                R"("inputs":{"input":{"type":"uint64","value":"18446744073709551615"}},"timeout_ms":60000})");
-        },
-        [](const auto& request) { return request.Input == UINT64_MAX; }) != EXIT_SUCCESS)
+            "Invocation JSON",
+            []
+            {
+                return ue::host::ParseRequest(
+                    R"({"schema":1,"contribution":{"id":"demo.scalar","version":"1.0.0"},)"
+                    R"("contract":{"id":"demo.scalar_contract","version":"1.0.0"},)"
+                    R"("inputs":{"input":{"type":"uint64","value":"18446744073709551615"}},"timeout_ms":60000})");
+            },
+            [](const auto& request) { return request.Input == UINT64_MAX; }) != EXIT_SUCCESS)
         return EXIT_FAILURE;
     if (Probe(
             "Composition run JSON",
