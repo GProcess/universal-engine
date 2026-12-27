@@ -269,3 +269,18 @@ counts remain independent of successful invocation counts. This is
 critical installed-header work and requires full qualification. Exact
 cross-process output, complete acceptance, fault and resource controls
 and hosted evidence remain outstanding.
+
+## Tenth implementation increment — cross-process saved-plan controls
+
+Add exact output and independent native marker tests for the same
+saved repetition across validation and three separate process runs.
+Exercise explicit graph reuse, both conditional branches, two
+producers, distinct protected scopes, missing/invalid/expired
+authority, node and producer denial, effect exceptions and failure
+after a completed effect. Production-host refusal controls cover
+argument order, separate document roots, missing profiles, config and
+the exact 64 KiB plan boundary. Preserve the existing invocation
+record tests. Classify returned M07 admission and output validation
+phases without overwriting an earlier native failure. Full hosted
+evidence and resource/fault qualification remain outstanding; no
+acceptance result is claimed yet.
