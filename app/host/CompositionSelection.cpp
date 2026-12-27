@@ -53,6 +53,31 @@ namespace ue::host
         return SSelectedOffer{moduleFound, offerFound};
     }
 
+    TResult<void> CheckSelectedBinding(
+        const SSelectedOffer& selected, const contributions::ContributionBinding& binding) noexcept
+    {
+        if (!selected.Module || !selected.Offer)
+            return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+        if (const auto checked = binding.CheckAssociations(); !checked)
+            return checked;
+        const auto contribution = binding.Contribution();
+        const auto& descriptor = contribution.Descriptor();
+        const auto& offer = *selected.Offer;
+        const auto offered = contribution.Contract();
+        const auto same = [](contract::ContractView a, contract::ContractView b)
+        {
+            return &a.Signature() == &b.Signature() && a.Conditions() == b.Conditions() &&
+                   a.Declarations() == b.Declarations();
+        };
+        if (descriptor.Id() != offer.Id ||
+            !information::VersionsEqual(descriptor.Version(), offer.Version) ||
+            descriptor.Kind() != offer.Kind ||
+            descriptor.Origin() != selected.Module->Declaration.Id() || !offered ||
+            !same(*offered, offer.Contract) || !same(binding.RequestedContract(), offer.Contract))
+            return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
+        return {};
+    }
+
     std::expected<SPlanSelection, ECode> SelectCompositionPlan(const SProfile& profile,
                                                                const SCompositionPlan& plan,
                                                                std::size_t maxContributions,

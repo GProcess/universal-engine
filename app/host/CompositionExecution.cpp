@@ -14,15 +14,8 @@ namespace ue::host
 
         const auto Invalid = std::make_error_code(std::errc::invalid_argument);
         const auto Denied = std::make_error_code(std::errc::permission_denied);
-        const auto Incompatible = std::make_error_code(std::errc::operation_not_supported);
         const auto TooLarge = std::make_error_code(std::errc::value_too_large);
         const auto TimedOut = std::make_error_code(std::errc::timed_out);
-
-        bool Same(contract::ContractView a, contract::ContractView b) noexcept
-        {
-            return &a.Signature() == &b.Signature() && a.Conditions() == b.Conditions() &&
-                   a.Declarations() == b.Declarations();
-        }
 
         TResult<contributions::ContributionDescriptor> Descriptor(contract::ContractView view)
         {
@@ -31,9 +24,8 @@ namespace ue::host
             auto kind = information::ContributionKindId::Parse("ue.host.composed");
             if (!id || !kind)
                 return std::unexpected(Invalid);
-            return contributions::ContributionDescriptor::Create(std::move(*id),
-                                                                  contract.Version(),
-                                                                  std::move(*kind));
+            return contributions::ContributionDescriptor::Create(std::move(*id), contract.Version(),
+                                                                 std::move(*kind));
         }
 
         TResult<void> Compare(information::ValueView state, Inputs inputs,
@@ -59,8 +51,8 @@ namespace ue::host
             default:
                 return std::unexpected(Invalid);
             }
-            auto output = information::SemanticValue::Bind(
-                *predicate->Boolean, information::Value::Make<bool>(result));
+            auto output = information::SemanticValue::Bind(*predicate->Boolean,
+                                                           information::Value::Make<bool>(result));
             if (!output)
                 return std::unexpected(output.error());
             return writer.Add("condition", std::move(*output));
@@ -73,37 +65,30 @@ namespace ue::host
             return endpoint.CheckBinding(binding);
         }
 
-        // Verify the exact selected publication identity and facets again.
-        // Never allow a protected endpoint to carry captured authority.
-        TResult<void> CheckLeaf(const SExecutionLeaf& leaf, const SSelectedLeaf& selected)
-        {
-            if (!selected.Selected.Module || !selected.Selected.Offer ||
-                leaf.Definition != selected.Definition || leaf.Step.Node != selected.Node)
-                return std::unexpected(Invalid);
-            const auto& binding = leaf.Step.Binding.get();
-            if (const auto checked = binding.CheckAssociations(); !checked)
-                return checked;
-            const auto contribution = binding.Contribution();
-            const auto& descriptor = contribution.Descriptor();
-            const auto& offer = *selected.Selected.Offer;
-            const auto offered = contribution.Contract();
-            if (descriptor.Id() != offer.Id ||
-                !information::VersionsEqual(descriptor.Version(), offer.Version) ||
-                descriptor.Kind() != offer.Kind ||
-                descriptor.Origin() != selected.Selected.Module->Declaration.Id() ||
-                !offered || !Same(*offered, offer.Contract) ||
-                !Same(binding.RequestedContract(), offer.Contract))
-                return std::unexpected(Incompatible);
-            const auto* protectedEndpoint =
-                std::get_if<comp::SProtectedSequenceEndpoint>(&leaf.Step.Endpoint);
-            const auto profile = contract::detail::ClassifyScalarProfile(offer.Contract);
-            if ((profile == contract::detail::EScalarProfile::ProtectedScalar) !=
-                    (protectedEndpoint != nullptr) ||
-                (protectedEndpoint && !protectedEndpoint->Authority.empty()))
-                return std::unexpected(Denied);
-            return {};
-        }
     } // namespace
+
+    TResult<void> CheckExecutionLeaf(const SExecutionLeaf& leaf, const SSelectedLeaf& selected)
+    {
+        if (leaf.Definition != selected.Definition || leaf.Step.Node != selected.Node)
+            return std::unexpected(Invalid);
+        const auto& binding = leaf.Step.Binding.get();
+        if (const auto checked = CheckSelectedBinding(selected.Selected, binding); !checked)
+            return checked;
+        const auto profile =
+            contract::detail::ClassifyScalarProfile(selected.Selected.Offer->Contract);
+        if (const auto* endpoint =
+                std::get_if<comp::SProtectedSequenceEndpoint>(&leaf.Step.Endpoint))
+        {
+            if (profile != contract::detail::EScalarProfile::ProtectedScalar ||
+                !endpoint->Authority.empty() || !endpoint->Policy.Admit)
+                return std::unexpected(Denied);
+            return endpoint->Endpoint.get().Effects().CheckBinding(binding);
+        }
+        const auto& endpoint = std::get<comp::SNativeSequenceEndpoint>(leaf.Step.Endpoint);
+        if (profile != contract::detail::EScalarProfile::Scalar || !endpoint.Policy.Admit)
+            return std::unexpected(Denied);
+        return endpoint.Endpoint.get().CheckBinding(binding);
+    }
 
     class ExecutionCompiler final
     {
@@ -134,8 +119,8 @@ namespace ue::host
                 };
                 if (std::ranges::count_if(Leaves_, matches) != 1)
                     return std::unexpected(Invalid);
-                if (const auto checked = CheckLeaf(*std::ranges::find_if(Leaves_, matches),
-                                                   selected);
+                if (const auto checked =
+                        CheckExecutionLeaf(*std::ranges::find_if(Leaves_, matches), selected);
                     !checked)
                     return std::unexpected(checked.error());
             }
@@ -235,11 +220,9 @@ namespace ue::host
             steps.reserve(definition.Nodes.size());
             for (std::size_t node = 0; node < definition.Nodes.size(); ++node)
             {
-                const auto found = std::ranges::find_if(Leaves_, [&](const SExecutionLeaf& leaf)
-                                                       {
-                                                           return leaf.Definition == index &&
-                                                                  leaf.Step.Node == node;
-                                                       });
+                const auto found = std::ranges::find_if(
+                    Leaves_, [&](const SExecutionLeaf& leaf)
+                    { return leaf.Definition == index && leaf.Step.Node == node; });
                 if (found == Leaves_.end())
                     return std::unexpected(Invalid);
                 steps.push_back(found->Step);
@@ -261,8 +244,7 @@ namespace ue::host
         }
 
         TResult<void> BuildGraph(std::size_t index, std::size_t depth,
-                                 const SCompiledDefinition& structure,
-                                 SExecutableDefinition& owner)
+                                 const SCompiledDefinition& structure, SExecutableDefinition& owner)
         {
             if (!structure.Graph)
                 return std::unexpected(Invalid);
@@ -313,11 +295,11 @@ namespace ue::host
             if (!endpoint)
                 return std::unexpected(endpoint.error());
             owner.PredicateEndpoint.emplace(*endpoint);
-            const std::array steps{comp::SSequenceStep{
-                0, *owner.PredicateBinding,
-                comp::SNativeSequenceEndpoint{
-                    *owner.PredicateEndpoint,
-                    {AdmitPredicate, nullptr, Policies_.Sequence.Arguments}}}};
+            const std::array steps{
+                comp::SSequenceStep{0, *owner.PredicateBinding,
+                                    comp::SNativeSequenceEndpoint{
+                                        *owner.PredicateEndpoint,
+                                        {AdmitPredicate, nullptr, Policies_.Sequence.Arguments}}}};
             auto sequence = comp::SequencePlan::Create(*structure.PredicateGraph, steps);
             if (!sequence)
                 return std::unexpected(sequence.error());
@@ -359,8 +341,8 @@ namespace ue::host
                     ? comp::ControlPlan::CreateRepetition(
                           view, predicate, whenTrue, whenFalse, boolean,
                           {definition.MaxIterations, MaximumLeafInvocations})
-                    : comp::ControlPlan::CreateConditional(
-                          view, predicate, whenTrue, whenFalse, boolean, MaximumLeafInvocations);
+                    : comp::ControlPlan::CreateConditional(view, predicate, whenTrue, whenFalse,
+                                                           boolean, MaximumLeafInvocations);
             if (!control)
                 return std::unexpected(control.error());
             owner.Control.emplace(std::move(*control));
@@ -397,18 +379,15 @@ namespace ue::host
         if (!Root_)
             return std::unexpected(composition::SRecursiveFailure{
                 composition::ERecursivePhase::Preflight, Invalid, {}, 0, {}});
-        return composition::RecursiveExecution::Execute(*Root_->Binding, *Root_->Endpoint, inputs,
-                                                        Policies_.Composed, scopes, Limits,
-                                                        control);
+        return composition::RecursiveExecution::Execute(
+            *Root_->Binding, *Root_->Endpoint, inputs, Policies_.Composed, scopes, Limits, control);
     }
 
     TResult<std::unique_ptr<ExecutableComposition>>
-    CompileExecutableComposition(const SCompositionPlan& plan,
-                                 const SCompiledStructure& structure,
+    CompileExecutableComposition(const SCompositionPlan& plan, const SCompiledStructure& structure,
                                  const SPlanSelection& selection,
                                  std::span<const SExecutionLeaf> leaves,
-                                 SCompositionPolicies policies,
-                                 const SDeadline* deadline) noexcept
+                                 SCompositionPolicies policies, const SDeadline* deadline) noexcept
     {
         try
         {

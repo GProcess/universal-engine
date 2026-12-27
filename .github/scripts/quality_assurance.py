@@ -43,6 +43,7 @@ CRITICAL = (
     "app/host/CompositionSelection.cpp",
     "app/host/CompositionStructure.cpp",
     "app/host/CompositionExecution.cpp",
+    "app/host/CompositionSession.cpp",
     "app/host/Environment.cpp",
     "app/host/Discovery.cpp",
     "app/host/Invocation.cpp",

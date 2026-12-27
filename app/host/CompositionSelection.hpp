@@ -18,6 +18,10 @@ namespace ue::host
                 SVersion contributionVersion, const information::ContractId& contract,
                 SVersion contractVersion) noexcept;
 
+    [[nodiscard]] TResult<void>
+    CheckSelectedBinding(const SSelectedOffer& selected,
+                         const contributions::ContributionBinding& binding) noexcept;
+
     struct SSelectedLeaf
     {
         std::size_t Definition;

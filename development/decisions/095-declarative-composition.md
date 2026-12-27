@@ -176,3 +176,28 @@ qualification. Live native publication dispatch, grant issuance and
 revocation, command/outcome integration and full acceptance remain
 outstanding. Hosted compilation and tests for this increment are
 pending.
+
+## Sixth implementation increment — live lease and call-site scope ownership
+
+Acquire one tracked lease for every selected leaf from one already staged
+Discovery visitor. Compare exact binding, origin, version, kind and
+contract facets against the passive selection, sharing that check with
+the executable compiler. Partial acquisition releases owned leases.
+
+Build the explicit recursive scope shape in depth-first execution order,
+including separate body and finalizer arrays and separate graph
+occurrences. An impossible zero-budget body has a structurally sized
+empty scope; it does not request authority for impossible work. Validate
+the M07 scope shape and every endpoint association before asking the
+deployment for approval. Each executable protected call site owns its
+own controlled grant, bound to the exact operation and requirement with
+zero delegation and expiry capped by the work deadline. Explicit
+revocation and destruction revoke all grants, including on partial
+issuance failure. The scope owner borrows stable operation owners.
+
+Tests acquire real staged leases, reject a mismatched origin and use
+the generated empty scopes in the pure repetition control. Protected
+scope behavior and live native dispatch, plan/node admission, session
+outcome, commands and full acceptance still remain outstanding.
+Apply the exact formatter diff of the preceding candidate. Hosted
+compilation and test evidence for this increment remain pending.

@@ -15,6 +15,9 @@ namespace ue::host
         composition::SSequenceStep Step;
     };
 
+    [[nodiscard]] TResult<void> CheckExecutionLeaf(const SExecutionLeaf& leaf,
+                                                    const SSelectedLeaf& selected);
+
     struct SCompositionPolicies
     {
         composition::SSequencePolicy Sequence;
@@ -82,11 +85,8 @@ namespace ue::host
     // callbacks. All borrowed structures, leaf bindings and endpoint owners
     // must outlive the executable and its results. The caller must pass
     // explicit depth-first per-occurrence scopes to Validate and Execute.
-    [[nodiscard]] TResult<std::unique_ptr<ExecutableComposition>>
-    CompileExecutableComposition(const SCompositionPlan& plan,
-                                 const SCompiledStructure& structure,
-                                 const SPlanSelection& selection,
-                                 std::span<const SExecutionLeaf> leaves,
-                                 SCompositionPolicies policies,
-                                 const SDeadline* deadline = nullptr) noexcept;
+    [[nodiscard]] TResult<std::unique_ptr<ExecutableComposition>> CompileExecutableComposition(
+        const SCompositionPlan& plan, const SCompiledStructure& structure,
+        const SPlanSelection& selection, std::span<const SExecutionLeaf> leaves,
+        SCompositionPolicies policies, const SDeadline* deadline = nullptr) noexcept;
 } // namespace ue::host

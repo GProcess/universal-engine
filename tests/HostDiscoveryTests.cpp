@@ -1,6 +1,7 @@
 #include "../app/host/Commands.hpp"
 #include "../app/host/CompositionExecution.hpp"
 #include "../app/host/CompositionSelection.hpp"
+#include "../app/host/CompositionSession.hpp"
 #include "../app/host/CompositionStructure.hpp"
 #include "../examples/sdk-consumer/NativePublicationFixture.hpp"
 
@@ -79,6 +80,19 @@ namespace
         const auto id = Take(ContributionId::Parse("demo.scalar"));
         const auto ambiguous = discovery.Acquire(id);
         Check(!ambiguous && ambiguous.error() == make_error_code(EErrorCode::Ambiguous));
+        {
+            host::SPlanSelection selection;
+            const auto& module = test.Profile.Modules[0];
+            selection.Leaves.push_back({0, 0, {&module, &module.Offers[0]}});
+            selection.Leaves.push_back({1, 0, {&module, &module.Offers[1]}});
+            const auto leases = Take(host::AcquireCompositionLeases(discovery, selection));
+            Check(leases.size() == 2 && leases[0]->Lease.View() &&
+                  leases[1]->Lease.View() &&
+                  leases[0]->Binding.Contribution().Descriptor().Origin() == child &&
+                  leases[1]->Binding.Contribution().Descriptor().Id().Text() == "demo.protected");
+            selection.Leaves[1].Selected.Module = &test.Profile.Modules[1];
+            Check(!host::AcquireCompositionLeases(discovery, selection));
+        }
         const auto blocked = discovery.Withdraw(base);
         Check(!blocked && blocked.error() == ERemovalReason::DependentPresent);
         {
@@ -183,8 +197,8 @@ namespace
         if (!probe || !value || *value == UINT64_MAX)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         ++*probe->Calls;
-        auto output = Take(SemanticValue::Bind(
-            *probe->Representation, Value::Make<std::uint64_t>(*value + 1)));
+        auto output = Take(
+            SemanticValue::Bind(*probe->Representation, Value::Make<std::uint64_t>(*value + 1)));
         return writer.Add("output", std::move(output));
     }
 
@@ -231,8 +245,8 @@ namespace
         const auto& offer = *selected.Offer;
         // Test-only local endpoint with the exact declared identity. This is
         // not a native publication or an integration/authority test.
-        auto descriptor = Take(ContributionDescriptor::Create(
-            offer.Id, offer.Version, offer.Kind, selected.Module->Declaration.Id()));
+        auto descriptor = Take(ContributionDescriptor::Create(offer.Id, offer.Version, offer.Kind,
+                                                              selected.Module->Declaration.Id()));
         const auto contribution = Take(ContributionView::Create(descriptor, offer.Contract));
         const auto binding = Take(ContributionBinding::Create(offer.Contract, contribution));
         std::size_t calls = 0;
@@ -241,15 +255,24 @@ namespace
             Take(InvocationEndpoint::Create(contribution, Increment, ValueView::Borrow(state)));
         const std::array leaves{host::SExecutionLeaf{
             0, {0, binding, composition::SNativeSequenceEndpoint{endpoint, InvokePolicy}}}};
-        constexpr host::SCompositionPolicies policies{
-            {AdmitSequence, nullptr, {true}},
-            {AdmitControl, nullptr, {true}},
-            {AdmitComposed, nullptr, {true}}};
+        constexpr host::SCompositionPolicies policies{{AdmitSequence, nullptr, {true}},
+                                                      {AdmitControl, nullptr, {true}},
+                                                      {AdmitComposed, nullptr, {true}}};
         const auto executable =
             Take(host::CompileExecutableComposition(plan, *structure, selection, leaves, policies));
         const std::array<authority::AuthorityScopeView, 1> empty{};
         const std::array scopes{
             composition::ComposedScope{composition::SControlScopes{empty, empty, empty}}};
+        const auto ownedScopes = Take(host::IssueCompositionScopes(
+            plan, selection, leaves, *executable, {},
+            {host::Clock::now() + std::chrono::minutes{1}}));
+        Check(ownedScopes->Views().size() == 1 &&
+              executable->Validate(ownedScopes->Views()) && calls == 0);
+        const auto ownedControl =
+            std::get<composition::SControlScopes>(ownedScopes->Views().front());
+        Check(ownedControl.Predicate.size() == 1 && ownedControl.First.size() == 1 &&
+              ownedControl.Second.size() == 1 && ownedControl.First.front().empty() &&
+              ownedControl.Second.front().empty());
         Check(executable->Validate(scopes) && calls == 0);
         Check(!executable->Validate({}) && calls == 0);
         Check(!host::CompileExecutableComposition(plan, *structure, selection, {}, policies));
@@ -258,7 +281,7 @@ namespace
                                   std::size_t expectedCalls, std::size_t completed)
         {
             calls = 0;
-            const auto result = executable->Execute(Inputs(definitions, input), scopes);
+            const auto result = executable->Execute(Inputs(definitions, input), ownedScopes->Views());
             Check(result && result->CompletedInvocations() == completed && calls == expectedCalls);
             const auto outputs = result->Arguments();
             Check(outputs.size() == 1 && outputs.front().Name == "output");
@@ -272,8 +295,8 @@ namespace
         const auto failure = executable->Execute(Inputs(definitions, initial), scopes);
         Check(!failure && failure.error().Error == std::errc::value_too_large && calls == 2);
         calls = 0;
-        const auto stopped = executable->Execute(
-            Inputs(definitions, initial), scopes, {{}, host::Clock::time_point::min()});
+        const auto stopped = executable->Execute(Inputs(definitions, initial), scopes,
+                                                 {{}, host::Clock::time_point::min()});
         Check(!stopped && stopped.error().Error == std::errc::timed_out && calls == 0);
         Check(Marker(marker).empty());
     }
