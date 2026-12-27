@@ -476,6 +476,7 @@ namespace
 
 #if defined(UE_DISCOVERY_ALLOCATIONS) || defined(UE_DISCOVERY_TIMING)
 #include "HostDiscoveryProbe.hpp"
+#include "HostCompositionProbe.hpp"
 #endif
 
 #include "HostInvocation.hpp"
@@ -739,6 +740,7 @@ int main(int argc, char** argv)
                 R"("contract":{"id":"demo.scalar_contract","version":"1.0.0"},)"
                 R"("inputs":{"input":{"type":"uint64","value":"41"}},"timeout_ms":60000})"));
             Probe(owner, profile, &request);
+            ProbeComposition(profile, definitions);
         }
 #else
         else

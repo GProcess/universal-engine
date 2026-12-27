@@ -284,3 +284,17 @@ record tests. Classify returned M07 admission and output validation
 phases without overwriting an earlier native failure. Full hosted
 evidence and resource/fault qualification remain outstanding; no
 acceptance result is claimed yet.
+
+## Eleventh implementation increment — resource controls and operator guide
+
+Add allocation-injection probes for both new document roots alongside
+the existing host JSON and invocation probes. Compare private adapter
+executable setup and execution against an explicit direct M07
+repetition, using identical precompiled graphs, local scalar endpoints,
+input and successful output. Require positive, balanced measured C++
+allocations and report requested bytes; time 15 alternating samples in
+the separate timing executable. Parsing and native module lifecycle
+are excluded from the paired workload and have separate probes.
+Document the saved plan, run request, passive validation, limits,
+progress and scope semantics in the host build guide. These are new
+test and measurement controls, not measured evidence until executed.
