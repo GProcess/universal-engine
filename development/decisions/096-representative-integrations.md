@@ -87,3 +87,31 @@ call dispatch or schema-2 command exists yet. The initial CI identified a
 strict CTest inventory mismatch; add the exact new host-only test name to
 the qualification inventory without weakening the gate. Compilation and
 runtime qualification of this increment remain outstanding.
+
+## Third increment — explicit outcome schema and direct invocation
+
+The operator request document remains schema 1 and transport-independent.
+For `invoke`, the exact optional suffix is `--outcome-schema 2` after
+all existing arguments (including optional config). Only the exact suffix
+opts in; all other existing argument and refusal rules remain. The default
+schema-1 output remains byte-identical and refuses external profiles.
+Schema 2 retains the schema-1 fields and appends the following fields in
+order: `external_code_may_have_run` (boolean),
+`external_cleanup_unconfirmed` (boolean), and `external` (object with
+`not_dispatched`, `confirmed_failure`, `confirmed_success`, and
+`indeterminate` nonnegative counts, in that order). The native
+`producer_called` field always means actual native contribution callback
+entry; no remote callback entry is inferred. Counts record outcomes of
+attempts submitted to ExternalSession; preflight refusal and failed
+session staging are not attempts. A confirmed remote success can coexist
+with a local validation failure or an expired deadline. No partial output
+is returned on failure. Cleanup uncertainty is independently observable.
+
+Direct external invocation validates the declared binding and scalar,
+performs a prelaunch operation admission, uses the exact owned session,
+and rechecks operation and session admission at dispatch. Protected
+invocation reuses the existing exact host-owned grant and effect access;
+session effect admission is separate. One deadline is shared with
+negotiation and transfers. No retries or sandbox claims. The explicit
+schema-2 suffix and counters will extend to compose after its mixed
+execution adapter is implemented. No production deployment is enabled.

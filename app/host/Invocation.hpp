@@ -3,6 +3,7 @@
 #include "Request.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <optional>
 
 namespace ue::host
@@ -67,6 +68,21 @@ namespace ue::host
         Unconfirmed
     };
 
+    enum class EOutcomeSchema
+    {
+        Native = 1,
+        Transport = 2
+    };
+
+    // Counts describe the transport observation, not remote callback entry.
+    struct SExternalCounts
+    {
+        std::size_t NotDispatched = 0;
+        std::size_t ConfirmedFailure = 0;
+        std::size_t ConfirmedSuccess = 0;
+        std::size_t Indeterminate = 0;
+    };
+
     struct SOutcome
     {
         ECode Code;
@@ -77,6 +93,9 @@ namespace ue::host
         EEffect ManagedEffect = EEffect::None;
         ECleanup Cleanup = ECleanup::NotNeeded;
         std::optional<std::uint64_t> Output = {};
+        bool ExternalCodeMayHaveRun = false;
+        bool ExternalCleanupUnconfirmed = false;
+        SExternalCounts External = {};
 
         void Fail(ECode code, EPhase phase) noexcept
         {
@@ -99,5 +118,6 @@ namespace ue::host
     };
 
     [[nodiscard]] SOutcome InvokeRequest(Environment& environment, const SProfile& profile,
-                                         const SRequest& request, SDeadline deadline) noexcept;
+                                         const SRequest& request, SDeadline deadline,
+                                         EOutcomeSchema schema = EOutcomeSchema::Native) noexcept;
 } // namespace ue::host

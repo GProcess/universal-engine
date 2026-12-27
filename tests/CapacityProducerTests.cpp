@@ -295,18 +295,27 @@ namespace
         // A separate host-owned discovery scope must see the exact catalog
         // only after negotiation, and must close the child on every exit.
         gate.Child = 0;
-        const std::array offers{host::SOffer{
-            Take(ContributionId::Parse("ue.capacity.byte_capacity")), {1, 0, 0},
-            Take(ContributionKindId::Parse("ue.capacity.operation")), contract}};
-        const std::array sources{host::SExternalSource{
-            Take(ExtensionId::Parse("ue.capacity.external")), spec, offers,
-            processPolicy, transferPolicy, sessionPolicy}};
-        host::SProfile profile{Take(ExtensionId::Parse("ue.capacity.test")), {}, contracts,
-                               {}, {}, {}, {}, {}, sources};
+        const std::array offers{
+            host::SOffer{Take(ContributionId::Parse("ue.capacity.byte_capacity")),
+                         {1, 0, 0},
+                         Take(ContributionKindId::Parse("ue.capacity.operation")),
+                         contract}};
+        const std::array sources{
+            host::SExternalSource{Take(ExtensionId::Parse("ue.capacity.external")), spec, offers,
+                                  processPolicy, transferPolicy, sessionPolicy}};
+        host::SProfile profile{Take(ExtensionId::Parse("ue.capacity.test")),
+                               {},
+                               contracts,
+                               {},
+                               {},
+                               {},
+                               {},
+                               {},
+                               sources};
         Check(host::FitsInventory({&profile, 1}, 1));
         Check(!host::FitsInventory({&profile, 1}, 0));
-        const auto selected = Take(host::SelectOffer(
-            profile, offers.front().Id, {1, 0, 0}, signature.Descriptor().Id(), {1, 0, 0}));
+        const auto selected = Take(host::SelectOffer(profile, offers.front().Id, {1, 0, 0},
+                                                     signature.Descriptor().Id(), {1, 0, 0}));
         Check(!selected.Module && selected.External == &sources.front() &&
               selected.Offer == &offers.front() && gate.Child == 0);
         host::Environment environment;
@@ -336,13 +345,12 @@ namespace
         const std::array duplicates{sources.front(), sources.front()};
         auto duplicateProfile = profile;
         duplicateProfile.External = duplicates;
-        const auto ambiguous = host::SelectOffer(
-            duplicateProfile, offers.front().Id, {1, 0, 0}, signature.Descriptor().Id(),
-            {1, 0, 0});
+        const auto ambiguous = host::SelectOffer(duplicateProfile, offers.front().Id, {1, 0, 0},
+                                                 signature.Descriptor().Id(), {1, 0, 0});
         Check(!ambiguous && ambiguous.error() == host::ECode::Ambiguous);
-        const auto duplicate = host::Discovery::Run(environment, duplicateProfile, visit,
-                                                    &visited, &deadline,
-                                                    host::EDiscoveryMode::IncludeExternal);
+        const auto duplicate =
+            host::Discovery::Run(environment, duplicateProfile, visit, &visited, &deadline,
+                                 host::EDiscoveryMode::IncludeExternal);
         Check(duplicate.Failure == host::EDiscoveryError::Inventory && visited == 1 &&
               gate.Child == 0 && !duplicate.ExternalCodeMayHaveRun);
 
@@ -351,9 +359,9 @@ namespace
         noTransfer.front().Transfer = {};
         auto deniedProfile = profile;
         deniedProfile.External = noTransfer;
-        const auto deniedStage = host::Discovery::Run(
-            environment, deniedProfile, visit, &visited, &deadline,
-            host::EDiscoveryMode::IncludeExternal);
+        const auto deniedStage =
+            host::Discovery::Run(environment, deniedProfile, visit, &visited, &deadline,
+                                 host::EDiscoveryMode::IncludeExternal);
         Check(deniedStage.Failure == host::EDiscoveryError::Trust && visited == 1 &&
               gate.Child == 0 && !deniedStage.ExternalCodeMayHaveRun);
 
@@ -366,12 +374,40 @@ namespace
         auto wrongProfile = profile;
         wrongProfile.External = wrongSources;
         const auto wrong = host::Discovery::Run(environment, wrongProfile, visit, &visited,
-                                                &deadline,
-                                                host::EDiscoveryMode::IncludeExternal);
+                                                &deadline, host::EDiscoveryMode::IncludeExternal);
         Check(wrong.Failure == host::EDiscoveryError::Verification && visited == 1 &&
               wrong.ExternalCodeMayHaveRun && !wrong.ExternalCleanupUnconfirmed &&
               wrong.ClosedExternalSessions == 1);
         Check(environment.State() == host::EEnvironmentState::Running);
+
+        // Invoke through the host, not directly through the session fixture.
+        profile.Invocation.Admit = [](const host::SOffer&, std::uint64_t, void*) noexcept
+        { return true; };
+        const host::SRequest request{offers.front().Id, {1, 0, 0}, signature.Descriptor().Id(),
+                                     {1, 0, 0}, 2, 15000};
+        gate.Child = 0;
+        const auto legacy = host::InvokeRequest(environment, profile, request, deadline);
+        Check(legacy.Code == host::ECode::Incompatible && gate.Child == 0);
+        const auto run = host::InvokeRequest(environment, profile, request, deadline,
+                                             host::EOutcomeSchema::Transport);
+        Check(run.Code == host::ECode::Ok && run.Output == 8192 &&
+              run.External.ConfirmedSuccess == 1 && !run.ProducerCalled &&
+              run.ExternalCodeMayHaveRun && !run.NativeCodeMayHaveRun &&
+              run.Cleanup == host::ECleanup::Complete && !run.ExternalCleanupUnconfirmed);
+        gate.Child = 0;
+        auto overflowRequest = request;
+        overflowRequest.Input = Maximum;
+        const auto overflow = host::InvokeRequest(environment, profile, overflowRequest, deadline,
+                                                  host::EOutcomeSchema::Transport);
+        Check(overflow.Code == host::ECode::InvocationFailed && !overflow.Output &&
+              overflow.External.ConfirmedFailure == 1 && !overflow.ProducerCalled);
+        gate.Child = 0;
+        profile.Invocation.Admit = [](const host::SOffer&, std::uint64_t, void*) noexcept
+        { return false; };
+        const auto deniedCall = host::InvokeRequest(environment, profile, request, deadline,
+                                                    host::EOutcomeSchema::Transport);
+        Check(deniedCall.Code == host::ECode::Denied && !deniedCall.Output &&
+              !deniedCall.ExternalCodeMayHaveRun && gate.Child == 0);
         Check(environment.Stop());
     }
 } // namespace

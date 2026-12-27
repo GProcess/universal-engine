@@ -81,12 +81,11 @@ namespace ue::host
             return &a.Signature() == &b.Signature() && a.Conditions() == b.Conditions() &&
                    a.Declarations() == b.Declarations();
         };
-        const auto& origin = selected.Module ? selected.Module->Declaration.Id()
-                                             : selected.External->Origin;
+        const auto& origin =
+            selected.Module ? selected.Module->Declaration.Id() : selected.External->Origin;
         if (descriptor.Id() != offer.Id ||
             !information::VersionsEqual(descriptor.Version(), offer.Version) ||
-            descriptor.Kind() != offer.Kind ||
-            descriptor.Origin() != origin || !offered ||
+            descriptor.Kind() != offer.Kind || descriptor.Origin() != origin || !offered ||
             !same(*offered, offer.Contract) || !same(binding.RequestedContract(), offer.Contract))
             return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
         return {};

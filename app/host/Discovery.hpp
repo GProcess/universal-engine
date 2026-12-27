@@ -142,10 +142,10 @@ namespace ue::host
     {
     public:
         using Visitor = bool (*)(Discovery&, void*);
-        [[nodiscard]] static SDiscoveryReport Run(Environment& environment, const SProfile& profile,
-                                                  Visitor visitor, void* context,
-                                                  const SDeadline* deadline = nullptr,
-                                                  EDiscoveryMode mode = EDiscoveryMode::NativeOnly) noexcept;
+        [[nodiscard]] static SDiscoveryReport
+        Run(Environment& environment, const SProfile& profile, Visitor visitor, void* context,
+            const SDeadline* deadline = nullptr,
+            EDiscoveryMode mode = EDiscoveryMode::NativeOnly) noexcept;
         Discovery(const Discovery&) = delete;
         Discovery& operator=(const Discovery&) = delete;
         [[nodiscard]] std::vector<SListing> Snapshot() const;

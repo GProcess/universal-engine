@@ -66,8 +66,8 @@ namespace ue::host
                 profile.Id.Text().size() > extension::MaxExtensionIdBytes ||
                 (profile.Modules.empty() && profile.External.empty()) ||
                 profile.Modules.size() > extension::MaxDependencyCandidates ||
-                profile.External.size() > extension::MaxDependencyCandidates -
-                                              profile.Modules.size() ||
+                profile.External.size() >
+                    extension::MaxDependencyCandidates - profile.Modules.size() ||
                 profile.Contracts.empty() || profile.Contracts.size() > MaximumContributions)
                 return false;
             const auto fits = [&](std::span<const SOffer> offers)
@@ -127,8 +127,8 @@ namespace ue::host
     }
 
     SDiscoveryReport Discovery::Run(Environment& environment, const SProfile& profile,
-                                    Visitor visitor, void* context,
-                                    const SDeadline* deadline, EDiscoveryMode mode) noexcept
+                                    Visitor visitor, void* context, const SDeadline* deadline,
+                                    EDiscoveryMode mode) noexcept
     {
         SDiscoveryReport report;
         if (!profile.External.empty() && mode != EDiscoveryMode::IncludeExternal)
@@ -311,9 +311,9 @@ namespace ue::host
         process::SInteractionControl control;
         if (Deadline_)
             control.Deadline = Deadline_->End;
-        auto opened = process::ExternalSession::Open(
-            std::move(prepared), source.Origin, Profile_.Contracts, source.Process, source.Transfer,
-            source.Session, control);
+        auto opened = process::ExternalSession::Open(std::move(prepared), source.Origin,
+                                                     Profile_.Contracts, source.Process,
+                                                     source.Transfer, source.Session, control);
         if (!opened)
         {
             const auto& failure = opened.error();
@@ -335,7 +335,8 @@ namespace ue::host
         for (const auto& offer : source.Offers)
         {
             const auto entry = std::ranges::find_if(
-                entries, [&](const auto& candidate)
+                entries,
+                [&](const auto& candidate)
                 {
                     const auto& descriptor = candidate.Contribution.Descriptor();
                     return descriptor.Id() == offer.Id &&
