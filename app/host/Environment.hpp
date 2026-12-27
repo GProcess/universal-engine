@@ -17,6 +17,7 @@ namespace ue::host
         Created,
         Running,
         Invoking,
+        Discovering,
         Stopped
     };
 
@@ -62,6 +63,7 @@ namespace ue::host
         [[nodiscard]] TResult<void> RevokeActiveAuthority() noexcept;
 
     private:
+        friend class Discovery;
         struct SCallCleanup
         {
             Environment& Owner;

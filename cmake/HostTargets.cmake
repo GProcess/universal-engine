@@ -26,12 +26,20 @@ add_library(ue_host_support STATIC
     app/host/Configuration.cpp
     app/host/ConfigurationFile.cpp
     app/host/Environment.cpp
+    app/host/Discovery.cpp
+    app/host/Commands.cpp
 )
 target_link_libraries(ue_host_support PUBLIC ue::core)
 target_include_directories(ue_host_support SYSTEM PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}/host-json"
 )
 ue_enable_warnings(ue_host_support)
+if(WIN32)
+    target_link_libraries(ue_host_support PRIVATE bcrypt)
+else()
+    find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+    target_link_libraries(ue_host_support PRIVATE OpenSSL::Crypto ${CMAKE_DL_LIBS})
+endif()
 
 add_executable(ue_host app/host/Main.cpp)
 target_link_libraries(ue_host PRIVATE ue_host_support)
@@ -66,4 +74,52 @@ if(UE_BUILD_BENCHMARKS)
     add_custom_target(ue_run_host_allocation_benchmarks
         COMMAND $<TARGET_FILE:ue_host_allocation_benchmarks>
         DEPENDS ue_host_allocation_benchmarks)
+endif()
+
+if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeAbi.cmake")
+    foreach(role IN ITEMS base child failure partial)
+        add_library(ue_host_${role} SHARED examples/sdk-consumer/NativePublicationProducer.c)
+        target_include_directories(ue_host_${role} PRIVATE include)
+        target_compile_definitions(ue_host_${role} PRIVATE
+            UE_ABI_EXPORT_EXTENSION UE_TEST_LIFETIME UE_TEST_LOADING_TARGET)
+        set_target_properties(ue_host_${role} PROPERTIES C_VISIBILITY_PRESET hidden)
+        ue_configure_abi_c(ue_host_${role} "${UE_WARNINGS_AS_ERRORS}")
+    endforeach()
+    target_compile_definitions(ue_host_child PRIVATE UE_REPLACEMENT_INCOMPATIBLE)
+    target_compile_definitions(ue_host_partial PRIVATE UE_REPLACEMENT_BAD_ACTIVATE)
+    target_compile_definitions(ue_host_failure PRIVATE UE_LIFETIME_BAD_RELEASE)
+
+    function(ue_discovery_probe target mode)
+        add_executable(${target} tests/HostDiscoveryTests.cpp)
+        target_link_libraries(${target} PRIVATE ue_host_support)
+        ue_enable_warnings(${target})
+        add_dependencies(${target} ue_host_base ue_host_child ue_host_failure ue_host_partial)
+        set(command "${CMAKE_COMMAND}"
+            "-DUE_EXE=$<TARGET_FILE:${target}>"
+            "-DUE_BASE=$<TARGET_FILE:ue_host_base>"
+            "-DUE_CHILD=$<TARGET_FILE:ue_host_child>"
+            "-DUE_FAILURE=$<TARGET_FILE:ue_host_failure>"
+            "-DUE_PARTIAL=$<TARGET_FILE:ue_host_partial>"
+            "-DUE_MODE=${mode}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/HostDiscovery.cmake")
+        if(mode STREQUAL "tests")
+            add_test(NAME ue.host_discovery COMMAND ${command})
+            set_tests_properties(ue.host_discovery PROPERTIES TIMEOUT 60)
+        else()
+            add_custom_target(${target}-run COMMAND ${command}
+                DEPENDS ${target} VERBATIM USES_TERMINAL)
+        endif()
+    endfunction()
+    if(BUILD_TESTING)
+        ue_discovery_probe(ue_host_discovery_tests tests)
+    endif()
+    if(UE_BUILD_BENCHMARKS)
+        ue_discovery_probe(ue_host_discovery_allocation_benchmarks allocation)
+        target_sources(ue_host_discovery_allocation_benchmarks PRIVATE benchmarks/AllocationTracking.cpp)
+        target_compile_definitions(ue_host_discovery_allocation_benchmarks PRIVATE
+            UE_DISCOVERY_ALLOCATIONS UE_ALLOCATION_FAILURE_INJECTION)
+        ue_discovery_probe(ue_host_discovery_benchmarks timing)
+        target_compile_definitions(ue_host_discovery_benchmarks PRIVATE UE_DISCOVERY_TIMING)
+    endif()
 endif()

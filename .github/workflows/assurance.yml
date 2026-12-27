@@ -132,7 +132,7 @@ jobs:
           $cxx = Get-AnalysisFlags "build/assurance-windows" "CXX"
           $c = Get-AnalysisFlags "build/assurance-windows" "C"
           Invoke-Cmake -S . -B build/assurance-windows "-DCMAKE_CXX_FLAGS=$cxx" "-DCMAKE_C_FLAGS=$c"
-          $targets = @("ue_app", "ue_host", "ue_host_tests", "ue_windows_job_tests", "ue_resource_control_tests",
+          $targets = @("ue_app", "ue_host", "ue_host_tests", "ue_host_discovery_tests", "ue_windows_job_tests", "ue_resource_control_tests",
                        "ue_native_loader_tests", "ue_native_activation_tests",
                        "ue_native_publication_tests", "ue_native_lifetime_tests",
                        "ue_extension_loading_tests", "ue_native_replacement_tests",

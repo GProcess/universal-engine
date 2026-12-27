@@ -30,7 +30,7 @@ COVERAGE_SUITES = (
     "completion", "cancellation_temporal", "concurrent_execution",
     "messages", "events", "streams", "flow_control", "execution_interaction",
     "extension_discovery", "extension_dependencies", "boundary_frame",
-    "remote_tls", "host",
+    "remote_tls", "host", "host_discovery",
 )
 CRITICAL = (
     "include/ue/authority/AuthorityGrant.hpp",
@@ -40,6 +40,8 @@ CRITICAL = (
     "include/ue/boundary/Frame.hpp",
     "app/host/Configuration.cpp",
     "app/host/Environment.cpp",
+    "app/host/Discovery.cpp",
+    "app/host/Commands.cpp",
 )
 
 

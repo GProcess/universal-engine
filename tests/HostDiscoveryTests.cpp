@@ -1,0 +1,286 @@
+#include "../app/host/Commands.hpp"
+#include "../examples/sdk-consumer/NativePublicationFixture.hpp"
+
+#if defined(UE_DISCOVERY_ALLOCATIONS)
+#include "../benchmarks/AllocationTracking.hpp"
+#endif
+
+namespace
+{
+    namespace host = ue::host;
+
+    // Only the isolated test launcher supplies these paths and digests.
+    // The test assumes a trusted build directory, runner and import closure.
+    struct Approved
+    {
+        std::span<const host::SModule> Modules;
+        bool Enabled = true;
+    };
+
+    bool Allowed(const ExtensionMetadata& metadata, void* context) noexcept
+    {
+        const auto& policy = *static_cast<Approved*>(context);
+        return policy.Enabled &&
+               std::ranges::any_of(policy.Modules, [&](const auto& module)
+                                   { return module.Declaration.Matches(metadata); });
+    }
+
+    ETrustDecision AdmitTestArtifact(const ExtensionMetadata& metadata,
+                                     const SHostEvidence& observed, void* context) noexcept
+    {
+        return Allowed(metadata, context) && observed.ObservedSha256 == metadata.DeclaredSha256()
+                   ? ETrustDecision::Approved
+                   : ETrustDecision::Denied;
+    }
+
+    bool TestLocation(ENativeEnvironmentStage, const ExtensionMetadata& metadata,
+                      const std::filesystem::path& path, void* context) noexcept
+    {
+        const auto& policy = *static_cast<Approved*>(context);
+        return policy.Enabled &&
+               std::ranges::any_of(
+                   policy.Modules, [&](const auto& module)
+                   { return module.Declaration.Matches(metadata) && module.Path == path; });
+    }
+
+    auto Offers(const Definitions& definitions, std::uint32_t minor)
+    {
+        return std::array{host::SOffer{Take(ContributionId::Parse("demo.scalar")),
+                                       {1, minor, 0},
+                                       Take(ContributionKindId::Parse("demo.operation")),
+                                       definitions.Pure},
+                          host::SOffer{Take(ContributionId::Parse("demo.protected")),
+                                       {1, minor, 0},
+                                       Take(ContributionKindId::Parse("demo.operation")),
+                                       definitions.Protected}};
+    }
+
+    struct TestContext
+    {
+        host::Environment& Owner;
+        const host::SProfile& Profile;
+        std::vector<host::SListing> Rows;
+    };
+
+    bool Exercise(host::Discovery& discovery, void* context)
+    {
+        auto& test = *static_cast<TestContext*>(context);
+        test.Rows = discovery.Snapshot();
+        Check(test.Rows.size() == 4 && test.Rows[0].Origin == "demo.base" &&
+              test.Rows[2].Origin == "demo.child");
+        Check(!test.Owner.Stop());
+        Check(host::Discovery::Run(test.Owner, test.Profile, Exercise, context).Failure ==
+              host::EDiscoveryError::Busy);
+        const auto& base = test.Profile.Modules[1].Declaration.Id();
+        const auto& child = test.Profile.Modules[0].Declaration.Id();
+        const auto id = Take(ContributionId::Parse("demo.scalar"));
+        const auto ambiguous = discovery.Acquire(id);
+        Check(!ambiguous && ambiguous.error() == make_error_code(EErrorCode::Ambiguous));
+        const auto blocked = discovery.Withdraw(base);
+        Check(!blocked && blocked.error() == ERemovalReason::DependentPresent);
+        {
+            auto lease = Take(discovery.Acquire(id, SVersion{1, 1, 0}));
+            const auto held = discovery.Withdraw(child);
+            Check(!held && held.error() == ERemovalReason::OutstandingLeases);
+            Check(!discovery.Acquire(id, SVersion{1, 1, 0}) && lease.View());
+            Check(discovery.Snapshot().size() == 2 && discovery.Acquire(id));
+        }
+        const auto receipt = Take(discovery.Withdraw(child));
+        Check(receipt.InstanceReleased && receipt.Module == EModuleDisposition::RetainedHostPolicy);
+        Check(!discovery.Withdraw(child));
+        return true;
+    }
+
+    bool Unexpected(host::Discovery&, void*)
+    {
+        Check(false);
+        return false;
+    }
+
+    bool Observe(host::Discovery& discovery, void*)
+    {
+        const auto entries = discovery.Snapshot();
+        return entries.size() == 2 && entries[0].Id == "demo.scalar" &&
+               entries[1].Id == "demo.protected";
+    }
+
+    void Refusals(host::Environment& owner, host::SProfile profile, const Definitions& definitions)
+    {
+        using enum host::EDiscoveryError;
+        auto& policy = *static_cast<Approved*>(profile.Trust.Context);
+        const auto original = profile.Modules;
+        const auto refuse = [&](host::EDiscoveryError error)
+        {
+            const auto report = host::Discovery::Run(owner, profile, Unexpected, nullptr);
+            Check(report.Failure == error && !report.NativeCodeMayHaveRun && !report.Cleanup);
+        };
+        Check(!host::FitsInventory({&profile, 1}, 3) && host::FitsInventory({&profile, 1}, 4));
+        policy.Enabled = false;
+        refuse(Trust);
+        policy.Enabled = true;
+        const auto trust = profile.Trust;
+        profile.Trust = {};
+        refuse(Trust);
+        profile.Trust = trust;
+        profile.Modules = original.first(1);
+        refuse(Dependencies);
+        auto conflicting = Offers(definitions, 0);
+        const auto& base = original[1];
+        const auto& child = original[0];
+        const std::array duplicates{
+            base, host::SModule{child.Declaration, child.Path, child.Evidence, conflicting}};
+        profile.Modules = duplicates;
+        refuse(Inventory);
+        const std::array wrongOrigin{
+            host::SModule{child.Declaration, child.Path, base.Evidence, child.Offers}};
+        profile.Modules = wrongOrigin;
+        refuse(Trust);
+        const auto runWith = [&](const ExtensionMetadata& other, host::EDiscoveryError expected)
+        {
+            const std::array modules{child,
+                                     host::SModule{other, base.Path, Evidence(other), base.Offers}};
+            policy.Modules = modules;
+            profile.Modules = modules;
+            refuse(expected);
+            policy.Modules = original;
+            profile.Modules = original;
+        };
+        runWith(child.Declaration, Dependencies);
+        const std::array cycle{SDependencyDeclaration{
+            "demo.child", EDependencyKind::Required, {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
+        runWith(Metadata("demo.base", base.Evidence.ObservedSha256, cycle), Dependencies);
+        const std::array abiVersions{ue::abi::SAbiVersion{9, 0}};
+        runWith(Take(ExtensionMetadata::Create(1, "demo.base", {1, 0, 0}, abiVersions,
+                                               base.Evidence.ObservedSha256)),
+                Incompatible);
+        const std::array substituted{
+            host::SModule{base.Declaration, child.Path, base.Evidence, base.Offers}};
+        profile.Modules = substituted;
+        refuse(Trust);
+        // Same selected location, different actual bytes. The protected loader
+        // must reject them before the producer's OS entry point.
+        policy.Modules = substituted;
+        refuse(Preparation);
+        policy.Modules = original;
+    }
+
+    void Tests(const host::SProfile& profile, const Definitions& definitions,
+               const std::filesystem::path& marker)
+    {
+        host::Environment owner{
+            Take(host::ParseConfiguration(R"({"schema":1,"limits":{"max_contributions":4}})"))};
+        Check(owner.Start());
+        host::Environment small{
+            Take(host::ParseConfiguration(R"({"schema":1,"limits":{"max_contributions":3}})"))};
+        Check(small.Start());
+        Check(host::Discovery::Run(small, profile, Unexpected, nullptr).Failure ==
+              host::EDiscoveryError::Capacity);
+        Check(small.Stop());
+        Refusals(owner, profile, definitions);
+        Check(Marker(marker).empty());
+        TestContext context{owner, profile, {}};
+        const auto report = host::Discovery::Run(owner, profile, Exercise, &context);
+        Check(report.Failure == host::EDiscoveryError::None && !report.Cleanup &&
+              report.OptionalOmissions == 1 && report.ReleasedInstances == 2 &&
+              report.RetainedModules == 2);
+        Check(Marker(marker) == "XBAQDDXBAQDDLDRLDR" && context.Rows[2].Version.Minor == 1);
+        const auto& base = profile.Modules[1];
+        auto offers = Offers(definitions, 0);
+        auto changed = profile;
+        std::array modules{host::SModule{base.Declaration, base.Path, base.Evidence, offers}};
+        changed.Modules = modules;
+        const auto mismatch = [&]
+        {
+            const auto failure = host::Discovery::Run(owner, changed, Unexpected, nullptr);
+            Check(failure.Failure == host::EDiscoveryError::Verification && !failure.Cleanup &&
+                  failure.ReleasedInstances == 1);
+        };
+        modules[0].Offers = std::span{offers}.first(1);
+        mismatch();
+        modules[0].Offers = offers;
+        offers[0].Kind = Take(ContributionKindId::Parse("demo.other"));
+        mismatch();
+        offers = Offers(definitions, 0);
+        offers[0].Contract = definitions.Protected;
+        mismatch();
+        offers = Offers(definitions, 0);
+        offers[0].Id = Take(ContributionId::Parse("demo.missing"));
+        mismatch();
+        Check(owner.Stop());
+    }
+} // namespace
+
+#if defined(UE_DISCOVERY_ALLOCATIONS) || defined(UE_DISCOVERY_TIMING)
+#include "HostDiscoveryProbe.hpp"
+#endif
+
+int main(int argc, char** argv)
+{
+    Check(argc == 7);
+    const std::string_view mode{argv[1]};
+    const std::filesystem::path marker{argv[6]};
+    Definitions definitions;
+    const std::uint64_t value = 1;
+    Check(Inputs(definitions, value).size() == 1);
+    const auto base = Metadata("demo.base", argv[3]);
+    const std::array dependencies{
+        SDependencyDeclaration{
+            "demo.base", EDependencyKind::Required, {EVersionConstraint::Exact, {1, 0, 0}, {}}},
+        SDependencyDeclaration{
+            "demo.absent", EDependencyKind::Optional, {EVersionConstraint::Exact, {1, 0, 0}, {}}}};
+    const auto child = Metadata("demo.child", argv[5], dependencies);
+    const auto baseOffers = Offers(definitions, 0);
+    const auto childOffers = Offers(definitions, 1);
+    const std::array modules{host::SModule{child, argv[4], Evidence(child), childOffers},
+                             host::SModule{base, argv[2], Evidence(base), baseOffers}};
+    Approved policy{modules};
+    host::SProfile profile{Take(ExtensionId::Parse("demo.fixture")),
+                           modules,
+                           definitions.Views,
+                           {AdmitTestArtifact, &policy},
+                           {TestLocation, &policy},
+                           {Allowed, &policy}};
+    if (mode == "tests")
+        Tests(profile, definitions, marker);
+    else if (mode == "list" || mode == "activate")
+    {
+        using Path = std::filesystem::path;
+        std::array args{Path{"fixture"}.native(), Path{mode}.native(), Path{"--profile"}.native(),
+                        Path{"demo.fixture"}.native()};
+        std::array pointers{args[0].data(), args[1].data(), args[2].data(), args[3].data()};
+        return host::RunHost(mode == "list" ? 2 : 4, pointers.data(), {&profile, 1});
+    }
+    else
+    {
+        host::Environment owner;
+        Check(owner.Start());
+        if (mode == "partial")
+        {
+            // The failed dependent prevents retirement of its prerequisite.
+            // Report both outcomes and never claim the base was released.
+            const auto result = host::Discovery::Run(owner, profile, Unexpected, nullptr);
+            Check(result.Failure == host::EDiscoveryError::Activation &&
+                  result.Cleanup == ERemovalReason::DependentPresent &&
+                  result.NativeCodeMayHaveRun && !result.UnconfirmedActivationCleanup &&
+                  result.ReleasedInstances == 0 && Marker(marker) == "XBAQDDXBA");
+            Check(owner.Stop());
+            return 0;
+        }
+        profile.Modules = profile.Modules.last(1);
+        if (mode == "failure")
+        {
+            const auto report = host::Discovery::Run(owner, profile, Observe, nullptr);
+            Check(report.Failure == host::EDiscoveryError::None &&
+                  report.Cleanup == ERemovalReason::InstanceReleaseFailed &&
+                  Marker(marker) == "XBAQDDLDR");
+        }
+#if defined(UE_DISCOVERY_ALLOCATIONS) || defined(UE_DISCOVERY_TIMING)
+        else
+            Probe(owner, profile);
+#else
+        else
+            Check(false);
+#endif
+        Check(owner.Stop());
+    }
+}
