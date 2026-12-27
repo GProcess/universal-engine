@@ -34,6 +34,71 @@ namespace ue::host
         using detail::Identifier;
         using detail::Version;
 
+        // One text-only SAX instantiation for every host grammar.
+        class JsonReader final : public nlohmann::json_sax<Json>
+        {
+        public:
+            explicit JsonReader(detail::DocumentHandler& handler) noexcept : Handler_(handler)
+            {
+            }
+            bool null() override
+            {
+                return false;
+            }
+            bool boolean(bool) override
+            {
+                return false;
+            }
+            bool number_integer(number_integer_t) override
+            {
+                return false;
+            }
+            bool number_float(number_float_t, const string_t&) override
+            {
+                return false;
+            }
+            bool binary(binary_t&) override
+            {
+                return false;
+            }
+            bool number_unsigned(number_unsigned_t value) override
+            {
+                return Handler_.Unsigned(value);
+            }
+            bool string(string_t& value) override
+            {
+                return Handler_.String(value);
+            }
+            bool key(string_t& name) override
+            {
+                return Handler_.Key(name);
+            }
+            bool start_object(std::size_t) override
+            {
+                return Handler_.StartObject();
+            }
+            bool end_object() override
+            {
+                return Handler_.EndObject();
+            }
+            bool start_array(std::size_t) override
+            {
+                return Handler_.StartArray();
+            }
+            bool end_array() override
+            {
+                return Handler_.EndArray();
+            }
+            bool parse_error(std::size_t, const std::string&,
+                             const nlohmann::detail::exception&) override
+            {
+                return false;
+            }
+
+        private:
+            detail::DocumentHandler& Handler_;
+        };
+
         // Each object occurs at most once. A key belongs to one exact object
         // and must be consumed by its declared scalar or nested object.
         enum class EField
@@ -93,7 +158,7 @@ namespace ue::host
             {EField::Input, "value", EField::Value},
         };
 
-        class DocumentSax final : public nlohmann::json_sax<Json>
+        class DocumentSax final : public detail::DocumentHandler
         {
         public:
             DocumentSax(SRequest* request, SCompositionRequest* composition) noexcept
@@ -103,41 +168,16 @@ namespace ue::host
                                        : EField::Config)
             {
             }
-            bool null() override
+            bool StartArray() override
             {
                 return false;
             }
-            bool boolean(bool) override
-            {
-                return false;
-            }
-            bool number_integer(number_integer_t) override
-            {
-                return false;
-            }
-            bool number_float(number_float_t, const string_t&) override
-            {
-                return false;
-            }
-            bool binary(binary_t&) override
-            {
-                return false;
-            }
-            bool start_array(std::size_t) override
-            {
-                return false;
-            }
-            bool end_array() override
-            {
-                return false;
-            }
-            bool parse_error(std::size_t, const std::string&,
-                             const nlohmann::detail::exception&) override
+            bool EndArray() override
             {
                 return false;
             }
 
-            bool number_unsigned(number_unsigned_t value) override
+            bool Unsigned(std::uint64_t value) override
             {
                 if (!Event())
                     return false;
@@ -163,7 +203,7 @@ namespace ue::host
                 }
             }
 
-            bool string(string_t& text) override
+            bool String(std::string& text) override
             {
                 if (!Event() || (!Request_ && !Composition_))
                     return false;
@@ -190,7 +230,7 @@ namespace ue::host
                 }
             }
 
-            bool start_object(std::size_t) override
+            bool StartObject() override
             {
                 if (!Event() || Depth_ >= MaximumDocumentDepth)
                     return false;
@@ -203,7 +243,7 @@ namespace ue::host
                 return false;
             }
 
-            bool key(string_t& name) override
+            bool Key(std::string& name) override
             {
                 if (!Event() || !Depth_ || Pending_ != EField::None ||
                     name.size() > MaximumKeyBytes)
@@ -221,7 +261,7 @@ namespace ue::host
                 return false;
             }
 
-            bool end_object() override
+            bool EndObject() override
             {
                 if (!Event() || Pending_ != EField::None || !Depth_)
                     return false;
@@ -271,9 +311,7 @@ namespace ue::host
             try
             {
                 DocumentSax sax{request, composition};
-                if (!Json::sax_parse(bytes.begin(), bytes.end(), &sax, Json::input_format_t::json,
-                                     true, false) ||
-                    !sax.Complete())
+                if (!detail::ParseJson(bytes, sax) || !sax.Complete())
                     return std::unexpected(invalid);
                 return sax.Maximum();
             }
@@ -287,6 +325,13 @@ namespace ue::host
             }
         }
     } // namespace
+
+    bool detail::ParseJson(std::string_view bytes, DocumentHandler& handler)
+    {
+        JsonReader sax{handler};
+        return Json::sax_parse(bytes.begin(), bytes.end(), &sax, Json::input_format_t::json, true,
+                               false);
+    }
 
     TResult<Configuration> ParseConfiguration(std::string_view bytes) noexcept
     {

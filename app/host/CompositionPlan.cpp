@@ -5,16 +5,6 @@
 
 #include <ue/contract/InformationRequirement.hpp>
 
-// Same pinned vendor lexer and narrow MSVC disposition as Configuration.cpp.
-#if defined(_MSC_VER) && !defined(__clang__)
-#pragma warning(push)
-#pragma warning(disable : 4702)
-#endif
-#include <json.hpp>
-#if defined(_MSC_VER) && !defined(__clang__)
-#pragma warning(pop)
-#endif
-
 #include <algorithm>
 #include <array>
 #include <expected>
@@ -26,8 +16,6 @@ namespace ue::host
 {
     namespace
     {
-        using Json = nlohmann::json;
-
         // The vendor DOM can allocate while destroying containers. Keep only
         // the four accepted SAX value kinds, with depth-bounded destruction
         // that needs no storage even when an allocation has just failed.
@@ -71,60 +59,40 @@ namespace ue::host
             }
         };
 
-        class PlanSax final : public nlohmann::json_sax<Json>
+        class PlanSax final : public detail::DocumentHandler
         {
         public:
-            bool null() override
-            {
-                return false;
-            }
-            bool boolean(bool) override
-            {
-                return false;
-            }
-            bool number_integer(number_integer_t) override
-            {
-                return false;
-            }
-            bool number_unsigned(number_unsigned_t value) override
+            bool Unsigned(std::uint64_t value) override
             {
                 if (!Event() || Depth_ == 0)
                     return false;
                 Append(EKind::Unsigned).Number = value;
                 return true;
             }
-            bool number_float(number_float_t, const string_t&) override
-            {
-                return false;
-            }
-            bool string(string_t& value) override
+            bool String(std::string& value) override
             {
                 if (!Event() || Depth_ == 0)
                     return false;
                 Append(EKind::String).Text = std::move(value);
                 return true;
             }
-            bool binary(binary_t&) override
-            {
-                return false;
-            }
-            bool start_object(std::size_t) override
+            bool StartObject() override
             {
                 return Start(EKind::Object);
             }
-            bool start_array(std::size_t) override
+            bool StartArray() override
             {
                 return Start(EKind::Array);
             }
-            bool end_object() override
+            bool EndObject() override
             {
                 return End();
             }
-            bool end_array() override
+            bool EndArray() override
             {
                 return End();
             }
-            bool key(string_t& name) override
+            bool Key(std::string& name) override
             {
                 if (!Event() || Depth_ == 0 || name.size() > MaximumKeyBytes)
                     return false;
@@ -132,11 +100,6 @@ namespace ue::host
                     return false;
                 Key_ = std::move(name);
                 return true;
-            }
-            bool parse_error(std::size_t, const std::string&,
-                             const nlohmann::detail::exception&) override
-            {
-                return false;
             }
             const SField& Root() const noexcept
             {
@@ -508,9 +471,7 @@ namespace ue::host
         try
         {
             PlanSax sax;
-            if (!Json::sax_parse(bytes.begin(), bytes.end(), &sax, Json::input_format_t::json, true,
-                                 false) ||
-                !sax.Complete())
+            if (!detail::ParseJson(bytes, sax) || !sax.Complete())
                 return std::unexpected(
                     sax.Limit() ? std::make_error_code(std::errc::value_too_large) : invalid);
             return Decode(sax.Root());
