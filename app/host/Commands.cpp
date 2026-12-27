@@ -273,7 +273,8 @@ namespace
     }
 
     SCompositionOutcome CompositionCommand(int argc, NativeChar* argv[],
-                                           std::span<const SProfile> profiles, bool validate)
+                                           std::span<const SProfile> profiles, bool validate,
+                                           EOutcomeSchema schema)
     {
         const auto start = Clock::now();
         const int next = validate ? 6 : 8;
@@ -351,7 +352,7 @@ namespace
         Environment environment{config};
         if (!environment.Start())
             return refuse(ECode::InternalError, EPhase::Activation);
-        result = ComposeRequest(environment, **selected, *plan, *request, *deadline);
+        result = ComposeRequest(environment, **selected, *plan, *request, *deadline, schema);
         if (!environment.Stop())
         {
             status.Cleanup = ECleanup::Unconfirmed;
@@ -519,10 +520,18 @@ namespace ue::host
             const NativeStringView command{argv[1]};
             if (command == Validate || command == Compose)
             {
+                auto schema = EOutcomeSchema::Native;
+                if (command == Compose && argc >= 4 &&
+                    NativeStringView{argv[argc - 2]} == OutcomeSchema &&
+                    NativeStringView{argv[argc - 1]} == Two)
+                {
+                    schema = EOutcomeSchema::Transport;
+                    argc -= 2;
+                }
                 SCompositionOutcome result;
                 try
                 {
-                    result = CompositionCommand(argc, argv, profiles, command == Validate);
+                    result = CompositionCommand(argc, argv, profiles, command == Validate, schema);
                 }
                 catch (const std::bad_alloc&)
                 {
@@ -532,7 +541,7 @@ namespace ue::host
                 {
                     result.Status.Fail(ECode::InternalError, EPhase::Command);
                 }
-                return WriteOutcome(result.Status, &result, command == Validate);
+                return WriteOutcome(result.Status, &result, command == Validate, schema);
             }
             if (command == Invoke)
             {

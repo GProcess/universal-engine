@@ -1,4 +1,4 @@
-#include "../app/host/CompositionSelection.hpp"
+#include "../app/host/CompositionNative.hpp"
 
 #include <ue/abi/Activation.h>
 #include <ue/abi/Contribution.h>
@@ -408,6 +408,43 @@ namespace
                                                     host::EOutcomeSchema::Transport);
         Check(deniedCall.Code == host::ECode::Denied && !deniedCall.Output &&
               !deniedCall.ExternalCodeMayHaveRun && gate.Child == 0);
+        // Reuse the M07 sequence rather than a transport-specific interpreter.
+        profile.Invocation.Admit = [](const host::SOffer&, std::uint64_t, void*) noexcept
+        { return true; };
+        profile.Composition.Plan = [](const host::SCompositionPlan&, std::uint64_t,
+                                      void*) noexcept { return true; };
+        profile.Composition.Node = [](const host::SCompositionPlan&, std::size_t, std::size_t,
+                                      const host::SOffer&, std::uint64_t, void*) noexcept
+        { return true; };
+        const auto plan = Take(host::ParseCompositionPlan(
+            R"({"schema":1,"plan":{"id":"ue.capacity.plan","version":"1.0.0"},)"
+            R"("entry":"run","definitions":[{"name":"run","kind":"sequence","nodes":[)"
+            R"({"name":"first","contribution":{"id":"ue.capacity.byte_capacity","version":"1.0.0"},)"
+            R"("contract":{"id":"ue.capacity.blocks_to_bytes","version":"1.0.0"},)"
+            R"("inputs":{"input":{"input":"input"}}},)"
+            R"({"name":"second","contribution":{"id":"ue.capacity.byte_capacity","version":"1.0.0"},)"
+            R"("contract":{"id":"ue.capacity.blocks_to_bytes","version":"1.0.0"},)"
+            R"("inputs":{"input":{"node":"first","output":"output"}}}],)"
+            R"("outputs":{"output":{"node":"second","output":"output"}}}]})"));
+        const auto compositionRequest = Take(host::ParseCompositionRequest(
+            R"({"schema":1,"plan":{"id":"ue.capacity.plan","version":"1.0.0"},)"
+            R"("inputs":{"input":{"type":"uint64","value":"2"}},"timeout_ms":15000})"));
+        gate.Child = 0;
+        Check(host::ValidateComposition(profile, plan, 1).StructurallyValid && gate.Child == 0);
+        const auto composed = host::ComposeRequest(environment, profile, plan, compositionRequest,
+                                                   deadline, host::EOutcomeSchema::Transport);
+        Check(composed.Status.Code == host::ECode::Ok && composed.Status.Output == 33554432 &&
+              composed.Status.External.ConfirmedSuccess == 2 &&
+              composed.CompletedLeaves == 2 && composed.ProducerCalls == 0 &&
+              composed.Status.Cleanup == host::ECleanup::Complete);
+        gate.Child = 0;
+        auto failedRequest = compositionRequest;
+        failedRequest.Input = Maximum / 4096;
+        const auto failed = host::ComposeRequest(environment, profile, plan, failedRequest,
+                                                 deadline, host::EOutcomeSchema::Transport);
+        Check(failed.Status.Code == host::ECode::InvocationFailed && !failed.Status.Output &&
+              failed.Status.External.ConfirmedSuccess == 1 &&
+              failed.Status.External.ConfirmedFailure == 1 && failed.FailurePathSize != 0);
         Check(environment.Stop());
     }
 } // namespace

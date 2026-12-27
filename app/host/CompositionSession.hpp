@@ -4,7 +4,8 @@
 
 namespace ue::host
 {
-    // One stable binding owner and tracked lease per declared leaf.
+    // One stable binding per leaf, with either a tracked native lease or a
+    // session borrow held by the enclosing discovery visitor.
     struct SLeasedCompositionLeaf
     {
         SLeasedCompositionLeaf(SSelectedLeaf selected, extension::ContributionLease lease,
@@ -13,9 +14,16 @@ namespace ue::host
         {
         }
 
+        SLeasedCompositionLeaf(SSelectedLeaf selected, process::ExternalSession& session,
+                               contributions::ContributionBinding binding)
+            : Selected(selected), Binding(binding), External(&session)
+        {
+        }
+
         SSelectedLeaf Selected;
-        extension::ContributionLease Lease;
+        std::optional<extension::ContributionLease> Lease;
         contributions::ContributionBinding Binding;
+        process::ExternalSession* External = nullptr;
     };
 
     using CompositionLeases = std::vector<std::unique_ptr<SLeasedCompositionLeaf>>;

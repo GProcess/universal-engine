@@ -115,3 +115,24 @@ session effect admission is separate. One deadline is shared with
 negotiation and transfers. No retries or sandbox claims. The explicit
 schema-2 suffix and counters will extend to compose after its mixed
 execution adapter is implemented. No production deployment is enabled.
+
+## Fourth increment — composition dispatch
+
+The same exact trailing outcome-schema opt-in now applies to compose;
+validate remains passive with schema 1. Its existing bounded M07
+structural/execution graphs, plan/node admission, site-specific authority,
+failure path and counters are reused. Each stable leaf holds a tracked
+native lease or a borrow from the enclosing owned external session. A
+protected external leaf reuses the already-issued exact M07 operation and
+scope through ExternalSession's existing protected invocation boundary;
+no grant is minted by the adapter. The nested boundary repeats applicable
+contract/authority validation and copies the validated scalar into the
+M07 output writer. Its cost must be included in the paired measurements.
+Native callback and external transport counts are independent. The four
+external counters accumulate within the existing maximum leaf-invocation
+budget; no raw remote diagnostics or partial outputs are exposed.
+After explicit cleanup, schema 2 checks the shared deadline again and
+suppresses late outputs. The new tests exercise an external-only sequence
+and a second-leaf overflow using M07. A real mixed native/external saved
+plan, production deployment, protected receipt and full qualification
+remain outstanding; no claim of completion or new SDK surface.

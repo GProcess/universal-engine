@@ -69,6 +69,46 @@ namespace ue::host
 
     } // namespace
 
+    void ObserveExternal(SOutcome& status, const process::ExternalInvocationResult& result) noexcept
+    {
+        using enum process::EExternalOutcome;
+        const auto outcome = result ? ConfirmedSuccess : result.error().Outcome;
+        switch (outcome)
+        {
+        case NotDispatched:
+            ++status.External.NotDispatched;
+            break;
+        case ConfirmedFailure:
+            ++status.External.ConfirmedFailure;
+            break;
+        case ConfirmedSuccess:
+            ++status.External.ConfirmedSuccess;
+            break;
+        case Indeterminate:
+            ++status.External.Indeterminate;
+            break;
+        }
+        if (!result)
+        {
+            const auto& failure = result.error().Failure;
+            if (failure.Error == std::errc::timed_out)
+            {
+                status.DeadlineExpired = true;
+                return status.Fail(ECode::DeadlineExceeded, EPhase::Execution);
+            }
+            if (failure.Error == std::errc::not_enough_memory)
+                return status.Fail(ECode::LimitExceeded, EPhase::Execution);
+            if (outcome == NotDispatched)
+                return status.Fail(failure.Phase == invocation::EInvocationPhase::BeforeExecution
+                                        ? ECode::InvalidRequest
+                                        : ECode::Denied,
+                                    EPhase::Admission);
+            if (outcome == ConfirmedSuccess)
+                return status.Fail(ECode::InvalidOutput, EPhase::Validation);
+            return status.Fail(ECode::InvocationFailed, EPhase::Execution);
+        }
+    }
+
     // One synchronous visitor. No borrowed view, operation, grant or producer
     // output crosses the discovery boundary.
     class Invocation final
@@ -141,6 +181,8 @@ namespace ue::host
             }
             else if (report.NativeCodeMayHaveRun || report.ExternalCodeMayHaveRun)
                 Result_.Cleanup = ECleanup::Complete;
+            if (Schema_ == EOutcomeSchema::Transport)
+                Result_.CheckDeadline(Deadline_, EPhase::Cleanup);
             if (Result_.Code == ECode::Ok && !Result_.Output)
                 Result_.Fail(ECode::InternalError, EPhase::Validation);
             return Result_;
@@ -160,16 +202,11 @@ namespace ue::host
             std::optional<contributions::ContributionView> view;
             if (call.External_)
             {
-                for (std::size_t i = 0; i < session.Profile_.External.size(); ++i)
-                    if (&session.Profile_.External[i] == call.External_)
-                        external = session.External_[i].get();
-                if (!external)
+                const auto acquired = session.AcquireExternal(*call.External_, *call.Offer_);
+                if (!acquired)
                     return false;
-                for (const auto& entry : external->Entries())
-                    if (entry.Contribution.Descriptor().Id() == call.Offer_->Id &&
-                        information::VersionsEqual(entry.Contribution.Descriptor().Version(),
-                                                   call.Offer_->Version))
-                        view = entry.Contribution;
+                external = &acquired->Session;
+                view = acquired->View;
             }
             else
             {
@@ -298,7 +335,7 @@ namespace ue::host
             const auto contract = Offer_->Contract;
             const auto binding = Binding::Create(contract, view);
             if (!binding || !CheckSelectedBinding({Module_, Offer_, External_}, *binding) ||
-                (bool(publication) == false && !external))
+                (!publication && !external))
                 return Result_.Fail(ECode::Incompatible, EPhase::Admission);
             const auto value = information::SemanticValueView::Bind(
                 *contract.Signature().Inputs().front().Representation(),
@@ -322,42 +359,9 @@ namespace ue::host
 
         void ConsumeExternal(const process::ExternalInvocationResult& result)
         {
-            using enum process::EExternalOutcome;
-            const auto outcome = result ? ConfirmedSuccess : result.error().Outcome;
-            switch (outcome)
-            {
-            case NotDispatched:
-                ++Result_.External.NotDispatched;
-                break;
-            case ConfirmedFailure:
-                ++Result_.External.ConfirmedFailure;
-                break;
-            case ConfirmedSuccess:
-                ++Result_.External.ConfirmedSuccess;
-                break;
-            case Indeterminate:
-                ++Result_.External.Indeterminate;
-                break;
-            }
+            ObserveExternal(Result_, result);
             if (!result)
-            {
-                const auto& failure = result.error().Failure;
-                if (failure.Error == std::errc::timed_out)
-                {
-                    Result_.DeadlineExpired = true;
-                    return Result_.Fail(ECode::DeadlineExceeded, EPhase::Execution);
-                }
-                if (failure.Error == std::errc::not_enough_memory)
-                    return Result_.Fail(ECode::LimitExceeded, EPhase::Execution);
-                if (outcome == NotDispatched)
-                    return Result_.Fail(failure.Phase == invocation::EInvocationPhase::BeforeExecution
-                                            ? ECode::InvalidRequest
-                                            : ECode::Denied,
-                                        EPhase::Admission);
-                if (outcome == ConfirmedSuccess)
-                    return Result_.Fail(ECode::InvalidOutput, EPhase::Validation);
-                return Result_.Fail(ECode::InvocationFailed, EPhase::Execution);
-            }
+                return;
             const auto* output = result->Find("output");
             const auto* scalar =
                 output ? output->Value.NativeView().TryGet<std::uint64_t>() : nullptr;

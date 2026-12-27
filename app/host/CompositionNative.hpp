@@ -28,5 +28,6 @@ namespace ue::host
     // All live associations and scopes remain within one discovery visitor.
     [[nodiscard]] SCompositionOutcome
     ComposeRequest(Environment& environment, const SProfile& profile, const SCompositionPlan& plan,
-                   const SCompositionRequest& request, SDeadline deadline) noexcept;
+                   const SCompositionRequest& request, SDeadline deadline,
+                   EOutcomeSchema schema = EOutcomeSchema::Native) noexcept;
 } // namespace ue::host

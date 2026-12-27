@@ -28,9 +28,25 @@ namespace ue::host
             {
                 if (deadline && deadline->Expired())
                     return std::unexpected(TimedOut);
-                if (!leaf.Selected.Module || !leaf.Selected.Offer)
+                if (!leaf.Selected.Offer ||
+                    bool(leaf.Selected.Module) == bool(leaf.Selected.External))
                     return std::unexpected(Invalid);
                 const auto& offer = *leaf.Selected.Offer;
+                if (leaf.Selected.External)
+                {
+                    const auto acquired = session.AcquireExternal(*leaf.Selected.External, offer);
+                    if (!acquired)
+                        return std::unexpected(acquired.error());
+                    const auto binding =
+                        contributions::ContributionBinding::Create(offer.Contract, acquired->View);
+                    if (!binding)
+                        return std::unexpected(binding.error());
+                    if (const auto checked = CheckSelectedBinding(leaf.Selected, *binding); !checked)
+                        return std::unexpected(checked.error());
+                    owners.push_back(std::make_unique<SLeasedCompositionLeaf>(
+                        leaf, acquired->Session, *binding));
+                    continue;
+                }
                 auto lease = session.Acquire(offer.Id, offer.Version);
                 if (!lease)
                     return std::unexpected(lease.error());

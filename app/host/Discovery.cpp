@@ -427,6 +427,31 @@ namespace ue::host
         return Publication_->Acquire(id, *selected);
     }
 
+    TResult<SExternalBinding> Discovery::AcquireExternal(const SExternalSource& source,
+                                                          const SOffer& offer) noexcept
+    {
+        if (Busy_)
+            return std::unexpected(std::make_error_code(std::errc::device_or_resource_busy));
+        for (std::size_t index = 0; index < Profile_.External.size(); ++index)
+        {
+            if (&Profile_.External[index] != &source || index >= External_.size())
+                continue;
+            const auto declared = std::ranges::find_if(
+                source.Offers, [&](const auto& candidate) { return &candidate == &offer; });
+            if (declared == source.Offers.end() || !External_[index]->IsActive())
+                break;
+            for (const auto& entry : External_[index]->Entries())
+            {
+                const auto& descriptor = entry.Contribution.Descriptor();
+                if (descriptor.Id() == offer.Id &&
+                    information::VersionsEqual(descriptor.Version(), offer.Version))
+                    return SExternalBinding{*External_[index], entry.Contribution};
+            }
+            break;
+        }
+        return std::unexpected(make_error_code(EErrorCode::NotFound));
+    }
+
     std::expected<extension::SRemovalReceipt, extension::ERemovalReason>
     Discovery::Withdraw(const information::ExtensionId& id) noexcept
     {

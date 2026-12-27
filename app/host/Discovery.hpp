@@ -136,6 +136,16 @@ namespace ue::host
         IncludeExternal
     };
 
+    // Borrowed only for the current visitor; never retain after discovery closes.
+    struct SExternalBinding
+    {
+        process::ExternalSession& Session;
+        contributions::ContributionView View;
+    };
+
+    // Common transport observation, also used by the M07 adapter.
+    void ObserveExternal(SOutcome& status, const process::ExternalInvocationResult& result) noexcept;
+
     // Serial, one-shot scope. Only the visitor sees the fully staged catalog.
     // Views derived from acquired leases cannot outlive their canonical owners.
     class Discovery final
@@ -151,6 +161,8 @@ namespace ue::host
         [[nodiscard]] std::vector<SListing> Snapshot() const;
         [[nodiscard]] TResult<extension::ContributionLease>
         Acquire(const information::ContributionId& id, std::optional<SVersion> version = {});
+        [[nodiscard]] TResult<SExternalBinding> AcquireExternal(const SExternalSource& source,
+                                                               const SOffer& offer) noexcept;
         [[nodiscard]] std::expected<extension::SRemovalReceipt, extension::ERemovalReason>
         Withdraw(const information::ExtensionId& id) noexcept;
 
