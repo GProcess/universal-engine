@@ -146,6 +146,9 @@ def archive_profiles(files, version, revision):
         profiles[profile] = read_zip(files[name])
         require(metadata(profiles[profile][META], revision)["version"] == version,
                 "Archive metadata mismatch")
+    for binary in ("bin/universal-engine.exe", "bin/universal-engine-host.exe"):
+        require(binary in profiles["runtime"] and binary not in profiles["sdk"],
+                "Unexpected executable profile")
     for profile in ("runtime", "sdk"):
         require(all(profiles["complete"].get(name) == value
                     for name, value in profiles[profile].items()), "Profile byte parity mismatch")

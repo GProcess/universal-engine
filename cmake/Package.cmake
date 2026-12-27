@@ -17,6 +17,7 @@ foreach(variable IN ITEMS
     UE_DATA_INSTALL_DIR
     UE_LIBRARY_NAME
     UE_APP_NAME
+    UE_HOST_NAME
     UE_EXECUTABLE_SUFFIX
 )
     if(NOT DEFINED ${variable})
@@ -51,7 +52,8 @@ endif()
 if(UE_CI_STAGE_ONLY AND
    (NOT ((CMAKE_HOST_WIN32 AND UE_PLATFORM STREQUAL "windows")
          OR (CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" AND UE_PLATFORM STREQUAL "linux"))
-    OR UE_APP_NAME STREQUAL "" OR NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true"
+    OR UE_APP_NAME STREQUAL "" OR UE_HOST_NAME STREQUAL ""
+    OR NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true"
     OR NOT "$ENV{RUNNER_ENVIRONMENT}" STREQUAL "github-hosted"
     OR NOT "$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON"))
     message(FATAL_ERROR "CI-only staged distribution is not an ordinary package.")
@@ -180,6 +182,15 @@ set(common_files
 set(runtime_files
     "${UE_BIN_DIR}/${UE_APP_NAME}"
     "${UE_DATA_INSTALL_DIR}/docs/user-guide.md"
+)
+
+set(host_files
+    "${UE_BIN_DIR}/${UE_HOST_NAME}"
+    "${UE_DATA_INSTALL_DIR}/licenses/nlohmann-json-3.12.0.txt"
+    "${UE_DATA_INSTALL_DIR}/examples/host/config.json"
+    "${UE_DATA_INSTALL_DIR}/examples/host/block-count.json"
+    "${UE_DATA_INSTALL_DIR}/examples/host/capacity-plan.json"
+    "${UE_DATA_INSTALL_DIR}/examples/host/capacity-request.json"
 )
 
 set(sdk_files
@@ -494,6 +505,9 @@ foreach(profile IN LISTS profiles)
     if(profile STREQUAL "runtime" OR profile STREQUAL "complete")
         list(APPEND components Runtime)
         list(APPEND expected_files ${runtime_files})
+        if(NOT UE_HOST_NAME STREQUAL "")
+            list(APPEND expected_files ${host_files})
+        endif()
     endif()
 
     if(profile STREQUAL "sdk" OR profile STREQUAL "complete")
@@ -569,6 +583,16 @@ foreach(profile IN LISTS profiles)
     CheckExtractedContent("${stage}" "${extracted}")
 
     if(profile STREQUAL "runtime" OR profile STREQUAL "complete")
+        if(NOT UE_HOST_NAME STREQUAL "")
+            RunChecked(
+                "${probe_dir}"
+                "${CMAKE_COMMAND}"
+                "-DUE_HOST_PATH=${extracted}/${UE_BIN_DIR}/${UE_HOST_NAME}"
+                "-DUE_EXAMPLES=${extracted}/${UE_DATA_INSTALL_DIR}/examples/host"
+                "-DUE_EXPECTED_VERSION=${UE_EXPECTED_VERSION}"
+                -P "${UE_SOURCE_DIR}/tests/InstalledHost.cmake"
+            )
+        endif()
         foreach(scenario IN ITEMS
             identity
             help

@@ -1,9 +1,8 @@
-# User Guide — Standalone CLI
+# User Guide — CLI and Optional Host
 
-Universal Engine Runtime is a small standalone command-line application.
-It is not a service, daemon or universal application launcher. The SDK
-is a separate profile for embedding the engine's mechanisms in a compatible
-application.
+Runtime includes the standalone command-line application. Host-enabled
+packages add a separate on-demand executable. The SDK embeds the engine
+in a compatible application. No service starts when you extract an archive.
 
 ## Install
 
@@ -75,6 +74,57 @@ successful empty file. On Linux inspect the status with `echo $?`;
 in PowerShell inspect `$LASTEXITCODE` immediately after the command.
 Do not change permissions or elevate the process to turn a refusal into
 success.
+
+## Optional operational host
+
+Start in a fresh host-enabled Runtime or Complete directory. The standard
+host starts with an empty catalog. Configuration sets limits only. Run
+these commands on Linux, or use the same paths with the executable's
+`.exe` suffix in PowerShell.
+
+```sh
+./bin/universal-engine-host --version
+./bin/universal-engine-host check --config ./share/UniversalEngine/examples/host/config.json
+./bin/universal-engine-host list
+```
+
+Expect the matching host version, `Host check: OK` and
+`No declared profiles.` respectively. Copy the example configuration
+to a private working directory before editing it. Pass its path
+explicitly with `--config`. No configuration is loaded automatically.
+
+### Verify refusal before deployment
+
+The first request asks for the number of 4096-byte blocks required
+for 4097 bytes. The saved plan passes that count to a second operation
+to compute the corresponding byte capacity.
+
+```sh
+./bin/universal-engine-host invoke --profile ue.capacity --request ./share/UniversalEngine/examples/host/block-count.json --outcome-schema 2
+./bin/universal-engine-host compose --profile ue.capacity --plan ./share/UniversalEngine/examples/host/capacity-plan.json --request ./share/UniversalEngine/examples/host/capacity-request.json --outcome-schema 2
+```
+
+Both commands on this passive executable must exit with status 1 and
+return JSON with `code` equal to `not_found`, phase `selection` and null
+outputs. No producer is called. A separately admitted capacity deployment
+can compute 2 blocks and 8192 bytes. Changing a profile name or editing a
+request cannot supply approval.
+
+| Observation | Action |
+| --- | --- |
+| Configuration refused | Check schema 1, UTF-8, size, duplicate fields and the selected file. |
+| `not_found` or `denied` | Check the selected executable and deployment with the operator. Keep permissions unchanged. |
+| `invalid_request` | Check the plan ID, contract versions and decimal input string. |
+| Incomplete output, late reply or uncertain cleanup | Inspect independently observable effects before any retry. |
+
+Check both exit status and the complete response. Keep paths, private
+input and operator evidence out of shared diagnostics. For upgrades,
+extract beside the current installation, retain the previous prefix,
+check the version and run these probes again. Copy only compatible
+user configuration after review. Renew deployment approval for changed
+artifacts or trust conditions, including on rollback. Follow the
+[removal instructions](distribution-compatibility.md#10-upgrade-removal-and-support)
+to preserve user data.
 
 ## Output and errors
 

@@ -41,8 +41,12 @@ The maintainer approved [DC-095-01–06](decisions/095-declarative-composition.m
 [Task 095 qualified and closed](https://github.com/GProcess/universal-engine/pull/130#issuecomment-8128023224)
 at `5a32fcf98c3b7924000a6a3d6c9cb2e3f9b39cf8`.
 The maintainer approved [RI-096-01–06](decisions/096-representative-integrations.md)
-conditional on Task 095 closure, now satisfied. Resume Task 096 from the
-actual branch and PR evidence.
+conditional on Task 095 closure, now satisfied.
+[Task 096 qualified and closed](https://github.com/GProcess/universal-engine/pull/131#issuecomment-8133267873)
+at `2563b59916b1c108edba21a1ef9c71f8e414c0a1`.
+The maintainer approved [PD-097-01–06](decisions/097-platform-distribution.md)
+on 2026-12-28. Resume Task 097 from its branch and PR evidence.
+Keep unresolved platform trust decisions separate from passive installation.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

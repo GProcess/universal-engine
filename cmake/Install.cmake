@@ -84,6 +84,28 @@ install(
 )
 
 if(UE_BUILD_APP)
+    if(UE_BUILD_HOST)
+        install(
+            TARGETS ue_host
+            RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+            COMPONENT Runtime
+        )
+        install(
+            FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/nlohmann-json-3.12.0.txt"
+            DESTINATION "${ue_data_install_dir}/licenses"
+            COMPONENT Runtime
+        )
+        install(
+            FILES
+                "${CMAKE_CURRENT_SOURCE_DIR}/examples/host/config.json"
+                "${CMAKE_CURRENT_SOURCE_DIR}/examples/host/block-count.json"
+                "${CMAKE_CURRENT_SOURCE_DIR}/examples/host/capacity-plan.json"
+                "${CMAKE_CURRENT_SOURCE_DIR}/examples/host/capacity-request.json"
+            DESTINATION "${ue_data_install_dir}/examples/host"
+            COMPONENT Runtime
+        )
+    endif()
+
     install(
         TARGETS ue_app
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"

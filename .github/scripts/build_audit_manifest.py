@@ -48,7 +48,10 @@ def source(tree, path):
 def package_groups(text):
     """Parse only the canonical explicit CMake inventory grammar, never execute it."""
     groups = {}
-    for group in GROUPS:
+    names = list(GROUPS)
+    if 'set(host_files' in text:
+        names.append('host_files')
+    for group in names:
         blocks = re.findall(r'(?m)^set\(' + group + r'\s*\n(.*?)^\)', text, re.S | re.M)
         require(len(blocks) == 1, f'Missing or ambiguous inventory: {group}')
         paths = []
@@ -67,6 +70,7 @@ def platform_inventory(groups, tree, platform, generated):
                      'UE_BIN_DIR': 'bin', 'UE_LIB_DIR': 'lib', 'UE_INCLUDE_DIR': 'include',
                      'UE_PACKAGE_INSTALL_DIR': CMAKE.rstrip('/'),
                      'UE_APP_NAME': 'universal-engine.exe' if windows else 'universal-engine',
+                     'UE_HOST_NAME': 'universal-engine-host.exe' if windows else 'universal-engine-host',
                      'UE_LIBRARY_NAME': 'ue_core.lib' if windows else 'libue_core.a',
                      'config_name': 'release'}
     results = {}
@@ -84,6 +88,10 @@ def platform_inventory(groups, tree, platform, generated):
             if installed in (DATA + 'build-info.txt', 'bin/' + substitutions['UE_APP_NAME'],
                              'lib/' + substitutions['UE_LIBRARY_NAME']):
                 spec = None
+            elif group == 'host_files' and installed == 'bin/' + substitutions['UE_HOST_NAME']:
+                spec = None
+            elif group == 'host_files' and installed == DATA + 'licenses/nlohmann-json-3.12.0.txt':
+                spec = source(tree, installed.removeprefix(DATA))
             elif installed.startswith(CMAKE):
                 name = installed.removeprefix(CMAKE)
                 require(name in ('UniversalEngineConfig.cmake', 'UniversalEngineConfigVersion.cmake',
@@ -110,6 +118,14 @@ def platform_inventory(groups, tree, platform, generated):
             result[installed] = spec
         results[group] = result
     common, runtime, sdk = (results[group] for group in GROUPS)
+    if 'host_files' in results:
+        host = results['host_files']
+        expected = {'bin/' + substitutions['UE_HOST_NAME'], DATA + 'licenses/nlohmann-json-3.12.0.txt'}
+        expected.update(DATA + 'examples/host/' + name + '.json' for name in
+                        ('config', 'block-count', 'capacity-plan', 'capacity-request'))
+        require(set(host) == expected and not set(runtime).intersection(host),
+                'Unexpected operational host inventory')
+        runtime = runtime | host
     require(not (set(common) & set(runtime) or set(common) & set(sdk) or set(runtime) & set(sdk)),
             'Overlapping distribution components')
     docs = {DATA + path: source(tree, path) for path in tree

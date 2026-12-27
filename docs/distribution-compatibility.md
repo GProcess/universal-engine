@@ -6,7 +6,7 @@ Universal Engine provides three initial distribution profiles.
 
 | Profile | Purpose |
 | --- | --- |
-| Runtime | Standalone application usage |
+| Runtime | Standalone CLI and, when enabled, the operational host |
 | SDK | Native C++ application integration |
 | Complete | Runtime, SDK and architectural documentation |
 
@@ -61,6 +61,17 @@ processor architecture and native runtime environment.
 
 The initial distributions do not bundle operating system
 libraries or compiler runtime redistributables.
+
+### Optional operational host
+
+Host-enabled Runtime and Complete packages include a separate
+`bin/universal-engine-host` executable (with `.exe` on Windows).
+The private native loader uses Windows CNG or the glibc Linux dynamic
+loader and OpenSSL Crypto. Install the matching system runtime libraries.
+The parser is compiled into the host. Its MIT notice is installed at
+`share/UniversalEngine/licenses/nlohmann-json-3.12.0.txt`.
+The legacy executable never starts the host, and the SDK profile omits
+the host, sample requests and host-only dependency notice.
 
 ### Windows
 

@@ -79,7 +79,7 @@ The initial installation components are:
 | Component | Responsibility |
 | --- | --- |
 | Common | License, compatibility information and build metadata |
-| Runtime | Standalone executable and usage documentation |
+| Runtime | Standalone CLI, guide and optional passive host with examples and notice |
 | SDK | Static library, public headers, CMake package, examples and linked technical documentation |
 | Documentation | Additional Complete-only documentation |
 
@@ -197,8 +197,11 @@ standalone application.
 | SDK | No | Yes | Yes |
 | Documentation | No | No | Yes |
 
-Runtime and SDK are independently usable profiles. Runtime has a small
-user guide; SDK includes the transitive documentation references needed
+Runtime and SDK are independently usable profiles. The standard
+distribution jobs explicitly enable the host. Source builds require
+both `UE_BUILD_APP` and `UE_BUILD_HOST` for host packaging. Archive
+checks run the extracted host against the shipped examples and require
+a refusal before any unapproved call. SDK includes the references needed
 for offline navigation. Complete adds the remaining documentation under
 the same `docs/` hierarchy, without duplicating files owned by another
 component. The [distribution compatibility guide](distribution-compatibility.md)

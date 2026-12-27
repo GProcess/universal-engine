@@ -65,6 +65,8 @@ jobs:
           [[ "$(cat /proc/sys/kernel/core_pattern)" != '|'* ]]
           printf 'Qualification host: uid=%s; non-piped core pattern\n' "$(id -u)"
 
+      - name: Provision exact host JSON dependency
+        run: cmake "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -P cmake/ProvisionHostJson.cmake
       - name: Build native producer and stage distributions
         shell: bash
         env:
@@ -80,13 +82,14 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_CXX_COMPILER="$UE_COMPILER" \
             -DUE_BUILD_APP=ON \
+            -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" \
             -DUE_BUILD_REMOTE_INTERACTION=ON \
             -DBUILD_TESTING=ON \
             -DUE_WARNINGS_AS_ERRORS=ON
 
           cmake --build build/ci-distribution
 
-          cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -DUE_CI_DEFER_SDK=ON -P cmake/Qualification.cmake
+          cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -DUE_EXPECT_HOST=ON -DUE_CI_DEFER_SDK=ON -P cmake/Qualification.cmake
 
           cmake --build build/ci-distribution --target ue_ci_stage_package
           python3 -B .github/scripts/linux_distribution.py gcc prepare build/ci-distribution build/linux-distribution-stage
@@ -214,6 +217,8 @@ jobs:
           [[ "$(cat /proc/sys/kernel/core_pattern)" != '|'* ]]
           printf 'Qualification host: uid=%s; non-piped core pattern\n' "$(id -u)"
 
+      - name: Provision exact host JSON dependency
+        run: cmake "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -P cmake/ProvisionHostJson.cmake
       - name: Build native producer and stage distributions
         shell: bash
         env:
@@ -229,13 +234,14 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_CXX_COMPILER="$UE_COMPILER" \
             -DUE_BUILD_APP=ON \
+            -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" \
             -DUE_BUILD_REMOTE_INTERACTION=ON \
             -DBUILD_TESTING=ON \
             -DUE_WARNINGS_AS_ERRORS=ON
 
           cmake --build build/ci-distribution
 
-          cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -DUE_CI_DEFER_SDK=ON -P cmake/Qualification.cmake
+          cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -DUE_EXPECT_HOST=ON -DUE_CI_DEFER_SDK=ON -P cmake/Qualification.cmake
 
           cmake --build build/ci-distribution --target ue_ci_stage_package
           python3 -B .github/scripts/linux_distribution.py clang prepare build/ci-distribution build/linux-distribution-stage
@@ -349,6 +355,8 @@ jobs:
           UE_OPENSSL_ARTIFACT_ID: ${{ needs.openssl.outputs.artifact-id }}
           UE_OPENSSL_ARTIFACT_DIGEST: ${{ needs.openssl.outputs.artifact-digest }}
         run: .github/scripts/setup_openssl.ps1
+      - name: Provision exact host JSON dependency
+        run: cmake "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -P cmake/ProvisionHostJson.cmake
       - name: Build native producer and stage distributions
         shell: pwsh
         run: |
@@ -357,13 +365,14 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release `
             -DCMAKE_CXX_COMPILER=cl `
             -DUE_BUILD_APP=ON `
+            -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" `
             -DUE_BUILD_REMOTE_INTERACTION=ON `
             -DBUILD_TESTING=ON `
             -DUE_WARNINGS_AS_ERRORS=ON
 
           cmake --build build/ci-distribution
 
-          cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -DUE_CI_DEFER_SDK=ON -P cmake/Qualification.cmake
+          cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -DUE_EXPECT_HOST=ON -DUE_CI_DEFER_SDK=ON -P cmake/Qualification.cmake
 
           cmake --build build/ci-distribution --target ue_ci_stage_package
           python -B .github/scripts/windows_distribution.py prepare build/ci-distribution build/windows-distribution-stage

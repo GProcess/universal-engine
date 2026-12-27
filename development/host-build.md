@@ -1,8 +1,11 @@
 # Optional operational host
 
 The legacy executable and core library remain independent of the host.
-The initial host is a private application assembly, not an installed SDK
-component. Its build is disabled by default.
+The private host build remains off by default. With both UE_BUILD_APP
+and UE_BUILD_HOST enabled, Runtime and Complete include the passive
+host, its JSON examples and the parser license. SDK stays independent.
+See the [installed walkthrough](../docs/user-guide.md#optional-operational-host)
+and the [Task 097 decisions](decisions/097-platform-distribution.md).
 
 Provision the pinned MIT-licensed nlohmann/json single header explicitly:
 
@@ -46,7 +49,7 @@ See [DL-093-01–06](decisions/093-operational-discovery.md). Enabled host
 builds link the native loader privately (CNG on Windows x64, OpenSSL
 Crypto and the platform dynamic loader on glibc Linux x64). The default
 entry point supplies an empty inventory. It cannot load an arbitrary
-file. Product profiles and the installed journey remain Tasks 096–097.
+file. The capacity deployment has separate admission requirements.
 
 | Command | Observable result |
 | --- | --- |

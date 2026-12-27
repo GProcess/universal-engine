@@ -121,9 +121,14 @@ endif()
 if(NOT ue_archive_format STREQUAL "")
     set(ue_package_dependencies ue_core)
     set(ue_package_app_name "")
+    set(ue_package_host_name "")
 
     if(UE_BUILD_APP)
         list(APPEND ue_package_dependencies ue_app)
+        if(UE_BUILD_HOST)
+            list(APPEND ue_package_dependencies ue_host)
+            set(ue_package_host_name "$<TARGET_FILE_NAME:ue_host>")
+        endif()
         set(ue_package_app_name "$<TARGET_FILE_NAME:ue_app>")
     endif()
 
@@ -157,6 +162,7 @@ if(NOT ue_archive_format STREQUAL "")
             "-DUE_DATA_INSTALL_DIR=${ue_data_install_dir}"
             "-DUE_LIBRARY_NAME=$<TARGET_FILE_NAME:ue_core>"
             "-DUE_APP_NAME=${ue_package_app_name}"
+            "-DUE_HOST_NAME=${ue_package_host_name}"
             "-DUE_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"
             "-DUE_CI_STAGE_ONLY=${ue_ci_stage_only}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Package.cmake"

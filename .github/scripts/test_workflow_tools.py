@@ -277,6 +277,15 @@ class CurrentTreeTests(unittest.TestCase):
         self.assertEqual(result['revision'], rev)
         for platform in ('linux', 'windows'):
             profiles = result['inventories'][platform]
+            host = 'bin/universal-engine-host' + ('.exe' if platform == 'windows' else '')
+            for name in (host, 'share/UniversalEngine/licenses/nlohmann-json-3.12.0.txt',
+                         'share/UniversalEngine/examples/host/config.json',
+                         'share/UniversalEngine/examples/host/block-count.json',
+                         'share/UniversalEngine/examples/host/capacity-plan.json',
+                         'share/UniversalEngine/examples/host/capacity-request.json'):
+                self.assertIn(name, profiles['runtime'])
+                self.assertIn(name, profiles['complete'])
+                self.assertNotIn(name, profiles['sdk'])
             self.assertIn('include/ue/Version.hpp', profiles['sdk'])
             self.assertIn('share/UniversalEngine/docs/roadmap.md', profiles['complete'])
             self.assertTrue(set(profiles['runtime']) < set(profiles['complete']))
