@@ -12,13 +12,13 @@ namespace ue::extension::detail
     class NativeCompositionAccess final
     {
     public:
-        static std::expected<void, SNativeInvocationFailure> Invoke(
-            NativePublication& publication, const contributions::ContributionBinding& binding,
-            contract::ArgumentSequenceView inputs, const SHostEvidence& evidence,
-            STrustPolicy trust, SActivationPolicy admission,
-            invocation::InvocationOutputWriter& writer,
-            invocation::ProtectedEffectAccess* access = nullptr,
-            authority::ProtectedOperation* operation = nullptr)
+        static std::expected<void, SNativeInvocationFailure>
+        Invoke(NativePublication& publication, const contributions::ContributionBinding& binding,
+               contract::ArgumentSequenceView inputs, const SHostEvidence& evidence,
+               STrustPolicy trust, SActivationPolicy admission,
+               invocation::InvocationOutputWriter& writer,
+               invocation::ProtectedEffectAccess* access = nullptr,
+               authority::ProtectedOperation* operation = nullptr)
         {
             using invocation::EInvocationPhase;
             using Result = std::expected<void, invocation::SInvocationFailure>;
@@ -209,8 +209,8 @@ namespace ue::host
                 const auto* scalar = Scalar(inputs);
                 const auto policy = Profile_.Composition;
                 if (!scalar || !policy.Node ||
-                    !policy.Node(Plan_, Leaf_.Selected.Definition, Leaf_.Selected.Node,
-                                 Offer(), *scalar, policy.Context))
+                    !policy.Node(Plan_, Leaf_.Selected.Definition, Leaf_.Selected.Node, Offer(),
+                                 *scalar, policy.Context))
                     return std::unexpected(Denied);
                 if (!InTime(EPhase::Admission))
                     return std::unexpected(TimedOut);
@@ -218,8 +218,8 @@ namespace ue::host
             }
 
             static TResult<void> Admit(const Binding& binding,
-                                       const invocation::InvocationEndpoint& endpoint, Inputs inputs,
-                                       contract::SArgumentValidationPolicy)
+                                       const invocation::InvocationEndpoint& endpoint,
+                                       Inputs inputs, contract::SArgumentValidationPolicy)
             {
                 if (const auto checked = endpoint.CheckBinding(binding); !checked)
                     return checked;
@@ -227,10 +227,10 @@ namespace ue::host
                 return leaf ? leaf->AdmitNode(inputs) : TResult<void>{std::unexpected(Invalid)};
             }
 
-            static TResult<void> AdmitProtected(const Binding& binding,
-                                                const invocation::ProtectedInvocationEndpoint& endpoint,
-                                                Inputs inputs, authority::AuthorityScopeView,
-                                                contract::SArgumentValidationPolicy)
+            static TResult<void>
+            AdmitProtected(const Binding& binding,
+                           const invocation::ProtectedInvocationEndpoint& endpoint, Inputs inputs,
+                           authority::AuthorityScopeView, contract::SArgumentValidationPolicy)
             {
                 if (const auto checked = endpoint.Effects().CheckBinding(binding); !checked)
                     return checked;
@@ -244,14 +244,16 @@ namespace ue::host
                 std::uint64_t Input;
             };
 
-            static bool Authorize(const extension::ExtensionMetadata& metadata, void* context) noexcept
+            static bool Authorize(const extension::ExtensionMetadata& metadata,
+                                  void* context) noexcept
             {
                 const auto& call = *static_cast<const SProducerCall*>(context);
                 const auto& leaf = call.Leaf;
                 const auto activation = leaf.Profile_.Admission;
                 const auto invocation = leaf.Profile_.Invocation;
-                return leaf.InTime(EPhase::Admission) && leaf.Module().Declaration.Matches(metadata) &&
-                       activation.Authorize && activation.Authorize(metadata, activation.Context) &&
+                return leaf.InTime(EPhase::Admission) &&
+                       leaf.Module().Declaration.Matches(metadata) && activation.Authorize &&
+                       activation.Authorize(metadata, activation.Context) &&
                        leaf.InTime(EPhase::Admission) && invocation.Admit &&
                        invocation.Admit(leaf.Offer(), call.Input, invocation.Context) &&
                        leaf.InTime(EPhase::Admission);
@@ -278,8 +280,8 @@ namespace ue::host
                 const auto policy = leaf->Profile_.Invocation;
                 try
                 {
-                    const auto performed = policy.Perform(leaf->Offer(), input, output,
-                                                          policy.Context);
+                    const auto performed =
+                        policy.Perform(leaf->Offer(), input, output, policy.Context);
                     if (performed)
                     {
                         ++result.EffectsCompleted;
@@ -332,16 +334,17 @@ namespace ue::host
                 if (!result)
                 {
                     const auto& failure = result.error();
-                    const auto code = !failure.ProducerCalled
-                                          ? ErrorCode(failure.Failure.Error, ECode::Denied)
-                                          : ErrorCode(failure.Failure.Error, ECode::InvocationFailed);
+                    const auto code =
+                        !failure.ProducerCalled
+                            ? ErrorCode(failure.Failure.Error, ECode::Denied)
+                            : ErrorCode(failure.Failure.Error, ECode::InvocationFailed);
                     const bool invalidOutput = failure.ProducerCalled && !failure.HostException &&
                                                failure.Status == UE_ABI_OK &&
                                                failure.Failure.Error == std::errc::protocol_error;
                     Result_.Status.Fail(invalidOutput ? ECode::InvalidOutput : code,
-                                       invalidOutput ? EPhase::Validation
-                                                     : failure.ProducerCalled ? EPhase::Execution
-                                                                              : EPhase::Admission);
+                                        invalidOutput            ? EPhase::Validation
+                                        : failure.ProducerCalled ? EPhase::Execution
+                                                                 : EPhase::Admission);
                     return std::unexpected(failure.Failure.Error);
                 }
                 if (!InTime(EPhase::Validation))
@@ -367,7 +370,8 @@ namespace ue::host
 
         TResult<void> AdmitSequence(const comp::CompositionDefinition& definition, Inputs)
         {
-            return definition.HasValue() ? TResult<void>{} : TResult<void>{std::unexpected(Invalid)};
+            return definition.HasValue() ? TResult<void>{}
+                                         : TResult<void>{std::unexpected(Invalid)};
         }
 
         TResult<void> AdmitControl(contract::ContractView view, Inputs)
@@ -384,8 +388,8 @@ namespace ue::host
         }
 
         constexpr SCompositionPolicies Policies{{AdmitSequence, nullptr, {true}},
-                                               {AdmitControl, nullptr, {true}},
-                                               {AdmitComposed, nullptr, {true}}};
+                                                {AdmitControl, nullptr, {true}},
+                                                {AdmitComposed, nullptr, {true}}};
     } // namespace
 
     class CompositionRun final
@@ -406,8 +410,8 @@ namespace ue::host
             if (Request_.Plan != Plan_.Id ||
                 !information::VersionsEqual(Request_.PlanVersion, Plan_.Version))
                 return Refuse(ECode::InvalidRequest, EPhase::Request);
-            auto selection = SelectCompositionPlan(Profile_, Plan_, Owner_.Config_.MaxContributions(),
-                                                   &Deadline_);
+            auto selection = SelectCompositionPlan(Profile_, Plan_,
+                                                   Owner_.Config_.MaxContributions(), &Deadline_);
             if (!selection)
                 return Refuse(selection.error(), EPhase::Selection);
             Selection_ = std::move(*selection);
@@ -479,7 +483,8 @@ namespace ue::host
                 }
                 session.Busy_ = true;
                 call.Owner_.State_ = EEnvironmentState::Invoking;
-                const Environment::SCallCleanup restore{call.Owner_, EEnvironmentState::Discovering};
+                const Environment::SCallCleanup restore{call.Owner_,
+                                                        EEnvironmentState::Discovering};
                 call.Dispatch(*session.Publication_, *leases);
             }
             catch (const std::bad_alloc&)
@@ -515,9 +520,8 @@ namespace ue::host
                 steps.push_back(owner->Step());
                 owners.push_back(std::move(owner));
             }
-            const auto executable =
-                CompileExecutableComposition(Plan_, *Structure_, Selection_, steps, Policies,
-                                             &Deadline_);
+            const auto executable = CompileExecutableComposition(Plan_, *Structure_, Selection_,
+                                                                 steps, Policies, &Deadline_);
             if (!executable)
             {
                 Result_.Status.Fail(ErrorCode(executable.error(), ECode::Incompatible),
@@ -541,8 +545,8 @@ namespace ue::host
                 return;
             }
             const std::array inputs{contract::SNamedArgument{"input", *input}};
-            const auto result = (*executable)->Execute(inputs, (*scopes)->Views(),
-                                                       {{}, Deadline_.End});
+            const auto result =
+                (*executable)->Execute(inputs, (*scopes)->Views(), {{}, Deadline_.End});
             if (!result)
             {
                 const auto& failure = result.error();

@@ -324,7 +324,12 @@ namespace
               selected->Leaves[1].Selected.Module == &profile.Modules[0]);
         const auto structure = Take(host::CompileCompositionStructure(plan, *selected));
         const auto* definition = structure->Definitions[structure->Entry];
-        Check(definition && definition->Graph && definition->Graph->Nodes().size() == 2 &&
+        if (!definition || !definition->Interface || !definition->Graph)
+        {
+            Check(false);
+            return;
+        }
+        Check(definition->Graph && definition->Graph->Nodes().size() == 2 &&
               definition->Graph->Connections().size() == 3 &&
               definition->Interface->Declarations->Properties().size() == 2);
         Check(&definition->Graph->Nodes()[0].Contract.Signature() == &definitions.Pure.Signature());
@@ -534,13 +539,32 @@ namespace
             R"("contract":{"id":"demo.protected_contract","version":"1.0.0"},)"
             R"("inputs":{"input":{"input":"input"}}}],)"
             R"("outputs":{"output":{"node":"one","output":"output"}}}]})"));
-        const auto& plan = mode == "composition" || mode == "composition_denied" ? pure : protectedPlan;
+        const auto& plan =
+            mode == "composition" || mode == "composition_denied" ? pure : protectedPlan;
         if (mode == "composition_denied")
             probe.Allowed = false;
         if (mode == "composition_revoked")
             control.Revoke = true;
         const auto outcome = host::ComposeRequest(owner, profile, plan, request, deadline);
         const auto& status = outcome.Status;
+        const auto report = [&]()
+        {
+            std::cerr << "Composition " << mode << ": code=" << static_cast<int>(status.Code)
+                      << ", phase=" << static_cast<int>(status.Phase)
+                      << ", output=" << status.Output.value_or(0)
+                      << ", producer calls=" << outcome.ProducerCalls
+                      << ", completed=" << outcome.CompletedInvocations
+                      << ", effects entered=" << outcome.EffectsEntered
+                      << ", effects completed=" << outcome.EffectsCompleted
+                      << ", plan admissions=" << probe.Plans << ", node admissions=" << probe.Nodes
+                      << ", cleanup=" << static_cast<int>(status.Cleanup)
+                      << ", marker=" << Marker(marker) << '\n';
+        };
+        const auto expected = mode == "composition_denied" || mode == "composition_revoked"
+                                  ? host::ECode::Denied
+                                  : host::ECode::Ok;
+        if (status.Code != expected)
+            report();
         Check(probe.Plans == 1 && owner.State() == host::EEnvironmentState::Running &&
               !owner.RevokeActiveAuthority());
         if (mode == "composition_denied")
@@ -550,22 +574,25 @@ namespace
         }
         else if (mode == "composition_revoked")
         {
-            Check(status.Code == host::ECode::Denied && !status.ProducerCalled &&
-                  !status.Output && outcome.EffectsEntered == 0 && control.Effects == 0 &&
-                  probe.Nodes == 1 && status.Cleanup == host::ECleanup::Complete &&
+            Check(status.Code == host::ECode::Denied && !status.ProducerCalled && !status.Output &&
+                  outcome.EffectsEntered == 0 && control.Effects == 0 && probe.Nodes == 1 &&
+                  status.Cleanup == host::ECleanup::Complete &&
                   Marker(marker) == "XBAQDDXBAQDDLDRLDR");
         }
         else
         {
             const bool scalar = mode == "composition";
-            Check(status.Code == host::ECode::Ok && status.Output == (scalar ? 43 : 81) &&
+            const bool correct = status.Code == host::ECode::Ok && status.Output == (scalar ? 43 : 81) &&
                   status.Cleanup == host::ECleanup::Complete && status.ProducerCalled &&
                   outcome.ProducerCalls == (scalar ? 3u : 1u) &&
                   outcome.CompletedInvocations == (scalar ? 6u : 1u) &&
                   outcome.EffectsEntered == (scalar ? 0u : 1u) &&
                   outcome.EffectsCompleted == outcome.EffectsEntered &&
                   control.Effects == outcome.EffectsCompleted &&
-                  probe.Nodes == outcome.ProducerCalls);
+                  probe.Nodes == outcome.ProducerCalls;
+            if (!correct)
+                report();
+            Check(correct);
             Check(Marker(marker) == (scalar ? "XBAQDDXBAQDDIIILDRLDR" : "XBAQDDXBAQDDILDRLDR"));
         }
         Check(owner.Stop());
@@ -602,8 +629,8 @@ int main(int argc, char** argv)
     profile.Invocation = {AllowCall, ApproveCall, PerformCall, &control};
     if (mode == "invoke")
         return InvokeFixture(profile, marker);
-    if (mode == "composition" || mode == "composition_protected" ||
-        mode == "composition_revoked" || mode == "composition_denied")
+    if (mode == "composition" || mode == "composition_protected" || mode == "composition_revoked" ||
+        mode == "composition_denied")
     {
         NativeCompositionTests(profile, control, marker, mode);
         return 0;

@@ -231,3 +231,18 @@ and requires full V1 and distribution qualification. Bounded complete
 failure/iteration reporting, CLI integration, all acceptance and
 resource controls, actual hosted results and independent audits remain
 outstanding. Do not merge this intermediate candidate.
+
+## Eighth implementation increment — isolate the native test fixtures
+
+The seventh candidate compiled across the six primary compiler/build
+configurations, but the new composition acceptance assertion failed in
+each. Distribution and Qualification succeeded; CI, Sanitizers and
+Quality assurance failed. The test runner retained the deliberately
+failing child module selected by the preceding partial-activation mode.
+Select the child and digest independently for every mode instead.
+Keep the expected execution and effect assertions unchanged and print
+the observed bounded counters and marker on unexpected outcomes.
+Address the MSVC C6011 finding with an explicit guard before the
+compiled-definition dereference. Apply the preceding exact formatter
+diff. The correction requires actual hosted requalification; it is
+not proof that no additional native-session defect exists.

@@ -17,7 +17,7 @@ namespace ue::host
 
     // The caller supplies parsed, owned documents and one work deadline.
     // All live associations and scopes remain within one discovery visitor.
-    [[nodiscard]] SCompositionOutcome ComposeRequest(
-        Environment& environment, const SProfile& profile, const SCompositionPlan& plan,
-        const SCompositionRequest& request, SDeadline deadline) noexcept;
+    [[nodiscard]] SCompositionOutcome
+    ComposeRequest(Environment& environment, const SProfile& profile, const SCompositionPlan& plan,
+                   const SCompositionRequest& request, SDeadline deadline) noexcept;
 } // namespace ue::host
