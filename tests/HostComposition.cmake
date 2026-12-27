@@ -8,7 +8,12 @@ set(run_path "${marker}.run.json")
 function(composition_run mode reason phase valid value leaves iterations calls entered completed
          effect cleanup path events)
     file(REMOVE "${marker}")
-    execute_process(COMMAND "${UE_EXE}" "${mode}" "${UE_BASE}" "${base_hash}"
+    set(base "${UE_BASE}")
+    if(cleanup STREQUAL "unconfirmed")
+        set(base "${UE_FAILURE}")
+        file(SHA256 "${base}" base_hash)
+    endif()
+    execute_process(COMMAND "${UE_EXE}" "${mode}" "${base}" "${base_hash}"
         "${original_child}" "${child_hash}" "${marker}"
         RESULT_VARIABLE code OUTPUT_FILE "${marker}.out" ERROR_VARIABLE err TIMEOUT 20)
     file(READ "${marker}.out" data HEX)
@@ -75,6 +80,10 @@ if(NOT plan_hash STREQUAL after_hash)
     message(FATAL_ERROR "Saved plan was changed during validation or execution")
 endif()
 
+# The finalizer is the first producer here. Reject malformed native output.
+run_data(18446744073709551614)
+composition_run(compose_cli invalid_output validation true null 0 0 1 0 0 none complete "2,0" "XBAQDDXBAQDDILDRLDR")
+
 # Reuse one conditional twice. The true branch uses the base scalar
 # producer; the false branch uses the child protected producer.
 file(WRITE "${plan_path}" [=[
@@ -96,6 +105,19 @@ composition_run(compose_cli_node_denied denied admission true null 0 0 0 0 0 non
 composition_run(compose_cli_producer_denied denied admission true null 0 0 0 0 0 none complete "0,2,0" "XBAQDDXBAQDDLDRLDR")
 composition_run(compose_cli_throw invocation_failed execution true null 0 0 1 1 0 unknown complete "0,2,0" "XBAQDDXBAQDDILDRLDR")
 
+# The second protected call receives 99 and ignores a refused effect.
+# Preserve the completed first call and identify the second occurrence.
+run_data(49)
+composition_run(compose_cli invocation_failed execution true null 1 0 2 1 1 completed complete "1,2,0" "XBAQDDXBAQDDIILDRLDR")
+
+# An unavailable offer on the unselected true branch still blocks staging.
+file(READ "${plan_path}" saved)
+string(REPLACE "demo.scalar\"" "demo.absent\"" unavailable "${saved}")
+file(WRITE "${plan_path}" "${unavailable}")
+composition_run(validate_cli not_found selection false null 0 0 0 0 0 none not_needed "" "")
+composition_run(compose_cli not_found selection false null 0 0 0 0 0 none not_needed "" "")
+file(WRITE "${plan_path}" "${saved}")
+
 # Identity mismatch does not stage any modules.
 file(WRITE "${run_path}" [=[{"schema":1,"plan":{"id":"demo.plan","version":"2.0.0"},"inputs":{"input":{"type":"uint64","value":"41"}},"timeout_ms":60000}]=])
 composition_run(compose_cli invalid_request request false null 0 0 0 0 0 none not_needed "" "")
@@ -110,3 +132,32 @@ run_data(98)
 composition_run(compose_cli invocation_failed execution true null 0 0 1 1 1 completed complete "0" "XBAQDDXBAQDDILDRLDR")
 run_data(99)
 composition_run(compose_cli invocation_failed execution true null 0 0 1 0 0 none complete "0" "XBAQDDXBAQDDILDRLDR")
+
+# A failed base release suppresses the successful result without hiding
+# earlier work or replacing a primary producer failure.
+run_data(41)
+composition_run(compose_cli cleanup_failed cleanup true null 1 0 1 1 1 completed unconfirmed "" "XBAQDDXBAQDDILDRLDR")
+run_data(98)
+composition_run(compose_cli invocation_failed execution true null 0 0 1 1 1 completed unconfirmed "0" "XBAQDDXBAQDDILDRLDR")
+
+# A shallow JSON document can encode a deep chain of distinct definitions.
+# Exercise the exact depth and the first rejected depth through both commands.
+run_data(41)
+set(chain [=[{"name":"level1","kind":"sequence","nodes":[{"name":"one","contribution":{"id":"demo.scalar","version":"1.0.0"},"contract":{"id":"demo.scalar_contract","version":"1.0.0"},"inputs":{"input":{"input":"input"}}}],"outputs":{"output":{"node":"one","output":"output"}}}]=])
+foreach(depth RANGE 2 17)
+    math(EXPR previous "${depth} - 1")
+    string(CONFIGURE [=[,{"name":"level@depth@","kind":"graph","nodes":[{"name":"one","definition":"level@previous@","inputs":{"input":{"input":"input"}}}],"outputs":{"output":{"node":"one","output":"output"}}}]=] parent @ONLY)
+    string(APPEND chain "${parent}")
+    if(depth LESS 16)
+        continue()
+    endif()
+    string(CONFIGURE [=[{"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},"entry":"level@depth@","definitions":[@chain@]}]=] document @ONLY)
+    file(WRITE "${plan_path}" "${document}")
+    if(depth EQUAL 16)
+        composition_run(validate_cli ok complete true null 0 0 0 0 0 none not_needed "" "")
+        composition_run(compose_cli ok complete true 42 1 0 1 0 0 none complete "" "XBAQDDXBAQDDILDRLDR")
+    else()
+        composition_run(validate_cli limit_exceeded request false null 0 0 0 0 0 none not_needed "" "")
+        composition_run(compose_cli limit_exceeded request false null 0 0 0 0 0 none not_needed "" "")
+    endif()
+endforeach()

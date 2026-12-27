@@ -310,3 +310,28 @@ formatter changes, verified against the current hunk contents.
 The corrected native fixture candidate passed all four Linux compiler
 configurations; Windows preparation was interrupted by a cancelled
 OpenSSL dependency job. Neither proof qualifies the new revision.
+
+## File budgets and allocation-safe plan decoding
+
+The shared regular-file reader originally refused the plan limit itself,
+even for an empty file. Permit the exact plan budget alongside existing
+smaller read limits. Keep configuration and both request callers at
+16 KiB. Check both commands at 65536 and 65537 plan bytes and exercise
+oversized requests and configuration alongside a full-size plan.
+
+The earlier second-pass vendor DOM is superseded. Injecting allocation
+failure during its non-throwing destructor terminated the process while
+reserving the temporary destruction stack. Keep the pinned JSON lexer
+and use one SAX pass to retain only objects, arrays, unsigned integers
+and strings. The private fields own their decoded keys and values.
+Only the current container grows while parsing. Its open ancestors are
+stable, and nesting is bounded before a child container is added.
+Destruction needs no additional allocation. The existing typed decoder
+still checks exact fields, lexical forms, references and expansion.
+The allocation probe continues to inject every observed allocation.
+
+Extend isolated process controls to cover depth 16 and 17, an unavailable
+offer in an unselected branch, invalid native finalizer output, failure
+at the second occurrence after a completed effect, and failed cleanup
+both alone and alongside a primary failure. Exact hosted results and
+independent distribution receipts belong to the PR qualification record.

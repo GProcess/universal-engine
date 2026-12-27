@@ -28,8 +28,49 @@ namespace ue::host
     {
         using Json = nlohmann::json;
 
-        // Validate bounds and duplicate decoded keys before constructing a
-        // temporary DOM. Its objects cannot silently overwrite duplicate keys.
+        // The vendor DOM can allocate while destroying containers. Keep only
+        // the four accepted SAX value kinds, with depth-bounded destruction
+        // that needs no storage even when an allocation has just failed.
+        enum class EKind
+        {
+            Object,
+            Array,
+            String,
+            Unsigned
+        };
+
+        struct SField
+        {
+            EKind Kind = EKind::Object;
+            std::string Key;
+            std::string Text;
+            std::uint64_t Number = 0;
+            std::vector<SField> Children;
+
+            const SField* Find(std::string_view key) const noexcept
+            {
+                if (Kind == EKind::Object)
+                    for (const auto& child : Children)
+                        if (child.Key == key)
+                            return &child;
+                return nullptr;
+            }
+
+            const SField& At(std::string_view key) const
+            {
+                if (const auto* field = Find(key))
+                    return *field;
+                throw std::errc::invalid_argument;
+            }
+
+            const std::vector<SField>& Array() const
+            {
+                if (Kind != EKind::Array)
+                    throw std::errc::invalid_argument;
+                return Children;
+            }
+        };
+
         class PlanSax final : public nlohmann::json_sax<Json>
         {
         public:
@@ -45,17 +86,23 @@ namespace ue::host
             {
                 return false;
             }
-            bool number_unsigned(number_unsigned_t) override
+            bool number_unsigned(number_unsigned_t value) override
             {
-                return Event();
+                if (!Event() || Depth_ == 0)
+                    return false;
+                Append(EKind::Unsigned).Number = value;
+                return true;
             }
             bool number_float(number_float_t, const string_t&) override
             {
                 return false;
             }
-            bool string(string_t&) override
+            bool string(string_t& value) override
             {
-                return Event();
+                if (!Event() || Depth_ == 0)
+                    return false;
+                Append(EKind::String).Text = std::move(value);
+                return true;
             }
             bool binary(binary_t&) override
             {
@@ -63,11 +110,11 @@ namespace ue::host
             }
             bool start_object(std::size_t) override
             {
-                return Start();
+                return Start(EKind::Object);
             }
             bool start_array(std::size_t) override
             {
-                return Start();
+                return Start(EKind::Array);
             }
             bool end_object() override
             {
@@ -81,16 +128,19 @@ namespace ue::host
             {
                 if (!Event() || Depth_ == 0 || name.size() > MaximumKeyBytes)
                     return false;
-                auto& keys = Keys_[Depth_ - 1];
-                if (std::ranges::find(keys, name) != keys.end())
+                if (Stack_[Depth_ - 1]->Find(name))
                     return false;
-                keys.push_back(name);
+                Key_ = std::move(name);
                 return true;
             }
             bool parse_error(std::size_t, const std::string&,
                              const nlohmann::detail::exception&) override
             {
                 return false;
+            }
+            const SField& Root() const noexcept
+            {
+                return Root_;
             }
             bool Complete() const noexcept
             {
@@ -108,25 +158,39 @@ namespace ue::host
                     Limited_ = true;
                 return !Limited_;
             }
-            bool Start() noexcept
+            // Only the innermost child vector grows. Its parent and all
+            // open ancestors stay at fixed addresses until the matching end.
+            SField& Append(EKind kind)
+            {
+                auto& field = Stack_[Depth_ - 1]->Children.emplace_back();
+                field.Kind = kind;
+                field.Key = std::exchange(Key_, {});
+                return field;
+            }
+            bool Start(EKind kind)
             {
                 if (!Event() || Depth_ == MaximumPlanDepth)
                 {
                     Limited_ = true;
                     return false;
                 }
-                Keys_[Depth_++].clear();
+                if (Depth_ == 0 && kind != EKind::Object)
+                    return false;
+                Stack_[Depth_] = Depth_ == 0 ? &Root_ : &Append(kind);
+                ++Depth_;
                 return true;
             }
             bool End() noexcept
             {
                 if (!Event() || Depth_ == 0)
                     return false;
-                Keys_[--Depth_].clear();
+                --Depth_;
                 return true;
             }
 
-            std::array<std::vector<std::string>, MaximumPlanDepth> Keys_{};
+            SField Root_;
+            std::string Key_;
+            std::array<SField*, MaximumPlanDepth> Stack_{};
             std::size_t Depth_ = 0;
             std::size_t Events_ = 0;
             bool Limited_ = false;
@@ -144,28 +208,28 @@ namespace ue::host
             remaining -= amount;
         }
 
-        void Object(const Json& value, std::initializer_list<std::string_view> keys)
+        void Object(const SField& value, std::initializer_list<std::string_view> keys)
         {
-            Require(value.is_object() && value.size() == keys.size());
+            Require(value.Kind == EKind::Object && value.Children.size() == keys.size());
             for (const auto key : keys)
-                Require(value.contains(std::string{key}));
+                Require(value.Find(key) != nullptr);
         }
 
-        std::string_view Text(const Json& value)
+        std::string_view Text(const SField& value)
         {
-            Require(value.is_string());
-            return value.get_ref<const Json::string_t&>();
+            Require(value.Kind == EKind::String);
+            return value.Text;
         }
 
-        void Exact(const Json& value, std::string_view expected)
+        void Exact(const SField& value, std::string_view expected)
         {
             Require(Text(value) == expected);
         }
 
-        std::uint64_t Unsigned(const Json& value)
+        std::uint64_t Unsigned(const SField& value)
         {
-            Require(value.is_number_unsigned());
-            return value.get<std::uint64_t>();
+            Require(value.Kind == EKind::Unsigned);
+            return value.Number;
         }
 
         struct SParseBudget
@@ -176,7 +240,7 @@ namespace ue::host
             std::size_t IdentifierBytes = MaximumPlanIdentifierBytes;
         };
 
-        std::string Name(const Json& value, SParseBudget& budget)
+        std::string Name(const SField& value, SParseBudget& budget)
         {
             const auto text = Text(value);
             Require(text.size() <= MaximumLocalNameBytes);
@@ -186,36 +250,36 @@ namespace ue::host
         }
 
         template <typename Id>
-        void Selector(const Json& value, Id& id, SVersion& version, SParseBudget& budget)
+        void Selector(const SField& value, Id& id, SVersion& version, SParseBudget& budget)
         {
             Object(value, {"id", "version"});
-            const auto text = Text(value.at("id"));
+            const auto text = Text(value.At("id"));
             Require(detail::Identifier(text, id));
             Charge(budget.IdentifierBytes, text.size());
-            Require(detail::Version(Text(value.at("version")), version));
+            Require(detail::Version(Text(value.At("version")), version));
         }
 
-        SPlanSource Source(const Json& value, SParseBudget& budget)
+        SPlanSource Source(const SField& value, SParseBudget& budget)
         {
             Charge(budget.Connections, 1);
-            if (value.is_object() && value.contains("input"))
+            if (value.Find("input"))
             {
                 Object(value, {"input"});
-                Exact(value.at("input"), "input");
+                Exact(value.At("input"), "input");
                 Charge(budget.IdentifierBytes, 5);
                 return {};
             }
             Object(value, {"node", "output"});
-            Exact(value.at("output"), "output");
+            Exact(value.At("output"), "output");
             Charge(budget.IdentifierBytes, 6);
-            return {Name(value.at("node"), budget)};
+            return {Name(value.At("node"), budget)};
         }
 
-        SPlanSource Port(const Json& value, const char* name, SParseBudget& budget)
+        SPlanSource Port(const SField& value, const char* name, SParseBudget& budget)
         {
             Object(value, {name});
             Charge(budget.IdentifierBytes, std::string_view{name}.size());
-            return Source(value.at(name), budget);
+            return Source(value.At(name), budget);
         }
 
         bool Available(const std::vector<SPlanNode>& nodes, const SPlanSource& source)
@@ -224,49 +288,48 @@ namespace ue::host
                                                               { return node.Name == source.Node; });
         }
 
-        SPlanPredicate Predicate(const Json& value, SParseBudget& budget)
+        SPlanPredicate Predicate(const SField& value, SParseBudget& budget)
         {
             Object(value, {"input", "op", "constant"});
-            Exact(value.at("input"), "input");
+            Exact(value.At("input"), "input");
             Charge(budget.IdentifierBytes, 5);
-            const auto comparison = Text(value.at("op"));
+            const auto comparison = Text(value.At("op"));
             Require(comparison == "equal" || comparison == "less_than");
-            const auto& constant = value.at("constant");
+            const auto& constant = value.At("constant");
             Object(constant, {"type", "value"});
-            Exact(constant.at("type"), "uint64");
+            Exact(constant.At("type"), "uint64");
             SPlanPredicate predicate;
             predicate.Comparison =
                 comparison == "equal" ? EComparison::Equal : EComparison::LessThan;
-            Require(detail::Decimal(Text(constant.at("value")), predicate.Constant));
+            Require(detail::Decimal(Text(constant.At("value")), predicate.Constant));
             return predicate;
         }
 
-        std::string Child(const Json& value, bool body, SParseBudget& budget)
+        std::string Child(const SField& value, bool body, SParseBudget& budget)
         {
             Object(value, {"definition", "inputs", "outputs"});
-            const auto& inputs = value.at("inputs");
+            const auto& inputs = value.At("inputs");
             Object(inputs, {"input"});
-            Exact(inputs.at("input"), "input");
-            const auto& outputs = value.at("outputs");
+            Exact(inputs.At("input"), "input");
+            const auto& outputs = value.At("outputs");
             const auto* name = body ? "input" : "output";
             Object(outputs, {name});
-            Exact(outputs.at(name), "output");
+            Exact(outputs.At(name), "output");
             Charge(budget.IdentifierBytes, 16 + std::string_view{name}.size());
-            return Name(value.at("definition"), budget);
+            return Name(value.At("definition"), budget);
         }
 
-        SPlanDefinition Definition(const Json& value, SParseBudget& budget)
+        SPlanDefinition Definition(const SField& value, SParseBudget& budget)
         {
             SPlanDefinition definition;
             Charge(budget.Ports, 2);
-            const auto kind = Text(value.at("kind"));
-            definition.Name = Name(value.at("name"), budget);
+            const auto kind = Text(value.At("kind"));
+            definition.Name = Name(value.At("name"), budget);
             if (kind == "sequence" || kind == "graph")
             {
                 Object(value, {"name", "kind", "nodes", "outputs"});
                 definition.Kind = kind == "sequence" ? EPlanKind::Sequence : EPlanKind::Graph;
-                const auto& nodes = value.at("nodes");
-                Require(nodes.is_array());
+                const auto& nodes = value.At("nodes").Array();
                 Charge(budget.Nodes, nodes.size());
                 Require(nodes.size() <= budget.Ports / 2, std::errc::value_too_large);
                 Charge(budget.Ports, nodes.size() * 2);
@@ -279,24 +342,24 @@ namespace ue::host
                         Object(entry, {"name", "contribution", "contract", "inputs"});
                         node.Offer.emplace();
                         auto& offer = *node.Offer;
-                        Selector(entry.at("contribution"), offer.Contribution,
+                        Selector(entry.At("contribution"), offer.Contribution,
                                  offer.ContributionVersion, budget);
-                        Selector(entry.at("contract"), offer.Contract, offer.ContractVersion,
+                        Selector(entry.At("contract"), offer.Contract, offer.ContractVersion,
                                  budget);
                     }
                     else
                     {
                         Object(entry, {"name", "definition", "inputs"});
-                        node.Definition = Name(entry.at("definition"), budget);
+                        node.Definition = Name(entry.At("definition"), budget);
                     }
-                    node.Name = Name(entry.at("name"), budget);
+                    node.Name = Name(entry.At("name"), budget);
                     Require(!std::ranges::any_of(definition.Nodes, [&](const SPlanNode& previous)
                                                  { return previous.Name == node.Name; }));
-                    node.Input = Port(entry.at("inputs"), "input", budget);
+                    node.Input = Port(entry.At("inputs"), "input", budget);
                     Require(Available(definition.Nodes, node.Input));
                     definition.Nodes.push_back(std::move(node));
                 }
-                definition.Output = Port(value.at("outputs"), "output", budget);
+                definition.Output = Port(value.At("outputs"), "output", budget);
                 // M07 cannot publish a borrowed outer input as an owned result.
                 Require(!definition.Output.Node.empty() &&
                         Available(definition.Nodes, definition.Output));
@@ -308,24 +371,24 @@ namespace ue::host
             Charge(budget.Nodes, 3);
             Charge(budget.Connections, 6);
             Charge(budget.Ports, 6);
-            definition.Predicate = Predicate(value.at("predicate"), budget);
+            definition.Predicate = Predicate(value.At("predicate"), budget);
             if (kind == "conditional")
             {
                 Object(value, {"name", "kind", "predicate", "when_true", "when_false"});
                 definition.Kind = EPlanKind::Conditional;
-                definition.First = Child(value.at("when_true"), false, budget);
-                definition.Second = Child(value.at("when_false"), false, budget);
+                definition.First = Child(value.At("when_true"), false, budget);
+                definition.Second = Child(value.At("when_false"), false, budget);
             }
             else
             {
                 Require(kind == "repetition");
                 Object(value, {"name", "kind", "predicate", "body", "finalizer", "max_iterations"});
                 definition.Kind = EPlanKind::Repetition;
-                const auto iterations = Unsigned(value.at("max_iterations"));
+                const auto iterations = Unsigned(value.At("max_iterations"));
                 Require(iterations <= MaximumIterations, std::errc::value_too_large);
                 definition.MaxIterations = static_cast<std::size_t>(iterations);
-                definition.First = Child(value.at("body"), true, budget);
-                definition.Second = Child(value.at("finalizer"), false, budget);
+                definition.First = Child(value.At("body"), true, budget);
+                definition.Second = Child(value.At("finalizer"), false, budget);
             }
             return definition;
         }
@@ -410,16 +473,16 @@ namespace ue::host
             std::size_t Leaves_ = MaximumLeafInvocations;
         };
 
-        SCompositionPlan Decode(const Json& root)
+        SCompositionPlan Decode(const SField& root)
         {
             Object(root, {"schema", "plan", "entry", "definitions"});
-            Require(Unsigned(root.at("schema")) == 1);
+            Require(Unsigned(root.At("schema")) == 1);
             SParseBudget budget;
             SCompositionPlan plan;
-            Selector(root.at("plan"), plan.Id, plan.Version, budget);
-            plan.Entry = Name(root.at("entry"), budget);
-            const auto& definitions = root.at("definitions");
-            Require(definitions.is_array() && !definitions.empty());
+            Selector(root.At("plan"), plan.Id, plan.Version, budget);
+            plan.Entry = Name(root.At("entry"), budget);
+            const auto& definitions = root.At("definitions").Array();
+            Require(!definitions.empty());
             Require(definitions.size() <= MaximumDefinitions, std::errc::value_too_large);
             plan.Definitions.reserve(definitions.size());
             for (const auto& value : definitions)
@@ -450,7 +513,7 @@ namespace ue::host
                 !sax.Complete())
                 return std::unexpected(
                     sax.Limit() ? std::make_error_code(std::errc::value_too_large) : invalid);
-            return Decode(Json::parse(bytes.begin(), bytes.end()));
+            return Decode(sax.Root());
         }
         catch (std::errc error)
         {
