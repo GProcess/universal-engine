@@ -15,10 +15,10 @@
 #endif
 
 #include "CompositionRequest.hpp"
+#include "DocumentLexical.hpp"
 #include "Request.hpp"
 
 #include <array>
-#include <charconv>
 #include <expected>
 #include <new>
 #include <system_error>
@@ -30,37 +30,9 @@ namespace ue::host
     {
         using Json = nlohmann::json;
 
-        template <typename T> bool Decimal(std::string_view text, T& value) noexcept
-        {
-            if (text.empty() || (text.size() > 1 && text.front() == '0'))
-                return false;
-            const auto* end = text.data() + text.size();
-            const auto result = std::from_chars(text.data(), end, value);
-            return result.ec == std::errc{} && result.ptr == end;
-        }
-
-        bool Version(std::string_view text, SVersion& version) noexcept
-        {
-            for (auto* part : {&version.Major, &version.Minor})
-            {
-                const auto dot = text.find('.');
-                if (dot == text.npos || !Decimal(text.substr(0, dot), *part))
-                    return false;
-                text.remove_prefix(dot + 1);
-            }
-            return Decimal(text, version.Patch);
-        }
-
-        template <typename Id> bool Identifier(std::string_view text, Id& target)
-        {
-            if (text.size() > 127)
-                return false;
-            auto id = Id::Parse(text);
-            if (!id)
-                return false;
-            target = std::move(*id);
-            return true;
-        }
+        using detail::Decimal;
+        using detail::Identifier;
+        using detail::Version;
 
         // Each object occurs at most once. A key belongs to one exact object
         // and must be consumed by its declared scalar or nested object.
@@ -127,7 +99,8 @@ namespace ue::host
             DocumentSax(SRequest* request, SCompositionRequest* composition) noexcept
                 : Request_(request), Composition_(composition),
                   Pending_(composition ? EField::CompositionRequest
-                                       : request ? EField::Request : EField::Config)
+                           : request   ? EField::Request
+                                       : EField::Config)
             {
             }
             bool null() override

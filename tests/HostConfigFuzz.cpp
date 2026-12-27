@@ -1,3 +1,4 @@
+#include "../app/host/CompositionPlan.hpp"
 #include "../app/host/CompositionRequest.hpp"
 #include "../app/host/Configuration.hpp"
 #include "../app/host/Request.hpp"
@@ -53,8 +54,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         (!composition && composition.error() != compositionRepeated.error()))
         std::abort();
     if (composition &&
-        (first || request || !composition->Plan.HasValue() || composition->Plan.Text().size() > 127 ||
-         composition->Plan != compositionRepeated->Plan ||
+        (first || request || !composition->Plan.HasValue() ||
+         composition->Plan.Text().size() > 127 || composition->Plan != compositionRepeated->Plan ||
          composition->PlanVersion.Major != compositionRepeated->PlanVersion.Major ||
          composition->PlanVersion.Minor != compositionRepeated->PlanVersion.Minor ||
          composition->PlanVersion.Patch != compositionRepeated->PlanVersion.Patch ||
@@ -62,6 +63,18 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
          composition->TimeoutMs != compositionRepeated->TimeoutMs || composition->TimeoutMs < 1 ||
          composition->TimeoutMs > 60000 || size > ue::host::MaximumDocumentBytes ||
          input.find('\0') != std::string_view::npos || input.starts_with("\xEF\xBB\xBF")))
+        std::abort();
+    const auto plan = ue::host::ParseCompositionPlan(input);
+    const auto planRepeated = ue::host::ParseCompositionPlan(input);
+    if (plan.has_value() != planRepeated.has_value() ||
+        (!plan && plan.error() != planRepeated.error()))
+        std::abort();
+    if (plan &&
+        (first || request || composition || !plan->Id.HasValue() ||
+         plan->Id != planRepeated->Id || plan->Entry != planRepeated->Entry ||
+         plan->Definitions.size() != planRepeated->Definitions.size() ||
+         plan->Definitions.empty() || plan->Definitions.size() > ue::host::MaximumDefinitions ||
+         size > ue::host::MaximumPlanBytes))
         std::abort();
     return 0;
 }

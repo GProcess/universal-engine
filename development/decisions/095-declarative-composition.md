@@ -61,3 +61,41 @@ M07 adapter and stable associations, session/authority integration,
 commands/outcome, integrated negative and resource controls, and full
 qualification remain outstanding. Do not merge this intermediate
 candidate or claim Task 095 closure on these changes alone.
+
+## Second implementation increment — owned plan and local structure
+
+The schema-1 plan root contains exactly `schema`, `plan` (ID and
+version), `entry` (local definition name) and `definitions` (an array).
+Each definition has a unique canonical local name and a kind. Sequence
+nodes select exact contribution and contract versions; graph nodes name
+another definition. Both have an explicit `inputs` mapping for the
+required scalar port and a definition-level `outputs` mapping. A source
+is either `{"input":"input"}` or `{"node":"previous","output":"output"}`.
+Nodes execute in document order; references must target an earlier node.
+The fixed single-scalar profile permits direct pass-through.
+
+Conditional and repetition definitions declare a pure equal or less-than
+predicate with explicit input and a typed decimal constant. Both children
+name sequence definitions and explicitly map their input/output ports.
+A repetition body maps its output to the named next-state input, unlike
+its finalizer which maps to the outer output. Both alternatives are
+checked, including a zero-budget body's structure.
+
+The parser first checks strict UTF-8 framing, bounded SAX events/depth
+and decoded key uniqueness, then decodes a temporary DOM into an owned
+typed model. It retains neither the DOM nor any borrowed JSON views.
+Local structural preflight rejects duplicate names, forward or missing
+data references, unknown children, definition cycles and unreachable
+definitions; it bounds declared structure and conservatively charges
+expanded occurrences. The actual M07 signature, representation,
+property, authority and association checks remain mandatory and are
+not replaced by this local preflight. There is no native loading,
+deployment resolution or execution in this increment. The temporary
+DOM's resource costs require the later paired measurement.
+
+Unit and fuzz controls exercise the plan root, typed selectors, reuse,
+control shapes, explicit connections and rejection. Existing shared
+decimal, version and qualified-ID lexical helpers are extracted without
+changing their logic. Correct the two formatting differences reported
+by CI for the first candidate. The reference formatter, actual compile
+and test results for this new candidate are still outstanding.
