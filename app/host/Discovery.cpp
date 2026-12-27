@@ -428,7 +428,7 @@ namespace ue::host
     }
 
     TResult<SExternalBinding> Discovery::AcquireExternal(const SExternalSource& source,
-                                                          const SOffer& offer) noexcept
+                                                         const SOffer& offer) noexcept
     {
         if (Busy_)
             return std::unexpected(std::make_error_code(std::errc::device_or_resource_busy));
@@ -436,8 +436,8 @@ namespace ue::host
         {
             if (&Profile_.External[index] != &source || index >= External_.size())
                 continue;
-            const auto declared = std::ranges::find_if(
-                source.Offers, [&](const auto& candidate) { return &candidate == &offer; });
+            const auto declared = std::ranges::find_if(source.Offers, [&](const auto& candidate)
+                                                       { return &candidate == &offer; });
             if (declared == source.Offers.end() || !External_[index]->IsActive())
                 break;
             for (const auto& entry : External_[index]->Entries())

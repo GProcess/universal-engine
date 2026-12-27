@@ -144,7 +144,8 @@ namespace ue::host
     };
 
     // Common transport observation, also used by the M07 adapter.
-    void ObserveExternal(SOutcome& status, const process::ExternalInvocationResult& result) noexcept;
+    void ObserveExternal(SOutcome& status,
+                         const process::ExternalInvocationResult& result) noexcept;
 
     // Serial, one-shot scope. Only the visitor sees the fully staged catalog.
     // Views derived from acquired leases cannot outlive their canonical owners.
@@ -162,7 +163,7 @@ namespace ue::host
         [[nodiscard]] TResult<extension::ContributionLease>
         Acquire(const information::ContributionId& id, std::optional<SVersion> version = {});
         [[nodiscard]] TResult<SExternalBinding> AcquireExternal(const SExternalSource& source,
-                                                               const SOffer& offer) noexcept;
+                                                                const SOffer& offer) noexcept;
         [[nodiscard]] std::expected<extension::SRemovalReceipt, extension::ERemovalReason>
         Withdraw(const information::ExtensionId& id) noexcept;
 

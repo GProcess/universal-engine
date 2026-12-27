@@ -41,10 +41,10 @@ namespace ue::host::capacity
             Require(information::ContractId::Parse(identity)), {1, 0, 0}));
         std::vector<InformationRequirement> inputs;
         std::vector<InformationRequirement> outputs;
-        inputs.push_back(Require(InformationRequirement::Create(
-            "input", std::cref(rep), EInformationPresence::Required)));
-        outputs.push_back(Require(InformationRequirement::Create(
-            "output", std::cref(rep), EInformationPresence::Required)));
+        inputs.push_back(Require(InformationRequirement::Create("input", std::cref(rep),
+                                                                EInformationPresence::Required)));
+        outputs.push_back(Require(InformationRequirement::Create("output", std::cref(rep),
+                                                                 EInformationPresence::Required)));
         return Require(ContractSignature::Create(std::move(descriptor), std::move(inputs),
                                                  std::move(outputs)));
     }
@@ -74,7 +74,8 @@ namespace ue::host::capacity
     {
         information::NativeRepresentation Rep = Representation();
         contract::ContractSignature BlocksSignature = Signature("ue.capacity.bytes_to_blocks", Rep);
-        contract::ContractSignature CapacitySignature = Signature("ue.capacity.blocks_to_bytes", Rep);
+        contract::ContractSignature CapacitySignature =
+            Signature("ue.capacity.blocks_to_bytes", Rep);
         contract::ContractSignature RecordSignature = Signature("ue.capacity.record_capacity", Rep);
         contract::ContractDeclarations BlocksDeclarations = Declarations(BlocksSignature);
         contract::ContractDeclarations CapacityDeclarations = Declarations(CapacitySignature);

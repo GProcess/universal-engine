@@ -84,10 +84,11 @@ namespace
                 "  universal-engine-host inspect --metadata PATH\n"
                 "  universal-engine-host list [--config PATH]\n"
                 "  universal-engine-host activate --profile ID [--config PATH]\n"
-                "  universal-engine-host invoke --profile ID --request PATH [--config PATH]\n"
+                "  universal-engine-host invoke --profile ID --request PATH [--config PATH] "
+                "[--outcome-schema 2]\n"
                 "  universal-engine-host validate --profile ID --plan PATH [--config PATH]\n"
                 "  universal-engine-host compose --profile ID --plan PATH --request PATH "
-                "[--config PATH]\n",
+                "[--config PATH] [--outcome-schema 2]\n",
                 stdout) == EOF)
         {
             return Fail("Error: output failed.\n");
@@ -364,8 +365,7 @@ namespace
     // Only closed vocabulary and a validated decimal scalar can reach stdout.
     // Keep an allocation-independent error path even when parsing failed.
     int WriteOutcome(const SOutcome& result, const SCompositionOutcome* composition = nullptr,
-                     bool validate = false,
-                     EOutcomeSchema schema = EOutcomeSchema::Native) noexcept
+                     bool validate = false, EOutcomeSchema schema = EOutcomeSchema::Native) noexcept
     {
         constexpr std::array codes{"ok",
                                    "invalid_arguments",
@@ -440,10 +440,9 @@ namespace
                 R"(,"external_code_may_have_run":%s,"external_cleanup_unconfirmed":%s,)"
                 R"("external":{"not_dispatched":%zu,"confirmed_failure":%zu,)"
                 R"("confirmed_success":%zu,"indeterminate":%zu})",
-                boolean(result.ExternalCodeMayHaveRun),
-                boolean(result.ExternalCleanupUnconfirmed), result.External.NotDispatched,
-                result.External.ConfirmedFailure, result.External.ConfirmedSuccess,
-                result.External.Indeterminate)))
+                boolean(result.ExternalCodeMayHaveRun), boolean(result.ExternalCleanupUnconfirmed),
+                result.External.NotDispatched, result.External.ConfirmedFailure,
+                result.External.ConfirmedSuccess, result.External.Indeterminate)))
             return EXIT_FAILURE;
         if (composition)
         {
@@ -554,18 +553,18 @@ namespace ue::host
                 }
                 try
                 {
-                    return WriteOutcome(InvokeCommand(argc, argv, profiles, schema), nullptr,
-                                        false, schema);
+                    return WriteOutcome(InvokeCommand(argc, argv, profiles, schema), nullptr, false,
+                                        schema);
                 }
                 catch (const std::bad_alloc&)
                 {
-                    return WriteOutcome({ECode::LimitExceeded, EPhase::Command}, nullptr,
-                                        false, schema);
+                    return WriteOutcome({ECode::LimitExceeded, EPhase::Command}, nullptr, false,
+                                        schema);
                 }
                 catch (...)
                 {
-                    return WriteOutcome({ECode::InternalError, EPhase::Command}, nullptr,
-                                        false, schema);
+                    return WriteOutcome({ECode::InternalError, EPhase::Command}, nullptr, false,
+                                        schema);
                 }
             }
             if (argc == 2 && command == Help)

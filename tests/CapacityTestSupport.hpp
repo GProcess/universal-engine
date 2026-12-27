@@ -68,7 +68,8 @@ namespace ue::host::capacity_test
         return spec;
     }
 
-    inline bool Match(const SProcessSpecification& actual, const SProcessSpecification& expected) noexcept
+    inline bool Match(const SProcessSpecification& actual,
+                      const SProcessSpecification& expected) noexcept
     {
         if (actual.Executable != expected.Executable ||
             actual.WorkingDirectory != expected.WorkingDirectory ||
@@ -83,13 +84,13 @@ namespace ue::host::capacity_test
     }
 
     inline bool AdmitProcess(const SProcessSpecification& spec, EProcessAdmissionPhase,
-                      void* context) noexcept
+                             void* context) noexcept
     {
         return context && Match(spec, *static_cast<const SProcessSpecification*>(context));
     }
 
-    inline bool AdmitTransfer(const SProcessSpecification& spec, const boundary::LocalEndpoint& endpoint,
-                       void* context) noexcept
+    inline bool AdmitTransfer(const SProcessSpecification& spec,
+                              const boundary::LocalEndpoint& endpoint, void* context) noexcept
     {
         return context && endpoint.HasValue() &&
                Match(spec, *static_cast<const SProcessSpecification*>(context));
@@ -103,8 +104,8 @@ namespace ue::host::capacity_test
     };
 
     inline bool AdmitSession(const ExternalProcess& child, const ExtensionId& origin,
-                      const ContributionDescriptor* contribution, ESessionAdmissionPhase phase,
-                      void* context) noexcept
+                             const ContributionDescriptor* contribution,
+                             ESessionAdmissionPhase phase, void* context) noexcept
     {
         if (!context || !child.Id() || origin.Text() != "ue.capacity.external")
             return false;

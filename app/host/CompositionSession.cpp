@@ -41,7 +41,8 @@ namespace ue::host
                         contributions::ContributionBinding::Create(offer.Contract, acquired->View);
                     if (!binding)
                         return std::unexpected(binding.error());
-                    if (const auto checked = CheckSelectedBinding(leaf.Selected, *binding); !checked)
+                    if (const auto checked = CheckSelectedBinding(leaf.Selected, *binding);
+                        !checked)
                         return std::unexpected(checked.error());
                     owners.push_back(std::make_unique<SLeasedCompositionLeaf>(
                         leaf, acquired->Session, *binding));

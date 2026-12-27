@@ -35,37 +35,38 @@ namespace ue::host::capacity
         constexpr std::string_view prefix = "capacity_bytes=";
         std::array<char, 64> content{};
         std::ranges::copy(prefix, content.begin());
-        const auto converted =
-            std::to_chars(content.data() + prefix.size(), content.data() + content.size() - 1, bytes);
+        const auto converted = std::to_chars(content.data() + prefix.size(),
+                                             content.data() + content.size() - 1, bytes);
         if (converted.ec != std::errc{})
             return std::unexpected(std::make_error_code(converted.ec));
         *converted.ptr = '\n';
         const auto size = static_cast<std::size_t>(converted.ptr - content.data()) + 1;
 #if defined(_WIN32)
-        const HANDLE file = ::CreateFileW(target.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
-                                          FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT,
-                                          nullptr);
+        const HANDLE file =
+            ::CreateFileW(target.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                          FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
         if (file == INVALID_HANDLE_VALUE)
-            return std::unexpected(std::error_code(static_cast<int>(::GetLastError()),
-                                                   std::system_category()));
+            return std::unexpected(
+                std::error_code(static_cast<int>(::GetLastError()), std::system_category()));
         DWORD written = 0;
-        const BOOL ok = ::WriteFile(file, content.data(), static_cast<DWORD>(size), &written, nullptr);
-        const auto error = ok ? std::error_code{} :
-                                std::error_code(static_cast<int>(::GetLastError()),
-                                                std::system_category());
+        const BOOL ok =
+            ::WriteFile(file, content.data(), static_cast<DWORD>(size), &written, nullptr);
+        const auto error =
+            ok ? std::error_code{}
+               : std::error_code(static_cast<int>(::GetLastError()), std::system_category());
         const BOOL closed = ::CloseHandle(file);
         if (error)
             return std::unexpected(error);
         if (!closed || written != size)
             return std::unexpected(std::make_error_code(std::errc::io_error));
 #else
-        const int file = ::open(target.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW,
-                                0600);
+        const int file =
+            ::open(target.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
         if (file < 0)
             return std::unexpected(std::error_code(errno, std::generic_category()));
         const auto written = ::write(file, content.data(), size);
-        const auto error = written < 0 ? std::error_code(errno, std::generic_category())
-                                       : std::error_code{};
+        const auto error =
+            written < 0 ? std::error_code(errno, std::generic_category()) : std::error_code{};
         const int closed = ::close(file);
         if (error)
             return std::unexpected(error);

@@ -58,18 +58,15 @@ namespace ue::extension::detail
         }
         // Reuse the exact current M07 grant and operation through the public
         // session invocation boundary. No new grant or authority is minted.
-        static process::ExternalInvocationResult
-        InvokeExternalProtected(process::ExternalSession& session,
-                                const contributions::ContributionBinding& binding,
-                                contract::ArgumentSequenceView inputs,
-                                process::SSessionPolicy policy,
-                                invocation::ProtectedEffectAccess& access,
-                                authority::ProtectedOperation* operation,
-                                process::SInteractionControl control)
+        static process::ExternalInvocationResult InvokeExternalProtected(
+            process::ExternalSession& session, const contributions::ContributionBinding& binding,
+            contract::ArgumentSequenceView inputs, process::SSessionPolicy policy,
+            invocation::ProtectedEffectAccess& access, authority::ProtectedOperation* operation,
+            process::SInteractionControl control)
         {
             const auto mappings = access.Effects_->Bindings();
-            if (!operation || !access.Effects_->CheckBinding(binding) ||
-                mappings.size() != 1 || &mappings.front().Operation.get() != operation)
+            if (!operation || !access.Effects_->CheckBinding(binding) || mappings.size() != 1 ||
+                &mappings.front().Operation.get() != operation)
                 return std::unexpected(process::SExternalInvocationFailure{
                     {invocation::EInvocationPhase::Admission,
                      std::make_error_code(std::errc::permission_denied)}});
@@ -83,7 +80,10 @@ namespace ue::extension::detail
                      if (const auto checked = endpoint.Effects().CheckBinding(selected); !checked)
                          return checked;
                      return endpoint.Effects().CheckAuthority(scope);
-                 }, nullptr, {true}}, control);
+                 },
+                 nullptr,
+                 {true}},
+                control);
         }
     };
 } // namespace ue::extension::detail
@@ -127,8 +127,8 @@ namespace ue::host
         {
         public:
             OperationalLeaf(const SLeasedCompositionLeaf& leaf, const SCompositionPlan& plan,
-                       const SProfile& profile, extension::NativePublication* publication,
-                       SCompositionOutcome& result, SDeadline deadline)
+                            const SProfile& profile, extension::NativePublication* publication,
+                            SCompositionOutcome& result, SDeadline deadline)
                 : Leaf_(leaf), Plan_(plan), Profile_(profile), Publication_(publication),
                   Result_(result), Deadline_(deadline)
             {
@@ -405,21 +405,26 @@ namespace ue::host
                 return {};
             }
 
-            TResult<void> DispatchExternal(Inputs inputs, invocation::InvocationOutputWriter& writer,
+            TResult<void> DispatchExternal(Inputs inputs,
+                                           invocation::InvocationOutputWriter& writer,
                                            invocation::ProtectedEffectAccess* access,
                                            SProducerCall& call)
             {
                 const process::SSessionPolicy policy{AuthorizeExternal, &call};
                 const process::SInteractionControl control{{}, Deadline_.End};
-                const auto result = access
-                    ? extension::detail::NativeCompositionAccess::InvokeExternalProtected(
-                          *Leaf_.External, Leaf_.Binding, inputs, policy, *access,
-                          Operation_ ? &*Operation_ : nullptr, control)
-                    : Leaf_.External->Invoke(
-                          Leaf_.Binding, inputs, policy,
-                          {[](const Binding& binding, const invocation::InvocationEndpoint& endpoint,
-                              Inputs, contract::SArgumentValidationPolicy)
-                           { return endpoint.CheckBinding(binding); }, nullptr, {true}}, control);
+                const auto result =
+                    access
+                        ? extension::detail::NativeCompositionAccess::InvokeExternalProtected(
+                              *Leaf_.External, Leaf_.Binding, inputs, policy, *access,
+                              Operation_ ? &*Operation_ : nullptr, control)
+                        : Leaf_.External->Invoke(Leaf_.Binding, inputs, policy,
+                                                 {[](const Binding& binding,
+                                                     const invocation::InvocationEndpoint& endpoint,
+                                                     Inputs, contract::SArgumentValidationPolicy)
+                                                  { return endpoint.CheckBinding(binding); },
+                                                  nullptr,
+                                                  {true}},
+                                                 control);
                 ObserveExternal(Result_.Status, result);
                 if (!result)
                     return std::unexpected(result.error().Failure.Error);
@@ -433,8 +438,11 @@ namespace ue::host
                     output ? output->Value.NativeView().TryGet<std::uint64_t>() : nullptr;
                 if (!scalar)
                     return std::unexpected(Invalid);
-                const auto& representation =
-                    *Leaf_.Binding.RequestedContract().Signature().Outputs().front().Representation();
+                const auto& representation = *Leaf_.Binding.RequestedContract()
+                                                  .Signature()
+                                                  .Outputs()
+                                                  .front()
+                                                  .Representation();
                 auto value = information::SemanticValue::Bind(
                     representation, information::Value::Make<std::uint64_t>(*scalar));
                 if (!value)
@@ -461,10 +469,10 @@ namespace ue::host
         // Instantiate the constrained factory after both callbacks are defined.
         TResult<authority::ProtectedOperation>
         OperationalLeaf::BindOperation(const contract::ContractDeclarations& declarations,
-                                  const contract::ContractProperty& effect)
+                                       const contract::ContractProperty& effect)
         {
-            return authority::ProtectedOperation::Create<OperationalLeaf*, std::uint64_t, std::uint64_t,
-                                                         CheckTarget, Perform>(
+            return authority::ProtectedOperation::Create<OperationalLeaf*, std::uint64_t,
+                                                         std::uint64_t, CheckTarget, Perform>(
                 std::cref(declarations), std::cref(effect),
                 information::Value::Make<OperationalLeaf*>(this));
         }
@@ -548,9 +556,8 @@ namespace ue::host
             }
             if (!Result_.Status.CheckDeadline(Deadline_, EPhase::Admission))
                 return Result_;
-            const auto mode = Schema_ == EOutcomeSchema::Transport
-                                  ? EDiscoveryMode::IncludeExternal
-                                  : EDiscoveryMode::NativeOnly;
+            const auto mode = Schema_ == EOutcomeSchema::Transport ? EDiscoveryMode::IncludeExternal
+                                                                   : EDiscoveryMode::NativeOnly;
             const auto report = Discovery::Run(Owner_, Profile_, Visit, this, &Deadline_, mode);
             auto& status = Result_.Status;
             status.NativeCodeMayHaveRun = report.NativeCodeMayHaveRun;
@@ -625,7 +632,7 @@ namespace ue::host
                 if (!Result_.Status.CheckDeadline(Deadline_, EPhase::Admission))
                     return;
                 auto owner = std::make_unique<OperationalLeaf>(*lease, Plan_, Profile_, publication,
-                                                          Result_, Deadline_);
+                                                               Result_, Deadline_);
                 if (const auto built = owner->Build(); !built)
                 {
                     Result_.Status.Fail(ErrorCode(built.error(), ECode::Incompatible),
@@ -797,8 +804,8 @@ namespace ue::host
 
     SCompositionOutcome ComposeRequest(Environment& environment, const SProfile& profile,
                                        const SCompositionPlan& plan,
-                                       const SCompositionRequest& request,
-                                       SDeadline deadline, EOutcomeSchema schema) noexcept
+                                       const SCompositionRequest& request, SDeadline deadline,
+                                       EOutcomeSchema schema) noexcept
     {
         try
         {

@@ -100,9 +100,9 @@ namespace ue::host
                 return status.Fail(ECode::LimitExceeded, EPhase::Execution);
             if (outcome == NotDispatched)
                 return status.Fail(failure.Phase == invocation::EInvocationPhase::BeforeExecution
-                                        ? ECode::InvalidRequest
-                                        : ECode::Denied,
-                                    EPhase::Admission);
+                                       ? ECode::InvalidRequest
+                                       : ECode::Denied,
+                                   EPhase::Admission);
             if (outcome == ConfirmedSuccess)
                 return status.Fail(ECode::InvalidOutput, EPhase::Validation);
             return status.Fail(ECode::InvocationFailed, EPhase::Execution);
@@ -145,8 +145,8 @@ namespace ue::host
 
             if (External_)
             {
-                const auto representation = Offer_->Contract.Signature().Inputs().front()
-                                                .Representation();
+                const auto representation =
+                    Offer_->Contract.Signature().Inputs().front().Representation();
                 const auto value = information::SemanticValueView::Bind(
                     *representation, information::ValueView::Borrow(Request_.Input));
                 if (!value || !value->Validate())
@@ -163,9 +163,8 @@ namespace ue::host
                 if (!Result_.CheckDeadline(Deadline_, EPhase::Admission))
                     return Result_;
             }
-            const auto mode = Schema_ == EOutcomeSchema::Transport
-                                  ? EDiscoveryMode::IncludeExternal
-                                  : EDiscoveryMode::NativeOnly;
+            const auto mode = Schema_ == EOutcomeSchema::Transport ? EDiscoveryMode::IncludeExternal
+                                                                   : EDiscoveryMode::NativeOnly;
             const auto report = Discovery::Run(Owner_, Profile_, Visit, this, &Deadline_, mode);
             Result_.NativeCodeMayHaveRun = report.NativeCodeMayHaveRun;
             Result_.ExternalCodeMayHaveRun = report.ExternalCodeMayHaveRun;
@@ -223,8 +222,8 @@ namespace ue::host
             const Environment::SCallCleanup restore{call.Owner_, EEnvironmentState::Discovering};
             try
             {
-                call.Dispatch(session.Publication_ ? &*session.Publication_ : nullptr,
-                              external, *view);
+                call.Dispatch(session.Publication_ ? &*session.Publication_ : nullptr, external,
+                              *view);
             }
             catch (const std::bad_alloc&)
             {
@@ -255,8 +254,7 @@ namespace ue::host
         static bool AuthorizeExternal(const process::ExternalProcess& child,
                                       const information::ExtensionId& origin,
                                       const contributions::ContributionDescriptor* contribution,
-                                      process::ESessionAdmissionPhase phase,
-                                      void* context) noexcept
+                                      process::ESessionAdmissionPhase phase, void* context) noexcept
         {
             auto& call = *static_cast<Invocation*>(context);
             const auto policy = call.External_->Session;
@@ -324,13 +322,13 @@ namespace ue::host
                     binding, inputs, {AuthorizeExternal, this}, *effects, scope,
                     {AdmitProtected, nullptr, {true}}, {{}, Deadline_.End}));
             else
-                Consume(publication->InvokeProtected(
-                    binding, inputs, Module_->Evidence, Profile_.Trust, {Authorize, this},
-                    *effects, scope, {AdmitProtected, nullptr, {true}}));
+                Consume(publication->InvokeProtected(binding, inputs, Module_->Evidence,
+                                                     Profile_.Trust, {Authorize, this}, *effects,
+                                                     scope, {AdmitProtected, nullptr, {true}}));
         }
 
-        void Dispatch(extension::NativePublication* publication,
-                      process::ExternalSession* external, contributions::ContributionView view)
+        void Dispatch(extension::NativePublication* publication, process::ExternalSession* external,
+                      contributions::ContributionView view)
         {
             const auto contract = Offer_->Contract;
             const auto binding = Binding::Create(contract, view);

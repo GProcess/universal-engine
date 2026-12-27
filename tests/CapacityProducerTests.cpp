@@ -271,7 +271,7 @@ namespace
         profile.Invocation.Admit = [](const host::SOffer&, std::uint64_t, void*) noexcept
         { return true; };
         const host::SRequest request{offers.front().Id, {1, 0, 0}, signature.Descriptor().Id(),
-                                     {1, 0, 0}, 2, 15000};
+                                     {1, 0, 0},         2,         15000};
         gate.Child = 0;
         const auto legacy = host::InvokeRequest(environment, profile, request, deadline);
         Check(legacy.Code == host::ECode::Incompatible && gate.Child == 0);
@@ -298,8 +298,8 @@ namespace
         // Reuse the M07 sequence rather than a transport-specific interpreter.
         profile.Invocation.Admit = [](const host::SOffer&, std::uint64_t, void*) noexcept
         { return true; };
-        profile.Composition.Plan = [](const host::SCompositionPlan&, std::uint64_t,
-                                      void*) noexcept { return true; };
+        profile.Composition.Plan = [](const host::SCompositionPlan&, std::uint64_t, void*) noexcept
+        { return true; };
         profile.Composition.Node = [](const host::SCompositionPlan&, std::size_t, std::size_t,
                                       const host::SOffer&, std::uint64_t, void*) noexcept
         { return true; };
@@ -321,9 +321,8 @@ namespace
         const auto composed = host::ComposeRequest(environment, profile, plan, compositionRequest,
                                                    deadline, host::EOutcomeSchema::Transport);
         Check(composed.Status.Code == host::ECode::Ok && composed.Status.Output == 33554432 &&
-              composed.Status.External.ConfirmedSuccess == 2 &&
-              composed.CompletedLeaves == 2 && composed.ProducerCalls == 0 &&
-              composed.Status.Cleanup == host::ECleanup::Complete);
+              composed.Status.External.ConfirmedSuccess == 2 && composed.CompletedLeaves == 2 &&
+              composed.ProducerCalls == 0 && composed.Status.Cleanup == host::ECleanup::Complete);
         gate.Child = 0;
         auto failedRequest = compositionRequest;
         failedRequest.Input = Maximum / 4096;

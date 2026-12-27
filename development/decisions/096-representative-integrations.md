@@ -171,3 +171,31 @@ exact receipt bytes on success, and preserved existing bytes on an
 attempted overwrite. No production trust or installation claim is made.
 Actual execution evidence and the optional real deployment policy remain
 outstanding.
+
+
+## Seventh increment — explicit protected deployment
+
+The first concrete production policy is restricted to nonprivileged
+glibc Linux with administrator-protected fixed paths and exact
+independently approved artifact digests and approval manifest. The
+administrator is responsible for trust in the launcher, local mounts,
+imports and process ownership; the runtime additionally checks protected
+ancestry, artifact hashes and current identity stamps, and refuses an
+unknown deployment. This is intentionally not an automatic provisioning
+mechanism or an assertion that hashes prove provenance. Windows test
+and V1 behavior remain supported; the concrete opt-in is refused until
+a corresponding protected Windows environment policy is established.
+The default build/package inventory is unchanged, and a separate
+Linux policy-control build checks absence of approval. The optional
+receipt requires independent manifest approval and a private preselected
+directory, with current checks at effect time. No production positive
+execution or administrator provisioning evidence is claimed yet.
+
+The exact GCC Debug job 161292490919 at the previous candidate
+0ac7ba24bc46b8937e6f2d546036853363b00775 passed all 103 CTests including
+ue.capacity_producers and ue.capacity_mixed (including protected receipt).
+Apply the exact reference formatting diff from job 161292491062 as part
+of this grouped increment. The connector-only environment has no usable
+checkout or pinned local formatter; the new candidate requires current
+format/build/test and all applicable final qualification. No reduced
+coverage or cross-candidate qualification transfer.

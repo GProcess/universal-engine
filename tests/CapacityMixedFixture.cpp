@@ -76,14 +76,14 @@ namespace
                 &offer == &admitted->Record);
     }
 
-    std::optional<host::SApprovedEffect>
-    Approve(const host::SOffer& offer, const authority::ProtectedOperation& operation,
-            const contract::ContractProperty& requirement, void* context) noexcept
+    std::optional<host::SApprovedEffect> Approve(const host::SOffer& offer,
+                                                 const authority::ProtectedOperation& operation,
+                                                 const contract::ContractProperty& requirement,
+                                                 void* context) noexcept
     {
         const auto* admitted = static_cast<const SAdmission*>(context);
         if (!admitted || !admitted->ApproveReceipt || &offer != &admitted->Record ||
-            operation.Declarations() != offer.Contract.Declarations() ||
-            !operation.Effect() ||
+            operation.Declarations() != offer.Contract.Declarations() || !operation.Effect() ||
             operation.Effect()->Id().Text() != "ue.capacity.write_receipt" ||
             requirement.Id().Text() != "ue.capacity.receipt_authority" ||
             !operation.CheckRequirement(requirement))
@@ -125,26 +125,35 @@ int main(int argc, char** argv)
           !std::filesystem::is_symlink(receipt.parent_path()));
     const host::capacity::Definitions definitions;
     const auto kind = Take(ContributionKindId::Parse("ue.capacity.operation"));
-    const std::array nativeOffers{host::SOffer{
-        Take(ContributionId::Parse("ue.capacity.block_count")), {1, 0, 0}, kind,
-        definitions.Blocks}};
+    const std::array nativeOffers{
+        host::SOffer{Take(ContributionId::Parse("ue.capacity.block_count")),
+                     {1, 0, 0},
+                     kind,
+                     definitions.Blocks}};
     const std::array externalOffers{
-        host::SOffer{Take(ContributionId::Parse("ue.capacity.byte_capacity")), {1, 0, 0}, kind,
+        host::SOffer{Take(ContributionId::Parse("ue.capacity.byte_capacity")),
+                     {1, 0, 0},
+                     kind,
                      definitions.Capacity},
-        host::SOffer{Take(ContributionId::Parse("ue.capacity.record")), {1, 0, 0}, kind,
+        host::SOffer{Take(ContributionId::Parse("ue.capacity.record")),
+                     {1, 0, 0},
+                     kind,
                      definitions.Record}};
     constexpr std::array versions{abi::AbiV1};
-    const auto metadata = Take(ExtensionMetadata::Create(
-        2, "ue.capacity.native", {1, 0, 0}, versions, digest));
-    std::array modules{host::SModule{metadata, nativePath,
-                                    {&metadata, metadata.DeclaredSha256()}, nativeOffers}};
+    const auto metadata =
+        Take(ExtensionMetadata::Create(2, "ue.capacity.native", {1, 0, 0}, versions, digest));
+    std::array modules{
+        host::SModule{metadata, nativePath, {&metadata, metadata.DeclaredSha256()}, nativeOffers}};
     auto spec = Specification(externalPath);
     Gate gate{};
     gate.AllowEffect = mode == "allow";
-    const std::array sources{host::SExternalSource{
-        Take(ExtensionId::Parse("ue.capacity.external")), spec, externalOffers,
-        {AdmitProcess, AdmitProcess, AdmitProcess, &spec}, {AdmitTransfer, &spec},
-        {AdmitSession, &gate}}};
+    const std::array sources{
+        host::SExternalSource{Take(ExtensionId::Parse("ue.capacity.external")),
+                              spec,
+                              externalOffers,
+                              {AdmitProcess, AdmitProcess, AdmitProcess, &spec},
+                              {AdmitTransfer, &spec},
+                              {AdmitSession, &gate}}};
     SAdmission admission{nativeOffers.front(), externalOffers.front(), externalOffers.back(),
                          receipt, mode != "deny"};
     const host::SProfile profile{Take(ExtensionId::Parse("ue.capacity.test")),

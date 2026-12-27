@@ -1,6 +1,14 @@
 cmake_minimum_required(VERSION 3.25)
 # Independent test launcher, not a production deployment trust provider.
 file(MAKE_DIRECTORY "${UE_FIXTURE_DIR}")
+if(DEFINED UE_POLICY_CONTROL)
+    execute_process(COMMAND "${UE_POLICY_CONTROL}" list
+        RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 5)
+    if(NOT code STREQUAL "0" OR NOT out STREQUAL "No declared profiles.\n" OR
+       NOT err STREQUAL "")
+        message(FATAL_ERROR "Unapproved real deployment exposed a profile: ${code}, ${out}, ${err}")
+    endif()
+endif()
 file(SHA256 "${UE_NATIVE}" native_digest)
 file(SHA256 "${UE_EXTERNAL}" external_digest)
 set(plan "${UE_FIXTURE_DIR}/capacity-plan.json")

@@ -1,3 +1,7 @@
+option(UE_BUILD_CAPACITY_DEPLOYMENT "Build the explicitly approved capacity host profile" OFF)
+if(UE_BUILD_CAPACITY_DEPLOYMENT AND NOT UE_BUILD_HOST)
+    message(FATAL_ERROR "Capacity deployment requires UE_BUILD_HOST")
+endif()
 if(NOT UE_BUILD_HOST)
     return()
 endif()
@@ -83,22 +87,59 @@ if(UE_BUILD_BENCHMARKS)
         DEPENDS ue_host_allocation_benchmarks)
 endif()
 
+if(BUILD_TESTING OR UE_BUILD_CAPACITY_DEPLOYMENT)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeAbi.cmake")
+    add_library(ue_capacity_native SHARED app/integrations/CapacityNative.c)
+    target_include_directories(ue_capacity_native PRIVATE include)
+    target_compile_definitions(ue_capacity_native PRIVATE UE_ABI_EXPORT_EXTENSION)
+    set_target_properties(ue_capacity_native PROPERTIES C_VISIBILITY_PRESET hidden)
+    ue_configure_abi_c(ue_capacity_native "${UE_WARNINGS_AS_ERRORS}")
+
+    add_executable(ue_capacity_external app/integrations/CapacityExternal.cpp)
+    target_link_libraries(ue_capacity_external PRIVATE ue::core)
+    if(WIN32)
+        target_link_libraries(ue_capacity_external PRIVATE advapi32)
+    endif()
+    ue_enable_warnings(ue_capacity_external)
+
+endif()
+
+# A real deployment is a separate host executable with the same command grammar,
+# never part of the default installed inventory. Its immutable pins originate
+# in an independently approved administrator manifest, not in this build's outputs.
+if(UE_BUILD_CAPACITY_DEPLOYMENT)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        message(FATAL_ERROR "Capacity deployment trust policy currently supports glibc Linux only")
+    endif()
+    set(UE_CAPACITY_NATIVE_SHA256 "" CACHE STRING "Independently approved native producer digest")
+    set(UE_CAPACITY_EXTERNAL_SHA256 "" CACHE STRING "Independently approved external producer digest")
+    set(UE_CAPACITY_APPROVAL "" CACHE STRING "Administrator provenance and environment approval ID")
+    option(UE_CAPACITY_ALLOW_RECEIPT "Enable the separately approved protected receipt target" OFF)
+    foreach(pin IN ITEMS UE_CAPACITY_NATIVE_SHA256 UE_CAPACITY_EXTERNAL_SHA256)
+        string(LENGTH "${${pin}}" length)
+        if(NOT length EQUAL 64 OR NOT "${${pin}}" MATCHES "^[0-9a-f]+$")
+            message(FATAL_ERROR "Missing or invalid independently approved ${pin}")
+        endif()
+    endforeach()
+    string(LENGTH "${UE_CAPACITY_APPROVAL}" approval_length)
+    if(approval_length LESS 1 OR approval_length GREATER 64 OR
+       NOT UE_CAPACITY_APPROVAL MATCHES "^[A-Za-z0-9._-]+$")
+        message(FATAL_ERROR "An independent administrator approval ID is required")
+    endif()
+    add_executable(ue_capacity_host app/integrations/CapacityDeployment.cpp)
+    target_link_libraries(ue_capacity_host PRIVATE ue_host_support OpenSSL::Crypto)
+    target_compile_definitions(ue_capacity_host PRIVATE
+        UE_CAPACITY_NATIVE_SHA256="${UE_CAPACITY_NATIVE_SHA256}"
+        UE_CAPACITY_EXTERNAL_SHA256="${UE_CAPACITY_EXTERNAL_SHA256}"
+        UE_CAPACITY_APPROVAL="${UE_CAPACITY_APPROVAL}"
+        UE_CAPACITY_ALLOW_RECEIPT=$<BOOL:${UE_CAPACITY_ALLOW_RECEIPT}>)
+    set_target_properties(ue_capacity_host PROPERTIES OUTPUT_NAME "universal-engine-capacity-host")
+    ue_enable_warnings(ue_capacity_host)
+endif()
+
 if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
     include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeAbi.cmake")
     if(BUILD_TESTING)
-        add_library(ue_capacity_native SHARED app/integrations/CapacityNative.c)
-        target_include_directories(ue_capacity_native PRIVATE include)
-        target_compile_definitions(ue_capacity_native PRIVATE UE_ABI_EXPORT_EXTENSION)
-        set_target_properties(ue_capacity_native PROPERTIES C_VISIBILITY_PRESET hidden)
-        ue_configure_abi_c(ue_capacity_native "${UE_WARNINGS_AS_ERRORS}")
-
-        add_executable(ue_capacity_external app/integrations/CapacityExternal.cpp)
-        target_link_libraries(ue_capacity_external PRIVATE ue::core)
-        if(WIN32)
-            target_link_libraries(ue_capacity_external PRIVATE advapi32)
-        endif()
-        ue_enable_warnings(ue_capacity_external)
-
         add_executable(ue_capacity_tests tests/CapacityProducerTests.cpp)
         target_link_libraries(ue_capacity_tests PRIVATE ue_host_support ue_capacity_native)
         target_compile_definitions(ue_capacity_tests PRIVATE UE_ABI_IMPORT_EXTENSION)
@@ -118,7 +159,20 @@ if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
         endif()
         ue_enable_warnings(ue_capacity_mixed_fixture)
         add_dependencies(ue_capacity_mixed_fixture ue_capacity_native ue_capacity_external)
+        set(capacity_policy_control "")
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            add_executable(ue_capacity_policy_control app/integrations/CapacityDeployment.cpp)
+            target_link_libraries(ue_capacity_policy_control PRIVATE ue_host_support OpenSSL::Crypto)
+            target_compile_definitions(ue_capacity_policy_control PRIVATE
+                UE_CAPACITY_NATIVE_SHA256="" UE_CAPACITY_EXTERNAL_SHA256=""
+                UE_CAPACITY_APPROVAL="" UE_CAPACITY_ALLOW_RECEIPT=0)
+            ue_enable_warnings(ue_capacity_policy_control)
+            add_dependencies(ue_capacity_mixed_fixture ue_capacity_policy_control)
+            set(capacity_policy_control
+                "-DUE_POLICY_CONTROL=$<TARGET_FILE:ue_capacity_policy_control>")
+        endif()
         add_test(NAME ue.capacity_mixed COMMAND "${CMAKE_COMMAND}"
+            ${capacity_policy_control}
             "-DUE_FIXTURE=$<TARGET_FILE:ue_capacity_mixed_fixture>"
             "-DUE_NATIVE=$<TARGET_FILE:ue_capacity_native>"
             "-DUE_EXTERNAL=$<TARGET_FILE:ue_capacity_external>"
