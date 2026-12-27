@@ -191,13 +191,11 @@ namespace
         Check(definition && definition->Graph && definition->Graph->Nodes().size() == 2 &&
               definition->Graph->Connections().size() == 3 &&
               definition->Interface->Declarations->Properties().size() == 2);
-        Check(&definition->Graph->Nodes()[0].Contract.Signature() ==
-              &definitions.Pure.Signature());
+        Check(&definition->Graph->Nodes()[0].Contract.Signature() == &definitions.Pure.Signature());
         Check(definition->Interface->Signature.Inputs().front().Representation() ==
               &definitions.Rep);
         Check(definition->Interface->Declarations->Find(
-            EContractPropertyKind::Effect,
-            Take(ContractPropertyId::Parse("demo.effect"))));
+            EContractPropertyKind::Effect, Take(ContractPropertyId::Parse("demo.effect"))));
         Check(!structure->Boolean);
 
         // Reuse the same leaf sequence as body and finalizer and then use the
@@ -206,18 +204,17 @@ namespace
         composed.replace(composed.find(R"("entry":"run")"),
                          std::string_view{R"("entry":"run")"}.size(), R"("entry":"root")");
         composed.resize(composed.size() - 2);
-        composed +=
-            R"(,{"name":"repeat","kind":"repetition","max_iterations":2,)"
-            R"("predicate":{"input":"input","op":"less_than",)"
-            R"("constant":{"type":"uint64","value":"42"}},)"
-            R"("body":{"definition":"run","inputs":{"input":"input"},)"
-            R"("outputs":{"input":"output"}},)"
-            R"("finalizer":{"definition":"run","inputs":{"input":"input"},)"
-            R"("outputs":{"output":"output"}}},)"
-            R"({"name":"root","kind":"graph","nodes":[{"name":"one","definition":"repeat",)"
-            R"("inputs":{"input":{"input":"input"}}},{"name":"two","definition":"repeat",)"
-            R"("inputs":{"input":{"node":"one","output":"output"}}}],)"
-            R"("outputs":{"output":{"node":"two","output":"output"}}}]})";
+        composed += R"(,{"name":"repeat","kind":"repetition","max_iterations":2,)"
+                    R"("predicate":{"input":"input","op":"less_than",)"
+                    R"("constant":{"type":"uint64","value":"42"}},)"
+                    R"("body":{"definition":"run","inputs":{"input":"input"},)"
+                    R"("outputs":{"input":"output"}},)"
+                    R"("finalizer":{"definition":"run","inputs":{"input":"input"},)"
+                    R"("outputs":{"output":"output"}}},)"
+                    R"({"name":"root","kind":"graph","nodes":[{"name":"one","definition":"repeat",)"
+                    R"("inputs":{"input":{"input":"input"}}},{"name":"two","definition":"repeat",)"
+                    R"("inputs":{"input":{"node":"one","output":"output"}}}],)"
+                    R"("outputs":{"output":{"node":"two","output":"output"}}}]})";
         const auto composedPlan = Take(host::ParseCompositionPlan(composed));
         const auto chosen = Take(host::SelectCompositionPlan(profile, composedPlan, 4));
         const auto compiled = Take(host::CompileCompositionStructure(composedPlan, chosen));
@@ -230,10 +227,8 @@ namespace
               repetition->PredicateInterface->Signature.Outputs().front().Representation() ==
                   compiled->Boolean.get());
         Check(root->Graph->Nodes().size() == 2 &&
-              &root->Graph->Nodes()[0].Contract.Signature() ==
-                  &repetition->Interface->Signature &&
-              &root->Graph->Nodes()[1].Contract.Signature() ==
-                  &repetition->Interface->Signature &&
+              &root->Graph->Nodes()[0].Contract.Signature() == &repetition->Interface->Signature &&
+              &root->Graph->Nodes()[1].Contract.Signature() == &repetition->Interface->Signature &&
               root->Interface->Declarations->Properties().size() == 2);
 
         const auto refuse = [&](std::string_view before, std::string_view after, host::ECode code)

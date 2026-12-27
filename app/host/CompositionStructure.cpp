@@ -75,12 +75,13 @@ namespace ue::host
                 {
                     if (property.Kind() == EContractPropertyKind::Guarantee)
                         continue;
-                    const auto found = std::ranges::find_if(
-                        properties, [&](const SProperty& entry)
-                        {
-                            return entry.Property->Kind() == property.Kind() &&
-                                   entry.Property->Id() == property.Id();
-                        });
+                    const auto found =
+                        std::ranges::find_if(properties,
+                                             [&](const SProperty& entry)
+                                             {
+                                                 return entry.Property->Kind() == property.Kind() &&
+                                                        entry.Property->Id() == property.Id();
+                                             });
                     if (found == properties.end())
                         properties.push_back({&property, property.Requirement()});
                     else
@@ -100,10 +101,11 @@ namespace ue::host
             return result;
         }
 
-        TResult<std::unique_ptr<SCompiledContract>>
-        Contract(std::string_view id, SVersion version, const NativeRepresentation& input,
-                 const NativeRepresentation& output, std::string_view outputName,
-                 std::span<const ContractView> children)
+        TResult<std::unique_ptr<SCompiledContract>> Contract(std::string_view id, SVersion version,
+                                                             const NativeRepresentation& input,
+                                                             const NativeRepresentation& output,
+                                                             std::string_view outputName,
+                                                             std::span<const ContractView> children)
         {
             auto properties = Properties(children);
             if (!properties)
@@ -155,8 +157,8 @@ namespace ue::host
             auto representationId = information::RepresentationId::Parse("ue.host.boolean");
             if (!semanticId || !representationId)
                 return std::unexpected(Invalid);
-            auto semantic = information::SemanticTypeDescriptor::Create(std::move(*semanticId),
-                                                                        {1, 0, 0});
+            auto semantic =
+                information::SemanticTypeDescriptor::Create(std::move(*semanticId), {1, 0, 0});
             if (!semantic)
                 return std::unexpected(semantic.error());
             auto descriptor = information::RepresentationDescriptor::Create(
@@ -168,8 +170,8 @@ namespace ue::host
         }
 
         constexpr comp::SCompositionLimits Limits{MaximumPlanNodes, MaximumPlanConnections,
-                                                   MaximumPlanPorts, MaximumPlanIdentifierBytes,
-                                                   MaximumPlanProperties};
+                                                  MaximumPlanPorts, MaximumPlanIdentifierBytes,
+                                                  MaximumPlanProperties};
 
         // The parser bounds declared node/connection counts. Charge actual
         // canonical contract occurrences, including private generated variants,
@@ -351,8 +353,8 @@ namespace ue::host
                 }
                 links.push_back({Source(definition.Output),
                                  {comp::EPortRole::CompositionOutput, "", "output"}});
-                auto interface = Contract(Id(index, "result"), Plan_.Version, rep, rep, "output",
-                                          views);
+                auto interface =
+                    Contract(Id(index, "result"), Plan_.Version, rep, rep, "output", views);
                 if (!interface)
                     return std::unexpected(interface.error());
                 owner.Interface = std::move(*interface);
@@ -372,8 +374,8 @@ namespace ue::host
                                                    parent.First == definition.Name;
                                         }))
                 {
-                    auto state = Contract(Id(index, "state"), Plan_.Version, rep, rep, "input",
-                                          views);
+                    auto state =
+                        Contract(Id(index, "state"), Plan_.Version, rep, rep, "input", views);
                     if (!state)
                         return std::unexpected(state.error());
                     owner.StateInterface = std::move(*state);
@@ -415,14 +417,14 @@ namespace ue::host
                 }
                 const auto* a = Result_->Definitions[*first];
                 const auto* b = Result_->Definitions[*second];
-                const auto* firstContract =
-                    definition.Kind == EPlanKind::Repetition ? a->StateInterface.get()
-                                                            : a->Interface.get();
+                const auto* firstContract = definition.Kind == EPlanKind::Repetition
+                                                ? a->StateInterface.get()
+                                                : a->Interface.get();
                 if (!firstContract)
                     return std::unexpected(Invalid);
                 const std::array children{*firstContract->View, *b->Interface->View};
-                auto interface = Contract(Id(index, "result"), Plan_.Version, rep, rep, "output",
-                                          children);
+                auto interface =
+                    Contract(Id(index, "result"), Plan_.Version, rep, rep, "output", children);
                 if (!interface)
                     return std::unexpected(interface.error());
                 owner.Interface = std::move(*interface);
