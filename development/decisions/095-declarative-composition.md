@@ -246,3 +246,26 @@ Address the MSVC C6011 finding with an explicit guard before the
 compiled-definition dereference. Apply the preceding exact formatter
 diff. The correction requires actual hosted requalification; it is
 not proof that no additional native-session defect exists.
+
+## Ninth implementation increment — command boundary and bounded progress
+
+Expose the approved validate and compose command shapes. Read the typed
+run request separately and start its monotonic budget on command entry,
+before reading the plan or optional configuration. Validation is passive
+against the declared profile and structural compiler, with no environment
+start, trust decision, activation or permission grant. Composition uses
+one existing runner and emits one record. Keep the original invoke
+record unchanged. For the new commands include structural validity,
+completed producer leaves (excluding host predicates), completed loop
+iterations, producer/effect counts and a bounded numeric failure path.
+Control child positions are 0 for predicate, 1 for body/true, and 2 for
+finalizer/false. A sequence failure appends its node index when present.
+
+Collect progress using private M07 observation without adding a public
+callable API or changing the existing public result structures. Counts
+include successful M07 work reported by returned child outcomes;
+unreturned child progress after an exception is not inferred. Effect
+counts remain independent of successful invocation counts. This is
+critical installed-header work and requires full qualification. Exact
+cross-process output, complete acceptance, fault and resource controls
+and hosted evidence remain outstanding.

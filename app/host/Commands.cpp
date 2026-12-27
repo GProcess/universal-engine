@@ -1,5 +1,7 @@
 #include "Commands.hpp"
 
+#include "CompositionNative.hpp"
+
 #include <algorithm>
 
 #include <ue/Version.hpp>
@@ -30,6 +32,9 @@ namespace
     constexpr NativeStringView List = L"list";
     constexpr NativeStringView Activate = L"activate";
     constexpr NativeStringView Invoke = L"invoke";
+    constexpr NativeStringView Validate = L"validate";
+    constexpr NativeStringView Compose = L"compose";
+    constexpr NativeStringView Plan = L"--plan";
     constexpr NativeStringView Request = L"--request";
     constexpr NativeStringView Profile = L"--profile";
 #else
@@ -42,6 +47,9 @@ namespace
     constexpr NativeStringView List = "list";
     constexpr NativeStringView Activate = "activate";
     constexpr NativeStringView Invoke = "invoke";
+    constexpr NativeStringView Validate = "validate";
+    constexpr NativeStringView Compose = "compose";
+    constexpr NativeStringView Plan = "--plan";
     constexpr NativeStringView Request = "--request";
     constexpr NativeStringView Profile = "--profile";
 #endif
@@ -72,7 +80,10 @@ namespace
                 "  universal-engine-host inspect --metadata PATH\n"
                 "  universal-engine-host list [--config PATH]\n"
                 "  universal-engine-host activate --profile ID [--config PATH]\n"
-                "  universal-engine-host invoke --profile ID --request PATH [--config PATH]\n",
+                "  universal-engine-host invoke --profile ID --request PATH [--config PATH]\n"
+                "  universal-engine-host validate --profile ID --plan PATH [--config PATH]\n"
+                "  universal-engine-host compose --profile ID --plan PATH --request PATH "
+                "[--config PATH]\n",
                 stdout) == EOF)
         {
             return Fail("Error: output failed.\n");
@@ -187,7 +198,8 @@ namespace
 
     ECode DocumentError(std::error_code error, ECode fallback)
     {
-        return error == std::errc::file_too_large || error == std::errc::not_enough_memory
+        return error == std::errc::file_too_large || error == std::errc::not_enough_memory ||
+                       error == std::errc::value_too_large
                    ? ECode::LimitExceeded
                    : fallback;
     }
@@ -247,9 +259,100 @@ namespace
         return result;
     }
 
+    SCompositionOutcome CompositionCommand(int argc, NativeChar* argv[],
+                                           std::span<const SProfile> profiles, bool validate)
+    {
+        const auto start = Clock::now();
+        const int next = validate ? 6 : 8;
+        SCompositionOutcome result;
+        auto& status = result.Status;
+        const auto refuse = [&](ECode code, EPhase phase)
+        {
+            status.Fail(code, phase);
+            return result;
+        };
+        if ((argc != next && argc != next + 2) ||
+            NativeStringView{argv[2]} != Profile || !*argv[3] ||
+            NativeStringView{argv[4]} != Plan || !*argv[5] ||
+            (!validate && (NativeStringView{argv[6]} != Request || !*argv[7])) ||
+            (argc == next + 2 &&
+             (NativeStringView{argv[next]} != Config || !*argv[next + 1])))
+            return refuse(ECode::InvalidArguments, EPhase::Command);
+
+        std::optional<SCompositionRequest> request;
+        std::optional<SDeadline> deadline;
+        if (!validate)
+        {
+            const auto bytes = ReadDocument(argv[7], MaximumDocumentBytes);
+            if (!bytes)
+                return refuse(DocumentError(bytes.error(), ECode::IoError), EPhase::Request);
+            auto parsed = ParseCompositionRequest(*bytes);
+            if (!parsed)
+                return refuse(DocumentError(parsed.error(), ECode::InvalidRequest), EPhase::Request);
+            const auto budget = std::chrono::milliseconds{parsed->TimeoutMs};
+            if (start > Clock::time_point::max() - budget)
+                return refuse(ECode::LimitExceeded, EPhase::Request);
+            deadline.emplace(SDeadline{start + budget});
+            request.emplace(std::move(*parsed));
+        }
+        const auto inTime = [&](EPhase phase)
+        {
+            return !deadline || status.CheckDeadline(*deadline, phase);
+        };
+        if (!inTime(EPhase::Request))
+            return result;
+        const auto bytes = ReadDocument(argv[5], MaximumPlanBytes);
+        if (!bytes)
+            status.Fail(DocumentError(bytes.error(), ECode::IoError), EPhase::Request);
+        if (!inTime(EPhase::Request) || !bytes)
+            return result;
+        const auto plan = ParseCompositionPlan(*bytes);
+        if (!plan)
+            status.Fail(DocumentError(plan.error(), ECode::InvalidRequest), EPhase::Request);
+        if (!inTime(EPhase::Request) || !plan)
+            return result;
+
+        Configuration config;
+        if (argc == next + 2)
+        {
+            const auto file = ReadDocument(argv[next + 1], MaximumDocumentBytes);
+            if (!file)
+                status.Fail(DocumentError(file.error(), ECode::IoError), EPhase::Config);
+            else
+            {
+                const auto parsed = ParseConfiguration(*file);
+                if (!parsed)
+                    status.Fail(DocumentError(parsed.error(), ECode::InvalidConfig), EPhase::Config);
+                else
+                    config = *parsed;
+            }
+            if (!inTime(EPhase::Config) || status.Code != ECode::Ok)
+                return result;
+        }
+        const auto selected = SelectProfile(argv[3], profiles);
+        if (!selected)
+            status.Fail(selected.error(), EPhase::Selection);
+        if (!inTime(EPhase::Selection) || !selected)
+            return result;
+        if (validate)
+            return ValidateComposition(**selected, *plan, config.MaxContributions());
+
+        Environment environment{config};
+        if (!environment.Start())
+            return refuse(ECode::InternalError, EPhase::Activation);
+        result = ComposeRequest(environment, **selected, *plan, *request, *deadline);
+        if (!environment.Stop())
+        {
+            status.Cleanup = ECleanup::Unconfirmed;
+            status.Fail(ECode::CleanupFailed, EPhase::Cleanup);
+        }
+        return result;
+    }
+
     // Only closed vocabulary and a validated decimal scalar can reach stdout.
     // Keep an allocation-independent error path even when parsing failed.
-    int WriteOutcome(const SOutcome& result) noexcept
+    int WriteOutcome(const SOutcome& result, const SCompositionOutcome* composition = nullptr,
+                     bool validate = false) noexcept
     {
         constexpr std::array codes{"ok",
                                    "invalid_arguments",
@@ -277,9 +380,11 @@ namespace
         static_assert(effects.size() == static_cast<std::size_t>(EEffect::Unknown) + 1);
         static_assert(cleanups.size() == static_cast<std::size_t>(ECleanup::Unconfirmed) + 1);
         const auto boolean = [](bool value) { return value ? "true" : "false"; };
-        const bool ok = result.Code == ECode::Ok && result.Output.has_value();
+        const bool ok = result.Code == ECode::Ok &&
+                        (validate ? composition && composition->StructurallyValid
+                                  : result.Output.has_value());
         char output[96] = "null";
-        if (ok)
+        if (ok && !validate)
         {
             const int size = std::snprintf(
                 output, sizeof output, R"({"output":{"type":"uint64","value":"%)" PRIu64 R"("}})",
@@ -287,14 +392,12 @@ namespace
             if (size < 0 || static_cast<std::size_t>(size) >= sizeof output)
                 return EXIT_FAILURE;
         }
-        char record[512];
-        static_assert(sizeof record <= 4096);
+        char record[4096];
         const int length = std::snprintf(
             record, sizeof record,
             R"({"schema":1,"ok":%s,"code":"%s","phase":"%s","deadline_expired":%s,)"
             R"("native_code_may_have_run":%s,"producer_called":%s,"managed_effect":"%s",)"
-            R"("cleanup":"%s","outputs":%s})"
-            "\n",
+            R"("cleanup":"%s","outputs":%s)",
             boolean(ok), codes[static_cast<std::size_t>(result.Code)],
             phases[static_cast<std::size_t>(result.Phase)], boolean(result.DeadlineExpired),
             boolean(result.NativeCodeMayHaveRun), boolean(result.ProducerCalled),
@@ -302,12 +405,40 @@ namespace
             cleanups[static_cast<std::size_t>(result.Cleanup)], output);
         if (length <= 0 || static_cast<std::size_t>(length) >= sizeof record)
             return EXIT_FAILURE;
+        std::size_t used = static_cast<std::size_t>(length);
+        const auto append = [&](const char* format, auto... args)
+        {
+            const auto remaining = sizeof record - used;
+            const auto count = std::snprintf(record + used, remaining, format, args...);
+            if (count < 0 || static_cast<std::size_t>(count) >= remaining)
+                return false;
+            used += static_cast<std::size_t>(count);
+            return true;
+        };
+        if (composition)
+        {
+            if (composition->FailurePathSize > composition->FailurePath.size() ||
+                !append(R"(,"command":"%s","structurally_valid":%s,"completed_leaves":%zu,)"
+                        R"("completed_iterations":%zu,"producer_calls":%zu,"effects_entered":%zu,)"
+                        R"("effects_completed":%zu,"failure_path":[)",
+                        validate ? "validate" : "compose", boolean(composition->StructurallyValid),
+                        composition->CompletedLeaves, composition->CompletedIterations,
+                        composition->ProducerCalls, composition->EffectsEntered,
+                        composition->EffectsCompleted))
+                return EXIT_FAILURE;
+            for (std::size_t index = 0; index < composition->FailurePathSize; ++index)
+                if (!append("%s%zu", index ? "," : "", composition->FailurePath[index]))
+                    return EXIT_FAILURE;
+            if (!append("]"))
+                return EXIT_FAILURE;
+        }
+        if (!append("}\n"))
+            return EXIT_FAILURE;
 #ifdef _WIN32
         if (_setmode(_fileno(stdout), _O_BINARY) == -1)
             return EXIT_FAILURE;
 #endif
-        const auto size = static_cast<std::size_t>(length);
-        const bool written = std::fwrite(record, 1, size, stdout) == size;
+        const bool written = std::fwrite(record, 1, used, stdout) == used;
         const bool flushed = std::fflush(stdout) == 0 && !std::ferror(stdout);
         return written && flushed && ok ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -354,6 +485,23 @@ namespace ue::host
             if (argc <= 1)
                 return PrintHelp();
             const NativeStringView command{argv[1]};
+            if (command == Validate || command == Compose)
+            {
+                SCompositionOutcome result;
+                try
+                {
+                    result = CompositionCommand(argc, argv, profiles, command == Validate);
+                }
+                catch (const std::bad_alloc&)
+                {
+                    result.Status.Fail(ECode::LimitExceeded, EPhase::Command);
+                }
+                catch (...)
+                {
+                    result.Status.Fail(ECode::InternalError, EPhase::Command);
+                }
+                return WriteOutcome(result.Status, &result, command == Validate);
+            }
             if (command == Invoke)
             {
                 try

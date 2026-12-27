@@ -68,7 +68,8 @@ namespace ue::host
         [[nodiscard]] composition::RecursiveResult
         Execute(contract::ArgumentSequenceView inputs,
                 std::span<const composition::ComposedScope> scopes,
-                composition::SSequenceControl control = {}) const;
+                composition::SSequenceControl control = {}, std::size_t* leaves = nullptr,
+                std::size_t* iterations = nullptr) const;
 
     private:
         friend class ExecutionCompiler;

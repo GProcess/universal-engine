@@ -554,6 +554,8 @@ namespace
                       << ", output=" << status.Output.value_or(0)
                       << ", producer calls=" << outcome.ProducerCalls
                       << ", completed=" << outcome.CompletedInvocations
+                      << ", leaves=" << outcome.CompletedLeaves
+                      << ", iterations=" << outcome.CompletedIterations
                       << ", effects entered=" << outcome.EffectsEntered
                       << ", effects completed=" << outcome.EffectsCompleted
                       << ", plan admissions=" << probe.Plans << ", node admissions=" << probe.Nodes
@@ -586,6 +588,8 @@ namespace
                   status.Cleanup == host::ECleanup::Complete && status.ProducerCalled &&
                   outcome.ProducerCalls == (scalar ? 3u : 1u) &&
                   outcome.CompletedInvocations == (scalar ? 6u : 1u) &&
+                  outcome.CompletedLeaves == (scalar ? 3u : 1u) &&
+                  outcome.CompletedIterations == (scalar ? 2u : 0u) &&
                   outcome.EffectsEntered == (scalar ? 0u : 1u) &&
                   outcome.EffectsCompleted == outcome.EffectsEntered &&
                   control.Effects == outcome.EffectsCompleted &&

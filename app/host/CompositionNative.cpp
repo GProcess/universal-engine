@@ -419,6 +419,7 @@ namespace ue::host
             if (!structure)
                 return Refuse(ErrorCode(structure.error(), ECode::Incompatible), EPhase::Selection);
             Structure_ = std::move(*structure);
+            Result_.StructurallyValid = true;
             const auto policy = Profile_.Composition;
             if (!policy.Plan || !policy.Node || !Profile_.Invocation.Admit)
                 return Refuse(ECode::Denied, EPhase::Admission);
@@ -546,7 +547,8 @@ namespace ue::host
             }
             const std::array inputs{contract::SNamedArgument{"input", *input}};
             const auto result =
-                (*executable)->Execute(inputs, (*scopes)->Views(), {{}, Deadline_.End});
+                (*executable)->Execute(inputs, (*scopes)->Views(), {{}, Deadline_.End},
+                                       &Result_.CompletedLeaves, &Result_.CompletedIterations);
             if (!result)
             {
                 const auto& failure = result.error();
@@ -554,6 +556,29 @@ namespace ue::host
                 Result_.FailurePathSize = std::min(failure.Path.size(), Result_.FailurePath.size());
                 std::copy_n(failure.Path.begin(), Result_.FailurePathSize,
                             Result_.FailurePath.begin());
+                const auto append = [&](std::size_t node)
+                {
+                    if (Result_.FailurePathSize < Result_.FailurePath.size())
+                        Result_.FailurePath[Result_.FailurePathSize++] = node;
+                };
+                if (const auto* sequence = std::get_if<comp::SSequenceFailure>(&failure.Child))
+                {
+                    if (sequence->Node != comp::NoNode)
+                        append(sequence->Node);
+                }
+                else if (const auto* control = std::get_if<comp::SControlFailure>(&failure.Child))
+                {
+                    using enum comp::EControlPhase;
+                    if (control->Phase == Predicate)
+                        append(0);
+                    else if (control->Phase == Body ||
+                             (control->Phase == Branch && control->Branch.value_or(false)))
+                        append(1);
+                    else if (control->Phase == Finalizer || control->Phase == Branch)
+                        append(2);
+                    if (control->Child && control->Child->Node != comp::NoNode)
+                        append(control->Child->Node);
+                }
                 Result_.Status.Fail(ErrorCode(failure.Error, ECode::InvocationFailed),
                                     EPhase::Execution);
                 return;
@@ -578,6 +603,26 @@ namespace ue::host
         std::unique_ptr<SCompiledStructure> Structure_;
         SCompositionOutcome Result_;
     };
+
+    SCompositionOutcome ValidateComposition(const SProfile& profile,
+                                            const SCompositionPlan& plan,
+                                            std::size_t maxContributions) noexcept
+    {
+        SCompositionOutcome result;
+        const auto selection = SelectCompositionPlan(profile, plan, maxContributions);
+        if (!selection)
+            result.Status.Fail(selection.error(), EPhase::Selection);
+        else
+        {
+            const auto compiled = CompileCompositionStructure(plan, *selection);
+            if (!compiled)
+                result.Status.Fail(ErrorCode(compiled.error(), ECode::Incompatible),
+                                   EPhase::Selection);
+            else
+                result.StructurallyValid = true;
+        }
+        return result;
+    }
 
     SCompositionOutcome ComposeRequest(Environment& environment, const SProfile& profile,
                                        const SCompositionPlan& plan,

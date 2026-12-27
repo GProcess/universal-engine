@@ -13,6 +13,11 @@
 #include <variant>
 #include <vector>
 
+namespace ue::host
+{
+    class ExecutableComposition;
+}
+
 namespace ue::composition
 {
     struct SComposedEndpoint;
@@ -166,7 +171,28 @@ namespace ue::composition
                 SComposedPolicy policy, std::span<const ComposedScope> scopes,
                 SRecursiveLimits limits, SSequenceControl control = {})
         {
+            return ExecuteObserved(binding, endpoint, inputs, policy, scopes, limits, control,
+                                   nullptr, nullptr);
+        }
+
+    private:
+        friend class ue::host::ExecutableComposition;
+
+        // Private optional-host observation, without changing the existing
+        // public execution result or its semantics.
+        static RecursiveResult ExecuteObserved(
+            const contributions::ContributionBinding& binding, const SComposedEndpoint& endpoint,
+            contract::ArgumentSequenceView inputs, SComposedPolicy policy,
+            std::span<const ComposedScope> scopes, SRecursiveLimits limits,
+            SSequenceControl control, std::size_t* leaves, std::size_t* iterations)
+        {
             RecursiveExecution call{scopes, limits, control};
+            call.Leaves_ = leaves;
+            call.Iterations_ = iterations;
+            if (leaves)
+                *leaves = 0;
+            if (iterations)
+                *iterations = 0;
             if (const auto checked = call.Prepare(binding, endpoint, policy); !checked)
             {
                 return std::unexpected(checked.error());
@@ -182,7 +208,6 @@ namespace ue::composition
             return std::move(call.Result_);
         }
 
-    private:
         using Arguments = std::vector<contract::SNamedArgument>;
         using Failure = std::unexpected<SRecursiveFailure>;
         using Checked = std::expected<void, SRecursiveFailure>;
@@ -476,9 +501,13 @@ namespace ue::composition
             if (!result)
             {
                 Result_.Completed_ += result.error().CompletedNodes;
+                if (Leaves_)
+                    *Leaves_ += result.error().CompletedNodes;
                 return Fail(ERecursivePhase::Child, result.error().Error, result.error());
             }
             Result_.Completed_ += body.Plan.get().Steps().size();
+            if (Leaves_)
+                *Leaves_ += body.Plan.get().Steps().size();
             const auto args = result->Arguments();
             Arguments outputs{args.begin(), args.end()};
             Result_.Owners_.emplace_back(std::move(*result));
@@ -488,14 +517,22 @@ namespace ue::composition
         [[nodiscard]] std::expected<Arguments, SRecursiveFailure>
         RunBody(const SComposedControl& body, contract::ArgumentSequenceView inputs)
         {
-            auto result = body.Plan.get().ExecuteScoped(
-                inputs, body.Policy, std::get<SControlScopes>(Scopes_[ScopeIndex_++]), Control_);
+            std::size_t predicates = 0;
+            auto result = body.Plan.get().ExecuteImpl(
+                inputs, body.Policy, Control_, std::get<SControlScopes>(Scopes_[ScopeIndex_++]),
+                Leaves_ ? &predicates : nullptr);
+            const auto completed =
+                result ? result->CompletedInvocations() : result.error().CompletedInvocations;
+            if (Leaves_)
+                *Leaves_ += completed - predicates;
+            if (Iterations_)
+                *Iterations_ += result ? result->CompletedIterations()
+                                       : result.error().CompletedIterations;
+            Result_.Completed_ += completed;
             if (!result)
             {
-                Result_.Completed_ += result.error().CompletedInvocations;
                 return Fail(ERecursivePhase::Child, result.error().Error, result.error());
             }
-            Result_.Completed_ += result->CompletedInvocations();
             const auto args = result->Arguments();
             Arguments outputs{args.begin(), args.end()};
             Result_.Owners_.emplace_back(std::move(*result));
@@ -574,5 +611,7 @@ namespace ue::composition
         std::vector<std::size_t> Path_;
         std::vector<const SComposedEndpoint*> Active_;
         RecursiveOutputs Result_;
+        std::size_t* Leaves_ = nullptr;
+        std::size_t* Iterations_ = nullptr;
     };
 } // namespace ue::composition
