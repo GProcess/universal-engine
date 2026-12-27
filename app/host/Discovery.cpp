@@ -74,6 +74,32 @@ namespace ue::host
         return true;
     }
 
+    ECode DiscoveryCode(EDiscoveryError failure) noexcept
+    {
+        using enum EDiscoveryError;
+        switch (failure)
+        {
+        case None:
+            return ECode::Ok;
+        case Deadline:
+            return ECode::DeadlineExceeded;
+        case Resources:
+        case Capacity:
+            return ECode::LimitExceeded;
+        case Trust:
+            return ECode::Denied;
+        case Inventory:
+        case Incompatible:
+        case Dependencies:
+        case Verification:
+            return ECode::Incompatible;
+        case Observation:
+            return ECode::InternalError;
+        default:
+            return ECode::ActivationFailed;
+        }
+    }
+
     SDiscoveryReport Discovery::Run(Environment& environment, const SProfile& profile,
                                     Visitor visitor, void* context,
                                     const SDeadline* deadline) noexcept

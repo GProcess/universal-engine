@@ -201,3 +201,33 @@ scope behavior and live native dispatch, plan/node admission, session
 outcome, commands and full acceptance still remain outstanding.
 Apply the exact formatter diff of the preceding candidate. Hosted
 compilation and test evidence for this increment remain pending.
+
+## Seventh implementation increment — one native session and live admission
+
+The composition runner checks the exact request identity, selects and
+compiles the declared plan, and requires independent trusted plan and
+node admission in addition to the existing producer admission. The
+plan is admitted before staging. One Discovery visitor acquires all
+declared live leases, builds the private endpoints and issues explicit
+call-site scopes. The environment is busy throughout execution and
+supports revocation of the active composition scope.
+
+A private application-only friend adapter reuses NativePublication's
+guarded dispatch and the existing ProtectedEffectAccess of the M07
+invocation. The two installed headers change only private internals;
+there is no new public callable API or ABI. The guarded dispatch
+rechecks trust and producer admission, then current authority before
+producer entry. Each protected effect uses the same mediated access
+and the existing exact mapping; no scope is captured by an endpoint.
+A producer call can enter its mapped effect at most once. Independent
+producer and effect counts, first failure and cleanup are observed,
+and no result or borrowed association survives the visitor.
+
+Isolated native tests exercise the 40-to-43 repetition, one protected
+call, revoked authority and denied plan admission with independent
+native entry and effect counts. The preceding candidate's reference
+formatter diff is included. This changes critical private dispatch
+and requires full V1 and distribution qualification. Bounded complete
+failure/iteration reporting, CLI integration, all acceptance and
+resource controls, actual hosted results and independent audits remain
+outstanding. Do not merge this intermediate candidate.

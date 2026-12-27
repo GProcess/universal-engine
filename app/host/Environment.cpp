@@ -1,5 +1,7 @@
 #include "Environment.hpp"
 
+#include "CompositionSession.hpp"
+
 #include <array>
 #include <expected>
 #include <system_error>
@@ -72,6 +74,11 @@ namespace ue::host
 
     void Environment::RetireAuthority() noexcept
     {
+        if (ActiveCompositionScopes_)
+        {
+            ActiveCompositionScopes_->Revoke();
+            ActiveCompositionScopes_ = nullptr;
+        }
         if (ActiveAuthority_)
         {
             static_cast<void>(ActiveAuthority_->Revoker.Revoke());
@@ -81,6 +88,11 @@ namespace ue::host
 
     TResult<void> Environment::RevokeActiveAuthority() noexcept
     {
+        if (State_ == EEnvironmentState::Invoking && ActiveCompositionScopes_)
+        {
+            ActiveCompositionScopes_->Revoke();
+            return {};
+        }
         if (State_ != EEnvironmentState::Invoking || !ActiveAuthority_)
         {
             return std::unexpected(make_error_code(EErrorCode::InvalidState));

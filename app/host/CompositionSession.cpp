@@ -14,9 +14,9 @@ namespace ue::host
         const auto TooLarge = std::make_error_code(std::errc::value_too_large);
     } // namespace
 
-    TResult<CompositionLeases>
-    AcquireCompositionLeases(Discovery& session, const SPlanSelection& selection,
-                             const SDeadline* deadline) noexcept
+    TResult<CompositionLeases> AcquireCompositionLeases(Discovery& session,
+                                                        const SPlanSelection& selection,
+                                                        const SDeadline* deadline) noexcept
     {
         try
         {
@@ -42,8 +42,8 @@ namespace ue::host
                     return std::unexpected(binding.error());
                 if (const auto checked = CheckSelectedBinding(leaf.Selected, *binding); !checked)
                     return std::unexpected(checked.error());
-                owners.push_back(std::make_unique<SLeasedCompositionLeaf>(
-                    leaf, std::move(*lease), *binding));
+                owners.push_back(
+                    std::make_unique<SLeasedCompositionLeaf>(leaf, std::move(*lease), *binding));
             }
             if (deadline && deadline->Expired())
                 return std::unexpected(TimedOut);
@@ -143,7 +143,8 @@ namespace ue::host
         TResult<SequenceScopes> Sequence(std::size_t index, bool enabled)
         {
             const auto& definition = Plan_.Definitions[index];
-            if (definition.Kind != EPlanKind::Sequence || definition.Nodes.size() > MaximumPlanNodes)
+            if (definition.Kind != EPlanKind::Sequence ||
+                definition.Nodes.size() > MaximumPlanNodes)
                 return std::unexpected(Invalid);
             const auto count = definition.Nodes.size();
             if (!enabled)
@@ -154,9 +155,9 @@ namespace ue::host
             auto site = std::make_unique<Scopes::SSite>(count);
             for (std::size_t node = 0; node < count; ++node)
             {
-                const auto selected = std::ranges::find_if(
-                    Selection_.Leaves, [&](const SSelectedLeaf& leaf)
-                    { return leaf.Definition == index && leaf.Node == node; });
+                const auto selected =
+                    std::ranges::find_if(Selection_.Leaves, [&](const SSelectedLeaf& leaf)
+                                         { return leaf.Definition == index && leaf.Node == node; });
                 const auto leaf = std::ranges::find_if(
                     Leaves_, [&](const SExecutionLeaf& candidate)
                     { return candidate.Definition == index && candidate.Step.Node == node; });
@@ -171,7 +172,8 @@ namespace ue::host
                     return std::unexpected(Invalid);
                 const auto& mapping = mappings.front();
                 Requests_.push_back({site.get(), node, selected->Selected.Offer,
-                                     &mapping.Operation.get(), &mapping.Requirements.front().get()});
+                                     &mapping.Operation.get(),
+                                     &mapping.Requirements.front().get()});
             }
             const SequenceScopes view{site->Views};
             Result_->Sites_.push_back(std::move(site));
@@ -216,16 +218,16 @@ namespace ue::host
                 const auto second = Find(definition.Second);
                 if (!first || !second)
                     return std::unexpected(Invalid);
-                const bool enabled = definition.Kind != EPlanKind::Repetition ||
-                                     definition.MaxIterations != 0;
+                const bool enabled =
+                    definition.Kind != EPlanKind::Repetition || definition.MaxIterations != 0;
                 auto a = Sequence(*first, enabled);
                 if (!a)
                     return std::unexpected(a.error());
                 auto b = Sequence(*second, true);
                 if (!b)
                     return std::unexpected(b.error());
-                Result_->Views_.emplace_back(composition::SControlScopes{
-                    SequenceScopes{Result_->Empty_.data(), 1}, *a, *b});
+                Result_->Views_.emplace_back(
+                    composition::SControlScopes{SequenceScopes{Result_->Empty_.data(), 1}, *a, *b});
                 break;
             }
             default:
@@ -260,8 +262,7 @@ namespace ue::host
             auto& owner = site.Grants[request.Node];
             owner.emplace(std::move(*grant));
             site.References.push_back(std::cref(owner->Grant));
-            site.Views[request.Node] =
-                authority::AuthorityScopeView{&site.References.back(), 1};
+            site.Views[request.Node] = authority::AuthorityScopeView{&site.References.back(), 1};
             return {};
         }
 
@@ -281,8 +282,8 @@ namespace ue::host
     TResult<std::unique_ptr<CompositionScopes>>
     IssueCompositionScopes(const SCompositionPlan& plan, const SPlanSelection& selection,
                            std::span<const SExecutionLeaf> leaves,
-                           const ExecutableComposition& executable,
-                           const SInvocationPolicy& policy, SDeadline deadline) noexcept
+                           const ExecutableComposition& executable, const SInvocationPolicy& policy,
+                           SDeadline deadline) noexcept
     {
         try
         {

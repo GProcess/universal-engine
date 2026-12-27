@@ -67,31 +67,6 @@ namespace ue::host
             return endpoint.Effects().CheckAuthority(scope);
         }
 
-        ECode DiscoveryCode(EDiscoveryError failure) noexcept
-        {
-            using enum EDiscoveryError;
-            switch (failure)
-            {
-            case None:
-                return ECode::Ok;
-            case Deadline:
-                return ECode::DeadlineExceeded;
-            case Resources:
-            case Capacity:
-                return ECode::LimitExceeded;
-            case Trust:
-                return ECode::Denied;
-            case Inventory:
-            case Incompatible:
-            case Dependencies:
-            case Verification:
-                return ECode::Incompatible;
-            case Observation:
-                return ECode::InternalError;
-            default:
-                return ECode::ActivationFailed;
-            }
-        }
     } // namespace
 
     // One synchronous visitor. No borrowed view, operation, grant or producer

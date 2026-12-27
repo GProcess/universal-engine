@@ -53,8 +53,8 @@ namespace ue::host
         return SSelectedOffer{moduleFound, offerFound};
     }
 
-    TResult<void> CheckSelectedBinding(
-        const SSelectedOffer& selected, const contributions::ContributionBinding& binding) noexcept
+    TResult<void> CheckSelectedBinding(const SSelectedOffer& selected,
+                                       const contributions::ContributionBinding& binding) noexcept
     {
         if (!selected.Module || !selected.Offer)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));

@@ -16,7 +16,7 @@ namespace ue::host
     };
 
     [[nodiscard]] TResult<void> CheckExecutionLeaf(const SExecutionLeaf& leaf,
-                                                    const SSelectedLeaf& selected);
+                                                   const SSelectedLeaf& selected);
 
     struct SCompositionPolicies
     {

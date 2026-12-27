@@ -71,6 +71,6 @@ namespace ue::host
     [[nodiscard]] TResult<std::unique_ptr<CompositionScopes>>
     IssueCompositionScopes(const SCompositionPlan& plan, const SPlanSelection& selection,
                            std::span<const SExecutionLeaf> leaves,
-                           const ExecutableComposition& executable,
-                           const SInvocationPolicy& policy, SDeadline deadline) noexcept;
+                           const ExecutableComposition& executable, const SInvocationPolicy& policy,
+                           SDeadline deadline) noexcept;
 } // namespace ue::host

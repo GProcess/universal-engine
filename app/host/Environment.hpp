@@ -29,6 +29,8 @@ namespace ue::host
         std::chrono::steady_clock::time_point ExpiresAt;
     };
 
+    class CompositionScopes;
+
     // Private application assembly, synchronous and externally synchronized.
     // Resource owners and referenced definitions must outlive each call.
     class Environment final
@@ -65,6 +67,7 @@ namespace ue::host
     private:
         friend class Discovery;
         friend class Invocation;
+        friend class CompositionRun;
         TResult<void> Issue(const authority::EffectBindings& bindings,
                             const SApprovedEffect& approved);
         struct SCallCleanup
@@ -80,5 +83,6 @@ namespace ue::host
         EEnvironmentState State_ = EEnvironmentState::Created;
         std::optional<contributions::ContributionCatalog> Catalog_;
         std::optional<authority::SControlledAuthority> ActiveAuthority_;
+        CompositionScopes* ActiveCompositionScopes_ = nullptr;
     };
 } // namespace ue::host

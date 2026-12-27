@@ -44,6 +44,18 @@ namespace ue::host
         void* Context = nullptr;
     };
 
+    struct SCompositionPlan;
+
+    // Trusted application deployment policy, independent of producer admission.
+    // The operator document can neither supply nor replace these callbacks.
+    struct SCompositionAdmission
+    {
+        bool (*Plan)(const SCompositionPlan&, std::uint64_t, void*) noexcept = nullptr;
+        bool (*Node)(const SCompositionPlan&, std::size_t, std::size_t, const SOffer&,
+                     std::uint64_t, void*) noexcept = nullptr;
+        void* Context = nullptr;
+    };
+
     struct SProfile
     {
         information::ExtensionId Id;
@@ -53,6 +65,7 @@ namespace ue::host
         extension::SNativeEnvironmentPolicy EnvironmentPolicy;
         extension::SActivationPolicy Admission;
         SInvocationPolicy Invocation = {};
+        SCompositionAdmission Composition = {};
     };
 
     struct SListing
@@ -96,6 +109,8 @@ namespace ue::host
         std::size_t RetainedModules = 0;
     };
 
+    [[nodiscard]] ECode DiscoveryCode(EDiscoveryError failure) noexcept;
+
     [[nodiscard]] bool FitsInventory(std::span<const SProfile> profiles,
                                      std::size_t limit) noexcept;
 
@@ -118,6 +133,7 @@ namespace ue::host
 
     private:
         friend class Invocation;
+        friend class CompositionRun;
         struct SSlot
         {
             const SModule* Module;

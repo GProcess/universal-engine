@@ -1,5 +1,6 @@
 #include "../app/host/Commands.hpp"
 #include "../app/host/CompositionExecution.hpp"
+#include "../app/host/CompositionNative.hpp"
 #include "../app/host/CompositionSelection.hpp"
 #include "../app/host/CompositionSession.hpp"
 #include "../app/host/CompositionStructure.hpp"
@@ -86,8 +87,7 @@ namespace
             selection.Leaves.push_back({0, 0, {&module, &module.Offers[0]}});
             selection.Leaves.push_back({1, 0, {&module, &module.Offers[1]}});
             const auto leases = Take(host::AcquireCompositionLeases(discovery, selection));
-            Check(leases.size() == 2 && leases[0]->Lease.View() &&
-                  leases[1]->Lease.View() &&
+            Check(leases.size() == 2 && leases[0]->Lease.View() && leases[1]->Lease.View() &&
                   leases[0]->Binding.Contribution().Descriptor().Origin() == child &&
                   leases[1]->Binding.Contribution().Descriptor().Id().Text() == "demo.protected");
             selection.Leaves[1].Selected.Module = &test.Profile.Modules[1];
@@ -263,11 +263,11 @@ namespace
         const std::array<authority::AuthorityScopeView, 1> empty{};
         const std::array scopes{
             composition::ComposedScope{composition::SControlScopes{empty, empty, empty}}};
-        const auto ownedScopes = Take(host::IssueCompositionScopes(
-            plan, selection, leaves, *executable, {},
-            {host::Clock::now() + std::chrono::minutes{1}}));
-        Check(ownedScopes->Views().size() == 1 &&
-              executable->Validate(ownedScopes->Views()) && calls == 0);
+        const auto ownedScopes =
+            Take(host::IssueCompositionScopes(plan, selection, leaves, *executable, {},
+                                              {host::Clock::now() + std::chrono::minutes{1}}));
+        Check(ownedScopes->Views().size() == 1 && executable->Validate(ownedScopes->Views()) &&
+              calls == 0);
         const auto ownedControl =
             std::get<composition::SControlScopes>(ownedScopes->Views().front());
         Check(ownedControl.Predicate.size() == 1 && ownedControl.First.size() == 1 &&
@@ -281,7 +281,8 @@ namespace
                                   std::size_t expectedCalls, std::size_t completed)
         {
             calls = 0;
-            const auto result = executable->Execute(Inputs(definitions, input), ownedScopes->Views());
+            const auto result =
+                executable->Execute(Inputs(definitions, input), ownedScopes->Views());
             Check(result && result->CompletedInvocations() == completed && calls == expectedCalls);
             const auto outputs = result->Arguments();
             Check(outputs.size() == 1 && outputs.front().Name == "output");
@@ -474,6 +475,103 @@ namespace
 
 #include "HostInvocation.hpp"
 
+namespace
+{
+    struct SCompositionApprovalProbe
+    {
+        std::size_t Plans = 0;
+        std::size_t Nodes = 0;
+        bool Allowed = true;
+    };
+
+    bool AllowPlan(const host::SCompositionPlan&, std::uint64_t, void* context) noexcept
+    {
+        auto& probe = *static_cast<SCompositionApprovalProbe*>(context);
+        ++probe.Plans;
+        return probe.Allowed;
+    }
+
+    bool AllowNode(const host::SCompositionPlan& plan, std::size_t definition, std::size_t node,
+                   const host::SOffer& offer, std::uint64_t, void* context) noexcept
+    {
+        auto& probe = *static_cast<SCompositionApprovalProbe*>(context);
+        ++probe.Nodes;
+        return definition < plan.Definitions.size() &&
+               node < plan.Definitions[definition].Nodes.size() &&
+               offer.Kind.Text() == "demo.operation";
+    }
+
+    void NativeCompositionTests(host::SProfile profile, Operator& control,
+                                const std::filesystem::path& marker, std::string_view mode)
+    {
+        host::Environment owner;
+        Check(owner.Start());
+        control.Owner = &owner;
+        SCompositionApprovalProbe probe;
+        profile.Composition = {AllowPlan, AllowNode, &probe};
+        const auto deadline = host::SDeadline{host::Clock::now() + std::chrono::minutes{1}};
+        const auto request = Take(host::ParseCompositionRequest(
+            R"({"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},)"
+            R"("inputs":{"input":{"type":"uint64","value":"40"}},"timeout_ms":60000})"));
+        const auto pure = Take(host::ParseCompositionPlan(
+            R"({"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},)"
+            R"("entry":"root","definitions":[{"name":"inc","kind":"sequence","nodes":[)"
+            R"({"name":"step","contribution":{"id":"demo.scalar","version":"1.0.0"},)"
+            R"("contract":{"id":"demo.scalar_contract","version":"1.0.0"},)"
+            R"("inputs":{"input":{"input":"input"}}}],)"
+            R"("outputs":{"output":{"node":"step","output":"output"}}},)"
+            R"({"name":"root","kind":"repetition","max_iterations":2,)"
+            R"("predicate":{"input":"input","op":"less_than",)"
+            R"("constant":{"type":"uint64","value":"42"}},)"
+            R"("body":{"definition":"inc","inputs":{"input":"input"},)"
+            R"("outputs":{"input":"output"}},)"
+            R"("finalizer":{"definition":"inc","inputs":{"input":"input"},)"
+            R"("outputs":{"output":"output"}}}]})"));
+        const auto protectedPlan = Take(host::ParseCompositionPlan(
+            R"({"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},"entry":"run",)"
+            R"("definitions":[{"name":"run","kind":"sequence","nodes":[)"
+            R"({"name":"one","contribution":{"id":"demo.protected","version":"1.1.0"},)"
+            R"("contract":{"id":"demo.protected_contract","version":"1.0.0"},)"
+            R"("inputs":{"input":{"input":"input"}}}],)"
+            R"("outputs":{"output":{"node":"one","output":"output"}}}]})"));
+        const auto& plan = mode == "composition" || mode == "composition_denied" ? pure : protectedPlan;
+        if (mode == "composition_denied")
+            probe.Allowed = false;
+        if (mode == "composition_revoked")
+            control.Revoke = true;
+        const auto outcome = host::ComposeRequest(owner, profile, plan, request, deadline);
+        const auto& status = outcome.Status;
+        Check(probe.Plans == 1 && owner.State() == host::EEnvironmentState::Running &&
+              !owner.RevokeActiveAuthority());
+        if (mode == "composition_denied")
+        {
+            Check(status.Code == host::ECode::Denied && !status.NativeCodeMayHaveRun &&
+                  !status.Output && probe.Nodes == 0 && Marker(marker).empty());
+        }
+        else if (mode == "composition_revoked")
+        {
+            Check(status.Code == host::ECode::Denied && !status.ProducerCalled &&
+                  !status.Output && outcome.EffectsEntered == 0 && control.Effects == 0 &&
+                  probe.Nodes == 1 && status.Cleanup == host::ECleanup::Complete &&
+                  Marker(marker) == "XBAQDDXBAQDDLDRLDR");
+        }
+        else
+        {
+            const bool scalar = mode == "composition";
+            Check(status.Code == host::ECode::Ok && status.Output == (scalar ? 43 : 81) &&
+                  status.Cleanup == host::ECleanup::Complete && status.ProducerCalled &&
+                  outcome.ProducerCalls == (scalar ? 3u : 1u) &&
+                  outcome.CompletedInvocations == (scalar ? 6u : 1u) &&
+                  outcome.EffectsEntered == (scalar ? 0u : 1u) &&
+                  outcome.EffectsCompleted == outcome.EffectsEntered &&
+                  control.Effects == outcome.EffectsCompleted &&
+                  probe.Nodes == outcome.ProducerCalls);
+            Check(Marker(marker) == (scalar ? "XBAQDDXBAQDDIIILDRLDR" : "XBAQDDXBAQDDILDRLDR"));
+        }
+        Check(owner.Stop());
+    }
+} // namespace
+
 int main(int argc, char** argv)
 {
     Check(argc == 7);
@@ -504,6 +602,12 @@ int main(int argc, char** argv)
     profile.Invocation = {AllowCall, ApproveCall, PerformCall, &control};
     if (mode == "invoke")
         return InvokeFixture(profile, marker);
+    if (mode == "composition" || mode == "composition_protected" ||
+        mode == "composition_revoked" || mode == "composition_denied")
+    {
+        NativeCompositionTests(profile, control, marker, mode);
+        return 0;
+    }
     if (mode == "invocation" || mode == "invoke_failure")
     {
         InvocationTests(profile, control, marker, mode == "invoke_failure");
