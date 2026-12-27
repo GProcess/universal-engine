@@ -330,6 +330,48 @@ namespace
               report.ExternalCodeMayHaveRun && !report.NativeCodeMayHaveRun &&
               !report.ExternalCleanupUnconfirmed && report.ClosedExternalSessions == 1);
         Check(environment.State() == host::EEnvironmentState::Running);
+
+        // A duplicate declared origin and contribution must fail without launch.
+        gate.Child = 0;
+        const std::array duplicates{sources.front(), sources.front()};
+        auto duplicateProfile = profile;
+        duplicateProfile.External = duplicates;
+        const auto ambiguous = host::SelectOffer(
+            duplicateProfile, offers.front().Id, {1, 0, 0}, signature.Descriptor().Id(),
+            {1, 0, 0});
+        Check(!ambiguous && ambiguous.error() == host::ECode::Ambiguous);
+        const auto duplicate = host::Discovery::Run(environment, duplicateProfile, visit,
+                                                    &visited, &deadline,
+                                                    host::EDiscoveryMode::IncludeExternal);
+        Check(duplicate.Failure == host::EDiscoveryError::Inventory && visited == 1 &&
+              gate.Child == 0 && !duplicate.ExternalCodeMayHaveRun);
+
+        // A missing endpoint policy must refuse before any producer is started.
+        auto noTransfer = sources;
+        noTransfer.front().Transfer = {};
+        auto deniedProfile = profile;
+        deniedProfile.External = noTransfer;
+        const auto deniedStage = host::Discovery::Run(
+            environment, deniedProfile, visit, &visited, &deadline,
+            host::EDiscoveryMode::IncludeExternal);
+        Check(deniedStage.Failure == host::EDiscoveryError::Trust && visited == 1 &&
+              gate.Child == 0 && !deniedStage.ExternalCodeMayHaveRun);
+
+        // Negotiation can execute trusted child code, but a mismatched catalog
+        // is never exposed. The owned session must still be explicitly closed.
+        auto wrongOffers = offers;
+        wrongOffers.front().Kind = Take(ContributionKindId::Parse("ue.capacity.other"));
+        auto wrongSources = sources;
+        wrongSources.front().Offers = wrongOffers;
+        auto wrongProfile = profile;
+        wrongProfile.External = wrongSources;
+        const auto wrong = host::Discovery::Run(environment, wrongProfile, visit, &visited,
+                                                &deadline,
+                                                host::EDiscoveryMode::IncludeExternal);
+        Check(wrong.Failure == host::EDiscoveryError::Verification && visited == 1 &&
+              wrong.ExternalCodeMayHaveRun && !wrong.ExternalCleanupUnconfirmed &&
+              wrong.ClosedExternalSessions == 1);
+        Check(environment.State() == host::EEnvironmentState::Running);
         Check(environment.Stop());
     }
 } // namespace
