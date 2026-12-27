@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Environment.hpp"
+#include "Invocation.hpp"
 
 #include <ue/extension/NativeLifetime.hpp>
 
@@ -30,6 +31,19 @@ namespace ue::host
         std::span<const SOffer> Offers;
     };
 
+    // A trusted deployment admits one exact offer and separately approves
+    // the actual operation and requirement before any grant is issued.
+    struct SInvocationPolicy
+    {
+        bool (*Admit)(const SOffer&, std::uint64_t, void*) noexcept = nullptr;
+        std::optional<SApprovedEffect> (*Approve)(const SOffer&,
+                                                  const authority::ProtectedOperation&,
+                                                  const contract::ContractProperty&,
+                                                  void*) noexcept = nullptr;
+        TResult<void> (*Perform)(const SOffer&, std::uint64_t, std::uint64_t&, void*) = nullptr;
+        void* Context = nullptr;
+    };
+
     struct SProfile
     {
         information::ExtensionId Id;
@@ -38,6 +52,7 @@ namespace ue::host
         extension::STrustPolicy Trust;
         extension::SNativeEnvironmentPolicy EnvironmentPolicy;
         extension::SActivationPolicy Admission;
+        SInvocationPolicy Invocation = {};
     };
 
     struct SListing
@@ -54,6 +69,7 @@ namespace ue::host
     {
         None,
         Busy,
+        Deadline,
         Inventory,
         Capacity,
         Trust,
@@ -73,6 +89,7 @@ namespace ue::host
         EDiscoveryError Failure = EDiscoveryError::None;
         std::optional<extension::ERemovalReason> Cleanup;
         bool NativeCodeMayHaveRun = false;
+        bool DeadlineExpired = false;
         bool UnconfirmedActivationCleanup = false;
         std::size_t OptionalOmissions = 0;
         std::size_t ReleasedInstances = 0;
@@ -89,7 +106,8 @@ namespace ue::host
     public:
         using Visitor = bool (*)(Discovery&, void*);
         [[nodiscard]] static SDiscoveryReport Run(Environment& environment, const SProfile& profile,
-                                                  Visitor visitor, void* context) noexcept;
+                                                  Visitor visitor, void* context,
+                                                  const SDeadline* deadline = nullptr) noexcept;
         Discovery(const Discovery&) = delete;
         Discovery& operator=(const Discovery&) = delete;
         [[nodiscard]] std::vector<SListing> Snapshot() const;
@@ -99,6 +117,7 @@ namespace ue::host
         Withdraw(const information::ExtensionId& id) noexcept;
 
     private:
+        friend class Invocation;
         struct SSlot
         {
             const SModule* Module;
@@ -106,8 +125,9 @@ namespace ue::host
             std::size_t FirstLease = 0;
             std::size_t Count = 0;
         };
-        explicit Discovery(const SProfile& profile, SDiscoveryReport& report)
-            : Profile_(profile), Report_(report)
+        explicit Discovery(const SProfile& profile, SDiscoveryReport& report,
+                           const SDeadline* deadline)
+            : Profile_(profile), Report_(report), Deadline_(deadline)
         {
         }
         EDiscoveryError Stage(const contributions::ContributionCatalog& base);
@@ -119,6 +139,11 @@ namespace ue::host
 
         const SProfile& Profile_;
         SDiscoveryReport& Report_;
+        const SDeadline* Deadline_;
+        bool Expired() const noexcept
+        {
+            return Deadline_ && Deadline_->Expired();
+        }
         std::vector<SSlot> Order_;
         std::unique_ptr<extension::ActivationCoordinator> Coordinator_;
         std::optional<extension::NativePublication> Publication_;

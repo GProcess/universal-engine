@@ -75,7 +75,8 @@ namespace ue::host
     }
 
     SDiscoveryReport Discovery::Run(Environment& environment, const SProfile& profile,
-                                    Visitor visitor, void* context) noexcept
+                                    Visitor visitor, void* context,
+                                    const SDeadline* deadline) noexcept
     {
         SDiscoveryReport report;
         if (environment.State_ != EEnvironmentState::Running || !environment.Catalog_)
@@ -92,7 +93,7 @@ namespace ue::host
         }
 
         environment.State_ = EEnvironmentState::Discovering;
-        Discovery session{profile, report};
+        Discovery session{profile, report, deadline};
         try
         {
             report.Failure = session.Stage(*environment.Catalog_);
@@ -107,6 +108,8 @@ namespace ue::host
         {
             report.Failure = EDiscoveryError::Observation;
         }
+        if (report.Failure != EDiscoveryError::None)
+            report.DeadlineExpired = session.Expired();
         session.Close();
         environment.State_ = EEnvironmentState::Running;
         return report;
@@ -124,6 +127,8 @@ namespace ue::host
         assessments.reserve(Profile_.Modules.size());
         for (const auto& module : Profile_.Modules)
         {
+            if (Expired())
+                return Deadline;
             const auto& declared = module.Declaration;
             if (!declared.HasValue() || !module.Path.is_absolute())
                 return Inventory;
@@ -167,9 +172,13 @@ namespace ue::host
         for (auto& slot : Order_)
         {
             const auto& module = *slot.Module;
+            if (Expired())
+                return Deadline;
             auto prepared = Coordinator_->PrepareNext(module.Path, Profile_.EnvironmentPolicy);
             if (!prepared)
                 return Preparation;
+            if (Expired())
+                return Deadline;
             const auto loaded =
                 Coordinator_->LoadNext(std::move(*prepared), *module.Evidence.ObservedMetadata,
                                        Profile_.Trust, Profile_.EnvironmentPolicy);
@@ -181,6 +190,8 @@ namespace ue::host
             Report_.NativeCodeMayHaveRun = true;
             if (*loaded != slot.Index)
                 return Load;
+            if (Expired())
+                return Deadline;
             const auto activated = Coordinator_->Activate(slot.Index, module.Evidence,
                                                           Profile_.Trust, Profile_.Admission);
             if (!activated)
@@ -189,6 +200,8 @@ namespace ue::host
                     activated.error().Cleanup == EActivationCleanup::Unconfirmed;
                 return Activation;
             }
+            if (Expired())
+                return Deadline;
             if (auto result = Publish(slot); result != None)
                 return result;
         }

@@ -1,4 +1,5 @@
 #include "../app/host/Configuration.hpp"
+#include "../app/host/Request.hpp"
 #include "AllocationTracking.hpp"
 
 #include <cstdlib>
@@ -6,15 +7,15 @@
 #include <string_view>
 #include <system_error>
 
-int main()
+template <typename Parse> int Probe(std::string_view name, Parse parse, auto matches)
 {
     using namespace ue::benchmarks;
-    constexpr std::string_view input = R"({"schema":1,"limits":{"max_contributions":17}})";
+
     SAllocationStats baseline;
     {
         AllocationScope scope(baseline);
-        const auto result = ue::host::ParseConfiguration(input);
-        if (!result || result->MaxContributions() != 17)
+        const auto result = parse();
+        if (!result || !matches(*result))
         {
             return EXIT_FAILURE;
         }
@@ -31,7 +32,7 @@ int main()
         stats.FailOnAttempt = attempt;
         {
             AllocationScope scope(stats);
-            const auto result = ue::host::ParseConfiguration(input);
+            const auto result = parse();
             if (result || result.error() != std::make_error_code(std::errc::not_enough_memory))
             {
                 return EXIT_FAILURE;
@@ -44,8 +45,31 @@ int main()
         }
     }
 
-    std::cout << "Host JSON allocation attempts: " << baseline.Attempts
+    std::cout << name << " allocation attempts: " << baseline.Attempts
               << "; requested bytes: " << baseline.RequestedBytes
               << "; all injection points verified\n";
     return EXIT_SUCCESS;
+}
+
+int main()
+{
+    if (Probe(
+            "Host JSON",
+            []
+            {
+                return ue::host::ParseConfiguration(
+                    R"({"schema":1,"limits":{"max_contributions":17}})");
+            },
+            [](const auto& config) { return config.MaxContributions() == 17; }) != EXIT_SUCCESS)
+        return EXIT_FAILURE;
+    return Probe(
+        "Invocation JSON",
+        []
+        {
+            return ue::host::ParseRequest(
+                R"({"schema":1,"contribution":{"id":"demo.scalar","version":"1.0.0"},)"
+                R"("contract":{"id":"demo.scalar_contract","version":"1.0.0"},)"
+                R"("inputs":{"input":{"type":"uint64","value":"18446744073709551615"}},"timeout_ms":60000})");
+        },
+        [](const auto& request) { return request.Input == UINT64_MAX; });
 }

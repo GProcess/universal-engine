@@ -1,5 +1,6 @@
 #include "../app/host/Configuration.hpp"
 #include "../app/host/Environment.hpp"
+#include "../app/host/Request.hpp"
 #include "Check.hpp"
 
 #include <ue/contract/ContractDescriptor.hpp>
@@ -28,6 +29,78 @@ namespace
     namespace information = ue::information;
     namespace contributions = ue::contributions;
     using ue::tests::Check;
+
+    bool RequestTests()
+    {
+        const std::string source =
+            R"({"schema":1,"contribution":{"id":"demo.scalar","version":"1.0.0"},)"
+            R"("contract":{"version":"4294967295.0.1","id":"demo.contract"},)"
+            R"("inputs":{"input":{"value":"18446744073709551615","type":"uint64"}},"timeout_ms":1})";
+        const auto replace = [&](std::string_view from, std::string_view to)
+        {
+            auto bytes = source;
+            bytes.replace(bytes.find(from), from.size(), to);
+            return bytes;
+        };
+        const auto exact = host::ParseRequest(source);
+        if (!Check(exact && exact->Contribution.Text() == "demo.scalar" &&
+                       exact->Contract.Text() == "demo.contract" &&
+                       exact->ContractVersion.Major == UINT32_MAX && exact->Input == UINT64_MAX &&
+                       exact->TimeoutMs == 1,
+                   "Exact request fields"))
+            return false;
+        const auto validId = std::string{"a."} + std::string(125, 'b');
+        const auto valid = replace("demo.scalar", validId);
+        auto padded = source;
+        padded.resize(host::MaximumDocumentBytes - 1, ' ');
+        if (!Check(host::ParseRequest(valid) && host::ParseRequest(padded) &&
+                       host::ParseRequest(padded + " ") && !host::ParseRequest(padded + "  ") &&
+                       !host::ParseRequest(replace("demo.scalar", validId + "b")) &&
+                       host::ParseRequest(replace("18446744073709551615", "0")) &&
+                       host::ParseRequest(replace("timeout_ms\":1", "timeout_ms\":60000")),
+                   "Request limits"))
+            return false;
+        for (const auto& pair :
+             std::initializer_list<std::pair<std::string_view, std::string_view>>{
+                 {"1.0.0", "1.0"},
+                 {"1.0.0", "1.00.0"},
+                 {"1.0.0", "+1.0.0"},
+                 {"1.0.0", "1.0.0."},
+                 {"1.0.0", "1.0.0-beta"},
+                 {"4294967295", "4294967296"},
+                 {"demo.scalar", "demo..scalar"},
+                 {"demo.contract", "demo.Upper"},
+                 {"demo.scalar", "a.\\u0000"},
+                 {"demo.scalar", "\xC0\x80"},
+                 {"uint64", "int64"},
+                 {"uint64", "uint64 "},
+                 {"18446744073709551615", "18446744073709551616"},
+                 {"18446744073709551615", " 42"},
+                 {"18446744073709551615", "01"},
+                 {"18446744073709551615", "-1"},
+                 {"18446744073709551615", "1e2"},
+                 {R"("18446744073709551615")", "42"},
+                 {R"("type":"uint64")", R"("other":"uint64")"},
+                 {R"("value":)", R"("val\u0075e":"1","value":)"},
+                 {R"("id":"demo.scalar")", R"("id":"demo.scalar","id":"demo.other")"},
+                 {R"("schema":1,)", ""},
+                 {R"("contract":)", R"("grant":true,"contract":)"},
+                 {R"("inputs":)", R"("inputs":{},"inputs":)"},
+                 {R"("input":)", R"("input":[],"x":)"},
+                 {R"("timeout_ms":1)", R"("timeout_ms":0)"},
+                 {R"("timeout_ms":1)", R"("timeout_ms":60001)"},
+                 {R"("timeout_ms":1)", R"("timeout_ms":1.0)"},
+                 {R"("timeout_ms":1)", R"("timeout_ms":1e0)"},
+                 {R"(,"timeout_ms":1)", ""}})
+        {
+            if (!Check(!host::ParseRequest(replace(pair.first, pair.second)), "Invalid request"))
+                return false;
+        }
+        return Check(!host::ParseRequest(source + '\0') && !host::ParseRequest(source + "{}") &&
+                         !host::ParseRequest("\xEF\xBB\xBF" + source) &&
+                         !host::ParseConfiguration(source),
+                     "Strict request framing");
+    }
 
     bool ConfigurationTests()
     {
@@ -378,6 +451,7 @@ int main(int argc, char** argv)
         return EXIT_FAILURE;
     }
 
-    return ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests() ? EXIT_SUCCESS
-                                                                            : EXIT_FAILURE;
+    return RequestTests() && ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests()
+               ? EXIT_SUCCESS
+               : EXIT_FAILURE;
 }

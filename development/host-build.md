@@ -83,7 +83,7 @@ caller can drop it and explicitly finish the same withdrawal. Close
 the request before destroying deployment owners. Failed native attempts
 can leave effects and dependent instances can block cleanup. The host
 never retries an uncertain native release. A released instance does
-not imply unloading the module. No generic invocation is exposed here.
+not imply unloading the module.
 
 The discovery CTest uses independently built producer variants and checks
 entry markers in fresh processes. With benchmarks enabled, build targets
@@ -96,3 +96,92 @@ catalog. Setup and marker I/O are excluded from timing. After warmup,
 within the V1 budget. C++ allocation counts exclude native loader and C
 allocator internals. No general timing or total memory guarantee follows.
 Distribution and installation changes remain deferred to Task 097.
+
+## One invocation
+
+```sh
+universal-engine-host invoke --profile demo.fixture --request request.json
+```
+
+Append `--config PATH` for explicit host configuration. Arguments appear
+in the order shown. Use a regular local file for each document. The
+example selects the isolated test inventory. The default executable has
+no enabled profiles, so a valid request for this profile returns
+`not_found` before any load. A deployment supplies stable offers, operation
+admission and separate live effect approval. Neither JSON file supplies
+code, executable paths, trust or authority.
+
+Save the following as `request.json` for the example.
+
+```json
+{
+  "schema": 1,
+  "contribution": {"id": "demo.scalar", "version": "1.1.0"},
+  "contract": {"id": "demo.scalar_contract", "version": "1.0.0"},
+  "inputs": {"input": {"type": "uint64", "value": "41"}},
+  "timeout_ms": 5000
+}
+```
+
+Every field is required. Field order is immaterial. The strict UTF-8
+profile allows up to 16384 bytes per file, depth 4 (root 1), 256 SAX
+events and 64 decoded bytes per key. Reject duplicate decoded keys,
+extra fields, a BOM, raw NUL, comments, invalid escapes and trailing data.
+Qualified IDs use the existing lower-case dotted grammar with at most
+127 bytes. Versions have three dot-separated unsigned 32-bit components.
+The only input and output type is `uint64`, encoded as a string to preserve
+all digits through JSON consumers. Its range is 0–18446744073709551615
+before contract-specific validation. Use unsigned decimal digits without
+leading zeros except for zero itself, including in version components.
+
+```mermaid
+flowchart TD
+    R["Read one bounded request"] --> S{"Exact declared offer and contract?"}
+    S -->|No| F["Record refusal"]
+    S -->|Yes| A["Stage the approved profile"]
+    A -->|Failed| C["Explicit cleanup"]
+    A -->|Ready| B["Acquire lease and bind"]
+    B --> G{"Current admission and required grants?"}
+    G -->|No| C
+    G -->|Yes| I["Invoke with effect-time checks"]
+    I --> V["Validate and copy output or preserve failure"]
+    V --> C
+    C --> O["Emit one record"]
+    F --> O
+```
+
+The integer `timeout_ms` ranges from 1 through 60000. The work budget
+starts on command entry and includes reads, assembly and validation.
+The monotonic deadline is checked at host-controlled boundaries. Already
+running synchronous I/O or native code may return late. Expiry prevents
+new work once observed and suppresses late output. Explicit cleanup
+continues outside the budget. A timeout does not undo an effect.
+
+On success the test deployment writes these exact fields as one compact
+JSON object and a single LF.
+
+```json
+{"schema":1,"ok":true,"code":"ok","phase":"complete","deadline_expired":false,"native_code_may_have_run":true,"producer_called":true,"managed_effect":"none","cleanup":"complete","outputs":{"output":{"type":"uint64","value":"42"}}}
+```
+
+Require exit zero, a complete record and `ok:true`. Handled errors return
+nonzero and `outputs:null`. The output limit including LF is 4096 bytes.
+Trusted producers must leave the command streams to the host. A failed
+write or flush can leave a missing or incomplete record. Never infer
+that no action occurred from a missing response or retry automatically.
+
+| Field | Interpretation |
+| --- | --- |
+| `code`, `phase` | First failure and its stage. See the [closed vocabulary](decisions/094-generic-invocation.md#approved-decisions). |
+| `deadline_expired` | The work deadline was observed to expire, possibly alongside an earlier failure. |
+| `native_code_may_have_run` | Loading can execute code even before a contribution call. |
+| `producer_called` | The selected contribution callback was entered. |
+| `managed_effect` | `none`, `entered`, `completed` or `unknown` describes the host-mediated action only. Trusted native code is not sandboxed. |
+| `cleanup` | `not_needed`, `complete` or `unconfirmed`. Explicit release can succeed while the OS module remains retained. |
+
+The discovery probes also compare equal-work scalar invocation against
+direct V1 on one producer, including activation, binding and release.
+These paired measurements exclude JSON parsing and process startup.
+The separate Release process probe measures the test executable with
+two modules, request file and exact expected record over 15 launches
+after warm-up. It measures wall time, not peak memory or CPU usage.

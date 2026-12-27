@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Measure same-runner process wall time; do not infer CPU or RSS."""
 import argparse
+import hashlib
+import json
 from pathlib import Path
 import statistics
 import subprocess
@@ -20,11 +22,30 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         config = Path(directory) / "config.json"
         config.write_text('{"schema":1}', encoding="utf-8")
+        # Test-only executable, with independently hashed build artifacts.
+        fixture = build / ("ue_host_discovery_tests" + suffix)
+        base = build / ("ue_host_base.dll" if suffix else "libue_host_base.so")
+        child = build / ("ue_host_child.dll" if suffix else "libue_host_child.so")
+        marker = Path(directory) / "probe"
+        marker.with_suffix(".json").write_text(json.dumps({
+            "schema": 1, "contribution": {"id": "demo.scalar", "version": "1.1.0"},
+            "contract": {"id": "demo.scalar_contract", "version": "1.0.0"},
+            "inputs": {"input": {"type": "uint64", "value": "41"}}, "timeout_ms": 60000,
+        }), encoding="utf-8")
+        invoke = [fixture, "invoke", base, hashlib.sha256(base.read_bytes()).hexdigest(),
+                  child, hashlib.sha256(child.read_bytes()).hexdigest(), marker]
+        record = json.dumps({
+            "schema": 1, "ok": True, "code": "ok", "phase": "complete",
+            "deadline_expired": False, "native_code_may_have_run": True,
+            "producer_called": True, "managed_effect": "none", "cleanup": "complete",
+            "outputs": {"output": {"type": "uint64", "value": "42"}},
+        }, separators=(",", ":"))
         cases = [
             ("legacy-version", [legacy, "--version"], "Universal Engine " + version),
             ("host-version", [host, "--version"], "Universal Engine Host " + version),
             ("host-default", [host, "check"], "Host check: OK"),
             ("host-file", [host, "check", "--config", config], "Host check: OK"),
+            ("fixture-invoke", invoke, record),
         ]
         samples = {name: [] for name, _, _ in cases}
         for iteration in range(16):

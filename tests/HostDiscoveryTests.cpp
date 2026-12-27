@@ -214,6 +214,8 @@ namespace
 #include "HostDiscoveryProbe.hpp"
 #endif
 
+#include "HostInvocation.hpp"
+
 int main(int argc, char** argv)
 {
     Check(argc == 7);
@@ -240,6 +242,15 @@ int main(int argc, char** argv)
                            {AdmitTestArtifact, &policy},
                            {TestLocation, &policy},
                            {Allowed, &policy}};
+    Operator control;
+    profile.Invocation = {AllowCall, ApproveCall, PerformCall, &control};
+    if (mode == "invoke")
+        return InvokeFixture(profile, marker);
+    if (mode == "invocation" || mode == "invoke_failure")
+    {
+        InvocationTests(profile, control, marker, mode == "invoke_failure");
+        return 0;
+    }
     if (mode == "tests")
         Tests(profile, definitions, marker);
     else if (mode == "list" || mode == "activate")
@@ -276,7 +287,14 @@ int main(int argc, char** argv)
         }
 #if defined(UE_DISCOVERY_ALLOCATIONS) || defined(UE_DISCOVERY_TIMING)
         else
-            Probe(owner, profile);
+        {
+            Probe(owner, profile, nullptr);
+            const auto request = Take(host::ParseRequest(
+                R"({"schema":1,"contribution":{"id":"demo.scalar","version":"1.0.0"},)"
+                R"("contract":{"id":"demo.scalar_contract","version":"1.0.0"},)"
+                R"("inputs":{"input":{"type":"uint64","value":"41"}},"timeout_ms":60000})"));
+            Probe(owner, profile, &request);
+        }
 #else
         else
             Check(false);
