@@ -74,9 +74,19 @@ namespace
 
 #if defined(UE_CAPACITY_TEST_FAULTS)
             // This branch is compiled only into the independent fault fixture.
+            std::string_view mode;
+#if defined(_WIN32)
+            std::array<char, 32> fault{};
+            const auto count = ::GetEnvironmentVariableA("UE_CAPACITY_TEST_FAULT", fault.data(),
+                                                         static_cast<DWORD>(fault.size()));
+            if (count > 0 && count < fault.size())
+                mode = {fault.data(), count};
+#else
             if (const char* fault = std::getenv("UE_CAPACITY_TEST_FAULT"))
+                mode = fault;
+#endif
+            if (!mode.empty())
             {
-                const std::string_view mode{fault};
                 if (mode == "interrupt")
                     return 1;
                 if (mode == "malformed")
