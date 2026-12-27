@@ -487,6 +487,7 @@ namespace
         std::size_t Plans = 0;
         std::size_t Nodes = 0;
         bool Allowed = true;
+        bool NodeAllowed = true;
     };
 
     bool AllowPlan(const host::SCompositionPlan&, std::uint64_t, void* context) noexcept
@@ -501,9 +502,58 @@ namespace
     {
         auto& probe = *static_cast<SCompositionApprovalProbe*>(context);
         ++probe.Nodes;
-        return definition < plan.Definitions.size() &&
+        return probe.NodeAllowed && definition < plan.Definitions.size() &&
                node < plan.Definitions[definition].Nodes.size() &&
                offer.Kind.Text() == "demo.operation";
+    }
+
+    int CompositionFixture(host::SProfile profile, Operator& control,
+                           const std::filesystem::path& marker, std::string_view mode)
+    {
+        SCompositionApprovalProbe probe;
+        profile.Composition = {AllowPlan, AllowNode, &probe};
+        const bool validate = mode == "validate_cli";
+        if (validate)
+        {
+            // Structural validation cannot depend on admission or trust.
+            profile.Trust = {};
+            profile.Admission = {};
+            profile.Invocation = {};
+            profile.Composition = {};
+        }
+        else if (mode == "compose_cli_missing_authority")
+            profile.Invocation.Approve = nullptr;
+        else if (mode == "compose_cli_node_denied")
+            probe.NodeAllowed = false;
+        else if (mode == "compose_cli_producer_denied")
+            control.Allowed = false;
+        else if (mode == "compose_cli_wrong_authority")
+            control.WrongRequirement = true;
+        else if (mode == "compose_cli_expired_authority")
+            control.Expired = true;
+        else if (mode == "compose_cli_throw")
+            control.Throw = true;
+        using Path = std::filesystem::path;
+        auto plan = marker;
+        plan += ".plan.json";
+        auto request = marker;
+        request += ".run.json";
+        std::array args{Path{"fixture"}.native(),
+                        Path{validate ? "validate" : "compose"}.native(),
+                        Path{"--profile"}.native(), Path{"demo.fixture"}.native(),
+                        Path{"--plan"}.native(), plan.native(), Path{"--request"}.native(),
+                        request.native()};
+        std::array pointers{args[0].data(), args[1].data(), args[2].data(), args[3].data(),
+                            args[4].data(), args[5].data(), args[6].data(), args[7].data()};
+        const int result = host::RunHost(validate ? 6 : 8, pointers.data(), {&profile, 1});
+        if (validate)
+            Check(probe.Plans == 0 && probe.Nodes == 0 && control.Effects == 0 &&
+                  Marker(marker).empty());
+        else if (mode == "compose_cli_throw")
+            Check(control.Effects == 1);
+        else if (mode != "compose_cli")
+            Check(control.Effects == 0);
+        return result;
     }
 
     void NativeCompositionTests(host::SProfile profile, Operator& control,
@@ -633,6 +683,8 @@ int main(int argc, char** argv)
     profile.Invocation = {AllowCall, ApproveCall, PerformCall, &control};
     if (mode == "invoke")
         return InvokeFixture(profile, marker);
+    if (mode == "validate_cli" || mode.starts_with("compose_cli"))
+        return CompositionFixture(profile, control, marker, mode);
     if (mode == "composition" || mode == "composition_protected" || mode == "composition_revoked" ||
         mode == "composition_denied")
     {

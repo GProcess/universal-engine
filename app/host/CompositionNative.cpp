@@ -579,8 +579,64 @@ namespace ue::host
                     if (control->Child && control->Child->Node != comp::NoNode)
                         append(control->Child->Node);
                 }
-                Result_.Status.Fail(ErrorCode(failure.Error, ECode::InvocationFailed),
-                                    EPhase::Execution);
+                ECode code = ErrorCode(failure.Error, ECode::InvocationFailed);
+                EPhase phase = EPhase::Execution;
+                const auto classifySequence = [&](const comp::SSequenceFailure& sequence)
+                {
+                    if (sequence.Invocation)
+                    {
+                        using enum invocation::EInvocationPhase;
+                        switch (sequence.Invocation->Phase)
+                        {
+                        case Admission:
+                        case MandatoryProperties:
+                            code = ErrorCode(failure.Error, ECode::Denied);
+                            phase = EPhase::Admission;
+                            break;
+                        case BeforeExecution:
+                            code = ErrorCode(failure.Error, ECode::InvalidRequest);
+                            phase = EPhase::Admission;
+                            break;
+                        case OutputConstruction:
+                        case AfterExecution:
+                            code = ErrorCode(failure.Error, ECode::InvalidOutput);
+                            phase = EPhase::Validation;
+                            break;
+                        case Execution:
+                            break;
+                        }
+                    }
+                    else if (sequence.Phase == comp::ESequencePhase::AfterExecution)
+                    {
+                        code = ErrorCode(failure.Error, ECode::InvalidOutput);
+                        phase = EPhase::Validation;
+                    }
+                    else if (sequence.Phase == comp::ESequencePhase::Admission ||
+                             sequence.Phase == comp::ESequencePhase::MandatoryProperties ||
+                             sequence.Phase == comp::ESequencePhase::BeforeExecution)
+                    {
+                        code = ErrorCode(failure.Error, ECode::Denied);
+                        phase = EPhase::Admission;
+                    }
+                };
+                if (const auto* sequence = std::get_if<comp::SSequenceFailure>(&failure.Child))
+                    classifySequence(*sequence);
+                else if (const auto* control = std::get_if<comp::SControlFailure>(&failure.Child))
+                {
+                    if (control->Child)
+                        classifySequence(*control->Child);
+                    else if (control->Phase == comp::EControlPhase::AfterExecution)
+                    {
+                        code = ErrorCode(failure.Error, ECode::InvalidOutput);
+                        phase = EPhase::Validation;
+                    }
+                }
+                else if (failure.Phase == comp::ERecursivePhase::AfterExecution)
+                {
+                    code = ErrorCode(failure.Error, ECode::InvalidOutput);
+                    phase = EPhase::Validation;
+                }
+                Result_.Status.Fail(code, phase);
                 return;
             }
             Result_.CompletedInvocations = result->CompletedInvocations();
