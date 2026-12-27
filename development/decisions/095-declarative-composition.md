@@ -125,3 +125,26 @@ linkage and include plan parsing in the assurance fuzz executable,
 with plan/run seeds and a 65537-byte maximum input. All new checks
 remain pending actual hosted execution; no preflight qualification
 or integration is claimed.
+
+## Fourth implementation increment — passive M07 structural compilation
+
+Construct address-stable private contract owners and actual M07
+CompositionDefinition graphs from the exact selected declarations.
+Reuse each compiled definition, maintain a separate loop-state output
+variant only for sequences referenced as repetition bodies, and use a
+host-owned validated boolean representation for predicate graphs. The
+private interface conservatively unions effects and authority properties
+by exact identity and strongest verification/enforcement requirements;
+it does not synthesize child guarantees or issue permission.
+
+Charge retained port, property and identifier occurrences, including
+the private generated variants, in addition to the declared structure
+and expansion bounds already checked by the parser. Build children
+before parents and destroy the stable owners in reverse order. Native
+producer bindings, SequencePlan, ControlPlan, RecursiveExecution,
+call-site admission and authority, commands and full acceptance remain
+outstanding. Tests construct actual M07 graphs with reused definitions,
+inspect exact canonical representations and effect coverage, and check
+the unchanged native-entry marker. Apply the reference formatter's
+reported diff for the preceding candidate. No new test pass or
+integration is claimed until the actual hosted results are inspected.

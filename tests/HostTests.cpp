@@ -186,15 +186,13 @@ namespace
             R"("outputs":{"input":"output"}},)"
             R"("finalizer":{"definition":"increment","inputs":{"input":"input"},)"
             R"("outputs":{"output":"output"}}})";
-        const std::string graph =
-            R"({"name":"entry","kind":"graph","nodes":[{"name":"first",)"
-            R"("definition":"repeat","inputs":{"input":{"input":"input"}}},)"
-            R"({"name":"second","definition":"increment",)"
-            R"("inputs":{"input":{"node":"first","output":"output"}}}],)"
-            R"("outputs":{"output":{"node":"second","output":"output"}}})";
-        const std::string prefix =
-            R"({"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},)"
-            R"("entry":"entry","definitions":[)";
+        const std::string graph = R"({"name":"entry","kind":"graph","nodes":[{"name":"first",)"
+                                  R"("definition":"repeat","inputs":{"input":{"input":"input"}}},)"
+                                  R"({"name":"second","definition":"increment",)"
+                                  R"("inputs":{"input":{"node":"first","output":"output"}}}],)"
+                                  R"("outputs":{"output":{"node":"second","output":"output"}}})";
+        const std::string prefix = R"({"schema":1,"plan":{"id":"demo.plan","version":"1.0.0"},)"
+                                   R"("entry":"entry","definitions":[)";
         const std::string source = prefix + sequence + "," + repetition + "," + graph + "]}";
         const auto replace = [&](std::string_view from, std::string_view to)
         {
@@ -204,8 +202,7 @@ namespace
         };
         const auto exact = host::ParseCompositionPlan(source);
         if (!Check(exact && exact->Id.Text() == "demo.plan" && exact->Entry == "entry" &&
-                       exact->Definitions.size() == 3 &&
-                       exact->Definitions[0].Nodes[0].Offer &&
+                       exact->Definitions.size() == 3 && exact->Definitions[0].Nodes[0].Offer &&
                        exact->Definitions[0].Nodes[0].Offer->Contribution.Text() == "demo.scalar" &&
                        exact->Definitions[1].Kind == host::EPlanKind::Repetition &&
                        exact->Definitions[1].Predicate.Constant == 42 &&
@@ -225,7 +222,8 @@ namespace
         padded.resize(host::MaximumPlanBytes, ' ');
         if (!Check(host::ParseCompositionPlan(prefix + sequence + "," + conditional + "," + graph +
                                               "]}") &&
-                       host::ParseCompositionPlan(replace("max_iterations\":2", "max_iterations\":0")) &&
+                       host::ParseCompositionPlan(
+                           replace("max_iterations\":2", "max_iterations\":0")) &&
                        host::ParseCompositionPlan(padded) &&
                        !host::ParseCompositionPlan(padded + " ") &&
                        !host::ParseCompositionRequest(source) && !host::ParseRequest(source),

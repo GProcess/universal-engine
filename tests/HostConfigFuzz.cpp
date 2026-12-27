@@ -70,8 +70,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         (!plan && plan.error() != planRepeated.error()))
         std::abort();
     if (plan &&
-        (first || request || composition || !plan->Id.HasValue() ||
-         plan->Id != planRepeated->Id || plan->Entry != planRepeated->Entry ||
+        (first || request || composition || !plan->Id.HasValue() || plan->Id != planRepeated->Id ||
+         plan->Entry != planRepeated->Entry ||
          plan->Definitions.size() != planRepeated->Definitions.size() ||
          plan->Definitions.empty() || plan->Definitions.size() > ue::host::MaximumDefinitions ||
          size > ue::host::MaximumPlanBytes))

@@ -220,9 +220,8 @@ namespace ue::host
 
         bool Available(const std::vector<SPlanNode>& nodes, const SPlanSource& source)
         {
-            return source.Node.empty() ||
-                   std::ranges::any_of(nodes, [&](const SPlanNode& node)
-                                       { return node.Name == source.Node; });
+            return source.Node.empty() || std::ranges::any_of(nodes, [&](const SPlanNode& node)
+                                                              { return node.Name == source.Node; });
         }
 
         SPlanPredicate Predicate(const Json& value, SParseBudget& budget)
@@ -291,9 +290,8 @@ namespace ue::host
                         node.Definition = Name(entry.at("definition"), budget);
                     }
                     node.Name = Name(entry.at("name"), budget);
-                    Require(!std::ranges::any_of(definition.Nodes,
-                                                [&](const SPlanNode& previous)
-                                                { return previous.Name == node.Name; }));
+                    Require(!std::ranges::any_of(definition.Nodes, [&](const SPlanNode& previous)
+                                                 { return previous.Name == node.Name; }));
                     node.Input = Port(entry.at("inputs"), "input", budget);
                     Require(Available(definition.Nodes, node.Input));
                     definition.Nodes.push_back(std::move(node));
@@ -427,9 +425,8 @@ namespace ue::host
             for (const auto& value : definitions)
             {
                 auto definition = Definition(value, budget);
-                Require(!std::ranges::any_of(plan.Definitions,
-                                            [&](const SPlanDefinition& previous)
-                                            { return previous.Name == definition.Name; }));
+                Require(!std::ranges::any_of(plan.Definitions, [&](const SPlanDefinition& previous)
+                                             { return previous.Name == definition.Name; }));
                 plan.Definitions.push_back(std::move(definition));
             }
             Structure{plan}.Check();
@@ -448,12 +445,11 @@ namespace ue::host
         try
         {
             PlanSax sax;
-            if (!Json::sax_parse(bytes.begin(), bytes.end(), &sax, Json::input_format_t::json,
-                                 true, false) ||
+            if (!Json::sax_parse(bytes.begin(), bytes.end(), &sax, Json::input_format_t::json, true,
+                                 false) ||
                 !sax.Complete())
-                return std::unexpected(sax.Limit()
-                                           ? std::make_error_code(std::errc::value_too_large)
-                                           : invalid);
+                return std::unexpected(
+                    sax.Limit() ? std::make_error_code(std::errc::value_too_large) : invalid);
             return Decode(Json::parse(bytes.begin(), bytes.end()));
         }
         catch (std::errc error)

@@ -1,5 +1,6 @@
 #include "../app/host/Commands.hpp"
 #include "../app/host/CompositionSelection.hpp"
+#include "../app/host/CompositionStructure.hpp"
 #include "../examples/sdk-consumer/NativePublicationFixture.hpp"
 
 #if defined(UE_DISCOVERY_ALLOCATIONS)
@@ -185,6 +186,56 @@ namespace
               selected->Leaves[0].Node == 0 &&
               selected->Leaves[0].Selected.Module == &profile.Modules[1] &&
               selected->Leaves[1].Selected.Module == &profile.Modules[0]);
+        const auto structure = Take(host::CompileCompositionStructure(plan, *selected));
+        const auto* definition = structure->Definitions[structure->Entry];
+        Check(definition && definition->Graph && definition->Graph->Nodes().size() == 2 &&
+              definition->Graph->Connections().size() == 3 &&
+              definition->Interface->Declarations->Properties().size() == 2);
+        Check(&definition->Graph->Nodes()[0].Contract.Signature() ==
+              &definitions.Pure.Signature());
+        Check(definition->Interface->Signature.Inputs().front().Representation() ==
+              &definitions.Rep);
+        Check(definition->Interface->Declarations->Find(
+            EContractPropertyKind::Effect,
+            Take(ContractPropertyId::Parse("demo.effect"))));
+        Check(!structure->Boolean);
+
+        // Reuse the same leaf sequence as body and finalizer and then use the
+        // control twice from a parent graph. Structural validation is passive.
+        auto composed = source;
+        composed.replace(composed.find(R"("entry":"run")"),
+                         std::string_view{R"("entry":"run")"}.size(), R"("entry":"root")");
+        composed.resize(composed.size() - 2);
+        composed +=
+            R"(,{"name":"repeat","kind":"repetition","max_iterations":2,)"
+            R"("predicate":{"input":"input","op":"less_than",)"
+            R"("constant":{"type":"uint64","value":"42"}},)"
+            R"("body":{"definition":"run","inputs":{"input":"input"},)"
+            R"("outputs":{"input":"output"}},)"
+            R"("finalizer":{"definition":"run","inputs":{"input":"input"},)"
+            R"("outputs":{"output":"output"}}},)"
+            R"({"name":"root","kind":"graph","nodes":[{"name":"one","definition":"repeat",)"
+            R"("inputs":{"input":{"input":"input"}}},{"name":"two","definition":"repeat",)"
+            R"("inputs":{"input":{"node":"one","output":"output"}}}],)"
+            R"("outputs":{"output":{"node":"two","output":"output"}}}]})";
+        const auto composedPlan = Take(host::ParseCompositionPlan(composed));
+        const auto chosen = Take(host::SelectCompositionPlan(profile, composedPlan, 4));
+        const auto compiled = Take(host::CompileCompositionStructure(composedPlan, chosen));
+        const auto* sequence = compiled->Definitions[0];
+        const auto* repetition = compiled->Definitions[1];
+        const auto* root = compiled->Definitions[2];
+        Check(compiled->Entry == 2 && compiled->Owners.size() == 3 && compiled->Boolean &&
+              sequence->StateGraph && repetition->PredicateGraph && root->Graph);
+        Check(sequence->StateInterface->Signature.Outputs().front().Name() == "input" &&
+              repetition->PredicateInterface->Signature.Outputs().front().Representation() ==
+                  compiled->Boolean.get());
+        Check(root->Graph->Nodes().size() == 2 &&
+              &root->Graph->Nodes()[0].Contract.Signature() ==
+                  &repetition->Interface->Signature &&
+              &root->Graph->Nodes()[1].Contract.Signature() ==
+                  &repetition->Interface->Signature &&
+              root->Interface->Declarations->Properties().size() == 2);
+
         const auto refuse = [&](std::string_view before, std::string_view after, host::ECode code)
         {
             auto bytes = source;
@@ -213,14 +264,14 @@ namespace
         auto otherRep = Representation();
         auto signature = Signature("demo.other_contract", otherRep);
         auto declarations = Declarations(signature, true);
-        auto other = Take(ContractView::Create(std::cref(signature),
-                                               {std::nullopt, std::cref(declarations)}));
+        auto other = Take(
+            ContractView::Create(std::cref(signature), {std::nullopt, std::cref(declarations)}));
         auto childOffers = Offers(definitions, 1);
         childOffers[1].Contract = other;
-        const std::array modules{
-            host::SModule{profile.Modules[0].Declaration, profile.Modules[0].Path,
-                          profile.Modules[0].Evidence, childOffers},
-            profile.Modules[1]};
+        const std::array modules{host::SModule{profile.Modules[0].Declaration,
+                                               profile.Modules[0].Path, profile.Modules[0].Evidence,
+                                               childOffers},
+                                 profile.Modules[1]};
         const std::array contracts{definitions.Pure, definitions.Protected, other};
         changed = profile;
         changed.Modules = modules;

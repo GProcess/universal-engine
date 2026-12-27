@@ -53,9 +53,10 @@ namespace ue::host
         return SSelectedOffer{moduleFound, offerFound};
     }
 
-    std::expected<SPlanSelection, ECode>
-    SelectCompositionPlan(const SProfile& profile, const SCompositionPlan& plan,
-                          std::size_t maxContributions, const SDeadline* deadline) noexcept
+    std::expected<SPlanSelection, ECode> SelectCompositionPlan(const SProfile& profile,
+                                                               const SCompositionPlan& plan,
+                                                               std::size_t maxContributions,
+                                                               const SDeadline* deadline) noexcept
     {
         try
         {
@@ -103,14 +104,13 @@ namespace ue::host
                             return std::unexpected(ECode::LimitExceeded);
                         identifierBytes -= length;
                         effects += property.Kind() == contract::EContractPropertyKind::Effect;
-                        requirements +=
-                            property.Kind() == contract::EContractPropertyKind::AuthorityRequirement;
+                        requirements += property.Kind() ==
+                                        contract::EContractPropertyKind::AuthorityRequirement;
                     }
                     // Match the exact single-operation host-owned effect profile.
                     // Existence or approval of the deployment's live policy is
                     // a separate execution-time question.
-                    if ((effects != 0 || requirements != 0) &&
-                        (effects != 1 || requirements != 1))
+                    if ((effects != 0 || requirements != 0) && (effects != 1 || requirements != 1))
                         return std::unexpected(ECode::Incompatible);
                     selection.Leaves.push_back({definition, node, *selected});
                 }
