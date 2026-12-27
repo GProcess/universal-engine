@@ -11,7 +11,7 @@ namespace
     using namespace ue;
     namespace wire = process::interaction;
 
-    constexpr std::size_t CatalogSize = 2 + wire::DescriptionSize;
+    constexpr std::size_t CatalogSize = 2 + 2 * wire::DescriptionSize;
     constexpr auto Maximum = std::numeric_limits<std::uint64_t>::max();
 
     bool Send(boundary::FramedEndpoint& channel, wire::SMessageView message)
@@ -34,14 +34,21 @@ namespace
             return 1;
 
         std::array<std::byte, CatalogSize> catalog{};
-        catalog[1] = std::byte{1};
+        catalog[1] = std::byte{2};
         if (!wire::EncodeDescription({wire::EProfile::Scalar,
                                       {1, 0, 0},
                                       {1, 0, 0},
                                       "ue.capacity.byte_capacity",
                                       "ue.capacity.operation",
                                       "ue.capacity.blocks_to_bytes"},
-                                     std::span{catalog}.subspan(2)) ||
+                                     std::span{catalog}.subspan(2, wire::DescriptionSize)) ||
+            !wire::EncodeDescription({wire::EProfile::ProtectedScalar,
+                                      {1, 0, 0},
+                                      {1, 0, 0},
+                                      "ue.capacity.record",
+                                      "ue.capacity.operation",
+                                      "ue.capacity.record_capacity"},
+                                     std::span{catalog}.subspan(2 + wire::DescriptionSize)) ||
             !Send(channel, {wire::EMessage::Catalog, 0, catalog}))
             return 1;
 
@@ -57,12 +64,31 @@ namespace
             const auto message = wire::DecodeMessage(received);
             if (!message || message->Kind != wire::EMessage::Invoke ||
                 message->Request <= previous || message->Payload[0] != std::byte{0} ||
-                message->Payload[1] != std::byte{0})
+                std::to_integer<unsigned int>(message->Payload[1]) > 1)
                 return 1;
             previous = message->Request;
             const auto input = boundary::DecodeUInt64(message->Payload.subspan(2));
             if (!input)
                 return 1;
+
+            if (message->Payload[1] == std::byte{1})
+            {
+                // Request the host's one authorized receipt operation. The
+                // child never receives a target path and never writes a file.
+                const auto request = boundary::EncodeUInt64(*input);
+                if (!Send(channel, {wire::EMessage::Effect, previous, request}) ||
+                    channel.Receive(received).Stop != execution::ETransferStop::Completed)
+                    return 1;
+                const auto reply = wire::DecodeMessage(received);
+                if (!reply || reply->Kind != wire::EMessage::EffectReply ||
+                    reply->Request != previous)
+                    return 1;
+                const auto response = boundary::DecodeUInt64(reply->Payload);
+                if (!response || *response != *input ||
+                    !Send(channel, {wire::EMessage::Result, previous, reply->Payload}))
+                    return 1;
+                continue;
+            }
 
             // Refuse the unrepresentable capacity instead of wrapping or saturating.
             const bool overflow = *input > Maximum / 4096;

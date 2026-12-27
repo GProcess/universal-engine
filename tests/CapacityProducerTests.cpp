@@ -116,7 +116,7 @@ namespace
         const auto& representation = definitions.Rep;
         const auto& signature = definitions.CapacitySignature;
         const auto contract = definitions.Capacity;
-        const std::array contracts{contract};
+        const std::array contracts{contract, definitions.Record};
         auto spec = Specification(producer);
         const SProcessPolicy processPolicy{&AdmitProcess, &AdmitProcess, &AdmitProcess, &spec};
         const SEndpointTransferPolicy transferPolicy{&AdmitTransfer, &spec};
@@ -132,7 +132,7 @@ namespace
             Take(ExternalSession::Open(Take(PreparedProcess::Prepare(spec, processPolicy)),
                                        Take(ExtensionId::Parse("ue.capacity.external")), contracts,
                                        processPolicy, transferPolicy, sessionPolicy, control()));
-        Check(session->Entries().size() == 1);
+        Check(session->Entries().size() == 2);
         {
             const auto entry = Take(ResolveExplicit(
                 session->Entries(), Take(ContributionId::Parse("ue.capacity.byte_capacity")),
@@ -180,7 +180,11 @@ namespace
             host::SOffer{Take(ContributionId::Parse("ue.capacity.byte_capacity")),
                          {1, 0, 0},
                          Take(ContributionKindId::Parse("ue.capacity.operation")),
-                         contract}};
+                         contract},
+            host::SOffer{Take(ContributionId::Parse("ue.capacity.record")),
+                         {1, 0, 0},
+                         Take(ContributionKindId::Parse("ue.capacity.operation")),
+                         definitions.Record}};
         const std::array sources{
             host::SExternalSource{Take(ExtensionId::Parse("ue.capacity.external")), spec, offers,
                                   processPolicy, transferPolicy, sessionPolicy}};
@@ -193,8 +197,8 @@ namespace
                                {},
                                {},
                                sources};
-        Check(host::FitsInventory({&profile, 1}, 1));
-        Check(!host::FitsInventory({&profile, 1}, 0));
+        Check(host::FitsInventory({&profile, 1}, 2));
+        Check(!host::FitsInventory({&profile, 1}, 1));
         const auto selected = Take(host::SelectOffer(profile, offers.front().Id, {1, 0, 0},
                                                      signature.Descriptor().Id(), {1, 0, 0}));
         Check(!selected.Module && selected.External == &sources.front() &&
@@ -206,9 +210,11 @@ namespace
         {
             ++*static_cast<std::size_t*>(context);
             const auto entries = discovery.Snapshot();
-            return entries.size() == 1 && entries.front().Id == "ue.capacity.byte_capacity" &&
+            return entries.size() == 2 && entries.front().Id == "ue.capacity.byte_capacity" &&
                    entries.front().Origin == "ue.capacity.external" &&
-                   entries.front().Contract == "ue.capacity.blocks_to_bytes";
+                   entries.front().Contract == "ue.capacity.blocks_to_bytes" &&
+                   entries.back().Id == "ue.capacity.record" &&
+                   entries.back().Contract == "ue.capacity.record_capacity";
         };
         const auto refused = host::Discovery::Run(environment, profile, visit, &visited);
         Check(refused.Failure == host::EDiscoveryError::Incompatible && visited == 0 &&
@@ -311,7 +317,7 @@ namespace
             R"({"schema":1,"plan":{"id":"ue.capacity.plan","version":"1.0.0"},)"
             R"("inputs":{"input":{"type":"uint64","value":"2"}},"timeout_ms":15000})"));
         gate.Child = 0;
-        Check(host::ValidateComposition(profile, plan, 1).StructurallyValid && gate.Child == 0);
+        Check(host::ValidateComposition(profile, plan, 2).StructurallyValid && gate.Child == 0);
         const auto composed = host::ComposeRequest(environment, profile, plan, compositionRequest,
                                                    deadline, host::EOutcomeSchema::Transport);
         Check(composed.Status.Code == host::ECode::Ok && composed.Status.Output == 33554432 &&

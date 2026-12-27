@@ -49,11 +49,22 @@ namespace ue::host::capacity
                                                  std::move(outputs)));
     }
 
-    inline contract::ContractDeclarations Declarations(const contract::ContractSignature& signature)
+    inline contract::ContractDeclarations Declarations(const contract::ContractSignature& signature,
+                                                       bool receipt = false)
     {
         using namespace contract;
+        std::vector<ContractProperty> properties;
+        if (receipt)
+        {
+            properties.push_back(Require(ContractProperty::Create(
+                Require(information::ContractPropertyId::Parse("ue.capacity.write_receipt")),
+                EContractPropertyKind::Effect)));
+            properties.push_back(Require(ContractProperty::Create(
+                Require(information::ContractPropertyId::Parse("ue.capacity.receipt_authority")),
+                EContractPropertyKind::AuthorityRequirement)));
+        }
         return Require(ContractDeclarations::Create(
-            std::cref(signature.Descriptor()), {},
+            std::cref(signature.Descriptor()), std::move(properties),
             {EDeclarationCoverage::Complete, EDeclarationCoverage::Complete}));
     }
 
@@ -64,13 +75,17 @@ namespace ue::host::capacity
         information::NativeRepresentation Rep = Representation();
         contract::ContractSignature BlocksSignature = Signature("ue.capacity.bytes_to_blocks", Rep);
         contract::ContractSignature CapacitySignature = Signature("ue.capacity.blocks_to_bytes", Rep);
+        contract::ContractSignature RecordSignature = Signature("ue.capacity.record_capacity", Rep);
         contract::ContractDeclarations BlocksDeclarations = Declarations(BlocksSignature);
         contract::ContractDeclarations CapacityDeclarations = Declarations(CapacitySignature);
+        contract::ContractDeclarations RecordDeclarations = Declarations(RecordSignature, true);
         contract::ContractView Blocks = Require(contract::ContractView::Create(
             std::cref(BlocksSignature), {std::nullopt, std::cref(BlocksDeclarations)}));
         contract::ContractView Capacity = Require(contract::ContractView::Create(
             std::cref(CapacitySignature), {std::nullopt, std::cref(CapacityDeclarations)}));
-        std::array<contract::ContractView, 2> Views{Blocks, Capacity};
+        contract::ContractView Record = Require(contract::ContractView::Create(
+            std::cref(RecordSignature), {std::nullopt, std::cref(RecordDeclarations)}));
+        std::array<contract::ContractView, 3> Views{Blocks, Capacity, Record};
 
         Definitions() = default;
         Definitions(const Definitions&) = delete;

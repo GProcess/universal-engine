@@ -99,6 +99,7 @@ namespace ue::host::capacity_test
     {
         std::uint64_t Child = 0;
         bool AllowInvocation = true;
+        bool AllowEffect = false;
     };
 
     inline bool AdmitSession(const ExternalProcess& child, const ExtensionId& origin,
@@ -113,7 +114,12 @@ namespace ue::host::capacity_test
         gate.Child = child.Id();
         if (phase == ESessionAdmissionPhase::Negotiation)
             return !contribution;
+        if (!contribution)
+            return false;
+        const auto id = contribution->Id().Text();
+        if (phase == ESessionAdmissionPhase::Effect)
+            return gate.AllowEffect && id == "ue.capacity.record";
         return phase == ESessionAdmissionPhase::Invocation && gate.AllowInvocation &&
-               contribution && contribution->Id().Text() == "ue.capacity.byte_capacity";
+               (id == "ue.capacity.byte_capacity" || id == "ue.capacity.record");
     }
 } // namespace ue::host::capacity_test

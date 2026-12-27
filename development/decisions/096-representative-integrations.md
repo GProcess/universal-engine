@@ -152,3 +152,22 @@ launcher, the native loader checks the protected bytes, and the launcher
 checks the artifact bytes remain unchanged. No general deployment or
 installation is authorized by these test-only inputs. Actual production
 profile, protected receipt and full execution evidence remain outstanding.
+
+## Sixth increment — bounded protected receipt
+
+The external producer also declares a protected scalar record offer. It
+requests exactly one correlated host effect, receives only a scalar reply,
+and never receives a filesystem path. The private receipt operation writes
+one bounded decimal capacity report to the deployment-preselected target
+using CREATE_NEW on Windows or O_CREAT/O_EXCL/O_NOFOLLOW on Linux. It
+never overwrites, deletes, retries, or claims disk reservation/durability.
+The caller must independently establish trusted control of the parent and
+admit the exact target at effect time; the primitive itself is not a trust
+provider. A failed write/close after creation may leave partial bytes.
+
+The test-only host exercises a saved three-leaf plan, independently
+checking file absence on grant denial and effect-time session denial,
+exact receipt bytes on success, and preserved existing bytes on an
+attempted overwrite. No production trust or installation claim is made.
+Actual execution evidence and the optional real deployment policy remain
+outstanding.
