@@ -136,7 +136,9 @@ def tool_identity():
               "system": Path("/etc/os-release").read_text(),
               "architecture": command("uname", "-m"),
               "configuration": list(CONFIGURATION), "targets": list(TARGETS),
-              "cache_config": CONFIG, "policy": {
+              "cache_config": CONFIG.replace("max_size = 512M", "max_size = 64M"),
+              "build_root": str(Path(os.environ["RUNNER_TEMP"]).resolve() / "ue-development-cache"),
+              "policy": {
                   path: git("rev-parse", "HEAD:" + path) for path in POLICY}}
     return digest(json_bytes(record))
 
@@ -260,19 +262,25 @@ def build(directory, environment, tool=None):
 
 def run(stage):
     repo, current, parent = identity()
+    current["tool_identity"] = tool_identity()
+    imported, reason = restore(repo, current, parent)
+    # The read-only token is needed only for provider metadata and bytes.
+    os.environ.pop("GH_TOKEN", None)
+    os.environ.pop("GITHUB_TOKEN", None)
     control = probe("g++-14")
     require(control["status"] == "verified-local-probe", "Fresh cache control refused")
     print("Development cache controls: " + json.dumps(control, sort_keys=True))
     tool = str(Path(shutil.which("ccache")).resolve())
     poison_control(tool)
-    current["tool_identity"] = tool_identity()
-    with tempfile.TemporaryDirectory(prefix="ue-development-cache-") as name:
-        work = Path(name)
+    # Fresh exclusive directory on a disposable runner. A stable absolute
+    # build path across runs permits conservative hash_dir=true reuse.
+    work = Path(os.environ["RUNNER_TEMP"]).resolve() / "ue-development-cache"
+    work.mkdir(exist_ok=False)
+    try:
         directory = work / "build"
         root = work / "cache-work"
         root.mkdir()
         env = cache_environment(root)
-        imported, reason = restore(repo, current, parent)
         if imported is not None:
             write_tree(root / "cache", imported)
         cold, direct = build(directory, clean_environment())
@@ -301,6 +309,8 @@ def run(stage):
              "warm_seconds": round(warm, 3), "first_hits": first_hits, "warm_hits": hits,
              "identical_objects_and_executables": len(direct), "cache_files": len(files),
              "cache_sha256": digest(blob), "qualification": False}, sort_keys=True))
+    finally:
+        shutil.rmtree(work)
 
 
 if __name__ == "__main__":
