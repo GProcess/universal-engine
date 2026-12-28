@@ -308,11 +308,11 @@ namespace
         constexpr interop::SExpectedValue text{
             "sample.input", {1, 0, 0}, interop::ERepresentation::Utf8, {1, 0, 0}};
         constexpr interop::SAdapterSelection selection{"sample.to_text", {1, 0, 0}, bytes, text};
-        constexpr std::array definitions{interop::SAdapterDefinition{
-            selection,
-            interop::EAdapterOperation::BytesToUtf8,
-            {ue::information::EConversionPreservation::Lossless,
-             ue::information::EConversionReversibility::Reversible}}};
+        constexpr std::array definitions{
+            interop::SAdapterDefinition{selection,
+                                        interop::EAdapterOperation::BytesToUtf8,
+                                        {ue::information::EConversionPreservation::Lossless,
+                                         ue::information::EConversionReversibility::Reversible}}};
         constexpr ue::information::SConversionPolicy strict{false, true, true, true};
         std::array<std::byte, interop::MaximumValueSize> input{};
         std::array<std::byte, interop::MaximumValueSize + 550> referenceOutput{}, engineOutput{};
@@ -329,11 +329,12 @@ namespace
                 {
                     Check(interop::ValidateValue(source, bytes));
                 }
-                const auto size = reference
-                                      ? Take(interop::EncodeValue(target, text, output))
-                                      : Take(interop::AdaptValue(source, definitions, selection,
-                                                                 output, strict));
-                const auto decoded = Take(interop::InspectValue(std::span{output}.first(size), text));
+                const auto size =
+                    reference
+                        ? Take(interop::EncodeValue(target, text, output))
+                        : Take(interop::AdaptValue(source, definitions, selection, output, strict));
+                const auto decoded =
+                    Take(interop::InspectValue(std::span{output}.first(size), text));
                 Check(std::ranges::equal(decoded.Payload, input));
             }
         };

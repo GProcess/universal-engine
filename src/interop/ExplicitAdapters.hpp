@@ -42,8 +42,11 @@ namespace ue::interop
 
         [[nodiscard]] inline TResult<void> ValidateAssociation(const SExpectedValue& value) noexcept
         {
-            const boundary::SFrameView frame{value.SemanticId, RepresentationId(value.Representation),
-                                             value.SemanticVersion, value.RepresentationVersion, {}};
+            const boundary::SFrameView frame{value.SemanticId,
+                                             RepresentationId(value.Representation),
+                                             value.SemanticVersion,
+                                             value.RepresentationVersion,
+                                             {}};
             if (const auto size = boundary::EncodedSize(frame); !size)
             {
                 return std::unexpected(size.error());
@@ -91,7 +94,8 @@ namespace ue::interop
             for (const auto& definition : definitions)
             {
                 const auto& candidate = definition.Selection;
-                if (candidate.Id != selection.Id || !SameShape(candidate.Source, selection.Source) ||
+                if (candidate.Id != selection.Id ||
+                    !SameShape(candidate.Source, selection.Source) ||
                     !SameShape(candidate.Target, selection.Target))
                 {
                     continue;
@@ -168,9 +172,9 @@ namespace ue::interop
             const auto& guarantees = definition.Guarantees;
             if (!guarantees.IsValid() ||
                 guarantees.Preservation != (projection ? EConversionPreservation::Lossy
-                                                        : EConversionPreservation::Lossless) ||
+                                                       : EConversionPreservation::Lossless) ||
                 guarantees.Reversibility != (projection ? EConversionReversibility::Irreversible
-                                                         : EConversionReversibility::Reversible))
+                                                        : EConversionReversibility::Reversible))
             {
                 return Invalid();
             }
@@ -181,11 +185,9 @@ namespace ue::interop
             return {};
         }
 
-        [[nodiscard]] inline TResult<boundary::SFrameView>
-        PrepareAdaptation(const boundary::SFrameView& source,
-                          std::span<const SAdapterDefinition> definitions,
-                          const SAdapterSelection& selection,
-                          information::SConversionPolicy policy) noexcept
+        [[nodiscard]] inline TResult<boundary::SFrameView> PrepareAdaptation(
+            const boundary::SFrameView& source, std::span<const SAdapterDefinition> definitions,
+            const SAdapterSelection& selection, information::SConversionPolicy policy) noexcept
         {
             const auto definition = SelectAdapter(definitions, selection);
             if (!definition)

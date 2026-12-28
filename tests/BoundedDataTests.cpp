@@ -274,16 +274,15 @@ namespace
     constexpr std::array Adapters{
         interop::SAdapterDefinition{ToText, interop::EAdapterOperation::BytesToUtf8, Exact},
         interop::SAdapterDefinition{ToBytes, interop::EAdapterOperation::Utf8ToBytes, Exact},
-        interop::SAdapterDefinition{Projection, interop::EAdapterOperation::GroupingProjection, Lossy}};
+        interop::SAdapterDefinition{Projection, interop::EAdapterOperation::GroupingProjection,
+                                    Lossy}};
 
     void TestAdapters()
     {
         std::array<std::byte, interop::MaximumValueSize + 1> payload{};
         std::array<std::byte, interop::MaximumValueSize + 551> output{}, reference{};
         const auto unchanged = [&]
-        {
-            return std::ranges::all_of(output, [](auto byte) { return byte == Sentinel; });
-        };
+        { return std::ranges::all_of(output, [](auto byte) { return byte == Sentinel; }); };
         const ue::information::SConversionPolicy strict{false, true, true, true};
         const ue::information::SConversionPolicy allowLoss{true, false, true, true};
         payload.fill(std::byte{65});
@@ -303,14 +302,16 @@ namespace
                     "exact text wire and trailing capacity");
             const auto decoded = interop::InspectValue(std::span{output}.first(*size), Text);
             Require(decoded && std::ranges::equal(decoded->Payload, data), "exact text payload");
-            const auto reversed = interop::AdaptValue(*decoded, Adapters, ToBytes, reference, strict);
+            const auto reversed =
+                interop::AdaptValue(*decoded, Adapters, ToBytes, reference, strict);
             Require(reversed.has_value(), "explicit reverse");
-            const auto roundTrip = interop::InspectValue(std::span{reference}.first(*reversed), Bytes);
+            const auto roundTrip =
+                interop::InspectValue(std::span{reference}.first(*reversed), Bytes);
             Require(roundTrip && std::ranges::equal(roundTrip->Payload, data), "byte round trip");
             output.fill(Sentinel);
-            RequireError(interop::AdaptValue(bytes, Adapters, ToText,
-                                             std::span{output}.first(*size - 1)),
-                         std::errc::message_size);
+            RequireError(
+                interop::AdaptValue(bytes, Adapters, ToText, std::span{output}.first(*size - 1)),
+                std::errc::message_size);
             Require(unchanged(), "short adapter output untouched");
         }
         const auto bytes = Frame(Bytes, boundary::BytesRepresentation, std::span{payload}.first(3));
@@ -345,7 +346,8 @@ namespace
                      std::errc::invalid_argument);
         wrong = Adapters;
         wrong[0].Operation = interop::EAdapterOperation::Identity;
-        RequireError(interop::AdaptValue(bytes, wrong, ToText, output), std::errc::invalid_argument);
+        RequireError(interop::AdaptValue(bytes, wrong, ToText, output),
+                     std::errc::invalid_argument);
         wrong[0].Operation = static_cast<interop::EAdapterOperation>(99);
         RequireError(interop::AdaptValue(bytes, wrong, ToText, output),
                      std::errc::operation_not_supported);
@@ -392,8 +394,8 @@ namespace
         std::array<std::byte, interop::MaximumBatchSize> batchPayload{};
         const auto count = interop::EncodeRecords(records, batchPayload);
         Require(count.has_value(), "encode repeated records");
-        const auto batch = Frame(Batch, interop::KeyedUInt64Representation,
-                                 std::span{batchPayload}.first(*count));
+        const auto batch =
+            Frame(Batch, interop::KeyedUInt64Representation, std::span{batchPayload}.first(*count));
         RequireError(interop::AdaptValue(batch, Adapters, Projection, output),
                      std::errc::operation_not_supported);
         RequireError(interop::AdaptValue(batch, Adapters, Projection, output, {true, true}),
@@ -402,7 +404,8 @@ namespace
         const auto projected = interop::AdaptValue(batch, Adapters, Projection, output, allowLoss);
         Require(projected.has_value(), "explicit grouping projection");
         const auto view = interop::InspectValue(std::span{output}.first(*projected), Addends);
-        Require(view && std::ranges::equal(view->Payload, batch.Payload), "projection preserves bits");
+        Require(view && std::ranges::equal(view->Payload, batch.Payload),
+                "projection preserves bits");
         std::array<interop::SRecordView, interop::MaximumRecordCount> decoded{};
         Require(interop::DecodeRecords(view->Payload, decoded) == records.size(),
                 "all projected records retained");
@@ -411,7 +414,8 @@ namespace
             Require(record.Key == records[0].Key && record.Value == MaximumInteger,
                     "exact key and unsigned value");
         }
-        const auto reverse = interop::SAdapterSelection{"sample.project", {1, 0, 0}, Addends, Batch};
+        const auto reverse =
+            interop::SAdapterSelection{"sample.project", {1, 0, 0}, Addends, Batch};
         reference.fill(Sentinel);
         RequireError(interop::AdaptValue(*view, Adapters, reverse, reference, allowLoss),
                      std::errc::invalid_argument);
@@ -433,8 +437,8 @@ namespace
             const auto data = expected.Representation == interop::ERepresentation::KeyedUInt64
                                   ? batch.Payload
                                   : bytes.Payload;
-            const auto frame = Frame(expected, interop::detail::RepresentationId(expected.Representation),
-                                     data);
+            const auto frame =
+                Frame(expected, interop::detail::RepresentationId(expected.Representation), data);
             output.fill(Sentinel);
             reference.fill(Sentinel);
             const auto size = interop::AdaptValue(frame, definitions, identity, output, strict);
@@ -460,8 +464,8 @@ namespace
         expected.SemanticId = "sample.temporary";
         auto moved = std::move(owned);
         const auto retained = interop::InspectValue(moved, expected);
-        Require(retained && retained->Payload.size() == 2 && retained->Payload[0] == std::byte{65} &&
-                    retained->Payload[1] == std::byte{0},
+        Require(retained && retained->Payload.size() == 2 &&
+                    retained->Payload[0] == std::byte{65} && retained->Payload[1] == std::byte{0},
                 "owned adaptation survives source and catalogue destruction");
     }
 
