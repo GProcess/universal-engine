@@ -253,3 +253,27 @@ same-run byte/tamper tests and independent probe controls remain mandatory.
 Measure actual source-build count and duration, resolver waits and aggregate
 runner time; reduction from five source builds to one is the target, not
 yet a measured result. No cross-candidate or cross-run compilation cache.
+
+## Scoped cross-run development cache experiment — 2026-12-28
+
+The previous OpenSSL increment is merged in PR 140; exact-main closure remains
+separate. This experiment runs only on `dev/ci-cache-experiment`, in addition
+to the existing independent development checks. Do not enable a shared
+compiler cache in protected qualification. Compare independent direct GCC
+Release builds of two real boundary test targets with fresh/cached builds
+at the same path, exact object and executable bytes and repeated CTest.
+Existing header/flag invalidation and warm-hit probe must pass; corrupt an
+actual result entry and require recompilation with identical output.
+Transfer only bounded cache result files (not configuration or executable
+scripts) in the original provider artifact, from the exact previous successful
+same-branch automatic push, first attempt, matching tool/policy identity.
+Check unique provider/job/artifact, outer SHA-256, inner per-file digests,
+safe regular files and exact identity before import. No alternate source,
+restore prefix or cache service fallback. Independent cold output comparison
+is mandatory even after a valid import: provider provenance and ccache
+checksums do not prove compiler correctness or resist a malicious authorized
+producer capable of generating internally consistent entries.
+No cached executable is tested before exact cold comparison succeeds.
+Measure build times, cache hits, artifact overhead and limitations; no
+cross-run production or integration cache enabled. First push establishes
+a cold/warm baseline; a later controlled fast-forward tests actual import.
