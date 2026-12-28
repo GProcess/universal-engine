@@ -80,8 +80,13 @@ are qualified and closed. [Issue #138](https://github.com/GProcess/universal-eng
 is closed; production cross-run cache and broader proof reuse remain deferred.
 The maintainer approved [AD-101-01–03](https://github.com/GProcess/universal-engine/pull/141#issuecomment-8165584678)
 on 2026-12-28. See [Task 101](decisions/101-explicit-adapters.md)
-for the approved contract and qualification scope. Verify its actual PR
-and integration evidence before proceeding to Tasks 102–103.
+for the approved contract and qualification scope.
+[Task 101 qualified and closed](https://github.com/GProcess/universal-engine/pull/142#issuecomment-8167274047)
+at `1a36bae3699a50313faf33ad13f6f67824675b42`. The maintainer approved
+[IO-102-01 through IO-102-04](https://github.com/GProcess/universal-engine/pull/142#issuecomment-8167600459)
+on 2026-12-29. See [Task 102](decisions/102-bounded-exchange.md) and its
+actual branch or PR for native and external qualification. Task 103
+retains its separate runtime, dependency and admission decisions.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision
