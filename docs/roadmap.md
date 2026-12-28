@@ -1243,7 +1243,7 @@ flowchart TD
 
 | ID | Task | Requires | Deliverable and checks |
 | --- | --- | --- | --- |
-| 099 | Interoperability preflight | Published 1.1.0 and approved, integrated plan | Map reusable code, costs, input limits, threat model and platform support. Compare language and runtime candidates, license, maintenance and deployment costs. Present detailed choices before implementation. |
+| 099 | Interoperability preflight | Published 1.1.0 and approved, integrated plan | Map reusable code, costs, input limits, threat model and platform support. Compare language and runtime candidates, license, maintenance and deployment costs. Present detailed choices before implementation. [Preflight (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/099-interoperability-preflight.md) |
 | 100 | Data contracts | 099 | Define bounded representations, validation, ownership and version rules. Test empty and maximum values, malformed UTF-8, binary fidelity, invalid fields, lifetimes and allocation failure. |
 | 101 | Explicit adapters | 100 | Bind approved source and target identities. Verify exact round trips where promised. Refuse ambiguous, unsupported and unauthorized lossy conversions before dispatch. |
 | 102 | Native and external interoperability | 101 | Add versioned exchange paths and a separately built non-C/C++ producer. Check independent fixtures, compatibility, truncation, peer failure, buffer ownership and cleanup. |
