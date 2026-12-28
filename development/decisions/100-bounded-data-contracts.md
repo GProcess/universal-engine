@@ -56,6 +56,12 @@ malformed UTF-8, output preservation, identity and version refusal,
 aliasing and ownership across source destruction and movement. A separate
 allocation-instrumented Release test includes positive controls,
 allocation failure and refusal before allocation.
+The existing paired boundary executables also compare bounded opaque and
+UTF-8 frames with explicit validation using the original frame API, and
+128 maximum-length records with an independent fixed-schema reference.
+Each path checks equal results and wire bytes, alternates seven samples
+and measures separate timing and allocation builds. No transport,
+controlled-machine timing or full M10 application result is implied.
 
 Connector-only candidate: no local checkout, native compilation or
 reference formatter run is claimed. Full applicable hosted qualification,

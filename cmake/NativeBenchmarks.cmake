@@ -370,6 +370,7 @@ if(UE_BUILD_BENCHMARKS)
     target_compile_definitions(ue_boundary_allocation_benchmarks PRIVATE
         UE_BOUNDARY_ALLOCATION_BENCHMARK=1 UE_ALLOCATION_FAILURE_INJECTION=1)
     foreach(target IN ITEMS ue_boundary_benchmarks ue_boundary_allocation_benchmarks)
+        target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
         target_link_libraries(${target} PRIVATE ue::core)
         target_compile_features(${target} PRIVATE cxx_std_23)
         ue_enable_warnings(${target})
