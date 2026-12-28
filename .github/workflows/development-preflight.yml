@@ -34,6 +34,7 @@ jobs:
           python3 -B .github/scripts/test_benchmark_shards.py
           python3 -B .github/scripts/test_linux_distribution.py
           python3 -B .github/scripts/test_development_preflight.py
+          python3 -B .github/scripts/test_openssl_shared.py
       - name: Classify cumulative exact development changes
         id: plan
         run: python3 -B .github/scripts/development_preflight.py plan

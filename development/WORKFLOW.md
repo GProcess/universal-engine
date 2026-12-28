@@ -177,6 +177,30 @@ after the candidate is stable; all five full qualification workflows
 and independent distribution audits remain mandatory where applicable.
 No cache or OpenSSL cross-run reuse is introduced by this increment.
 
+#### Exact-candidate authenticated OpenSSL sharing experiment
+
+The next [issue #138](https://github.com/GProcess/universal-engine/issues/138)
+increment retains the CI workflow as the authenticated Windows OpenSSL producer.
+On first-attempt same-repository automatic PR and main push qualification,
+the other four workflows may resolve its original provider artifact on Linux.
+The existing producer/job and protected status names remain unchanged; inspect
+actual authentication versus resolution steps and receipts. Validate unique
+provider run, exact repository, event, head, branch, original attempt, actual
+successful authentication and impact steps, exact base/tested revision from
+the impact log, artifact ID, expiry, provider digest, inner manifest and file
+hashes. The resolver and every consumer independently verify the original kit;
+all existing Windows Debug/Release and installed-consumer probes remain.
+Do not relabel or copy the kit into a different run. No cross-candidate cache.
+
+Discovery is bounded; missing, ambiguous, failed or mismatched provenance
+fails closed. Manual dispatch, fork PRs and second or later attempts retain
+the original authenticated same-run build. Rerun all jobs of the affected
+workflow if independent rebuild is needed; no unauthenticated fallback and
+no presumption that rerunning only a failed consumer refreshes its producer.
+Record actual provider/consumer receipts and runner time before accepting
+the experiment. Full qualification and original distribution audits remain
+mandatory for policy changes.
+
 ### 5.2. Exact-tree integration equivalence
 
 On a non-forced main push, the impact policy may retain the full PR

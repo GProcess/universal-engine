@@ -1,5 +1,16 @@
 # Development workflow changelog
 
+## 2026-12-28 — Exact-candidate authenticated OpenSSL sharing candidate
+
+- [Issue #138](https://github.com/GProcess/universal-engine/issues/138):
+  primary CI source build, bounded exact-candidate resolution in other
+  automatic first-attempt same-repository qualification workflows.
+- Preserve all source/signature/digest and independent runtime/cache probes,
+  existing job and protection identities, original distribution outputs,
+  and authenticated same-run rebuild for manual/fork/retry qualification.
+- Fail closed on ambiguous, stale, failed or mismatched provider provenance;
+  live qualification and actual runner-time evidence required.
+
 ## 2026-12-28 — Development iteration lane candidate
 
 - [Issue #138](https://github.com/GProcess/universal-engine/issues/138):

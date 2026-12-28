@@ -27,6 +27,8 @@ jobs:
     needs: impact
     if: ${{ needs.impact.result == 'success' && needs.impact.outputs.full == 'true' }}
     uses: ./.github/workflows/openssl-windows.yml
+    with:
+      shared: ${{ github.run_attempt == 1 && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
 
   work:
     needs: [impact, openssl]
@@ -125,6 +127,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           UE_OPENSSL_ARTIFACT_ID: ${{ needs.openssl.outputs.artifact-id }}
           UE_OPENSSL_ARTIFACT_DIGEST: ${{ needs.openssl.outputs.artifact-digest }}
+          UE_OPENSSL_PROVIDER_RUN: ${{ needs.openssl.outputs.provider-run }}
+          UE_OPENSSL_PROVIDER_ATTEMPT: ${{ needs.openssl.outputs.provider-attempt }}
         run: .github/scripts/setup_openssl.ps1
 
       - name: Provision exact host JSON dependency

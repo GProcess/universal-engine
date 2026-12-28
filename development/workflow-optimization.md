@@ -229,3 +229,27 @@ the PR and main because this is a CI policy change. No automatic
 promotion, cache, artifact transfer or change in protected checks.
 OpenSSL deduplication and broader evidence reuse remain separate
 conditional experiments under issue #138.
+
+## Exact-candidate OpenSSL sharing — 2026-12-28
+
+The first development lane [closed on main](https://github.com/GProcess/universal-engine/pull/139#issuecomment-8154974630).
+The second candidate retains one authenticated source builder in CI and uses
+four Linux resolver jobs in first-attempt same-repository automatic
+qualification. Preserve original provider run/attempt/artifact/digest;
+check exact head/base/tested merge and actual impact and producer success.
+Original source/signature/primary key/build flags, manifest and actual kit
+bytes remain independently checked in each resolver and Windows consumer.
+No transfer of installed SDK or distribution outputs; all five full
+workflows and required identities remain. Manual, fork and subsequent
+attempts use independent same-run authenticated builds. Unknown, incomplete
+or ambiguous provider identity is rejected; discovery waits at most 20
+minutes before failure, no unsigned fallback. Rerun all jobs to rebuild
+independently when necessary.
+
+Unit controls cover wrong event/source/base/merge, ambiguous provider runs,
+stale attempt, failed/duplicate jobs, malformed/missing/duplicate or expired
+artifact identity, wrong impact log and wrong consumer receipt. Existing
+same-run byte/tamper tests and independent probe controls remain mandatory.
+Measure actual source-build count and duration, resolver waits and aggregate
+runner time; reduction from five source builds to one is the target, not
+yet a measured result. No cross-candidate or cross-run compilation cache.

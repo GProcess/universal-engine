@@ -2,33 +2,55 @@ name: Authenticated Windows OpenSSL
 
 on:
   workflow_call:
+    inputs:
+      shared:
+        description: Resolve the exact automatic CI candidate kit instead of rebuilding
+        type: boolean
+        default: false
     outputs:
       artifact-id:
         value: ${{ jobs.build.outputs.artifact-id }}
       artifact-digest:
         value: ${{ jobs.build.outputs.artifact-digest }}
+      provider-run:
+        value: ${{ jobs.build.outputs.provider-run }}
+      provider-attempt:
+        value: ${{ jobs.build.outputs.provider-attempt }}
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
+    # Preserve the existing proof/job identity; inspect actual step receipts.
     name: Build authenticated OpenSSL
-    runs-on: windows-2025
+    runs-on: ${{ inputs.shared && 'ubuntu-24.04' || 'windows-2025' }}
     timeout-minutes: 45
     outputs:
-      artifact-id: ${{ steps.upload.outputs.artifact-id }}
-      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+      artifact-id: ${{ steps.resolve.outputs.artifact-id || steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.resolve.outputs.artifact-digest || steps.upload.outputs.artifact-digest }}
+      provider-run: ${{ steps.resolve.outputs.provider-run || github.run_id }}
+      provider-attempt: ${{ steps.resolve.outputs.provider-attempt || github.run_attempt }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Resolve independently verified exact CI kit
+        if: inputs.shared
+        id: resolve
+        timeout-minutes: 23
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/scripts/openssl_shared.py
       - name: Authenticate source and build shared OpenSSL
+        if: ${{ !inputs.shared }}
         id: stage
         shell: pwsh
         run: .github/scripts/build_openssl.ps1
       - name: Upload authenticated-source qualification kit
+        if: ${{ !inputs.shared }}
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
