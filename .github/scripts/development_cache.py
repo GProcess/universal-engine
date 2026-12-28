@@ -23,7 +23,17 @@ JOB = "Development / GCC cache experiment"
 ARTIFACT = "development-gcc-cache-1"
 SCHEMA = 1
 LIMIT = 64 * 1024 * 1024
-ENTRY = re.compile(r"[0-9a-f]/(?:[0-9a-f]/)?[0-9a-f]+R\Z")
+# ccache 4.9.1 LocalStorage uses 2-4 hexadecimal directory levels.
+# Its 160-bit digest has 4 hexadecimal digits followed by 29 base32hex
+# digits (unpadded), then the result-entry suffix R. See upstream
+# src/util/string.cpp::format_digest and src/storage/local/LocalStorage.cpp.
+ENTRY = re.compile(r"(?:[0-9a-f]/){2}(?:[0-9a-f]/){0,2}[0-9a-v]+R\Z")
+RESULT_KEY = re.compile(r"[0-9a-f]{4}[0-9a-v]{29}R\Z")
+
+
+def result_path(name):
+    return ENTRY.fullmatch(name) is not None and RESULT_KEY.fullmatch(
+        name.replace("/", "")) is not None
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 POLICY = (WORKFLOW, ".github/scripts/development_cache.py",
@@ -54,7 +64,7 @@ def cache_files(root):
         require(not path.is_symlink() and (path.is_dir() or path.is_file()),
                 "Unexpected cache file type")
         name = path.relative_to(root).as_posix()
-        if path.is_file() and ENTRY.fullmatch(name):
+        if path.is_file() and result_path(name):
             size = path.stat().st_size
             total += size
             require(0 < size and total <= LIMIT, "Invalid cache result size")
@@ -70,7 +80,7 @@ def manifest(identity, files):
 
 def encode(identity, files):
     require(files and sum(map(len, files.values())) <= LIMIT
-            and all(ENTRY.fullmatch(name) and blob for name, blob in files.items()),
+            and all(result_path(name) and blob for name, blob in files.items()),
             "Invalid result inventory")
     return make_zip({"receipt.json": json_bytes(manifest(identity, files)), **files})
 
@@ -81,7 +91,7 @@ def decode(blob, expected):
     require("receipt.json" in payload, "Missing cache manifest")
     receipt = json.loads(payload.pop("receipt.json"))
     require(payload and sum(map(len, payload.values())) <= LIMIT
-            and all(ENTRY.fullmatch(name) and value for name, value in payload.items()),
+            and all(result_path(name) and value for name, value in payload.items()),
             "Invalid cache result inventory")
     require(receipt == manifest(expected, payload), "Cache provenance or file hash mismatch")
     return payload
