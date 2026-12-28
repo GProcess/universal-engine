@@ -4,8 +4,9 @@ $PSNativeCommandUseErrorActionPreference = $true
 function Get-HostedOpenSsl {
     if ($env:RUNNER_ARCH -ne "X64" -or -not [Environment]::Is64BitOperatingSystem -or
         -not $env:RUNNER_TEMP -or -not $env:GITHUB_ENV -or -not $env:GITHUB_PATH -or
-        -not $env:UE_OPENSSL_ARTIFACT_ID -or -not $env:UE_OPENSSL_ARTIFACT_DIGEST) {
-        throw "Expected exact same-run hosted Windows OpenSSL artifact."
+        -not $env:UE_OPENSSL_ARTIFACT_ID -or -not $env:UE_OPENSSL_ARTIFACT_DIGEST -or
+        -not $env:UE_OPENSSL_PROVIDER_RUN -or -not $env:UE_OPENSSL_PROVIDER_ATTEMPT) {
+        throw "Expected exact hosted Windows OpenSSL provider artifact."
     }
     $root = Join-Path $env:RUNNER_TEMP "ue-ossl-$([guid]::NewGuid().ToString('N').Substring(0,8))"
     python -B (Join-Path $PSScriptRoot "openssl_artifact.py") consume $env:UE_OPENSSL_ARTIFACT_ID $env:UE_OPENSSL_ARTIFACT_DIGEST $root | Write-Host

@@ -72,9 +72,11 @@ at `bcb57df1f70ae4e3f8b30426af979e7831f76ebe`. The maintainer approved
 [Task 100 qualified and closed](https://github.com/GProcess/universal-engine/pull/137#issuecomment-8152089111)
 at `fc648fd0c6ff68cb412b7b43e77c1f724d5dc2fe`.
 The maintainer approved priority [CI iteration optimization #138](https://github.com/GProcess/universal-engine/issues/138)
-before Task 101. Qualify the separate development-lane experiment
-under the existing full integration policy. Task 101 retains its own
-decisions and remains suspended pending this optimization.
+before Task 101. The [development lane is qualified and closed](https://github.com/GProcess/universal-engine/pull/139#issuecomment-8154974630)
+at `9145e3efd767fcd171c9edea39d2dc363b1d647d`.
+Next qualify the exact-candidate authenticated OpenSSL sharing experiment.
+Task 101 retains its own decisions and remains suspended pending this
+optimization.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Authenticated-source OpenSSL CI kit; exact same-run provider handoff."""
+"""Authenticated-source OpenSSL CI kit; exact candidate provider handoff."""
 import argparse
 import hashlib
 import json
@@ -131,11 +131,11 @@ def prepare(root, stage, compiler, status):
         "files": len(files)}).decode().strip())
 
 
-def consume(artifact_id, expected_digest, destination):
-    revision, run, attempt = context()
+def load_kit(revision, run, attempt, artifact_id, expected_digest):
     repo = os.environ["GITHUB_REPOSITORY"]
     expected_digest = expected_digest.removeprefix("sha256:")
     require(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo)
+            and SHA.fullmatch(revision) and ID.fullmatch(run) and ID.fullmatch(attempt)
             and ID.fullmatch(artifact_id) and DIGEST.fullmatch(expected_digest),
             "Invalid OpenSSL artifact reference")
     prefix = f"/repos/{repo}/actions"
@@ -154,10 +154,29 @@ def consume(artifact_id, expected_digest, destination):
     outer = read_zip(blob)
     require(set(outer) == {"openssl-kit.zip"}, "Unexpected OpenSSL provider ZIP inventory")
     manifest, files = validate(read_zip(outer["openssl-kit.zip"]), revision, run, attempt)
+    return manifest, files, digest(outer["openssl-kit.zip"])
+
+
+def consume(artifact_id, expected_digest, destination):
+    revision, run, attempt = context()
+    provider_run = os.environ.get("UE_OPENSSL_PROVIDER_RUN", run)
+    provider_attempt = os.environ.get("UE_OPENSSL_PROVIDER_ATTEMPT", attempt)
+    require(ID.fullmatch(provider_run) and ID.fullmatch(provider_attempt),
+            "Invalid OpenSSL provider identity")
+    if provider_run == run:
+        require(provider_attempt == attempt, "Wrong same-run provider attempt")
+    else:
+        from openssl_shared import verify_provider
+        verify_provider(provider_run, provider_attempt, artifact_id,
+                        "sha256:" + expected_digest.removeprefix("sha256:"))
+    manifest, files, kit_digest = load_kit(revision, provider_run, provider_attempt,
+                                          artifact_id, expected_digest)
     write_tree(destination, files)
     print("OpenSSL consumer receipt: " + json_bytes({
-        "revision": revision, "run": run, "attempt": attempt, "artifact": int(artifact_id),
-        "sha256": expected_digest, "kit_sha256": digest(outer["openssl-kit.zip"]),
+        "revision": revision, "run": run, "attempt": attempt,
+        "provider_run": provider_run, "provider_attempt": provider_attempt,
+        "artifact": int(artifact_id),
+        "sha256": expected_digest.removeprefix("sha256:"), "kit_sha256": kit_digest,
         "source": manifest["source"], "signing_key": manifest["signing_key"],
         "compiler": manifest["compiler"], "files": len(files)}).decode().strip())
 
