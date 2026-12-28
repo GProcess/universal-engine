@@ -69,9 +69,12 @@ separate version decision.
 [Task 099 closed](https://github.com/GProcess/universal-engine/pull/136#issuecomment-8148918972)
 at `bcb57df1f70ae4e3f8b30426af979e7831f76ebe`. The maintainer approved
 [DT-100-01–05](https://github.com/GProcess/universal-engine/pull/136#issuecomment-8149140122).
-The [Task 100 candidate](decisions/100-bounded-data-contracts.md) implements
-the private bounded data profile. Require applicable qualification before
-closure; Task 101 retains its own decisions.
+[Task 100 qualified and closed](https://github.com/GProcess/universal-engine/pull/137#issuecomment-8152089111)
+at `fc648fd0c6ff68cb412b7b43e77c1f724d5dc2fe`.
+The maintainer approved priority [CI iteration optimization #138](https://github.com/GProcess/universal-engine/issues/138)
+before Task 101. Qualify the separate development-lane experiment
+under the existing full integration policy. Task 101 retains its own
+decisions and remains suspended pending this optimization.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

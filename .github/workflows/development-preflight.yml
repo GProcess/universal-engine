@@ -1,0 +1,152 @@
+name: Development preflight
+
+on:
+  push:
+    branches:
+      - 'dev/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: development-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: Development / plan, policy and formatting
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      profile: ${{ steps.plan.outputs.profile }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test development and qualification policy
+        run: |
+          python3 -B .github/scripts/test_impact.py
+          python3 -B .github/scripts/test_reuse_qualification.py
+          python3 -B .github/scripts/test_workflow_tools.py
+          python3 -B .github/scripts/test_windows_distribution.py
+          python3 -B .github/scripts/test_benchmark_shards.py
+          python3 -B .github/scripts/test_linux_distribution.py
+          python3 -B .github/scripts/test_development_preflight.py
+      - name: Classify cumulative exact development changes
+        id: plan
+        run: python3 -B .github/scripts/development_preflight.py plan
+      - name: Reference formatter and refusal control
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/ue-format"
+          "$RUNNER_TEMP/ue-format/bin/python" -m pip install --only-binary=:all: --no-deps clang-format==19.1.7
+          formatter="$RUNNER_TEMP/ue-format/bin/clang-format"
+          probe=$(mktemp -d)
+          git -C "$probe" init -q
+          printf 'int  main( ){return 0;}\n' > "$probe/probe.cpp"
+          git -C "$probe" add probe.cpp
+          git -C "$probe" -c user.name=Control -c user.email=control@example.invalid commit -qm control
+          (
+            cd "$probe"
+            if python3 "$GITHUB_WORKSPACE/.github/scripts/preflight.py" --formatter "$formatter"; then
+              echo "Formatter accepted deliberately invalid formatting"
+              exit 1
+            fi
+            python3 "$GITHUB_WORKSPACE/.github/scripts/preflight.py" --formatter "$formatter" --fix
+            python3 "$GITHUB_WORKSPACE/.github/scripts/preflight.py" --formatter "$formatter"
+          )
+          if ! python3 .github/scripts/preflight.py --formatter "$formatter"; then
+            python3 .github/scripts/preflight.py --formatter "$formatter" --fix
+            git diff --no-ext-diff
+            exit 1
+          fi
+          git diff --check "${{ steps.plan.outputs.base }}" HEAD
+
+  linux:
+    name: Development / GCC native
+    needs: plan
+    if: ${{ needs.plan.outputs.profile == 'boundary' || needs.plan.outputs.profile == 'broad' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      UE_DEVELOPMENT_PROFILE: ${{ needs.plan.outputs.profile }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Linux OpenSSL
+        if: env.UE_DEVELOPMENT_PROFILE == 'broad'
+        shell: pwsh
+        run: .github/scripts/setup_openssl.ps1
+      - name: Provision exact host JSON dependency
+        if: env.UE_DEVELOPMENT_PROFILE == 'broad'
+        run: cmake "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -P cmake/ProvisionHostJson.cmake
+      - name: Build and exercise affected development scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          g++-14 --version
+          cmake --version
+          ninja --version
+          args=(-DUE_BUILD_HOST=OFF -DUE_BUILD_REMOTE_INTERACTION=OFF)
+          case "$UE_DEVELOPMENT_PROFILE" in
+            broad)
+              args=(-DUE_BUILD_HOST=ON -DUE_BUILD_REMOTE_INTERACTION=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp")
+              test "$RUNNER_ENVIRONMENT" = github-hosted
+              test "$(id -u)" -ne 0
+              if [[ "$(cat /proc/sys/kernel/core_pattern)" == '|'* ]]; then
+                sudo -n sysctl -w kernel.core_pattern=core
+              fi
+              test "$(cat /proc/sys/kernel/core_pattern)" != ""
+              [[ "$(cat /proc/sys/kernel/core_pattern)" != '|'* ]]
+              ;;
+            boundary) ;;
+            *) exit 1 ;;
+          esac
+          cmake -S . -B build/development -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF -DUE_BUILD_APP=ON -DBUILD_TESTING=ON -DUE_BUILD_BENCHMARKS=ON -DUE_WARNINGS_AS_ERRORS=ON "${args[@]}"
+          if [[ "$UE_DEVELOPMENT_PROFILE" == boundary ]]; then
+            python3 -B .github/scripts/development_preflight.py boundary build/development
+          else
+            cmake --build build/development --parallel 3
+            UE_QUALIFY_REMOTE=ON cmake -DUE_BUILD_DIR=build/development -DUE_QUALIFICATION=benchmarks -DUE_EXPECT_HOST=ON -P cmake/Qualification.cmake
+            ctest --test-dir build/development -C Release --output-on-failure --no-tests=error
+          fi
+          echo "Development-only evidence; full integration qualification remains mandatory."
+
+  windows:
+    name: Development / MSVC targeted
+    needs: plan
+    if: ${{ needs.plan.outputs.profile == 'allocation' || needs.plan.outputs.profile == 'boundary' || needs.plan.outputs.profile == 'broad' }}
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      UE_DEVELOPMENT_PROFILE: ${{ needs.plan.outputs.profile }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Configure and run targeted MSVC checks without remote interaction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw "Unexpected checkout" }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio/Installer/vswhere.exe"
+          $installation = & $vswhere -latest -products "*" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $installation) { throw "Visual Studio not found" }
+          & (Join-Path $installation "Common7/Tools/Launch-VsDevShell.ps1") -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          cmake --version
+          ninja --version
+          cmake -S . -B build/development -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=cl -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF -DUE_BUILD_APP=ON -DBUILD_TESTING=ON -DUE_BUILD_BENCHMARKS=ON -DUE_WARNINGS_AS_ERRORS=ON -DUE_BUILD_HOST=OFF -DUE_BUILD_REMOTE_INTERACTION=OFF
+          switch ($env:UE_DEVELOPMENT_PROFILE) {
+              "boundary" { python -B .github/scripts/development_preflight.py boundary build/development }
+              "allocation" { python -B .github/scripts/development_preflight.py allocation build/development }
+              "broad" { python -B .github/scripts/development_preflight.py allocation build/development }
+              default { throw "Unknown development profile" }
+          }
+          Write-Host "Development-only MSVC checks; host and remote interaction excluded. Full integration qualification remains mandatory."
