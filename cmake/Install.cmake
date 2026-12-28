@@ -84,6 +84,16 @@ install(
 )
 
 if(UE_BUILD_APP)
+    if(UE_BUILD_CAPACITY_PACKAGE)
+        install(PROGRAMS "$<TARGET_FILE:ue_capacity_host>" "$<TARGET_FILE:ue_capacity_external>"
+            DESTINATION "${ue_data_install_dir}/capacity" COMPONENT Capacity)
+        install(FILES "$<TARGET_FILE:ue_capacity_native>"
+            DESTINATION "${ue_data_install_dir}/capacity" COMPONENT Capacity)
+        install(FILES
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/host/receipt-plan.json"
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/host/receipt-request.json"
+            DESTINATION "${ue_data_install_dir}/examples/host" COMPONENT Capacity)
+    endif()
     if(UE_BUILD_HOST)
         install(
             TARGETS ue_host

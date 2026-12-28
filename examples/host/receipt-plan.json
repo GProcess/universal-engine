@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "plan": {
+    "id": "ue.capacity.receipt_plan",
+    "version": "1.0.0"
+  },
+  "entry": "run",
+  "definitions": [
+    {
+      "name": "run",
+      "kind": "sequence",
+      "nodes": [
+        {
+          "name": "blocks",
+          "contribution": {
+            "id": "ue.capacity.block_count",
+            "version": "1.0.0"
+          },
+          "contract": {
+            "id": "ue.capacity.bytes_to_blocks",
+            "version": "1.0.0"
+          },
+          "inputs": {
+            "input": {
+              "input": "input"
+            }
+          }
+        },
+        {
+          "name": "capacity",
+          "contribution": {
+            "id": "ue.capacity.byte_capacity",
+            "version": "1.0.0"
+          },
+          "contract": {
+            "id": "ue.capacity.blocks_to_bytes",
+            "version": "1.0.0"
+          },
+          "inputs": {
+            "input": {
+              "node": "blocks",
+              "output": "output"
+            }
+          }
+        },
+        {
+          "name": "record",
+          "contribution": {
+            "id": "ue.capacity.record",
+            "version": "1.0.0"
+          },
+          "contract": {
+            "id": "ue.capacity.record_capacity",
+            "version": "1.0.0"
+          },
+          "inputs": {
+            "input": {
+              "node": "capacity",
+              "output": "output"
+            }
+          }
+        }
+      ],
+      "outputs": {
+        "output": {
+          "node": "record",
+          "output": "output"
+        }
+      }
+    }
+  ]
+}

@@ -51,6 +51,8 @@ def package_groups(text):
     names = list(GROUPS)
     if 'set(host_files' in text:
         names.append('host_files')
+    if 'set(capacity_files' in text:
+        names.append('capacity_files')
     for group in names:
         blocks = re.findall(r'(?m)^set\(' + group + r'\s*\n(.*?)^\)', text, re.S | re.M)
         require(len(blocks) == 1, f'Missing or ambiguous inventory: {group}')
@@ -72,7 +74,12 @@ def platform_inventory(groups, tree, platform, generated):
                      'UE_APP_NAME': 'universal-engine.exe' if windows else 'universal-engine',
                      'UE_HOST_NAME': 'universal-engine-host.exe' if windows else 'universal-engine-host',
                      'UE_LIBRARY_NAME': 'ue_core.lib' if windows else 'libue_core.a',
+                     'UE_NATIVE_NAME': 'ue_capacity_native.dll' if windows else 'libue_capacity_native.so',
+                     'UE_EXECUTABLE_SUFFIX': '.exe' if windows else '',
                      'config_name': 'release'}
+    capacity_binaries = {DATA + 'capacity/' + name for name in (
+        substitutions['UE_NATIVE_NAME'], 'ue_capacity_external' + substitutions['UE_EXECUTABLE_SUFFIX'],
+        'universal-engine-capacity-host' + substitutions['UE_EXECUTABLE_SUFFIX'])}
     results = {}
     for group, items in groups.items():
         result = {}
@@ -92,6 +99,8 @@ def platform_inventory(groups, tree, platform, generated):
                 spec = None
             elif group == 'host_files' and installed == DATA + 'licenses/nlohmann-json-3.12.0.txt':
                 spec = source(tree, installed.removeprefix(DATA))
+            elif group == 'capacity_files' and installed in capacity_binaries:
+                spec = None
             elif installed.startswith(CMAKE):
                 name = installed.removeprefix(CMAKE)
                 require(name in ('UniversalEngineConfig.cmake', 'UniversalEngineConfigVersion.cmake',
@@ -133,12 +142,18 @@ def platform_inventory(groups, tree, platform, generated):
     # The canonical documentation paths belong to exactly one install component.
     # The complete inventory is the union, with only unassigned docs added.
     assigned = common | runtime | sdk
+    capacity = results.get('capacity_files', {})
+    if 'capacity_files' in results:
+        expected = capacity_binaries | {DATA + 'examples/host/receipt-' + name + '.json'
+                                        for name in ('plan', 'request')}
+        require('host_files' in results and set(capacity) == expected
+                and not set(capacity).intersection(assigned), 'Unexpected capacity inventory')
     require(all(assigned[path] == docs[path] for path in set(docs) & set(assigned)),
             'Conflicting documentation source mapping')
     require({path for path in tree if path.startswith('include/')} ==
             {path for path in sdk if path.startswith('include/')}, 'Header inventory mismatch')
     return {'runtime': common | runtime, 'sdk': common | sdk,
-            'complete': common | runtime | sdk | docs}
+            'complete': assigned | capacity | docs}
 
 
 def release_identity(cmake):

@@ -16,6 +16,15 @@ tree `a0c4eed9cb4ebfa12bf17a6dcf7119ab42e58c6c`.
 | PD-097-05 · User experience | Keep explicit file selection and current schemas. Ship working offline check, discovery, invocation and saved-plan examples, refusal guidance keyed to existing outcomes, clean side-by-side installation, explicit migration and rollback with fresh approval. Test redaction of sentinel paths, inputs and operator data. |
 | PD-097-06 · Resource evidence | Use paired 15+ sample scenarios under OP-091-06 on each toolchain. Compare legacy vs host startup, direct V1 vs equivalent operation and installed end-to-end runs, cold/warm states, discovery, invocation, composition and cleanup. Separate child costs, CPU, peak memory, allocation controls, idle and installed/archive sizes. Explain regressions and investigate unresolved anomalies before acceptance. |
 
+The maintainer also [approved PD-097-07 and PD-097-08, both A](https://github.com/GProcess/universal-engine/pull/132#issuecomment-8133906848).
+The [trust review](https://github.com/GProcess/universal-engine/pull/132#issuecomment-8133665917)
+defines the operational boundaries.
+
+| Decision | Approved scope |
+| --- | --- |
+| PD-097-07 · Operator | One approved non-elevated SID at a time under the protected x64 Program Files known folder. Reject impersonation, elevation, unsupported filesystems, reparse traversal, replacement and operator-writable deployment files. |
+| PD-097-08 · Receipts | One protected schema 2 approval for prebuilt hosts. Bind source revision, host, both producers, operator and approval reference. Require an explicit receipt switch, initially off. Recheck authorization before each effect. Preserve schema 1 source deployments. |
+
 ## Installation and authority
 
 ```mermaid
@@ -32,7 +41,7 @@ flowchart TD
     I -->|Absent| K["No write"]
 ```
 
-The diagram describes the approved target. The first increment installs
+The [qualified passive increment](https://github.com/GProcess/universal-engine/pull/132#issuecomment-8134135883) installs
 the passive executable, examples and license when both application and
 host are enabled. It tests actual extracted archives, including selection
 refusal, and extends the independent audit inventory. The SDK and legacy
@@ -41,9 +50,9 @@ off by default. See the [walkthrough](../../docs/user-guide.md#optional-operatio
 
 The passive host cannot grant itself access to a deployment. The existing
 Linux capacity target still requires separately approved inputs. Shipping
-a prebuilt deployment needs independent producer provenance, target approval,
-concrete Windows protection review and positive and negative installed
-journeys on both operating systems. Keep test-only identities out of
+the Complete-only deployment adds a staged producer check before binding
+and a separate [administrator procedure](../../docs/user-guide.md#prebuilt-capacity-deployment).
+Qualify positive and negative installed journeys on both operating systems. Keep test-only identities out of
 production packages. Verify sealed and altered files, unsupported trust,
 receipt denial and independently observed effects, upgrade, removal,
 confidentiality and paired resource evidence before closure.

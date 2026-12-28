@@ -23,7 +23,9 @@ RECEIPT = "Linux SDK consumer receipt: "
 
 
 def mode_for(name):
-    return 0o755 if name in ("bin/universal-engine", "bin/universal-engine-host") else 0o644
+    return 0o755 if name in ("bin/universal-engine", "bin/universal-engine-host",
+                             "share/UniversalEngine/capacity/universal-engine-capacity-host",
+                             "share/UniversalEngine/capacity/ue_capacity_external") else 0o644
 
 
 def read_tar(blob):
@@ -119,6 +121,14 @@ def archive_profiles(files, version, revision, toolchain):
     for role in ("runtime", "sdk"):
         require(all(profiles["complete"].get(name) == value for name, value in profiles[role].items()),
                 "Profile byte/mode parity mismatch")
+    for item in (
+            "share/UniversalEngine/capacity/universal-engine-capacity-host",
+            "share/UniversalEngine/capacity/ue_capacity_external",
+            "share/UniversalEngine/capacity/libue_capacity_native.so",
+            "share/UniversalEngine/examples/host/receipt-plan.json",
+            "share/UniversalEngine/examples/host/receipt-request.json"):
+        require(item in profiles["complete"] and item not in profiles["runtime"]
+                and item not in profiles["sdk"], "Unexpected capacity profile")
     return profiles
 
 

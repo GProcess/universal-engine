@@ -72,6 +72,11 @@ The parser is compiled into the host. Its MIT notice is installed at
 `share/UniversalEngine/licenses/nlohmann-json-3.12.0.txt`.
 The legacy executable never starts the host, and the SDK profile omits
 the host, sample requests and host-only dependency notice.
+Qualified Complete builds additionally carry a dormant capacity bundle
+under `share/UniversalEngine/capacity/`. Its deployment requires separate
+administrator approval. Preserve existing source-built Linux approvals
+only for the matching original deployment. Never copy them into a
+prebuilt deployment.
 
 ### Windows
 

@@ -52,7 +52,7 @@ endif()
 if(UE_CI_STAGE_ONLY AND
    (NOT ((CMAKE_HOST_WIN32 AND UE_PLATFORM STREQUAL "windows")
          OR (CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" AND UE_PLATFORM STREQUAL "linux"))
-    OR UE_APP_NAME STREQUAL "" OR UE_HOST_NAME STREQUAL ""
+    OR UE_APP_NAME STREQUAL "" OR UE_HOST_NAME STREQUAL "" OR NOT UE_CAPACITY_PACKAGE
     OR NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true"
     OR NOT "$ENV{RUNNER_ENVIRONMENT}" STREQUAL "github-hosted"
     OR NOT "$ENV{UE_QUALIFY_REMOTE}" STREQUAL "ON"))
@@ -191,6 +191,14 @@ set(host_files
     "${UE_DATA_INSTALL_DIR}/examples/host/block-count.json"
     "${UE_DATA_INSTALL_DIR}/examples/host/capacity-plan.json"
     "${UE_DATA_INSTALL_DIR}/examples/host/capacity-request.json"
+)
+
+set(capacity_files
+    "${UE_DATA_INSTALL_DIR}/capacity/universal-engine-capacity-host${UE_EXECUTABLE_SUFFIX}"
+    "${UE_DATA_INSTALL_DIR}/capacity/ue_capacity_external${UE_EXECUTABLE_SUFFIX}"
+    "${UE_DATA_INSTALL_DIR}/capacity/${UE_NATIVE_NAME}"
+    "${UE_DATA_INSTALL_DIR}/examples/host/receipt-plan.json"
+    "${UE_DATA_INSTALL_DIR}/examples/host/receipt-request.json"
 )
 
 set(sdk_files
@@ -516,6 +524,10 @@ foreach(profile IN LISTS profiles)
     endif()
 
     if(profile STREQUAL "complete")
+        if(UE_CAPACITY_PACKAGE)
+            list(APPEND components Capacity)
+            list(APPEND expected_files ${capacity_files})
+        endif()
         list(APPEND components Documentation)
         list(APPEND expected_files ${documentation_files})
     endif()
@@ -581,6 +593,22 @@ foreach(profile IN LISTS profiles)
 
     CheckInventory("${extracted}" ${expected_files})
     CheckExtractedContent("${stage}" "${extracted}")
+    if(profile STREQUAL "complete" AND UE_CAPACITY_PACKAGE)
+        set(bundle "${extracted}/${UE_DATA_INSTALL_DIR}/capacity")
+        file(SHA256 "${bundle}/${UE_NATIVE_NAME}" native)
+        file(SHA256 "${bundle}/ue_capacity_external${UE_EXECUTABLE_SUFFIX}" external)
+        if(NOT native STREQUAL UE_NATIVE_PIN OR NOT external STREQUAL UE_EXTERNAL_PIN)
+            message(FATAL_ERROR "Extracted producer pair differs from qualification")
+        endif()
+        RunChecked(
+            "${probe_dir}"
+            "${CMAKE_COMMAND}"
+            "-DUE_HOST_PATH=${bundle}/universal-engine-capacity-host${UE_EXECUTABLE_SUFFIX}"
+            "-DUE_EXAMPLES=${extracted}/${UE_DATA_INSTALL_DIR}/examples/host"
+            "-DUE_EXPECTED_VERSION=${UE_EXPECTED_VERSION}"
+            -P "${UE_SOURCE_DIR}/tests/InstalledHost.cmake"
+        )
+    endif()
 
     if(profile STREQUAL "runtime" OR profile STREQUAL "complete")
         if(NOT UE_HOST_NAME STREQUAL "")

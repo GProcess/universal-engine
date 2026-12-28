@@ -122,6 +122,13 @@ if(NOT ue_archive_format STREQUAL "")
     set(ue_package_dependencies ue_core)
     set(ue_package_app_name "")
     set(ue_package_host_name "")
+    if(UE_BUILD_CAPACITY_PACKAGE)
+        if(NOT ue_source_state STREQUAL "clean" OR NOT ue_source_revision STREQUAL UE_CAPACITY_REVISION
+           OR NOT ue_architecture STREQUAL "x64")
+            message(FATAL_ERROR "Unverified capacity package source or architecture")
+        endif()
+        list(APPEND ue_package_dependencies ue_capacity_host ue_capacity_native ue_capacity_external)
+    endif()
 
     if(UE_BUILD_APP)
         list(APPEND ue_package_dependencies ue_app)
@@ -163,6 +170,10 @@ if(NOT ue_archive_format STREQUAL "")
             "-DUE_LIBRARY_NAME=$<TARGET_FILE_NAME:ue_core>"
             "-DUE_APP_NAME=${ue_package_app_name}"
             "-DUE_HOST_NAME=${ue_package_host_name}"
+            "-DUE_CAPACITY_PACKAGE=${UE_BUILD_CAPACITY_PACKAGE}"
+            "-DUE_NATIVE_NAME=${CMAKE_SHARED_LIBRARY_PREFIX}ue_capacity_native${CMAKE_SHARED_LIBRARY_SUFFIX}"
+            "-DUE_NATIVE_PIN=${UE_CAPACITY_NATIVE_SHA256}"
+            "-DUE_EXTERNAL_PIN=${UE_CAPACITY_EXTERNAL_SHA256}"
             "-DUE_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"
             "-DUE_CI_STAGE_ONLY=${ue_ci_stage_only}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Package.cmake"

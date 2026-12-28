@@ -44,9 +44,9 @@ The maintainer approved [RI-096-01–06](decisions/096-representative-integratio
 conditional on Task 095 closure, now satisfied.
 [Task 096 qualified and closed](https://github.com/GProcess/universal-engine/pull/131#issuecomment-8133267873)
 at `2563b59916b1c108edba21a1ef9c71f8e414c0a1`.
-The maintainer approved [PD-097-01–06](decisions/097-platform-distribution.md)
+The maintainer approved [PD-097-01–08](decisions/097-platform-distribution.md)
 on 2026-12-28. Resume Task 097 from its branch and PR evidence.
-Keep unresolved platform trust decisions separate from passive installation.
+Keep the [passive installation proof](https://github.com/GProcess/universal-engine/pull/132#issuecomment-8134135883) separate from the prebuilt deployment gates.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

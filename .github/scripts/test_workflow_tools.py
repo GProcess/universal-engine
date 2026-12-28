@@ -286,6 +286,11 @@ class CurrentTreeTests(unittest.TestCase):
                 self.assertIn(name, profiles['runtime'])
                 self.assertIn(name, profiles['complete'])
                 self.assertNotIn(name, profiles['sdk'])
+            capacity = {name for name in profiles['complete'] if '/capacity/' in name
+                        or '/examples/host/receipt-' in name}
+            self.assertEqual(len(capacity), 5)
+            self.assertFalse(capacity.intersection(profiles['runtime']))
+            self.assertFalse(capacity.intersection(profiles['sdk']))
             self.assertIn('include/ue/Version.hpp', profiles['sdk'])
             self.assertIn('share/UniversalEngine/docs/roadmap.md', profiles['complete'])
             self.assertTrue(set(profiles['runtime']) < set(profiles['complete']))

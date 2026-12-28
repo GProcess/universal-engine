@@ -81,6 +81,7 @@ The initial installation components are:
 | Common | License, compatibility information and build metadata |
 | Runtime | Standalone CLI, guide and optional passive host with examples and notice |
 | SDK | Static library, public headers, CMake package, examples and linked technical documentation |
+| Capacity | Separately bound host, two dormant producers and receipt examples in enabled Complete builds |
 | Documentation | Additional Complete-only documentation |
 
 Individual component installation does not
@@ -195,10 +196,11 @@ standalone application.
 | Common | Yes | Yes | Yes |
 | Runtime | Yes | No | Yes |
 | SDK | No | Yes | Yes |
+| Capacity (when enabled) | No | No | Yes |
 | Documentation | No | No | Yes |
 
 Runtime and SDK are independently usable profiles. The standard
-distribution jobs explicitly enable the host. Source builds require
+distribution jobs explicitly enable the host and verify the producer pair before enabling the Complete capacity component. Source builds require
 both `UE_BUILD_APP` and `UE_BUILD_HOST` for host packaging. Archive
 checks run the extracted host against the shipped examples and require
 a refusal before any unapproved call. SDK includes the references needed

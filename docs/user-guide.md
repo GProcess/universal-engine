@@ -126,6 +126,81 @@ artifacts or trust conditions, including on rollback. Follow the
 [removal instructions](distribution-compatibility.md#10-upgrade-removal-and-support)
 to preserve user data.
 
+## Prebuilt capacity deployment
+
+Only a capacity-enabled Complete archive contains this optional feature.
+Runtime and SDK need no capacity installation. Extract to a fresh prefix.
+Keep the shipped `share/UniversalEngine/examples/host` files for the probes.
+
+### Administrator preparation
+
+1. Independently validate the archive provenance, revision in
+   `share/UniversalEngine/build-info.txt`, platform, three file digests,
+   launcher, working directory, OS import closure, loader configuration
+   and process environment. Establish local storage, stable drive or mount
+   mappings and exclusive control of deployment changes throughout use.
+   Reject unreviewed dependencies, preload overrides or writable mappings.
+   A matching digest alone cannot approve a program.
+2. With the deployment stopped, copy exactly the three regular files from
+   `share/UniversalEngine/capacity/` to the fixed location below. Use
+   independent single-link files. Do not change system directory permissions.
+   No links, reparse points, writable ancestors or operator replacement
+   rights are permitted. Use one explicit operator at a time.
+3. Recheck installed identities against the independent evidence. Create
+   `deployment.approval` beside the protected files. Use the same owner
+   and write protection. Do not ship the approval or embed secrets in it.
+
+| Target | Deployment directory | Required protection |
+| --- | --- | --- |
+| glibc Linux x64 | `/var/lib/universal-engine-capacity` | Root owns the directory, host, native library, external executable and approval. Use 0755 for directories and executables, 0644 for library and approval. Use the non-root operator's decimal UID. |
+| Windows x64 | `UniversalEngineCapacity` directly under the system x64 Program Files known folder on local fixed NTFS | Administrators own the directory and files. Grant full control only to Administrators and SYSTEM. Grant the selected account read and execute, with read only on the approval. Use its exact SID. Run without elevation or impersonation. |
+
+Use ASCII, LF after every line including the last, no BOM or extra fields.
+Replace the uppercase placeholders. Use the 40 lowercase hex source revision
+and 64 lowercase hex SHA-256 values. The reference identifies the independent
+review with 1–64 ASCII letters, digits, dots, underscores or hyphens.
+
+```text
+schema=2
+revision=REVISION
+host_sha256=HOST
+native_sha256=NATIVE
+external_sha256=EXTERNAL
+operator=OPERATOR
+approval=REFERENCE
+receipt=off
+```
+
+### Operator checks
+
+Use the absolute protected path of `universal-engine-capacity-host`
+(`.exe` on Windows) in place of the passive host in the preceding commands.
+Run `list` and check the `ue.capacity` declaration. A missing or mismatched
+approval exposes no profile. The native-only `activate` command rejects
+a mixed profile. Run `invoke` and `compose` with the explicit sample files
+to verify 2 blocks and 8192 bytes respectively. Require complete cleanup
+and one confirmed external success for composition.
+
+### Optional receipt
+
+Leave the switch off for computation. To authorize one create-new target,
+stop the deployment and independently provision a private `receipt` child
+directory. On Linux use operator ownership and mode 0700. On Windows use
+Administrator group ownership, SYSTEM and Administrators full control,
+no inherited public rights and only the selected SID for read, traversal
+and file creation. Limit inherited operator write rights to files.
+Keep the deployment itself protected. Renew the reviewed approval with
+`receipt=on`. Use the same compose command with `receipt-plan.json` and
+`receipt-request.json`. Inspect `receipt/capacity-receipt.txt` independently
+for `capacity_bytes=8192` followed by LF. The host checks authority again
+at execution and never overwrites. Failure may leave partial data.
+Do not retry automatically.
+
+For operator changes, upgrades, rollback or removal, stop all commands,
+withdraw approval first and preserve private receipts separately. Review
+the new identity and permissions before issuing a fresh approval. Never
+reuse another operator's receipt directory or an earlier approval.
+
 ## Output and errors
 
 The read command streams bytes, not a formatted text representation. Use

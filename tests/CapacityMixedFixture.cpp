@@ -1,5 +1,6 @@
 #include "../app/host/Commands.hpp"
 #include "../app/host/CompositionPlan.hpp"
+#include "../app/integrations/CapacityApproval.hpp"
 #include "../app/integrations/CapacityContracts.hpp"
 #include "../app/integrations/CapacityReceipt.hpp"
 #include "CapacityTestSupport.hpp"
@@ -15,6 +16,36 @@ namespace
     using namespace ue::information;
     using namespace ue::host::capacity_test;
     namespace host = ue::host;
+
+    void CheckApproval()
+    {
+        using namespace host::capacity;
+        const std::string revision(40, '1');
+        const std::string image(64, 'a');
+        const std::string native(64, 'b');
+        const std::string external(64, 'c');
+        const SDeploymentIdentity identity{revision, image, native, external, "1001"};
+        const auto prefix = "schema=2\nrevision=" + revision + "\nhost_sha256=" + image +
+                            "\nnative_sha256=" + native + "\nexternal_sha256=" + external +
+                            "\noperator=1001\napproval=";
+        const auto text = prefix + "review-1\nreceipt=off\n";
+        const auto off = ReadApproval(text, identity);
+        const auto on = ReadApproval(prefix + "review-1\nreceipt=on\n", identity);
+        Check(off && !off->Receipt && on && on->Receipt);
+        for (const auto suffix : {"\nreceipt=on\n", "a\n", "a\nreceipt=on", "a\nreceipt=yes\n",
+                                  "a\nreceipt=off\nreceipt=on\n", "a b\nreceipt=on\n"})
+            Check(!ReadApproval(prefix + suffix, identity));
+        Check(!ReadApproval(text + '\0', identity));
+        Check(!ReadApproval(prefix + std::string(65, 'x') + "\nreceipt=on\n", identity));
+        Check(!ReadApproval(std::string(MaxApprovalBytes + 1, 'x'), identity));
+        for (const auto field : {"schema=", "revision=", "host_sha256=", "native_sha256=",
+                                 "external_sha256=", "operator="})
+        {
+            auto altered = text;
+            altered.at(text.find(field) + std::string_view{field}.size()) = '0';
+            Check(!ReadApproval(altered, identity));
+        }
+    }
 
     // Separate noninstalled test deployment, not an operator trust interface.
     // The isolated launcher establishes the trusted build and import environment.
@@ -112,6 +143,7 @@ int main(int argc, char** argv)
 #endif
 {
     Check(argc >= 7);
+    CheckApproval();
     const auto nativePath = std::filesystem::absolute(std::filesystem::path{argv[1]});
     const auto digest = std::filesystem::path{argv[2]}.string();
     const auto externalPath = std::filesystem::absolute(std::filesystem::path{argv[3]});
