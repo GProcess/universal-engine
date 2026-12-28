@@ -17,8 +17,8 @@ the accumulation of domain-specific functionality.
 
 The approved [Universal Ecosystem vision](docs/universal-vision.md) defines
 long-term universality dimensions and prospective post-1.0 directions.
-The [V1 roadmap](docs/roadmap.md) is complete. Future milestones depend
-on the [joint universality review](docs/universal-vision.md#82-review-of-demonstrated-universality-at-v1).
+The [V1 roadmap](docs/roadmap.md) is complete. The [strategic review](docs/universal-vision.md#83-approved-v1-strategic-review-2026-12-26)
+selected the Operational Software Platform as the next milestone.
 
 ## Principles
 
@@ -65,8 +65,15 @@ Choose Runtime for the CLI, SDK for C++ development or Complete for both.
 Download the matching SHA-256 file and verify the archive before extraction.
 The [publication receipt](https://github.com/GProcess/universal-engine/pull/122#issuecomment-8087128703)
 lists the nine archives and their checksums. See the
-[SDK guide](docs/sdk-integration.md#minimal-cmake-project) for version
-selection and migration from 1.0.0-rc.1.
+[v1.0.0 SDK guide](https://github.com/GProcess/universal-engine/blob/v1.0.0/docs/sdk-integration.md#minimal-cmake-project)
+for the published version.
+
+The 1.1.0 development build adds an [optional on-demand host](docs/user-guide.md#optional-operational-host).
+Runtime and Complete include the passive host in the distribution builds.
+Complete also carries a dormant capacity deployment that requires separate
+administrator approval. For source builds, the host remains off by default.
+See [SDK migration](docs/sdk-integration.md#version-and-abi-stability)
+before rebuilding consumers.
 
 The shipped standalone application is a small CLI, not a general-purpose
 daemon or service. The SDK provides the foundation mechanisms for compatible

@@ -25,7 +25,7 @@ explicitly document justified revisions.
 
 | Property | Value |
 | --- | --- |
-| Current development version | 1.0.0 |
+| Current development version | 1.1.0 |
 | Latest published prerelease | [1.0.0-rc.1](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0-rc.1) |
 | Latest stable release | [1.0.0](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0) |
 | Bootstrap | Completed |
@@ -94,7 +94,7 @@ was published on 2026-12-26 at the qualified revision
 | M06 | Isolation and Distributed Interaction | 0.5.0 | Completed |
 | M07 | Composition and Recursive Extension | 0.6.0 | Completed |
 | M08 | Universal Foundation Qualification | 1.0.0 | Completed |
-| M09 | Operational Software Platform | 1.1.0 | Planned |
+| M09 | Operational Software Platform | 1.1.0 | In progress |
 
 ```mermaid
 flowchart TD
@@ -1070,9 +1070,9 @@ is established in advance.
 
 ### 18.1. M09 - Operational Software Platform
 
-Target version: `1.1.0`, conditional on compatible public contract
-evolution under the unified versioning policy. This is a target, not a
-change to the current build identity or a release authorization.
+The maintainer approved the `1.1.0` build identity for integrated
+qualification on 2026-12-28. The [qualification dossier (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/098-operational-platform-qualification.md)
+tracks the exit criteria. Publication requires separate approval.
 
 Approved 2026-12-26: M09-P01–P07. Enable users and external software to
 discover, select, configure, compose and invoke independent capabilities
@@ -1110,8 +1110,8 @@ decision gates. No new mandatory core dependency is authorized.
 | 094 | Generic Invocation and Command Interface | 093 | Contract selection, typed arguments, validation, results, errors, deadlines and machine-readable output; preserve V1 CLI. | Generic automatable command interface; multiple contributions, exact outputs, pre-effect refusal, bounds and observable errors. [IC-094-01–06](https://github.com/GProcess/universal-engine/blob/main/development/decisions/094-generic-invocation.md) [Closure](https://github.com/GProcess/universal-engine/pull/129#issuecomment-8121601103) | Completed |
 | 095 | Declarative and Reusable Composition | 094 | Versioned declarative representation, references, inputs/outputs, sequence, conditions, bounded repetition and reuse; no new VM or general-purpose language. | Adapter reusing M07; saved/reloaded composition, both branches, recursion limits, malformed document and forbidden-effect controls. [DC-095-01–06](https://github.com/GProcess/universal-engine/blob/main/development/decisions/095-declarative-composition.md) [Closure](https://github.com/GProcess/universal-engine/pull/130#issuecomment-8128023224) | Completed |
 | 096 | Representative Functional Integrations | 093, 094; final combined integration after 095 | At least two independent contributions including trusted native extension and explicitly selected external process integration; no arbitrary shell command execution. | Usable composable integrations; no core modification, real data exchange, independent effect observation and invalid input/authority refusal. [RI-096-01–06](https://github.com/GProcess/universal-engine/blob/main/development/decisions/096-representative-integrations.md) [Closure](https://github.com/GProcess/universal-engine/pull/131#issuecomment-8133267873) | Completed |
-| 097 | Platform Usability, Distribution and Hardening | 095, 096 | Packaging, installation, migration, user configuration, documentation, diagnostics, confidentiality and resource measurements. | Installable platform and user journey; installed archive execution, independent SDK, dependency and compatibility checks, justified regressions only. [PD-097-01–08](https://github.com/GProcess/universal-engine/blob/main/development/decisions/097-platform-distribution.md) | In progress |
-| 098 | Integrated Operational Platform Qualification | 091–097 | Integrated positive/negative scenarios, V1 contracts, security, portability, performance, distributions and independent audit; no publication. | Qualified candidate and evidence dossier satisfying M09-E01–E12, exact workflow and archive receipts. | Planned |
+| 097 | Platform Usability, Distribution and Hardening | 095, 096 | Packaging, installation, migration, user configuration, documentation, diagnostics, confidentiality and resource measurements. | Installable platform and user journey; installed archive execution, independent SDK, dependency and compatibility checks, justified regressions only. [PD-097-01–08](https://github.com/GProcess/universal-engine/blob/main/development/decisions/097-platform-distribution.md) [Closure](https://github.com/GProcess/universal-engine/pull/132#issuecomment-8146841688) | Completed |
+| 098 | Integrated Operational Platform Qualification | 091–097 | Integrated positive/negative scenarios, V1 contracts, security, portability, performance, distributions and independent audit; no publication. | Qualified candidate and evidence dossier satisfying M09-E01–E12, exact workflow and archive receipts. | In progress |
 
 ```mermaid
 flowchart TD
