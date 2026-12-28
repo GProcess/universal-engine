@@ -1,6 +1,6 @@
 #include "BoundaryWorkload.hpp"
 
-#include "interop/BoundedData.hpp"
+#include "interop/ExplicitAdapters.hpp"
 
 #include <ue/boundary/FramedEndpoint.hpp>
 
@@ -299,6 +299,53 @@ namespace
         Check(referenceOutput == engineOutput);
     }
 
+    void ExplicitAdapters()
+    {
+        namespace interop = ue::interop;
+        constexpr std::size_t iterations = 1024;
+        constexpr interop::SExpectedValue bytes{
+            "sample.input", {1, 0, 0}, interop::ERepresentation::Bytes, {1, 0, 0}};
+        constexpr interop::SExpectedValue text{
+            "sample.input", {1, 0, 0}, interop::ERepresentation::Utf8, {1, 0, 0}};
+        constexpr interop::SAdapterSelection selection{"sample.to_text", {1, 0, 0}, bytes, text};
+        constexpr std::array definitions{interop::SAdapterDefinition{
+            selection,
+            interop::EAdapterOperation::BytesToUtf8,
+            {ue::information::EConversionPreservation::Lossless,
+             ue::information::EConversionReversibility::Reversible}}};
+        constexpr ue::information::SConversionPolicy strict{false, true, true, true};
+        std::array<std::byte, interop::MaximumValueSize> input{};
+        std::array<std::byte, interop::MaximumValueSize + 550> referenceOutput{}, engineOutput{};
+        input.fill(std::byte{65});
+        const SFrameView source{bytes.SemanticId, BytesRepresentation, {1, 0, 0}, {1, 0, 0}, input};
+        const SFrameView target{text.SemanticId, Utf8Representation, {1, 0, 0}, {1, 0, 0}, input};
+        const auto operation = [&](bool reference)
+        {
+            auto& output = reference ? referenceOutput : engineOutput;
+            for (std::size_t index = 0; index < iterations; ++index)
+            {
+                input.front() = static_cast<std::byte>(index % 128);
+                if (reference)
+                {
+                    Check(interop::ValidateValue(source, bytes));
+                }
+                const auto size = reference
+                                      ? Take(interop::EncodeValue(target, text, output))
+                                      : Take(interop::AdaptValue(source, definitions, selection,
+                                                                 output, strict));
+                const auto decoded = Take(interop::InspectValue(std::span{output}.first(size), text));
+                Check(std::ranges::equal(decoded.Payload, input));
+            }
+        };
+        operation(true);
+        operation(false);
+        Check(referenceOutput == engineOutput);
+        Paired(
+            "explicit bytes to UTF-8 adapter", iterations, input.size(), [&] { operation(true); },
+            [&] { operation(false); });
+        Check(referenceOutput == engineOutput);
+    }
+
     void Transport(std::size_t size)
     {
         constexpr std::size_t iterations = 128;
@@ -430,6 +477,7 @@ int main()
     Codec();
     BoundedFrames();
     BoundedRecords();
+    ExplicitAdapters();
     Transport(47);
     Transport(32768);
 #if defined(UE_BOUNDARY_ALLOCATION_BENCHMARK)

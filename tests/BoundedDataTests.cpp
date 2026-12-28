@@ -1,6 +1,6 @@
 #include "Check.hpp"
 
-#include "interop/BoundedData.hpp"
+#include "interop/ExplicitAdapters.hpp"
 
 #if defined(UE_ALLOCATION_FAILURE_INJECTION)
 #include "AllocationTracking.hpp"
@@ -260,6 +260,211 @@ namespace
                 "owned storage survives source destruction");
     }
 
+    constexpr ue::information::SConversionGuarantees Exact{
+        ue::information::EConversionPreservation::Lossless,
+        ue::information::EConversionReversibility::Reversible};
+    constexpr ue::information::SConversionGuarantees Lossy{
+        ue::information::EConversionPreservation::Lossy,
+        ue::information::EConversionReversibility::Irreversible};
+    constexpr interop::SExpectedValue Addends{
+        "sample.addends", {1, 0, 0}, interop::ERepresentation::KeyedUInt64, {1, 0, 0}};
+    constexpr interop::SAdapterSelection ToText{"sample.to_text", {1, 0, 0}, Bytes, Text};
+    constexpr interop::SAdapterSelection ToBytes{"sample.to_bytes", {1, 0, 0}, Text, Bytes};
+    constexpr interop::SAdapterSelection Projection{"sample.project", {1, 0, 0}, Batch, Addends};
+    constexpr std::array Adapters{
+        interop::SAdapterDefinition{ToText, interop::EAdapterOperation::BytesToUtf8, Exact},
+        interop::SAdapterDefinition{ToBytes, interop::EAdapterOperation::Utf8ToBytes, Exact},
+        interop::SAdapterDefinition{Projection, interop::EAdapterOperation::GroupingProjection, Lossy}};
+
+    void TestAdapters()
+    {
+        std::array<std::byte, interop::MaximumValueSize + 1> payload{};
+        std::array<std::byte, interop::MaximumValueSize + 551> output{}, reference{};
+        const auto unchanged = [&]
+        {
+            return std::ranges::all_of(output, [](auto byte) { return byte == Sentinel; });
+        };
+        const ue::information::SConversionPolicy strict{false, true, true, true};
+        const ue::information::SConversionPolicy allowLoss{true, false, true, true};
+        payload.fill(std::byte{65});
+        payload[0] = std::byte{0};
+        payload[1] = std::byte{0xc3};
+        payload[2] = std::byte{0xa9};
+        for (const std::size_t length : {0U, 3U, 8191U, 8192U})
+        {
+            const auto data = std::span{payload}.first(length);
+            const auto bytes = Frame(Bytes, boundary::BytesRepresentation, data);
+            const auto text = Frame(Text, boundary::Utf8Representation, data);
+            output.fill(Sentinel);
+            reference.fill(Sentinel);
+            const auto size = interop::AdaptValue(bytes, Adapters, ToText, output, strict);
+            Require(size && interop::EncodeValue(text, Text, reference) == *size &&
+                        reference == output && output[*size] == Sentinel,
+                    "exact text wire and trailing capacity");
+            const auto decoded = interop::InspectValue(std::span{output}.first(*size), Text);
+            Require(decoded && std::ranges::equal(decoded->Payload, data), "exact text payload");
+            const auto reversed = interop::AdaptValue(*decoded, Adapters, ToBytes, reference, strict);
+            Require(reversed.has_value(), "explicit reverse");
+            const auto roundTrip = interop::InspectValue(std::span{reference}.first(*reversed), Bytes);
+            Require(roundTrip && std::ranges::equal(roundTrip->Payload, data), "byte round trip");
+            output.fill(Sentinel);
+            RequireError(interop::AdaptValue(bytes, Adapters, ToText,
+                                             std::span{output}.first(*size - 1)),
+                         std::errc::message_size);
+            Require(unchanged(), "short adapter output untouched");
+        }
+        const auto bytes = Frame(Bytes, boundary::BytesRepresentation, std::span{payload}.first(3));
+        output.fill(Sentinel);
+        auto selection = ToText;
+        selection.Id = "sample.missing";
+        RequireError(interop::AdaptValue(bytes, Adapters, selection, output),
+                     std::errc::invalid_argument);
+        selection = ToText;
+        selection.Version = {2, 0, 0};
+        RequireError(interop::AdaptValue(bytes, Adapters, selection, output),
+                     std::errc::protocol_not_supported);
+        selection = ToText;
+        selection.Target.SemanticVersion = {2, 0, 0};
+        RequireError(interop::AdaptValue(bytes, Adapters, selection, output),
+                     std::errc::protocol_not_supported);
+        selection = ToText;
+        selection.Target.SemanticId = "sample.other";
+        RequireError(interop::AdaptValue(bytes, Adapters, selection, output),
+                     std::errc::invalid_argument);
+        selection = ToText;
+        selection.Target.RepresentationVersion = {2, 0, 0};
+        RequireError(interop::AdaptValue(bytes, Adapters, selection, output),
+                     std::errc::protocol_not_supported);
+        RequireError(interop::AdaptValue(bytes, {}, ToText, output), std::errc::invalid_argument);
+        const std::array duplicate{Adapters[0], Adapters[0]};
+        RequireError(interop::AdaptValue(bytes, duplicate, ToText, output),
+                     std::errc::invalid_argument);
+        auto wrong = Adapters;
+        wrong[0].Guarantees = Lossy;
+        RequireError(interop::AdaptValue(bytes, wrong, ToText, output, allowLoss),
+                     std::errc::invalid_argument);
+        wrong = Adapters;
+        wrong[0].Operation = interop::EAdapterOperation::Identity;
+        RequireError(interop::AdaptValue(bytes, wrong, ToText, output), std::errc::invalid_argument);
+        wrong[0].Operation = static_cast<interop::EAdapterOperation>(99);
+        RequireError(interop::AdaptValue(bytes, wrong, ToText, output),
+                     std::errc::operation_not_supported);
+        wrong = Adapters;
+        wrong[0].Selection.Target.SemanticId = "sample.other";
+        RequireError(interop::AdaptValue(bytes, wrong, wrong[0].Selection, output),
+                     std::errc::invalid_argument);
+        auto mismatched = bytes;
+        mismatched.SemanticVersion = {2, 0, 0};
+        RequireError(interop::AdaptValue(mismatched, Adapters, ToText, output),
+                     std::errc::protocol_not_supported);
+        payload[0] = std::byte{0xff};
+        RequireError(interop::AdaptValue(bytes, Adapters, ToText, output),
+                     std::errc::invalid_argument);
+        RequireError(interop::AdaptValue(Frame(Text, boundary::Utf8Representation, bytes.Payload),
+                                         Adapters, ToBytes, output),
+                     std::errc::invalid_argument);
+        RequireError(interop::AdaptValue(Frame(Bytes, boundary::BytesRepresentation, payload),
+                                         Adapters, ToText, output),
+                     std::errc::message_size);
+        Require(unchanged(), "all refusal paths preserve caller output");
+
+        output.fill(std::byte{65});
+        const auto alias = Frame(Bytes, boundary::BytesRepresentation, std::span{output}.first(3));
+        Require(interop::ValidateValue(alias, Bytes).has_value(), "valid aliased source");
+        Require(boundary::IsUtf8(alias.Payload), "alias is otherwise convertible");
+        RequireError(interop::AdaptValue(alias, Adapters, ToText, output),
+                     std::errc::invalid_argument);
+        Require(std::ranges::all_of(output, [](auto byte) { return byte == std::byte{65}; }),
+                "aliased payload untouched");
+        output.fill(Sentinel);
+        payload[0] = std::byte{0};
+        auto mutableDefinitions = Adapters;
+        const auto beforeDefinitions = mutableDefinitions;
+        RequireError(interop::AdaptValue(bytes, mutableDefinitions, ToText,
+                                         std::as_writable_bytes(std::span{mutableDefinitions})),
+                     std::errc::invalid_argument);
+        Require(mutableDefinitions[0].Selection.Id == beforeDefinitions[0].Selection.Id &&
+                    mutableDefinitions[0].Operation == beforeDefinitions[0].Operation,
+                "aliased catalogue untouched");
+
+        std::array<interop::SRecordView, interop::MaximumRecordCount> records{};
+        records.fill({std::string_view{"\xc3\xa9\0", 3}, MaximumInteger});
+        std::array<std::byte, interop::MaximumBatchSize> batchPayload{};
+        const auto count = interop::EncodeRecords(records, batchPayload);
+        Require(count.has_value(), "encode repeated records");
+        const auto batch = Frame(Batch, interop::KeyedUInt64Representation,
+                                 std::span{batchPayload}.first(*count));
+        RequireError(interop::AdaptValue(batch, Adapters, Projection, output),
+                     std::errc::operation_not_supported);
+        RequireError(interop::AdaptValue(batch, Adapters, Projection, output, {true, true}),
+                     std::errc::operation_not_supported);
+        Require(unchanged(), "loss and reversibility refusal before output");
+        const auto projected = interop::AdaptValue(batch, Adapters, Projection, output, allowLoss);
+        Require(projected.has_value(), "explicit grouping projection");
+        const auto view = interop::InspectValue(std::span{output}.first(*projected), Addends);
+        Require(view && std::ranges::equal(view->Payload, batch.Payload), "projection preserves bits");
+        std::array<interop::SRecordView, interop::MaximumRecordCount> decoded{};
+        Require(interop::DecodeRecords(view->Payload, decoded) == records.size(),
+                "all projected records retained");
+        for (const auto& record : decoded)
+        {
+            Require(record.Key == records[0].Key && record.Value == MaximumInteger,
+                    "exact key and unsigned value");
+        }
+        const auto reverse = interop::SAdapterSelection{"sample.project", {1, 0, 0}, Addends, Batch};
+        reference.fill(Sentinel);
+        RequireError(interop::AdaptValue(*view, Adapters, reverse, reference, allowLoss),
+                     std::errc::invalid_argument);
+        Require(std::ranges::all_of(reference, [](auto byte) { return byte == Sentinel; }),
+                "no inferred reverse projection");
+        output.fill(Sentinel);
+        auto malformed = batch;
+        malformed.Payload = batch.Payload.first(batch.Payload.size() - 1);
+        RequireError(interop::AdaptValue(malformed, Adapters, Projection, output, allowLoss),
+                     std::errc::invalid_argument);
+        Require(unchanged(), "truncated batch refused before output");
+
+        for (const auto expected : {Bytes, Text, Batch})
+        {
+            const auto identity =
+                interop::SAdapterSelection{"sample.identity", {1, 0, 0}, expected, expected};
+            const std::array definitions{
+                interop::SAdapterDefinition{identity, interop::EAdapterOperation::Identity, Exact}};
+            const auto data = expected.Representation == interop::ERepresentation::KeyedUInt64
+                                  ? batch.Payload
+                                  : bytes.Payload;
+            const auto frame = Frame(expected, interop::detail::RepresentationId(expected.Representation),
+                                     data);
+            output.fill(Sentinel);
+            reference.fill(Sentinel);
+            const auto size = interop::AdaptValue(frame, definitions, identity, output, strict);
+            Require(size && interop::EncodeValue(frame, expected, reference) == *size &&
+                        reference == output,
+                    "identity adapter preserves full frame");
+        }
+        std::vector<std::byte> owned;
+        {
+            const std::string semantic = "sample.temporary";
+            auto local = ToText;
+            local.Source.SemanticId = semantic;
+            local.Target.SemanticId = semantic;
+            const std::array definitions{
+                interop::SAdapterDefinition{local, interop::EAdapterOperation::BytesToUtf8, Exact}};
+            const std::array data{std::byte{65}, std::byte{0}};
+            auto result = interop::CopyAdaptedValue(
+                Frame(local.Source, boundary::BytesRepresentation, data), definitions, local);
+            Require(result.has_value(), "copy complete target");
+            owned = std::move(*result);
+        }
+        auto expected = Text;
+        expected.SemanticId = "sample.temporary";
+        auto moved = std::move(owned);
+        const auto retained = interop::InspectValue(moved, expected);
+        Require(retained && retained->Payload.size() == 2 && retained->Payload[0] == std::byte{65} &&
+                    retained->Payload[1] == std::byte{0},
+                "owned adaptation survives source and catalogue destruction");
+    }
+
 #if defined(UE_ALLOCATION_FAILURE_INJECTION)
     void TestAllocations()
     {
@@ -298,6 +503,39 @@ namespace
             RequireError(interop::CopyValue(frame, Text), std::errc::invalid_argument);
         }
         Require(invalid.Attempts == 0, "refusal before allocation");
+        SAllocationStats adapted{};
+        {
+            const AllocationScope tracking(adapted);
+            Require(interop::AdaptValue(frame, Adapters, ToText, output).has_value(),
+                    "caller-buffer adaptation");
+        }
+        Require(adapted.Attempts == 0, "adapter does not allocate");
+        SAllocationStats adaptedCopy{};
+        {
+            const AllocationScope tracking(adaptedCopy);
+            Require(interop::CopyAdaptedValue(frame, Adapters, ToText).has_value(),
+                    "owned adaptation allocation control");
+        }
+        Require(adaptedCopy.Allocations == 1 && adaptedCopy.Deallocations == 1,
+                "one owned target allocation");
+        SAllocationStats adaptedFailure{};
+        adaptedFailure.FailOnAttempt = 1;
+        {
+            const AllocationScope tracking(adaptedFailure);
+            RequireError(interop::CopyAdaptedValue(frame, Adapters, ToText),
+                         std::errc::not_enough_memory);
+        }
+        Require(adaptedFailure.InjectedFailures == 1 && adaptedFailure.Allocations == 0,
+                "owned adaptation failure without publication");
+        const std::array emptyBatch{std::byte{0}, std::byte{0}};
+        const auto batch = Frame(Batch, interop::KeyedUInt64Representation, emptyBatch);
+        SAllocationStats rejected{};
+        {
+            const AllocationScope tracking(rejected);
+            RequireError(interop::CopyAdaptedValue(batch, Adapters, Projection),
+                         std::errc::operation_not_supported);
+        }
+        Require(rejected.Attempts == 0, "adapter refusal before allocation");
     }
 #endif
 } // namespace
@@ -306,6 +544,7 @@ int main()
 {
     TestRecords();
     TestValues();
+    TestAdapters();
 #if defined(UE_ALLOCATION_FAILURE_INJECTION)
     TestAllocations();
 #endif
