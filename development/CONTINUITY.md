@@ -74,9 +74,14 @@ at `fc648fd0c6ff68cb412b7b43e77c1f724d5dc2fe`.
 The maintainer approved priority [CI iteration optimization #138](https://github.com/GProcess/universal-engine/issues/138)
 before Task 101. The [development lane is qualified and closed](https://github.com/GProcess/universal-engine/pull/139#issuecomment-8154974630)
 at `9145e3efd767fcd171c9edea39d2dc363b1d647d`.
-Next qualify the exact-candidate authenticated OpenSSL sharing experiment.
-Task 101 retains its own decisions and remains suspended pending this
-optimization.
+The [OpenSSL sharing increment](https://github.com/GProcess/universal-engine/pull/140#issuecomment-8158414787)
+and [isolated cache experiment](https://github.com/GProcess/universal-engine/pull/141#issuecomment-8165196377)
+are qualified and closed. [Issue #138](https://github.com/GProcess/universal-engine/issues/138)
+is closed; production cross-run cache and broader proof reuse remain deferred.
+The maintainer approved [AD-101-01–03](https://github.com/GProcess/universal-engine/pull/141#issuecomment-8165584678)
+on 2026-12-28. See [Task 101](decisions/101-explicit-adapters.md)
+for the approved contract and qualification scope. Verify its actual PR
+and integration evidence before proceeding to Tasks 102–103.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision
