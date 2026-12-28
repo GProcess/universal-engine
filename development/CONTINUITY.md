@@ -60,8 +60,12 @@ followed at `fe1465ae9db5d427a72b6924d4b0fa40dc8d68cd`.
 
 The maintainer approved [M10-P01–P06](decisions/m10-task-plan.md),
 [Tasks 099–108 and M10-E01–E12](../docs/roadmap.md#183-m10---integration-and-interoperability)
-on 2026-12-28. After integration of this plan, resume Task 099,
-Interoperability preflight. Keep 1.1.0 until a separate version decision.
+on 2026-12-28. The [planning gate](https://github.com/GProcess/universal-engine/pull/135#issuecomment-8148711455)
+closed at `d0ddf7529a9fc7d84a310e2897e60a00629d7c80`.
+See [Task 099](decisions/099-interoperability-preflight.md) and its PR
+for IP-099-01–06 and the applicable approval status. Task 100 requires
+the preflight and applicable design decisions. Keep 1.1.0 until a
+separate version decision.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision
