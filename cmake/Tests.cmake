@@ -7,6 +7,12 @@ function(ue_add_core_consumer_test name source)
 endfunction()
 
 if(BUILD_TESTING)
+    add_executable(ue_bounded_data_tests tests/BoundedDataTests.cpp)
+    target_link_libraries(ue_bounded_data_tests PRIVATE ue::core)
+    target_include_directories(ue_bounded_data_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    ue_enable_warnings(ue_bounded_data_tests)
+    add_test(NAME ue.bounded_data COMMAND ue_bounded_data_tests)
+
     add_executable(ue_version_tests
         tests/VersionTests.cpp
     )
