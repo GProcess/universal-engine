@@ -61,6 +61,48 @@ class SharedOpenSSLTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 find(rows)
 
+    def test_live_inventory_refusal(self):
+        for key in ("workflow_runs", "jobs", "artifacts"):
+            with patch.object(shared, "data", return_value={"total_count": 2, key: [{}]}):
+                with self.assertRaises(shared.PendingInventory):
+                    shared.live_list("/provider", key)
+            for payload in ({"total_count": 101, key: []},
+                            {"total_count": 0, key: [{}]},
+                            {"total_count": True, key: [{}]},
+                            {"total_count": 1, key: "x"}):
+                with patch.object(shared, "data", return_value=payload):
+                    with self.assertRaises(ValueError) as error:
+                        shared.live_list("/provider", key)
+                    self.assertNotIsInstance(error.exception, shared.PendingInventory)
+            with patch.object(shared, "data", return_value={"total_count": 1, key: [{}]}):
+                self.assertEqual(shared.live_list("/provider", key), [{}])
+
+    def test_consumer_retries_only_pending_inventory(self):
+        receipt = ("8", "1", "17", self.artifact["digest"])
+        pending = shared.PendingInventory("jobs not yet visible")
+        with patch.object(shared, "candidate", return_value=("/actions", self.identity, 99)), \
+             patch.object(shared, "primary_run", return_value=self.run), \
+             patch.object(shared, "inspect", side_effect=[pending, receipt]) as inspect, \
+             patch.object(shared.time, "sleep") as sleep:
+            shared.verify_provider(*receipt)
+            self.assertEqual(inspect.call_count, 2)
+            sleep.assert_called_once_with(5)
+        with patch.object(shared, "candidate", return_value=("/actions", self.identity, 99)), \
+             patch.object(shared, "primary_run", return_value=self.run), \
+             patch.object(shared, "inspect", side_effect=pending), \
+             patch.object(shared.time, "monotonic", side_effect=[0, 60]), \
+             patch.object(shared.time, "sleep") as sleep:
+            with self.assertRaises(shared.PendingInventory):
+                shared.verify_provider(*receipt)
+            sleep.assert_not_called()
+        with patch.object(shared, "candidate", return_value=("/actions", self.identity, 99)), \
+             patch.object(shared, "primary_run", return_value=self.run), \
+             patch.object(shared, "inspect", side_effect=ValueError("ambiguous job")), \
+             patch.object(shared.time, "sleep") as sleep:
+            with self.assertRaisesRegex(ValueError, "ambiguous"):
+                shared.verify_provider(*receipt)
+            sleep.assert_not_called()
+
     def test_primary_impact(self):
         shared.verify_impact(self.log, self.identity)
         for log in ("", self.log + self.log, self.log.replace(self.base, self.head),

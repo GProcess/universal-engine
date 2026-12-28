@@ -20,6 +20,21 @@ SHA = re.compile(r"[0-9a-f]{40}\Z")
 ID = re.compile(r"[1-9][0-9]*\Z")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 WAIT_SECONDS = 20 * 60
+CONSUMER_WAIT_SECONDS = 60
+
+
+class PendingInventory(ValueError):
+    """A bounded provider page has not materialized its advertised rows yet."""
+
+
+def live_list(path, key):
+    payload = data(path)
+    rows, count = payload[key], payload["total_count"]
+    require(isinstance(rows, list) and type(count) is int and 0 <= count <= 100
+            and len(rows) <= count, "Invalid or oversized provider inventory: " + key)
+    if len(rows) < count:
+        raise PendingInventory(f"Incomplete provider inventory: {key} ({len(rows)}/{count})")
+    return complete_list(payload, key)
 
 
 def positive(value):
@@ -84,7 +99,7 @@ def candidate():
 def primary_run(prefix, identity, consumer):
     query = urllib.parse.urlencode({"head_sha": identity["head"],
                                     "event": identity["event"], "per_page": 100})
-    rows = complete_list(data(f"{prefix}/workflows/ci.yml/runs?{query}"), "workflow_runs")
+    rows = live_list(f"{prefix}/workflows/ci.yml/runs?{query}", "workflow_runs")
     selected = [run for run in rows if run["path"] == PRIMARY
                 and run["event"] == identity["event"] and run["head_sha"] == identity["head"]
                 and run["head_branch"] == identity["branch"]
@@ -128,7 +143,7 @@ def verify_impact(log, identity):
 
 def inspect(prefix, identity, run):
     run_id = run["id"]
-    jobs = complete_list(data(f"{prefix}/runs/{run_id}/attempts/1/jobs?per_page=100"), "jobs")
+    jobs = live_list(f"{prefix}/runs/{run_id}/attempts/1/jobs?per_page=100", "jobs")
     selected = {}
     for name in (PRODUCER, IMPACT):
         matches = [job for job in jobs if job["name"] == name]
@@ -144,7 +159,7 @@ def inspect(prefix, identity, run):
                                {"Test impact policy", "Classify exact candidate"}),
             "Primary authentication or impact job failed")
     verify_impact(impact_log(prefix, selected[IMPACT]), identity)
-    artifacts = complete_list(data(f"{prefix}/runs/{run_id}/artifacts?per_page=100"), "artifacts")
+    artifacts = live_list(f"{prefix}/runs/{run_id}/artifacts?per_page=100", "artifacts")
     found = [artifact for artifact in artifacts if artifact["name"] == "openssl-windows-1"]
     require(len(found) <= 1, "Ambiguous primary OpenSSL artifact")
     if not found:
@@ -158,11 +173,20 @@ def inspect(prefix, identity, run):
 
 def verify_provider(run, attempt, artifact, digest):
     prefix, identity, consumer = candidate()
-    primary = primary_run(prefix, identity, consumer)
-    require(primary is not None and str(primary["id"]) == run and attempt == "1",
-            "Wrong shared producer run or attempt")
-    receipt = inspect(prefix, identity, primary)
-    require(receipt == (run, attempt, artifact, digest), "Shared provider receipt mismatch")
+    start = time.monotonic()
+    while True:
+        try:
+            primary = primary_run(prefix, identity, consumer)
+            require(primary is not None and str(primary["id"]) == run and attempt == "1",
+                    "Wrong shared producer run or attempt")
+            receipt = inspect(prefix, identity, primary)
+            require(receipt == (run, attempt, artifact, digest), "Shared provider receipt mismatch")
+            return
+        except PendingInventory as error:
+            if time.monotonic() - start >= CONSUMER_WAIT_SECONDS:
+                raise
+            print(f"Waiting for complete shared provider inventory: {error}", flush=True)
+            time.sleep(5)
 
 
 def resolve():
@@ -171,8 +195,12 @@ def resolve():
     prefix, identity, consumer = candidate()
     start = time.monotonic()
     while time.monotonic() - start < WAIT_SECONDS:
-        primary = primary_run(prefix, identity, consumer)
-        receipt = inspect(prefix, identity, primary) if primary else None
+        try:
+            primary = primary_run(prefix, identity, consumer)
+            receipt = inspect(prefix, identity, primary) if primary else None
+        except PendingInventory as error:
+            print(f"Waiting for complete shared provider inventory: {error}", flush=True)
+            receipt = None
         if receipt is not None:
             run, attempt, artifact, digest = receipt
             manifest, _, kit_digest = load_kit(identity["revision"], run, attempt,

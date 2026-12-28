@@ -309,3 +309,22 @@ successfully; verify the original provider identity and actual restored
 hits, compare with an independent direct build of the new revision,
 and retain all negative controls. Tool or environment differences may
 prevent reuse. No protected qualification uses this cache.
+
+### Live provider inventory race — 2026-12-28
+
+PR 141 qualification run 52354274510, job 161929682937, failed
+before the primary OpenSSL producer finished: the attempts/1/jobs API
+advertised a total count different from its returned list. Keep the
+complete-inventory requirement. An otherwise well-formed single-page
+inventory (at most 100 records) with fewer returned rows than advertised
+is pending, never proof. Retry inside the existing bounded resolver wait;
+consumers independently retry that specific transient state for at most
+60 seconds between provider checks. Invalid counts, oversize pages,
+ambiguous runs/jobs/artifacts, wrong identities, failed authentication,
+wrong hashes and missing required evidence are not accepted. Global
+provider receipt and integration-equivalence validators remain strict.
+Targeted negative controls cover partial, oversized, malformed and
+persistent incomplete inventories and immediate refusal of ambiguity.
+No change to the original candidate's cache experiment policy or
+protected status identities. Stage the correction on a separate development
+ref before advancing PR 141; no rerun of an unchanged failed resolver.
