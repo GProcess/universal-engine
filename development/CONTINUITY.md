@@ -55,8 +55,13 @@ Following [specific approval](https://github.com/GProcess/universal-engine/pull/
 [v1.1.0](https://github.com/GProcess/universal-engine/releases/tag/v1.1.0)
 was published as the latest stable release on 2026-12-28.
 The [publication receipt](https://github.com/GProcess/universal-engine/pull/133#issuecomment-8148469937)
-verifies the tag and all 18 files. See the [M10 planning proposal](https://github.com/GProcess/universal-engine/pull/133#issuecomment-8148549902)
-and check its approval status before starting Task 099.
+verifies the tag and all 18 files. [Documentation closure](https://github.com/GProcess/universal-engine/pull/134#issuecomment-8148615093)
+followed at `fe1465ae9db5d427a72b6924d4b0fa40dc8d68cd`.
+
+The maintainer approved [M10-P01–P06](decisions/m10-task-plan.md),
+[Tasks 099–108 and M10-E01–E12](../docs/roadmap.md#183-m10---integration-and-interoperability)
+on 2026-12-28. After integration of this plan, resume Task 099,
+Interoperability preflight. Keep 1.1.0 until a separate version decision.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision
