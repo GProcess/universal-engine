@@ -1,5 +1,13 @@
 # Development workflow changelog
 
+## 2026-12-28 — Isolated development compiler-cache experiment
+
+- [Issue #138](https://github.com/GProcess/universal-engine/issues/138):
+  dedicated GCC cold/warm experiment with independent direct output comparison,
+  corrupt-cache control and exact previous-branch artifact provenance.
+- Existing development and full protected qualification builds remain independent;
+  no production cross-run compiler cache or proof reuse authorized by this experiment.
+
 ## 2026-12-28 — Exact-candidate authenticated OpenSSL sharing candidate
 
 - [Issue #138](https://github.com/GProcess/universal-engine/issues/138):

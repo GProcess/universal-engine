@@ -35,6 +35,7 @@ jobs:
           python3 -B .github/scripts/test_linux_distribution.py
           python3 -B .github/scripts/test_development_preflight.py
           python3 -B .github/scripts/test_openssl_shared.py
+          python3 -B .github/scripts/test_development_cache.py
       - name: Classify exact candidate
         id: classify
         env:

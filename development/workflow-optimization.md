@@ -253,3 +253,78 @@ same-run byte/tamper tests and independent probe controls remain mandatory.
 Measure actual source-build count and duration, resolver waits and aggregate
 runner time; reduction from five source builds to one is the target, not
 yet a measured result. No cross-candidate or cross-run compilation cache.
+
+## Scoped cross-run development cache experiment — 2026-12-28
+
+The previous OpenSSL increment is merged in PR 140; exact-main closure remains
+separate. This experiment runs only on `dev/ci-cache-experiment`, in addition
+to the existing independent development checks. Do not enable a shared
+compiler cache in protected qualification. Compare independent direct GCC
+Release builds of two real boundary test targets with fresh/cached builds
+at the same path, exact object and executable bytes and repeated CTest.
+Existing header/flag invalidation and warm-hit probe must pass; corrupt an
+actual result entry and require recompilation with identical output.
+Transfer only bounded cache result files (not configuration or executable
+scripts) in the original provider artifact, from the exact previous successful
+same-branch automatic push, first attempt, matching tool/policy identity.
+Check unique provider/job/artifact, outer SHA-256, inner per-file digests,
+safe regular files and exact identity before import. No alternate source,
+restore prefix or cache service fallback. Independent cold output comparison
+is mandatory even after a valid import: provider provenance and ccache
+checksums do not prove compiler correctness or resist a malicious authorized
+producer capable of generating internally consistent entries.
+No cached executable is tested before exact cold comparison succeeds.
+Measure build times, cache hits, artifact overhead and limitations; no
+cross-run production or integration cache enabled. First push establishes
+a cold/warm baseline; a later controlled fast-forward tests actual import.
+
+### First cold/warm baseline and controlled transfer
+
+The OpenSSL experiment [closed on main](https://github.com/GProcess/universal-engine/pull/140#issuecomment-8158414787).
+Development candidate `dde64a494d6c1045dbb7df87beb2cd926e5a20ef`,
+run [52346385579](https://github.com/GProcess/universal-engine/actions/runs/52346385579),
+cache experiment job 161902647039, produced seven ccache 4.9.1 result
+entries. The corrected result-path grammar follows the upstream
+base16/base32hex digest representation. Independent cold build: 3.828 s;
+first cached build: 3.732 s, zero hits; warm build: 0.426 s, seven hits.
+All nine observed object/executable hashes agree and the three CTest
+invocations passed 2/2 each. Header/flag invalidation and real corrupted
+entry rejection/recompilation passed. These are build-only timings on
+two GCC Release targets, not a measured full engine speedup.
+
+Original artifact 18070378238: 66,307 bytes, outer SHA-256
+`fd52e6c06cbdd268109b0fb35f1b471f51faf2a2d08a11c565b6b26b8e41d16a`.
+Inner cache ZIP SHA-256
+`76b1056e986f5b00faae8e05b85cc6836e3cbb891a7d2c2268209652eb0091a5`.
+Independent downloaded-byte inspection confirmed exactly seven nonempty
+result entries (64,021 bytes total), safe regular ZIP paths, bounded
+expansion, exact manifest and per-entry digests, repository, original run,
+revision, first attempt and tool identity. No scripts or configuration
+imported and no cached object executed in the independent audit.
+
+This documentation-only change intentionally leaves all cache policy,
+compiler and build inputs unchanged for a controlled next-run import
+test. Promote this experiment ref only after the previous run completes
+successfully; verify the original provider identity and actual restored
+hits, compare with an independent direct build of the new revision,
+and retain all negative controls. Tool or environment differences may
+prevent reuse. No protected qualification uses this cache.
+
+### Live provider inventory race — 2026-12-28
+
+PR 141 qualification run 52354274510, job 161929682937, failed
+before the primary OpenSSL producer finished: the attempts/1/jobs API
+advertised a total count different from its returned list. Keep the
+complete-inventory requirement. An otherwise well-formed single-page
+inventory (at most 100 records) with fewer returned rows than advertised
+is pending, never proof. Retry inside the existing bounded resolver wait;
+consumers independently retry that specific transient state for at most
+60 seconds between provider checks. Invalid counts, oversize pages,
+ambiguous runs/jobs/artifacts, wrong identities, failed authentication,
+wrong hashes and missing required evidence are not accepted. Global
+provider receipt and integration-equivalence validators remain strict.
+Targeted negative controls cover partial, oversized, malformed and
+persistent incomplete inventories and immediate refusal of ambiguity.
+No change to the original candidate's cache experiment policy or
+protected status identities. Stage the correction on a separate development
+ref before advancing PR 141; no rerun of an unchanged failed resolver.
