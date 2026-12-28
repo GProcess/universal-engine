@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(
     UniversalEngine
-    VERSION 1.0.0
+    VERSION 1.1.0
     DESCRIPTION "A minimal, universal and extensible computing engine"
     LANGUAGES CXX
 )

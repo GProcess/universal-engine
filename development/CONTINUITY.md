@@ -45,8 +45,11 @@ conditional on Task 095 closure, now satisfied.
 [Task 096 qualified and closed](https://github.com/GProcess/universal-engine/pull/131#issuecomment-8133267873)
 at `2563b59916b1c108edba21a1ef9c71f8e414c0a1`.
 The maintainer approved [PD-097-01–08](decisions/097-platform-distribution.md)
-on 2026-12-28. Resume Task 097 from its branch and PR evidence.
-Keep the [passive installation proof](https://github.com/GProcess/universal-engine/pull/132#issuecomment-8134135883) separate from the prebuilt deployment gates.
+on 2026-12-28. [Task 097 qualified and closed](https://github.com/GProcess/universal-engine/pull/132#issuecomment-8146841688)
+at `7647c48b9be3f60ed3196ec7e98ac567f7465149`.
+The maintainer selected the 1.1.0 build identity for
+[Task 098](decisions/098-operational-platform-qualification.md) on 2026-12-28.
+Resume from the exact PR and main qualification receipts.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision
