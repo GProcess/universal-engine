@@ -102,6 +102,7 @@ confirms all 18 files.
 | M07 | Composition and Recursive Extension | 0.6.0 | Completed |
 | M08 | Universal Foundation Qualification | 1.0.0 | Completed |
 | M09 | Operational Software Platform | 1.1.0 | Completed |
+| M10 | Integration & Interoperability | 1.2.0 (conditional) | Plan approved |
 
 ```mermaid
 flowchart TD
@@ -115,6 +116,7 @@ flowchart TD
     M07["M07 - Composition and Recursive Extension - 0.6.0"]
     M08["M08 - Universal Foundation Qualification - 1.0.0"]
     M09["M09 - Operational Software Platform - 1.1.0"]
+    M10["M10 - Integration and Interoperability"]
 
     M00 --> M01
     M01 --> M02
@@ -125,6 +127,7 @@ flowchart TD
     M06 --> M07
     M07 --> M08
     M08 --> M09
+    M09 --> M10
 ```
 
 Target versions establish intended functional progression.
@@ -1174,11 +1177,11 @@ See the [approved planning record (repository)](https://github.com/GProcess/univ
 
 Approved as strategic direction on 2026-12-26, not as implementation
 plans, fixed release versions or delivery commitments. M09 is complete.
-Progress remains multidirectional,
-dependency-driven and evidence-led; the following candidate order may
+The [M10 plan](#183-m10---integration-and-interoperability) now governs
+the next milestone. M11–M15 remain prospective. The remaining order may
 be revised with explicit approval as needs and dependencies emerge.
 
-| Candidate | Strategic objective | Representative scope |
+| Milestone | Strategic objective | Representative scope |
 | --- | --- | --- |
 | M10 — Integration & Interoperability | Richer heterogeneous software integration | Versioned representations, adapters, languages, WebAssembly and representative functional domains |
 | M11 — Persistent & Distributed Operation | Long-lived and cross-host operation | Optional daemon/services, explicit persistence, real multi-host communication and failure semantics |
@@ -1200,6 +1203,80 @@ trajectory. Do not equate the generation objective with a mandatory
 may remain in the 1.x series. An incompatible public contract change
 requires its own justified approval and a major version transition.
 Other horizons remain eligible when justified by evidence.
+
+### 18.3. M10 - Integration and Interoperability
+
+On 2026-12-28 the maintainer approved M10-P01–P06, the ten tasks below
+and twelve exit criteria. The [planning record (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/m10-task-plan.md)
+documents the baseline, alternatives and remaining decisions.
+The conditional target is 1.2.0. The build remains 1.1.0.
+
+Run a saved workflow combining native, external and optional WebAssembly
+contributions from installed distributions. Exchange bounded UTF-8, opaque
+bytes and one bounded collection of versioned records through explicit
+validated mappings. Use a separately built external producer in a language
+other than C or C++. Preserve existing scalar paths and independent SDK use.
+
+Aggregate integer measurements from tabular input and summarize structured
+logs by severity. Reuse at least one contribution across the two applications.
+Keep effects separately authorized. No implicit access, automatic installation,
+general object graph, automatic converter search or mandatory runtime dependency.
+
+#### 18.3.1. Tasks and dependencies
+
+```mermaid
+flowchart TD
+    A["099 Preflight"] --> B["100 Data contracts"]
+    B --> C["101 Explicit adapters"]
+    C --> D["102 Native and external"]
+    C --> E["103 WebAssembly"]
+    D --> F["104 Host and composition"]
+    E --> F
+    F --> G["105 Applications"]
+    F --> H["106 Security and resources"]
+    G --> H
+    G --> I["107 Installation and migration"]
+    H --> I
+    I --> J["108 Integrated qualification"]
+    J --> K{"Separate publication decision"}
+```
+
+| ID | Task | Requires | Deliverable and checks |
+| --- | --- | --- | --- |
+| 099 | Interoperability preflight | Published 1.1.0 and approved, integrated plan | Map reusable code, costs, input limits, threat model and platform support. Compare language and runtime candidates, license, maintenance and deployment costs. Present detailed choices before implementation. |
+| 100 | Data contracts | 099 | Define bounded representations, validation, ownership and version rules. Test empty and maximum values, malformed UTF-8, binary fidelity, invalid fields, lifetimes and allocation failure. |
+| 101 | Explicit adapters | 100 | Bind approved source and target identities. Verify exact round trips where promised. Refuse ambiguous, unsupported and unauthorized lossy conversions before dispatch. |
+| 102 | Native and external interoperability | 101 | Add versioned exchange paths and a separately built non-C/C++ producer. Check independent fixtures, compatibility, truncation, peer failure, buffer ownership and cleanup. |
+| 103 | Optional WebAssembly execution | 101 | Integrate a separately built module behind explicit admission. Verify denied imports, resource exhaustion, traps, cleanup and absence of fallback. Verify runtime-disabled builds. |
+| 104 | Host and composition integration | 102, 103 | Extend explicit discovery, invocation and saved plans across the routes. Verify typed connections, version refusal, one deadline, cancellation, redaction and existing scalar behavior. |
+| 105 | Representative applications | 104 | Ship reproducible examples for both domains. Compare exact outputs with independently computed results. Exercise all three routes in one saved plan and reuse one contribution across domains. |
+| 106 | Security and resource review | 104, 105 | Exercise forbidden effects, revocation, hostile input, failure containment and cleanup. Compare equal-work latency, CPU, peak memory, copies, allocations, startup, idle and storage with 099 references. |
+| 107 | Installation and migration | 105, 106 | Qualify optional dependencies, notices, independent SDK, offline examples and upgrade/rollback on Windows and Linux x64. No hidden downloads or default service. |
+| 108 | Integrated qualification | 099–107 | Close E01–E12 against one exact candidate with applicable full matrices, original archives, checksums and independent installed execution. Publication remains separate. |
+
+102 and 103 can run in parallel after shared contracts are approved. Prepare test vectors and denial controls early. Do not integrate the combined host until both routes are qualified.
+
+#### 18.3.2. Exit criteria and evidence
+
+| ID | Required observation | Tasks |
+| --- | --- | --- |
+| M10-E01 | Reusable foundation, gaps, trust boundaries and comparison workloads documented | 099, 106 |
+| M10-E02 | Text, bytes and records retain declared meaning and reject invalid bounds or versions | 100, 102–104 |
+| M10-E03 | Explicit conversions meet declared guarantees or fail before incompatible dispatch | 101, 104 |
+| M10-E04 | Independently built native and non-C/C++ external producers exchange actual data | 102, 105 |
+| M10-E05 | Real WebAssembly module runs within approved limits. Denied imports, traps and exhaustion are observed | 103, 106 |
+| M10-E06 | Reloaded plan combines native, external and WebAssembly execution without a custom host | 104, 105, 108 |
+| M10-E07 | Both domain examples match independent expected results and demonstrate reuse | 105, 108 |
+| M10-E08 | Denied effects are independently absent. Failure, uncertainty and cleanup remain observable | 102–106, 108 |
+| M10-E09 | Existing CLI, SDK, C ABI, protocols, plans and disabled options remain usable | 100–108 |
+| M10-E10 | Paired resource measurements and justified deltas, including dependency footprint | 099, 106, 107 |
+| M10-E11 | Independent installation, execution, migration and rollback on Windows and Linux | 107, 108 |
+| M10-E12 | Exact candidate, workflow attempts, asset inventory and independent byte audits recorded | 108 |
+
+Apply the active qualification policy to each increment. Resolve applicable
+contract, security and dependency decisions before implementation.
+Changes to material scope, dependencies or exit criteria require explicit
+approval. Integrated qualification does not authorize publication.
 
 ## 19. Approved Decisions
 
