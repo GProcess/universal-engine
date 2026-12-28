@@ -187,8 +187,8 @@ namespace
         for (const auto kind : {interop::ERepresentation::Bytes, interop::ERepresentation::Utf8})
         {
             interop::SExpectedValue expected{"sample.input", {1, 0, 0}, kind, {1, 0, 0}};
-            const auto id = kind == interop::ERepresentation::Bytes ? BytesRepresentation
-                                                                   : Utf8Representation;
+            const auto id =
+                kind == interop::ERepresentation::Bytes ? BytesRepresentation : Utf8Representation;
             input.fill(std::byte{65});
             const SFrameView frame{expected.SemanticId, id, {1, 0, 0}, {1, 0, 0}, input};
             const auto operation = [&](bool reference)
@@ -201,8 +201,9 @@ namespace
                     {
                         Check(ValidatePayload(frame, accept, &expected));
                     }
-                    const auto size = reference ? Take(EncodeFrame(frame, output))
-                                                : Take(interop::EncodeValue(frame, expected, output));
+                    const auto size = reference
+                                          ? Take(EncodeFrame(frame, output))
+                                          : Take(interop::EncodeValue(frame, expected, output));
                     const auto encoded = std::span{output}.first(size);
                     const auto decoded = reference ? Take(DecodeFrame(encoded))
                                                    : Take(interop::InspectValue(encoded, expected));
@@ -217,7 +218,8 @@ namespace
             operation(false);
             Check(referenceOutput == engineOutput);
             Paired(
-                kind == interop::ERepresentation::Bytes ? "bounded opaque frame" : "bounded UTF-8 frame",
+                kind == interop::ERepresentation::Bytes ? "bounded opaque frame"
+                                                        : "bounded UTF-8 frame",
                 iterations, input.size(), [&] { operation(true); }, [&] { operation(false); });
             Check(referenceOutput == engineOutput);
         }
@@ -258,8 +260,7 @@ namespace
                         std::ranges::copy(scalar, referenceOutput.begin() + offset);
                         offset += scalar.size();
                     }
-                    Check(offset == referenceOutput.size() &&
-                          referenceOutput[0] == std::byte{0} &&
+                    Check(offset == referenceOutput.size() && referenceOutput[0] == std::byte{0} &&
                           referenceOutput[1] == std::byte{128});
                     offset = 2;
                     for (const auto& record : records)
@@ -270,7 +271,8 @@ namespace
                             Check(referenceOutput[offset++] == static_cast<std::byte>(character));
                         }
                         Scalar scalar{};
-                        std::copy_n(referenceOutput.begin() + offset, scalar.size(), scalar.begin());
+                        std::copy_n(referenceOutput.begin() + offset, scalar.size(),
+                                    scalar.begin());
                         Check(ReferenceDecodeScalar(scalar) == record.Value);
                         offset += scalar.size();
                     }
@@ -291,8 +293,9 @@ namespace
         operation(true);
         operation(false);
         Check(referenceOutput == engineOutput);
-        Paired("bounded 128-record codec", iterations, referenceOutput.size(),
-               [&] { operation(true); }, [&] { operation(false); });
+        Paired(
+            "bounded 128-record codec", iterations, referenceOutput.size(),
+            [&] { operation(true); }, [&] { operation(false); });
         Check(referenceOutput == engineOutput);
     }
 
