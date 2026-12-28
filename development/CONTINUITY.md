@@ -49,7 +49,14 @@ on 2026-12-28. [Task 097 qualified and closed](https://github.com/GProcess/unive
 at `7647c48b9be3f60ed3196ec7e98ac567f7465149`.
 The maintainer selected the 1.1.0 build identity for
 [Task 098](decisions/098-operational-platform-qualification.md) on 2026-12-28.
-Resume from the exact PR and main qualification receipts.
+[Task 098 and M09 qualification](https://github.com/GProcess/universal-engine/pull/133#issuecomment-8148292361)
+closed at `4089695375d695c07913550420748caef8cc89a4`.
+Following [specific approval](https://github.com/GProcess/universal-engine/pull/133#issuecomment-8148370886),
+[v1.1.0](https://github.com/GProcess/universal-engine/releases/tag/v1.1.0)
+was published as the latest stable release on 2026-12-28.
+The [publication receipt](https://github.com/GProcess/universal-engine/pull/133#issuecomment-8148469937)
+verifies the tag and all 18 files. See the [M10 planning proposal](https://github.com/GProcess/universal-engine/pull/133#issuecomment-8148549902)
+and check its approval status before starting Task 099.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

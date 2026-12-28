@@ -54,24 +54,25 @@ No specific application domain is required by the core.
 
 ## Development Status
 
-The latest stable release is [v1.0.0](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0).
+The latest stable release is [v1.1.0](https://github.com/GProcess/universal-engine/releases/tag/v1.1.0).
 It includes the native C++ foundation, dynamic information and invocation,
 explicit authority, execution and interaction primitives, the native C ABI,
 trusted extension integration, process isolation, local and optional remote
 interaction, and typed recursive composition. The release evidence and limits
 are linked from the [roadmap](docs/roadmap.md).
 
-Choose Runtime for the CLI, SDK for C++ development or Complete for both.
+Choose Runtime for the CLI and passive host, SDK for C++ development,
+or Complete for both and the optional capacity deployment.
 Download the matching SHA-256 file and verify the archive before extraction.
-The [publication receipt](https://github.com/GProcess/universal-engine/pull/122#issuecomment-8087128703)
+The [verified inventory](https://github.com/GProcess/universal-engine/pull/133#issuecomment-8148298740)
 lists the nine archives and their checksums. See the
-[v1.0.0 SDK guide](https://github.com/GProcess/universal-engine/blob/v1.0.0/docs/sdk-integration.md#minimal-cmake-project)
+[v1.1.0 SDK guide](https://github.com/GProcess/universal-engine/blob/v1.1.0/docs/sdk-integration.md#minimal-cmake-project)
 for the published version.
 
-The 1.1.0 development build adds an [optional on-demand host](docs/user-guide.md#optional-operational-host).
-Runtime and Complete include the passive host in the distribution builds.
-Complete also carries a dormant capacity deployment that requires separate
-administrator approval. For source builds, the host remains off by default.
+The [on-demand host](docs/user-guide.md#optional-operational-host)
+starts with an empty catalog. The [capacity deployment](docs/user-guide.md#prebuilt-capacity-deployment)
+requires separate administrator approval. For source builds, the host
+remains off by default.
 See [SDK migration](docs/sdk-integration.md#version-and-abi-stability)
 before rebuilding consumers.
 
