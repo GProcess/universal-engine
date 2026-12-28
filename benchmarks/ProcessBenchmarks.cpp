@@ -356,11 +356,10 @@ namespace
         Arguments compose{"compose", "--profile", "ue.capacity", "--plan", "capacity-plan.json"};
         compose.insert(compose.end(), {"--request", "capacity-request.json"});
         compose.insert(compose.end(), {"--outcome-schema", "2"});
-        const std::array cases{Scenario{"legacy", legacy, {"--version"}},
-                               Scenario{"passive", passive, {"--version"}},
-                               Scenario{"list", capacity, {"list"}},
-                               Scenario{"invoke", capacity, invoke},
-                               Scenario{"compose", capacity, compose}};
+        const std::array cases{
+            Scenario{"legacy", legacy, {"--version"}}, Scenario{"passive", passive, {"--version"}},
+            Scenario{"list", capacity, {"list"}}, Scenario{"invoke", capacity, invoke},
+            Scenario{"compose", capacity, compose}};
         std::cout << std::fixed << std::setprecision(6);
         for (std::size_t i = 0; i <= SampleCount; ++i)
         {
