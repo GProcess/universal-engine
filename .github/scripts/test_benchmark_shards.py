@@ -14,7 +14,8 @@ TOOLCHAIN = "c" * 64
 class BenchmarkShardTests(unittest.TestCase):
     def setUp(self):
         self.targets = ["ue_core.lib", "universal-engine.exe", "ue_native_loader_tests.exe",
-                        "ue_invocation_allocation_failure_tests.exe", "ue_a_allocation_benchmarks.exe",
+                        "ue_invocation_allocation_failure_tests.exe", "ue_bounded_data_allocation_tests.exe",
+                        "ue_a_allocation_benchmarks.exe",
                         "ue_a_benchmarks.exe", "ue_b_benchmarks-fixture.dll"]
         self.graph = "all:\n  input: phony\n" + "".join("    " + t + "\n" for t in self.targets) + "  outputs:\n"
         self.groups = shards.partition(self.targets)
@@ -31,7 +32,8 @@ class BenchmarkShardTests(unittest.TestCase):
         self.assertEqual(shards.default_targets(self.graph), sorted(self.targets))
         self.assertEqual(shards.default_targets("ninja: Entering directory 'x'\n" + self.graph), sorted(self.targets))
         self.assertEqual(sorted(t for group in self.groups.values() for t in group), sorted(self.targets))
-        self.assertEqual(len(self.groups["allocation"]), 2)
+        self.assertEqual(len(self.groups["allocation"]), 3)
+        self.assertIn("ue_bounded_data_allocation_tests.exe", self.groups["allocation"])
         self.assertEqual(len(self.groups["native"]), 3)
         self.assertEqual(shards.partition(list(reversed(self.targets))), self.groups)
 

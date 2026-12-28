@@ -27,6 +27,25 @@ endfunction()
 
 if(UE_BUILD_BENCHMARKS)
     if(BUILD_TESTING)
+        add_executable(ue_bounded_data_allocation_tests
+            tests/BoundedDataTests.cpp
+            benchmarks/AllocationTracking.cpp
+        )
+        target_include_directories(ue_bounded_data_allocation_tests PRIVATE
+            benchmarks "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        )
+        target_compile_definitions(ue_bounded_data_allocation_tests PRIVATE
+            UE_ALLOCATION_FAILURE_INJECTION=1
+        )
+        target_link_libraries(ue_bounded_data_allocation_tests PRIVATE ue::core)
+        ue_enable_warnings(ue_bounded_data_allocation_tests)
+        set_target_properties(ue_bounded_data_allocation_tests PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF
+        )
+        add_test(NAME ue.bounded_data_allocation
+            COMMAND ue_bounded_data_allocation_tests CONFIGURATIONS Release)
+
         add_executable(ue_invocation_allocation_failure_tests
             tests/InvocationAllocationTests.cpp
             benchmarks/AllocationTracking.cpp

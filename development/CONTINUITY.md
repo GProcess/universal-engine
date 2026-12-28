@@ -66,6 +66,12 @@ See [Task 099](decisions/099-interoperability-preflight.md) and its PR
 for IP-099-01–06 and the applicable approval status. Task 100 requires
 the preflight and applicable design decisions. Keep 1.1.0 until a
 separate version decision.
+[Task 099 closed](https://github.com/GProcess/universal-engine/pull/136#issuecomment-8148918972)
+at `bcb57df1f70ae4e3f8b30426af979e7831f76ebe`. The maintainer approved
+[DT-100-01–05](https://github.com/GProcess/universal-engine/pull/136#issuecomment-8149140122).
+The [Task 100 candidate](decisions/100-bounded-data-contracts.md) implements
+the private bounded data profile. Require applicable qualification before
+closure; Task 101 retains its own decisions.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

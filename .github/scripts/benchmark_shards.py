@@ -113,7 +113,8 @@ def partition(targets):
     groups = {role: [] for role in ROLES}
     for target in sorted(targets):
         name = target.rsplit("/", 1)[-1]
-        if "allocation_benchmarks" in name or "ue_invocation_allocation_failure_tests" in name:
+        if ("allocation_benchmarks" in name or "ue_invocation_allocation_failure_tests" in name
+                or "ue_bounded_data_allocation_tests" in name):
             role = "allocation"
         elif "benchmark" in name:
             role = "timing"

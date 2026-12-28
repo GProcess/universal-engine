@@ -1,5 +1,7 @@
 #include "BoundaryWorkload.hpp"
 
+#include "interop/BoundedData.hpp"
+
 #include <ue/boundary/FramedEndpoint.hpp>
 
 #include <algorithm>
@@ -163,6 +165,140 @@ namespace
         Check(frameReference == frameEngine && scalarReference == scalarEngine);
     }
 
+    void BoundedFrames()
+    {
+        constexpr std::size_t iterations = 1024;
+        namespace interop = ue::interop;
+        std::array<std::byte, interop::MaximumValueSize> input{};
+        std::array<std::byte, interop::MaximumValueSize + 550> referenceOutput{}, engineOutput{};
+        const auto accept = [](const SFrameView& frame, void* context) noexcept
+        {
+            const auto& expected = *static_cast<const interop::SExpectedValue*>(context);
+            const auto id = expected.Representation == interop::ERepresentation::Bytes
+                                ? BytesRepresentation
+                                : Utf8Representation;
+            return frame.SemanticId == expected.SemanticId && frame.RepresentationId == id &&
+                   frame.SemanticVersion.Major == 1 && frame.SemanticVersion.Minor == 0 &&
+                   frame.SemanticVersion.Patch == 0 && frame.RepresentationVersion.Major == 1 &&
+                   frame.RepresentationVersion.Minor == 0 &&
+                   frame.RepresentationVersion.Patch == 0 &&
+                   frame.Payload.size() <= interop::MaximumValueSize;
+        };
+        for (const auto kind : {interop::ERepresentation::Bytes, interop::ERepresentation::Utf8})
+        {
+            interop::SExpectedValue expected{"sample.input", {1, 0, 0}, kind, {1, 0, 0}};
+            const auto id =
+                kind == interop::ERepresentation::Bytes ? BytesRepresentation : Utf8Representation;
+            input.fill(std::byte{65});
+            const SFrameView frame{expected.SemanticId, id, {1, 0, 0}, {1, 0, 0}, input};
+            const auto operation = [&](bool reference)
+            {
+                auto& output = reference ? referenceOutput : engineOutput;
+                for (std::size_t index = 0; index < iterations; ++index)
+                {
+                    input.front() = static_cast<std::byte>(index % 128);
+                    if (reference)
+                    {
+                        Check(ValidatePayload(frame, accept, &expected));
+                    }
+                    const auto size = reference
+                                          ? Take(EncodeFrame(frame, output))
+                                          : Take(interop::EncodeValue(frame, expected, output));
+                    const auto encoded = std::span{output}.first(size);
+                    const auto decoded = reference ? Take(DecodeFrame(encoded))
+                                                   : Take(interop::InspectValue(encoded, expected));
+                    if (reference)
+                    {
+                        Check(ValidatePayload(decoded, accept, &expected));
+                    }
+                    Check(std::ranges::equal(decoded.Payload, input));
+                }
+            };
+            operation(true);
+            operation(false);
+            Check(referenceOutput == engineOutput);
+            Paired(
+                kind == interop::ERepresentation::Bytes ? "bounded opaque frame"
+                                                        : "bounded UTF-8 frame",
+                iterations, input.size(), [&] { operation(true); }, [&] { operation(false); });
+            Check(referenceOutput == engineOutput);
+        }
+    }
+
+    void BoundedRecords()
+    {
+        namespace interop = ue::interop;
+        constexpr std::size_t iterations = 1024;
+        constexpr std::string_view key = "abcdefghijklmnopqrstuvwxyz012345";
+        std::array<interop::SRecordView, interop::MaximumRecordCount> records{}, decoded{};
+        std::array<std::byte, interop::MaximumBatchSize> referenceOutput{}, engineOutput{};
+        records.fill({key, 0});
+        const auto operation = [&](bool reference)
+        {
+            for (std::size_t sample = 0; sample < iterations; ++sample)
+            {
+                for (std::size_t index = 0; index < records.size(); ++index)
+                {
+                    records[index].Value = static_cast<std::uint64_t>(sample) * 128 + index;
+                }
+                if (reference)
+                {
+                    // Independent fixed-schema reference for this exact workload.
+                    referenceOutput[0] = std::byte{0};
+                    referenceOutput[1] = std::byte{128};
+                    std::size_t offset = 2;
+                    for (const auto& record : records)
+                    {
+                        Check(record.Key == key);
+                        referenceOutput[offset++] = std::byte{32};
+                        for (const char character : record.Key)
+                        {
+                            referenceOutput[offset++] = static_cast<std::byte>(character);
+                        }
+                        Scalar scalar{};
+                        ReferenceEncodeScalar(record.Value, scalar);
+                        std::ranges::copy(scalar, referenceOutput.begin() + offset);
+                        offset += scalar.size();
+                    }
+                    Check(offset == referenceOutput.size() && referenceOutput[0] == std::byte{0} &&
+                          referenceOutput[1] == std::byte{128});
+                    offset = 2;
+                    for (const auto& record : records)
+                    {
+                        Check(referenceOutput[offset++] == std::byte{32});
+                        for (const char character : record.Key)
+                        {
+                            Check(referenceOutput[offset++] == static_cast<std::byte>(character));
+                        }
+                        Scalar scalar{};
+                        std::copy_n(referenceOutput.begin() + offset, scalar.size(),
+                                    scalar.begin());
+                        Check(ReferenceDecodeScalar(scalar) == record.Value);
+                        offset += scalar.size();
+                    }
+                    Check(offset == referenceOutput.size());
+                }
+                else
+                {
+                    Check(interop::EncodeRecords(records, engineOutput) == engineOutput.size());
+                    Check(interop::DecodeRecords(engineOutput, decoded) == records.size());
+                    for (std::size_t index = 0; index < records.size(); ++index)
+                    {
+                        Check(decoded[index].Key == records[index].Key &&
+                              decoded[index].Value == records[index].Value);
+                    }
+                }
+            }
+        };
+        operation(true);
+        operation(false);
+        Check(referenceOutput == engineOutput);
+        Paired(
+            "bounded 128-record codec", iterations, referenceOutput.size(),
+            [&] { operation(true); }, [&] { operation(false); });
+        Check(referenceOutput == engineOutput);
+    }
+
     void Transport(std::size_t size)
     {
         constexpr std::size_t iterations = 128;
@@ -292,6 +428,8 @@ namespace
 int main()
 {
     Codec();
+    BoundedFrames();
+    BoundedRecords();
     Transport(47);
     Transport(32768);
 #if defined(UE_BOUNDARY_ALLOCATION_BENCHMARK)
