@@ -1,3 +1,4 @@
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -12,12 +13,12 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <vector>
 
 #ifdef _WIN32
 #include <Windows.h>
 #include <psapi.h>
 #else
-#include <array>
 #include <cerrno>
 #include <fcntl.h>
 #include <spawn.h>
@@ -28,6 +29,7 @@
 
 namespace
 {
+    using Arguments = std::vector<std::filesystem::path>;
     using Clock = std::chrono::steady_clock;
 
     constexpr std::size_t SampleCount = 15;
@@ -85,8 +87,7 @@ namespace
         return static_cast<double>(ticks) / 10000.0;
     }
 
-    [[nodiscard]] SProcessSample RunProcess(const std::filesystem::path& app,
-                                            const std::filesystem::path& fixture, bool readAll)
+    [[nodiscard]] SProcessSample RunProcess(const std::filesystem::path& app, const Arguments& args)
     {
         Handle job{CreateJobObjectW(nullptr, nullptr)};
 
@@ -123,14 +124,9 @@ namespace
 
         std::wstring command = L"\"" + app.native() + L"\"";
 
-        if (readAll)
-        {
-            command += L" read \"" + fixture.native() + L"\"";
-        }
-        else
-        {
-            command += L" --version";
-        }
+        // Only fixed switches and filenames or the existing read fixture.
+        for (const auto& argument : args)
+            command += L" \"" + argument.native() + L"\"";
 
         const auto start = Clock::now();
 
@@ -250,8 +246,7 @@ namespace
                static_cast<double>(time.tv_usec) / 1000.0;
     }
 
-    [[nodiscard]] SProcessSample RunProcess(const std::filesystem::path& app,
-                                            const std::filesystem::path& fixture, bool readAll)
+    [[nodiscard]] SProcessSample RunProcess(const std::filesystem::path& app, const Arguments& args)
     {
         SpawnActions actions;
 
@@ -260,13 +255,13 @@ namespace
         actions.Redirect(STDERR_FILENO, O_WRONLY);
 
         std::string program = app.native();
-        std::string input = fixture.native();
-
-        char versionArgument[] = "--version";
-        char readArgument[] = "read";
-
-        std::array<char*, 4> arguments{program.data(), readAll ? readArgument : versionArgument,
-                                       readAll ? input.data() : nullptr, nullptr};
+        std::vector<std::string> storage;
+        for (const auto& argument : args)
+            storage.push_back(argument.native());
+        std::vector<char*> arguments{program.data()};
+        for (auto& argument : storage)
+            arguments.push_back(argument.data());
+        arguments.push_back(nullptr);
 
         pid_t process = 0;
 
@@ -324,12 +319,13 @@ namespace
     void Measure(const std::filesystem::path& app, const std::filesystem::path& fixture,
                  std::string_view scenario, bool readAll)
     {
+        const Arguments args = readAll ? Arguments{"read", fixture} : Arguments{"--version"};
         // Warm-up.
-        static_cast<void>(RunProcess(app, fixture, readAll));
+        static_cast<void>(RunProcess(app, args));
 
         for (std::size_t i = 0; i < SampleCount; ++i)
         {
-            const auto sample = RunProcess(app, fixture, readAll);
+            const auto sample = RunProcess(app, args);
 
             std::cout << scenario << ',' << i + 1 << ',' << sample.WallMilliseconds << ','
                       << sample.CpuMilliseconds << ',';
@@ -342,6 +338,44 @@ namespace
 
             std::cout << '\n';
         }
+    }
+
+    int RunInstalled(const std::filesystem::path& legacy, const std::filesystem::path& passive,
+                     const std::filesystem::path& capacity)
+    {
+        // The driver verifies live outputs separately. Sample zero is the first
+        // launch in this series, without an assumption about the OS page cache.
+        struct Scenario
+        {
+            std::string_view Name;
+            std::filesystem::path Image;
+            Arguments Args;
+        };
+        Arguments invoke{"invoke", "--profile", "ue.capacity"};
+        invoke.insert(invoke.end(), {"--request", "block-count.json", "--outcome-schema", "2"});
+        Arguments compose{"compose", "--profile", "ue.capacity", "--plan", "capacity-plan.json"};
+        compose.insert(compose.end(), {"--request", "capacity-request.json"});
+        compose.insert(compose.end(), {"--outcome-schema", "2"});
+        const std::array cases{
+            Scenario{"legacy", legacy, {"--version"}}, Scenario{"passive", passive, {"--version"}},
+            Scenario{"list", capacity, {"list"}}, Scenario{"invoke", capacity, invoke},
+            Scenario{"compose", capacity, compose}};
+        std::cout << std::fixed << std::setprecision(6);
+        for (std::size_t i = 0; i <= SampleCount; ++i)
+        {
+            for (std::size_t j = 0; j < cases.size(); ++j)
+            {
+                const auto& item = cases[i % 2 == 0 ? j : cases.size() - 1 - j];
+                const auto sample = RunProcess(item.Image, item.Args);
+                std::cout << "installed," << item.Name << ',' << i << ',';
+                std::cout << sample.WallMilliseconds << ',' << sample.CpuMilliseconds << ',';
+                PrintMemory(sample.PeakResidentBytes);
+                std::cout << ',';
+                PrintMemory(sample.PeakCommitBytes);
+                std::cout << '\n';
+            }
+        }
+        return EXIT_SUCCESS;
     }
 
     int Run(const std::filesystem::path& appPath, const std::filesystem::path& fixturePath)
@@ -375,6 +409,8 @@ int main(int argc, char* argv[])
 {
     try
     {
+        if (argc == 4)
+            return RunInstalled(argv[1], argv[2], argv[3]);
         Require(argc == 3, "Expected application and fixture paths");
 
         return Run(argv[1], argv[2]);

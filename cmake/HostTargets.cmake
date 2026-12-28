@@ -1,5 +1,10 @@
 option(UE_BUILD_CAPACITY_DEPLOYMENT "Build the explicitly approved capacity host profile" OFF)
-if(UE_BUILD_CAPACITY_DEPLOYMENT AND NOT UE_BUILD_HOST)
+option(UE_BUILD_CAPACITY_PACKAGE "Bind a verified producer pair for Complete" OFF)
+if(UE_BUILD_CAPACITY_PACKAGE AND (UE_BUILD_CAPACITY_DEPLOYMENT OR NOT UE_BUILD_APP
+   OR NOT BUILD_TESTING OR NOT CMAKE_BUILD_TYPE STREQUAL "Release"))
+    message(FATAL_ERROR "Complete requires a separate tested Release application build")
+endif()
+if((UE_BUILD_CAPACITY_DEPLOYMENT OR UE_BUILD_CAPACITY_PACKAGE) AND NOT UE_BUILD_HOST)
     message(FATAL_ERROR "Capacity deployment requires UE_BUILD_HOST")
 endif()
 if(NOT UE_BUILD_HOST)
@@ -104,35 +109,49 @@ if(BUILD_TESTING OR UE_BUILD_BENCHMARKS OR UE_BUILD_CAPACITY_DEPLOYMENT)
 
 endif()
 
-# A real deployment is a separate host executable with the same command grammar,
-# never part of the default installed inventory. Its immutable pins originate
-# in an independently approved administrator manifest, not in this build's outputs.
-if(UE_BUILD_CAPACITY_DEPLOYMENT)
-    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        message(FATAL_ERROR "Capacity deployment trust policy currently supports glibc Linux only")
-    endif()
+# Source approvals and prebuilt package identities are separate trust inputs.
+if(UE_BUILD_CAPACITY_DEPLOYMENT OR UE_BUILD_CAPACITY_PACKAGE)
     set(UE_CAPACITY_NATIVE_SHA256 "" CACHE STRING "Independently approved native producer digest")
     set(UE_CAPACITY_EXTERNAL_SHA256 "" CACHE STRING "Independently approved external producer digest")
-    set(UE_CAPACITY_APPROVAL "" CACHE STRING "Administrator provenance and environment approval ID")
-    option(UE_CAPACITY_ALLOW_RECEIPT "Enable the separately approved protected receipt target" OFF)
     foreach(pin IN ITEMS UE_CAPACITY_NATIVE_SHA256 UE_CAPACITY_EXTERNAL_SHA256)
         string(LENGTH "${${pin}}" length)
         if(NOT length EQUAL 64 OR NOT "${${pin}}" MATCHES "^[0-9a-f]+$")
             message(FATAL_ERROR "Missing or invalid independently approved ${pin}")
         endif()
     endforeach()
-    string(LENGTH "${UE_CAPACITY_APPROVAL}" approval_length)
-    if(approval_length LESS 1 OR approval_length GREATER 64 OR
-       NOT UE_CAPACITY_APPROVAL MATCHES "^[A-Za-z0-9._-]+$")
-        message(FATAL_ERROR "An independent administrator approval ID is required")
-    endif()
     add_executable(ue_capacity_host app/integrations/CapacityDeployment.cpp)
-    target_link_libraries(ue_capacity_host PRIVATE ue_host_support OpenSSL::Crypto)
+    target_link_libraries(ue_capacity_host PRIVATE ue_host_support)
     target_compile_definitions(ue_capacity_host PRIVATE
         UE_CAPACITY_NATIVE_SHA256="${UE_CAPACITY_NATIVE_SHA256}"
-        UE_CAPACITY_EXTERNAL_SHA256="${UE_CAPACITY_EXTERNAL_SHA256}"
-        UE_CAPACITY_APPROVAL="${UE_CAPACITY_APPROVAL}"
-        UE_CAPACITY_ALLOW_RECEIPT=$<BOOL:${UE_CAPACITY_ALLOW_RECEIPT}>)
+        UE_CAPACITY_EXTERNAL_SHA256="${UE_CAPACITY_EXTERNAL_SHA256}")
+    if(UE_BUILD_CAPACITY_PACKAGE)
+        string(LENGTH "${UE_CAPACITY_REVISION}" length)
+        if(NOT length EQUAL 40 OR NOT UE_CAPACITY_REVISION MATCHES "^[0-9a-f]+$")
+            message(FATAL_ERROR "Missing verified producer source revision")
+        endif()
+        target_compile_definitions(ue_capacity_host PRIVATE
+            UE_CAPACITY_PREBUILT UE_CAPACITY_REVISION="${UE_CAPACITY_REVISION}")
+        if(WIN32)
+            target_link_libraries(ue_capacity_host PRIVATE advapi32 shell32 ole32 uuid bcrypt)
+        endif()
+    else()
+        if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            message(FATAL_ERROR "Source approval currently supports glibc Linux only")
+        endif()
+        set(UE_CAPACITY_APPROVAL "" CACHE STRING "Administrator provenance and environment approval ID")
+        option(UE_CAPACITY_ALLOW_RECEIPT "Enable the separately approved protected receipt target" OFF)
+        string(LENGTH "${UE_CAPACITY_APPROVAL}" approval_length)
+        if(approval_length LESS 1 OR approval_length GREATER 64 OR
+           NOT UE_CAPACITY_APPROVAL MATCHES "^[A-Za-z0-9._-]+$")
+            message(FATAL_ERROR "An independent administrator approval ID is required")
+        endif()
+        target_compile_definitions(ue_capacity_host PRIVATE
+            UE_CAPACITY_APPROVAL="${UE_CAPACITY_APPROVAL}"
+            UE_CAPACITY_ALLOW_RECEIPT=$<BOOL:${UE_CAPACITY_ALLOW_RECEIPT}>)
+    endif()
+    if(NOT WIN32)
+        target_link_libraries(ue_capacity_host PRIVATE OpenSSL::Crypto)
+    endif()
     set_target_properties(ue_capacity_host PROPERTIES OUTPUT_NAME "universal-engine-capacity-host")
     ue_enable_warnings(ue_capacity_host)
 endif()

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "contribution": {
+    "id": "ue.capacity.block_count",
+    "version": "1.0.0"
+  },
+  "contract": {
+    "id": "ue.capacity.bytes_to_blocks",
+    "version": "1.0.0"
+  },
+  "inputs": {
+    "input": {
+      "type": "uint64",
+      "value": "4097"
+    }
+  },
+  "timeout_ms": 15000
+}

@@ -33,9 +33,16 @@ class LinuxStageTests(unittest.TestCase):
             "cpp_standard": "23", "library_type": "static"
         }.items()) + "\n").encode()
         self.runtime = {stage.META: (meta, 0o644), "bin/universal-engine": (b"app", 0o755)}
+        self.runtime["bin/universal-engine-host"] = (b"host", 0o755)
         self.sdk = {stage.META: (meta, 0o644), "lib/libue_core.a": (b"lib", 0o644)}
+        complete = {**self.runtime, **self.sdk}
+        complete["share/UniversalEngine/capacity/universal-engine-capacity-host"] = (b"fixture", 0o755)
+        complete["share/UniversalEngine/capacity/ue_capacity_external"] = (b"fixture", 0o755)
+        complete["share/UniversalEngine/capacity/libue_capacity_native.so"] = (b"fixture", 0o644)
+        complete["share/UniversalEngine/examples/host/receipt-plan.json"] = (b"fixture", 0o644)
+        complete["share/UniversalEngine/examples/host/receipt-request.json"] = (b"fixture", 0o644)
         self.payload = {}
-        for role, files in (("runtime", self.runtime), ("sdk", self.sdk), ("complete", {**self.runtime, **self.sdk})):
+        for role, files in (("runtime", self.runtime), ("sdk", self.sdk), ("complete", complete)):
             name = stage.archive_name(self.version, "gcc", role)
             self.payload[name] = archive(files)
             self.payload[name + ".sha256"] = f"{stage.digest(self.payload[name])}  {name}\n".encode()
@@ -56,6 +63,19 @@ class LinuxStageTests(unittest.TestCase):
             stage.extract_verified(root, roles["complete"])
             self.assertEqual((root / "bin/universal-engine").stat().st_mode & 0o777, 0o755)
             self.assertEqual((root / "lib/libue_core.a").stat().st_mode & 0o777, 0o644)
+
+    def test_host_membership_and_mode(self):
+        for role, files in (("complete", {**self.runtime, **self.sdk}),
+                            ("runtime", {k: v for k, v in self.runtime.items() if not k.endswith("-host")}),
+                            ("sdk", {**self.sdk, "bin/universal-engine-host": (b"host", 0o755)}),
+                            ("runtime", {**self.runtime, "bin/universal-engine-host": (b"host", 0o644)})):
+            name = stage.archive_name(self.version, "gcc", role)
+            blob = archive(files)
+            payload = {**self.payload, name: blob, name + ".sha256": f"{stage.digest(blob)}  {name}\n".encode()}
+            if role == "sdk":
+                payload["installed-sdk.tar.gz"] = blob
+            with self.subTest(role=role), self.assertRaises(ValueError):
+                stage.validate_stage(self.sign(payload), REV, "17", "1", "gcc")
 
     def test_wrong_identity_and_corruption(self):
         files = self.sign(self.payload)

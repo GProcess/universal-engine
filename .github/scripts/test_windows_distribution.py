@@ -21,8 +21,14 @@ class HandoffTests(unittest.TestCase):
             "cmake_version": "4.5", "cpp_standard": "23", "library_type": "static"
         }.items()) + "\n").encode()
         runtime = {stage.META: meta, "bin/universal-engine.exe": b"app"}
+        runtime["bin/universal-engine-host.exe"] = b"host"
         sdk = {stage.META: meta, "lib/ue_core.lib": b"lib"}
         complete = {**runtime, **sdk}
+        complete["share/UniversalEngine/capacity/universal-engine-capacity-host.exe"] = b"fixture"
+        complete["share/UniversalEngine/capacity/ue_capacity_external.exe"] = b"fixture"
+        complete["share/UniversalEngine/capacity/ue_capacity_native.dll"] = b"fixture"
+        complete["share/UniversalEngine/examples/host/receipt-plan.json"] = b"fixture"
+        complete["share/UniversalEngine/examples/host/receipt-request.json"] = b"fixture"
         self.payload = {}
         for role, files in (("runtime", runtime), ("sdk", sdk), ("complete", complete)):
             name = stage.archive_name(self.version, role)
@@ -43,6 +49,23 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual(len(payload), 6)
         self.assertEqual(roles["installed"], roles["sdk"])
         self.assertEqual(manifest["version"], self.version)
+
+    def test_host_membership(self):
+        for role in ("runtime", "sdk", "complete"):
+            name = stage.archive_name(self.version, role)
+            members = stage.read_zip(self.payload[name])
+            if role == "complete":
+                del members["share/UniversalEngine/capacity/ue_capacity_native.dll"]
+            elif role == "runtime":
+                del members["bin/universal-engine-host.exe"]
+            else:
+                members["bin/universal-engine-host.exe"] = b"host"
+            blob = stage.make_zip(members)
+            payload = {**self.payload, name: blob, name + ".sha256": f"{stage.digest(blob)}  {name}\n".encode()}
+            if role == "sdk":
+                payload["installed-sdk.zip"] = blob
+            with self.subTest(role=role), self.assertRaises(ValueError):
+                stage.validate_stage(self.sign(payload), REVISION, "17", "1")
 
     def test_wrong_identity(self):
         for args in (("b" * 40, "17", "1"), (REVISION, "18", "1"), (REVISION, "17", "2")):

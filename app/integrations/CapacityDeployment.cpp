@@ -1,9 +1,14 @@
 #include "../host/Commands.hpp"
 #include "../host/CompositionPlan.hpp"
+#include "CapacityApproval.hpp"
 #include "CapacityContracts.hpp"
 #include "CapacityReceipt.hpp"
 
+#if defined(_WIN32)
+#include "CapacityWindows.hpp"
+#else
 #include <openssl/evp.h>
+#endif
 
 #if defined(UE_CAPACITY_TEST_PINS)
 #include "CapacityTestPins.hpp"
@@ -18,10 +23,12 @@
 #include <string>
 #include <string_view>
 
+#if !defined(_WIN32)
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
 #include <unistd.h>
+#endif
 
 namespace
 {
@@ -33,8 +40,15 @@ namespace
 
     constexpr std::string_view NativePin = UE_CAPACITY_NATIVE_SHA256;
     constexpr std::string_view ExternalPin = UE_CAPACITY_EXTERNAL_SHA256;
+#if defined(_WIN32)
+    using SPlatform = host::capacity::WindowsDeployment;
+#else
+#if !defined(UE_CAPACITY_PREBUILT)
     constexpr std::string_view Approval = UE_CAPACITY_APPROVAL;
     constexpr bool ReceiptEnabled = UE_CAPACITY_ALLOW_RECEIPT;
+#else
+    constexpr auto HostPath = "/var/lib/universal-engine-capacity/universal-engine-capacity-host";
+#endif
     constexpr auto Root = "/var/lib/universal-engine-capacity";
     constexpr auto NativePath = "/var/lib/universal-engine-capacity/libue_capacity_native.so";
     constexpr auto ExternalPath = "/var/lib/universal-engine-capacity/ue_capacity_external";
@@ -108,8 +122,9 @@ namespace
         return ::lstat(path, &observed) == 0 && SameStamp(expected, observed);
     }
 
-    bool ReadApprovedManifest(struct stat& stamp)
+    bool ReadApprovedManifest(struct stat& stamp, bool& receipt)
     {
+#if !defined(UE_CAPACITY_PREBUILT)
         if (Approval.empty() || !IsSha256Hex(NativePin) || !IsSha256Hex(ExternalPin))
             return false;
         std::string expected = "schema=1\napproval=";
@@ -117,22 +132,40 @@ namespace
         expected.append("\nnative_sha256=").append(NativePin);
         expected.append("\nexternal_sha256=").append(ExternalPin);
         expected.append(ReceiptEnabled ? "\nreceipt=on\n" : "\nreceipt=off\n");
+#endif
         const SFile file{::open(ManifestPath, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)};
         if (file.Fd < 0 || ::fstat(file.Fd, &stamp) != 0 || !ProtectedFile(stamp) ||
-            stamp.st_size != static_cast<off_t>(expected.size()))
+            stamp.st_size > static_cast<off_t>(host::capacity::MaxApprovalBytes))
             return false;
-        std::array<char, 512> bytes{};
-        std::size_t used = 0;
-        while (used < expected.size())
+        const auto size = static_cast<std::size_t>(stamp.st_size);
+        std::array<char, host::capacity::MaxApprovalBytes> bytes{};
+        // An approval is a single bounded regular file. Reject short reads.
+        ssize_t count = 0;
+        do
         {
-            const auto count = ::read(file.Fd, bytes.data() + used, expected.size() - used);
-            if (count < 0 && errno == EINTR)
-                continue;
-            if (count <= 0)
-                return false;
-            used += static_cast<std::size_t>(count);
-        }
-        return std::string_view{bytes.data(), used} == expected && CurrentFile(ManifestPath, stamp);
+            count = ::read(file.Fd, bytes.data(), bytes.size());
+        } while (count < 0 && errno == EINTR);
+        if (count != stamp.st_size || !CurrentFile(ManifestPath, stamp))
+            return false;
+        const std::string_view data{bytes.data(), size};
+#if defined(UE_CAPACITY_PREBUILT)
+        struct stat running{};
+        if (::stat("/proc/self/exe", &running) != 0 || !CurrentFile(HostPath, running))
+            return false;
+        const auto image = ue::extension::detail::NativeFile::Prepare(HostPath);
+        if (!image || !CurrentFile(HostPath, running))
+            return false;
+        const auto approval =
+            host::capacity::ReadApproval(data, {UE_CAPACITY_REVISION, image->Digest(), NativePin,
+                                                ExternalPin, std::to_string(::getuid())});
+        if (!approval)
+            return false;
+        receipt = approval->Receipt;
+        return true;
+#else
+        receipt = ReceiptEnabled;
+        return data == expected;
+#endif
     }
 
     bool VerifyArtifact(const char* path, std::string_view pin, struct stat& stamp) noexcept
@@ -167,20 +200,26 @@ namespace
         return std::string_view{text.data(), text.size()} == pin && CurrentFile(path, stamp);
     }
 
-    struct SDeployment
+    struct SPlatform
     {
+        const std::filesystem::path Directory{Root};
+        const std::filesystem::path Module{NativePath};
+        const std::filesystem::path Producer{ExternalPath};
+        bool Receipt = false;
+#if defined(UE_CAPACITY_PREBUILT)
+        struct stat Image{};
+#endif
         struct stat Manifest{};
         struct stat Native{};
         struct stat External{};
-        const ExtensionMetadata* Metadata = nullptr;
-        const host::SOffer* Blocks = nullptr;
-        const host::SOffer* Capacity = nullptr;
-        const host::SOffer* Record = nullptr;
-        std::uint64_t Child = 0;
         const std::filesystem::path Target{ReceiptPath};
 
         bool Current() const noexcept
         {
+#if defined(UE_CAPACITY_PREBUILT)
+            if (!CurrentFile(HostPath, Image))
+                return false;
+#endif
             return TrustedEnvironment() && CurrentFile(ManifestPath, Manifest) &&
                    CurrentFile(NativePath, Native) && CurrentFile(ExternalPath, External);
         }
@@ -188,10 +227,46 @@ namespace
         bool ReceiptAllowed() const noexcept
         {
             struct stat status{};
-            return ReceiptEnabled && Current() && ::lstat(ReceiptDirectory, &status) == 0 &&
+            return Receipt && Current() && ::lstat(ReceiptDirectory, &status) == 0 &&
                    S_ISDIR(status.st_mode) && status.st_uid == ::getuid() &&
                    (status.st_mode & 0777) == 0700;
         }
+
+        bool VerifyLaunch() const noexcept
+        {
+            struct stat verified{};
+            return VerifyArtifact(ExternalPath, ExternalPin, verified) &&
+                   SameStamp(verified, External);
+        }
+
+        const char* InitialRefusal(std::string_view native, std::string_view external)
+        {
+            if (!TrustedEnvironment())
+                return "environment";
+#if defined(UE_CAPACITY_PREBUILT)
+            if (::stat("/proc/self/exe", &Image) != 0 || !CurrentFile(HostPath, Image))
+                return "image";
+#endif
+            if (!ReadApprovedManifest(Manifest, Receipt))
+                return "manifest";
+            if (!VerifyArtifact(NativePath, native, Native))
+                return "native_artifact";
+            if (!VerifyArtifact(ExternalPath, external, External))
+                return "external_artifact";
+            if (!Current())
+                return "changed";
+            return nullptr;
+        }
+    };
+#endif
+
+    struct SDeployment : SPlatform
+    {
+        const ExtensionMetadata* Metadata = nullptr;
+        const host::SOffer* Blocks = nullptr;
+        const host::SOffer* Capacity = nullptr;
+        const host::SOffer* Record = nullptr;
+        std::uint64_t Child = 0;
     };
 
     bool AdmitNative(const ExtensionMetadata& metadata, void* context) noexcept
@@ -214,12 +289,15 @@ namespace
     bool Location(ENativeEnvironmentStage, const ExtensionMetadata& metadata,
                   const std::filesystem::path& path, void* context) noexcept
     {
-        return path.native() == NativePath && AdmitNative(metadata, context);
+        const auto* deployment = static_cast<const SDeployment*>(context);
+        return deployment && path.native() == deployment->Module.native() &&
+               AdmitNative(metadata, context);
     }
 
-    bool ExactProcess(const SProcessSpecification& spec) noexcept
+    bool ExactProcess(const SProcessSpecification& spec, const SDeployment& deployment) noexcept
     {
-        return spec.Executable.native() == ExternalPath && spec.WorkingDirectory.native() == Root &&
+        return spec.Executable.native() == deployment.Producer.native() &&
+               spec.WorkingDirectory.native() == deployment.Directory.native() &&
                spec.Arguments.empty() && spec.Environment.empty();
     }
 
@@ -227,14 +305,10 @@ namespace
                       void* context) noexcept
     {
         const auto* deployment = static_cast<const SDeployment*>(context);
-        if (!deployment || !ExactProcess(spec) || !deployment->Current())
+        if (!deployment || !ExactProcess(spec, *deployment) || !deployment->Current())
             return false;
         if (phase == EProcessAdmissionPhase::Launch)
-        {
-            struct stat verified{};
-            return VerifyArtifact(ExternalPath, ExternalPin, verified) &&
-                   SameStamp(verified, deployment->External);
-        }
+            return deployment->VerifyLaunch();
         return phase == EProcessAdmissionPhase::Preparation;
     }
 
@@ -242,14 +316,14 @@ namespace
                             void* context) noexcept
     {
         const auto* deployment = static_cast<const SDeployment*>(context);
-        return deployment && ExactProcess(spec) && deployment->Current();
+        return deployment && ExactProcess(spec, *deployment) && deployment->Current();
     }
 
     bool AuthorizeProcess(const SProcessSpecification& spec, EProcessAdmissionPhase phase,
                           void* context) noexcept
     {
         const auto* deployment = static_cast<const SDeployment*>(context);
-        if (!deployment || !ExactProcess(spec))
+        if (!deployment || !ExactProcess(spec, *deployment))
             return false;
         // Exact-child abandonment was approved before launch. Do not require
         // the artifact to remain trusted in order to clean up that child.
@@ -373,25 +447,10 @@ namespace
         return {};
     }
 
-    const char* InitialRefusal(SDeployment& deployment)
-    {
-        if (!TrustedEnvironment())
-            return "environment";
-        if (!ReadApprovedManifest(deployment.Manifest))
-            return "manifest";
-        if (!VerifyArtifact(NativePath, NativePin, deployment.Native))
-            return "native_artifact";
-        if (!VerifyArtifact(ExternalPath, ExternalPin, deployment.External))
-            return "external_artifact";
-        if (!deployment.Current())
-            return "changed";
-        return nullptr;
-    }
-
-    int Run(int argc, char** argv)
+    int Run(int argc, std::filesystem::path::value_type** argv)
     {
         SDeployment deployment;
-        const auto refusal = InitialRefusal(deployment);
+        const auto refusal = deployment.InitialRefusal(NativePin, ExternalPin);
 #if defined(UE_CAPACITY_TEST_PINS)
         // The isolated test may observe which initial gate refused. This
         // passive diagnostic is not compiled into the production host.
@@ -432,8 +491,8 @@ namespace
         deployment.Capacity = &externalOffers.front();
         deployment.Record = &externalOffers.back();
         const std::array modules{
-            host::SModule{metadata, NativePath, {&metadata, NativePin}, nativeOffers}};
-        const SProcessSpecification spec{ExternalPath, Root, {}, {}};
+            host::SModule{metadata, deployment.Module, {&metadata, NativePin}, nativeOffers}};
+        const SProcessSpecification spec{deployment.Producer, deployment.Directory, {}, {}};
         const std::array sources{
             host::SExternalSource{Require(ExtensionId::Parse("ue.capacity.external")),
                                   spec,
@@ -454,7 +513,11 @@ namespace
     }
 } // namespace
 
+#if defined(_WIN32)
+int wmain(int argc, wchar_t** argv)
+#else
 int main(int argc, char** argv)
+#endif
 {
     try
     {

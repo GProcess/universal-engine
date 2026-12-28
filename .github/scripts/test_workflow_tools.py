@@ -13,9 +13,34 @@ from analysis_shards import (WINDOWS_ONLY_SOURCES, collect, partition, plan_dige
 from audit_distributions import (library_only_parity, read_archive, safe_path,
                                  verify_documentation_links, verify_source)
 from cache_probe import isolated_environment
+from capacity_package import identity
 from build_audit_manifest import build, package_groups, platform_inventory, release_identity
 from qualification_inventory import inventory
 from provider_receipt import EXPECTED, complete_list, seconds
+
+
+class CapacityPairTests(unittest.TestCase):
+    def test_only_bounded_single_link_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            original = root / "producer"
+            original.write_bytes(b"fixture")
+            self.assertEqual(identity(original), hashlib.sha256(b"fixture").hexdigest())
+            alias = root / "alias"
+            alias.hardlink_to(original)
+            for path in (root, alias, original):
+                with self.subTest(path=path.name), self.assertRaises(ValueError):
+                    identity(path)
+            alias.unlink()
+            if os.name == "posix":
+                alias.symlink_to(original)
+                with self.assertRaises(ValueError):
+                    identity(alias)
+            for size in (0, 16 * 1024 * 1024 + 1):
+                with original.open("wb") as stream:
+                    stream.truncate(size)
+                with self.subTest(size=size), self.assertRaises(ValueError):
+                    identity(original)
 
 
 class ReleaseIdentityTests(unittest.TestCase):
@@ -277,6 +302,20 @@ class CurrentTreeTests(unittest.TestCase):
         self.assertEqual(result['revision'], rev)
         for platform in ('linux', 'windows'):
             profiles = result['inventories'][platform]
+            host = 'bin/universal-engine-host' + ('.exe' if platform == 'windows' else '')
+            for name in (host, 'share/UniversalEngine/licenses/nlohmann-json-3.12.0.txt',
+                         'share/UniversalEngine/examples/host/config.json',
+                         'share/UniversalEngine/examples/host/block-count.json',
+                         'share/UniversalEngine/examples/host/capacity-plan.json',
+                         'share/UniversalEngine/examples/host/capacity-request.json'):
+                self.assertIn(name, profiles['runtime'])
+                self.assertIn(name, profiles['complete'])
+                self.assertNotIn(name, profiles['sdk'])
+            capacity = {name for name in profiles['complete'] if '/capacity/' in name
+                        or '/examples/host/receipt-' in name}
+            self.assertEqual(len(capacity), 5)
+            self.assertFalse(capacity.intersection(profiles['runtime']))
+            self.assertFalse(capacity.intersection(profiles['sdk']))
             self.assertIn('include/ue/Version.hpp', profiles['sdk'])
             self.assertIn('share/UniversalEngine/docs/roadmap.md', profiles['complete'])
             self.assertTrue(set(profiles['runtime']) < set(profiles['complete']))

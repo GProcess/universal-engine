@@ -146,9 +146,20 @@ def archive_profiles(files, version, revision):
         profiles[profile] = read_zip(files[name])
         require(metadata(profiles[profile][META], revision)["version"] == version,
                 "Archive metadata mismatch")
+    for binary in ("bin/universal-engine.exe", "bin/universal-engine-host.exe"):
+        require(binary in profiles["runtime"] and binary not in profiles["sdk"],
+                "Unexpected executable profile")
     for profile in ("runtime", "sdk"):
         require(all(profiles["complete"].get(name) == value
                     for name, value in profiles[profile].items()), "Profile byte parity mismatch")
+    for item in (
+            "share/UniversalEngine/capacity/universal-engine-capacity-host.exe",
+            "share/UniversalEngine/capacity/ue_capacity_external.exe",
+            "share/UniversalEngine/capacity/ue_capacity_native.dll",
+            "share/UniversalEngine/examples/host/receipt-plan.json",
+            "share/UniversalEngine/examples/host/receipt-request.json"):
+        require(item in profiles["complete"] and item not in profiles["runtime"]
+                and item not in profiles["sdk"], "Unexpected capacity profile")
     return profiles
 
 

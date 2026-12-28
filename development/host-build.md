@@ -1,8 +1,11 @@
 # Optional operational host
 
 The legacy executable and core library remain independent of the host.
-The initial host is a private application assembly, not an installed SDK
-component. Its build is disabled by default.
+The private host build remains off by default. With both UE_BUILD_APP
+and UE_BUILD_HOST enabled, Runtime and Complete include the passive
+host, its JSON examples and the parser license. SDK stays independent.
+See the [installed walkthrough](../docs/user-guide.md#optional-operational-host)
+and the [Task 097 decisions](decisions/097-platform-distribution.md).
 
 Provision the pinned MIT-licensed nlohmann/json single header explicitly:
 
@@ -46,7 +49,7 @@ See [DL-093-01–06](decisions/093-operational-discovery.md). Enabled host
 builds link the native loader privately (CNG on Windows x64, OpenSSL
 Crypto and the platform dynamic loader on glibc Linux x64). The default
 entry point supplies an empty inventory. It cannot load an arbitrary
-file. Product profiles and the installed journey remain Tasks 096–097.
+file. The capacity deployment has separate admission requirements.
 
 | Command | Observable result |
 | --- | --- |
@@ -355,9 +358,7 @@ manifest are verified before exposing the profile; current stamps and
 policy are rechecked during execution, with fresh external hash at launch.
 An absent, mismatched or unsupported deployment exposes no profile.
 These checks do not prove safety of a compromised host or malicious
-administrator. The initial concrete policy is Linux-only; Windows
-continues to support the native/external SDK and test fixture but refuses
-this production opt-in. No sandbox, privilege elevation or implicit
+administrator. This source-built schema 1 opt-in remains Linux-only. No sandbox, privilege elevation or implicit
 installation is supplied.
 
 The optional receipt requires both build-time `UE_CAPACITY_ALLOW_RECEIPT=ON`
@@ -366,3 +367,17 @@ private directory owned by the current non-root user (mode 0700). It
 writes at most one bounded record without overwriting existing bytes.
 A failed write may leave partial bytes; no reservation, rollback or
 durability is promised. Pure computation remains independently useful.
+
+## Complete distribution binding
+
+The standard distribution producer builds and tests the Release pair first.
+The package check verifies the clean checkout, build metadata, compiler,
+single-link artifacts and actual mixed output on a separate staged copy.
+It rechecks both copies and only then configures `UE_BUILD_CAPACITY_PACKAGE`
+with that source revision and those SHA-256 identities. The package target
+compares extracted producers with the pins. Hosted tests independently
+exercise the extracted bundle at the fixed OS location. Only the test
+administrator provisions temporary approvals on disposable runners.
+
+Keep source deployment and package binding mutually exclusive. Build inputs
+cannot grant use on a machine. See the [prebuilt operator procedure](../docs/user-guide.md#prebuilt-capacity-deployment).

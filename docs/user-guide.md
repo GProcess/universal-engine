@@ -1,9 +1,8 @@
-# User Guide — Standalone CLI
+# User Guide — CLI and Optional Host
 
-Universal Engine Runtime is a small standalone command-line application.
-It is not a service, daemon or universal application launcher. The SDK
-is a separate profile for embedding the engine's mechanisms in a compatible
-application.
+Runtime includes the standalone command-line application. Host-enabled
+packages add a separate on-demand executable. The SDK embeds the engine
+in a compatible application. No service starts when you extract an archive.
 
 ## Install
 
@@ -75,6 +74,132 @@ successful empty file. On Linux inspect the status with `echo $?`;
 in PowerShell inspect `$LASTEXITCODE` immediately after the command.
 Do not change permissions or elevate the process to turn a refusal into
 success.
+
+## Optional operational host
+
+Start in a fresh host-enabled Runtime or Complete directory. The standard
+host starts with an empty catalog. Configuration sets limits only. Run
+these commands on Linux, or use the same paths with the executable's
+`.exe` suffix in PowerShell.
+
+```sh
+./bin/universal-engine-host --version
+./bin/universal-engine-host check --config ./share/UniversalEngine/examples/host/config.json
+./bin/universal-engine-host list
+```
+
+Expect the matching host version, `Host check: OK` and
+`No declared profiles.` respectively. Copy the example configuration
+to a private working directory before editing it. Pass its path
+explicitly with `--config`. No configuration is loaded automatically.
+
+### Verify refusal before deployment
+
+The first request asks for the number of 4096-byte blocks required
+for 4097 bytes. The saved plan passes that count to a second operation
+to compute the corresponding byte capacity.
+
+```sh
+./bin/universal-engine-host invoke --profile ue.capacity --request ./share/UniversalEngine/examples/host/block-count.json --outcome-schema 2
+./bin/universal-engine-host compose --profile ue.capacity --plan ./share/UniversalEngine/examples/host/capacity-plan.json --request ./share/UniversalEngine/examples/host/capacity-request.json --outcome-schema 2
+```
+
+Both commands on this passive executable must exit with status 1 and
+return JSON with `code` equal to `not_found`, phase `selection` and null
+outputs. No producer is called. A separately admitted capacity deployment
+can compute 2 blocks and 8192 bytes. Changing a profile name or editing a
+request cannot supply approval.
+
+| Observation | Action |
+| --- | --- |
+| Configuration refused | Check schema 1, UTF-8, size, duplicate fields and the selected file. |
+| `not_found` or `denied` | Check the selected executable and deployment with the operator. Keep permissions unchanged. |
+| `invalid_request` | Check the plan ID, contract versions and decimal input string. |
+| Incomplete output, late reply or uncertain cleanup | Inspect independently observable effects before any retry. |
+
+Check both exit status and the complete response. Keep paths, private
+input and operator evidence out of shared diagnostics. For upgrades,
+extract beside the current installation, retain the previous prefix,
+check the version and run these probes again. Copy only compatible
+user configuration after review. Renew deployment approval for changed
+artifacts or trust conditions, including on rollback. Follow the
+[removal instructions](distribution-compatibility.md#10-upgrade-removal-and-support)
+to preserve user data.
+
+## Prebuilt capacity deployment
+
+Only a capacity-enabled Complete archive contains this optional feature.
+Runtime and SDK need no capacity installation. Extract to a fresh prefix.
+Keep the shipped `share/UniversalEngine/examples/host` files for the probes.
+
+### Administrator preparation
+
+1. Independently validate the archive provenance, revision in
+   `share/UniversalEngine/build-info.txt`, platform, three file digests,
+   launcher, working directory, OS import closure, loader configuration
+   and process environment. Establish local storage, stable drive or mount
+   mappings and exclusive control of deployment changes throughout use.
+   Reject unreviewed dependencies, preload overrides or writable mappings.
+   A matching digest alone cannot approve a program.
+2. With the deployment stopped, copy exactly the three regular files from
+   `share/UniversalEngine/capacity/` to the fixed location below. Use
+   independent single-link files. Do not change system directory permissions.
+   No links, reparse points, writable ancestors or operator replacement
+   rights are permitted. Use one explicit operator at a time.
+3. Recheck installed identities against the independent evidence. Create
+   `deployment.approval` beside the protected files. Use the same owner
+   and write protection. Do not ship the approval or embed secrets in it.
+
+| Target | Deployment directory | Required protection |
+| --- | --- | --- |
+| glibc Linux x64 | `/var/lib/universal-engine-capacity` | Root owns the directory, host, native library, external executable and approval. Use 0755 for directories and executables, 0644 for library and approval. Use the non-root operator's decimal UID. |
+| Windows x64 | `UniversalEngineCapacity` directly under the system x64 Program Files known folder on local fixed NTFS | Administrators own the directory and files. Grant full control only to Administrators and SYSTEM. Grant the selected account read and execute, with read only on the approval. Use its exact SID. Run without elevation or impersonation. |
+
+Use ASCII, LF after every line including the last, no BOM or extra fields.
+Replace the uppercase placeholders. Use the 40 lowercase hex source revision
+and 64 lowercase hex SHA-256 values. The reference identifies the independent
+review with 1–64 ASCII letters, digits, dots, underscores or hyphens.
+
+```text
+schema=2
+revision=REVISION
+host_sha256=HOST
+native_sha256=NATIVE
+external_sha256=EXTERNAL
+operator=OPERATOR
+approval=REFERENCE
+receipt=off
+```
+
+### Operator checks
+
+Use the absolute protected path of `universal-engine-capacity-host`
+(`.exe` on Windows) in place of the passive host in the preceding commands.
+Run `list` and check the `ue.capacity` declaration. A missing or mismatched
+approval exposes no profile. The native-only `activate` command rejects
+a mixed profile. Run `invoke` and `compose` with the explicit sample files
+to verify 2 blocks and 8192 bytes respectively. Require complete cleanup
+and one confirmed external success for composition.
+
+### Optional receipt
+
+Leave the switch off for computation. To authorize one create-new target,
+stop the deployment and independently provision a private `receipt` child
+directory. On Linux use operator ownership and mode 0700. On Windows use
+Administrator group ownership, SYSTEM and Administrators full control,
+no inherited public rights and only the selected SID for read, traversal
+and file creation. Limit inherited operator write rights to files.
+Keep the deployment itself protected. Renew the reviewed approval with
+`receipt=on`. Use the same compose command with `receipt-plan.json` and
+`receipt-request.json`. Inspect `receipt/capacity-receipt.txt` independently
+for `capacity_bytes=8192` followed by LF. The host checks authority again
+at execution and never overwrites. Failure may leave partial data.
+Do not retry automatically.
+
+For operator changes, upgrades, rollback or removal, stop all commands,
+withdraw approval first and preserve private receipts separately. Review
+the new identity and permissions before issuing a fresh approval. Never
+reuse another operator's receipt directory or an earlier approval.
 
 ## Output and errors
 
