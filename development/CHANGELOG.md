@@ -1,5 +1,15 @@
 # Development workflow changelog
 
+## 2026-12-28 — Development iteration lane candidate
+
+- [Issue #138](https://github.com/GProcess/universal-engine/issues/138):
+  separate dev/** push preflight, cumulative exact-change classification,
+  reference formatter controls and targeted native checks.
+- No change to protected status identities, full qualification coverage,
+  dependency provenance or publication policy. Live development and full
+  pre/post integration qualification are required before accepting this
+  experiment.
+
 ## 2026-12-25 — Authenticated OpenSSL source qualification
 
 - RC-0895-03 supersedes the refused unsigned MSI with exact upstream

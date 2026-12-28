@@ -151,6 +151,32 @@ matching exact-revision target, toolchain and operation-plan proof. Ordinary
 local and unsplit toolchain qualification retains the complete default build
 and original sequential execution. See the [CI optimization experiment](decisions/ci-critical-path-optimization.md).
 
+#### Development iteration lane
+
+The maintainer approved [CI iteration optimization](https://github.com/GProcess/universal-engine/issues/138) on 2026-12-28. The separate Development preflight workflow
+runs only on `dev/**` pushes. Its first conservative classifier compares
+the exact checkout against its unique merge base with fetched main.
+Known documentation and policy-test changes use formatter and policy
+controls; the reviewed boundary and MSVC allocation-shard input sets
+use targeted configured builds and exact CTest selections. All other
+changes use one broad GCC Release configuration with host, remote
+interaction and benchmarks enabled, plus the targeted MSVC allocation
+check. Missing or ambiguous Git inputs fail. Mixed or unknown change
+sets widen checks. The Windows development configuration deliberately
+excludes host and remote interaction; it is not Windows full coverage.
+
+Stage intermediate corrections on a development branch without a PR
+against main. For an existing failed PR, base a separate development
+branch on its exact head and preserve unresolved evidence; do not
+advance the PR until applicable development checks pass. Use guarded
+non-force branch updates. The automatic classifier checks cumulative
+changes, not just the latest commit. Its scope is diagnostic only.
+Development results cannot satisfy a protected integration gate or
+transfer native qualification. Open or update the ordinary PR only
+after the candidate is stable; all five full qualification workflows
+and independent distribution audits remain mandatory where applicable.
+No cache or OpenSSL cross-run reuse is introduced by this increment.
+
 ### 5.2. Exact-tree integration equivalence
 
 On a non-forced main push, the impact policy may retain the full PR

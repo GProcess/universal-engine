@@ -198,3 +198,34 @@ cache deduplicates compiler work, not independently configured checks.
 ## Closure
 
 [Full integration qualification](https://github.com/GProcess/universal-engine/pull/62#issuecomment-7995986010) at 44c49ad19991de2c8a22be7f423072ac1e421ef5: 27/27 post-integration jobs, five outer and eleven inner archives audited, observed qualification log span 398.786 s versus 838.386 s baseline. The qualified scope is closed. Cross-run object cache, elimination of independent distribution builds and broader native proof waiver remain deferred; no qualification reduction. Round 64 is authorized.
+
+## Development iteration lane — 2026-12-28
+
+The maintainer approved [issue #138](https://github.com/GProcess/universal-engine/issues/138)
+after repeated Task 100 formatting, inventory and shard corrections. Task 100
+[closure](https://github.com/GProcess/universal-engine/pull/137#issuecomment-8152089111)
+is the exact baseline. Intermediate candidate 9ccdf4a had five authenticated
+Windows OpenSSL producers with execution spans 859, 960, 699, 876 and 748
+seconds (4142 runner-seconds total, not wall time). Existing per-ref
+cancellation is already active.
+
+The first candidate adds a push-only development lane on dev/** branches.
+It runs the pinned formatter with a real refusal/fix control, existing
+policy unit tests and new conservative classifier, exact CTest selection
+and allocation-shard controls. Boundary inputs select the two bounded
+data tests and the paired boundary programs on GCC and MSVC. Changes
+only to the benchmark partition select actual Ninja graph verification,
+allocation-test target builds and exact allocation CTest selection on
+MSVC. Unknown or mixed native/build/CI changes select the broad GCC
+Release build, benchmark qualification and CTest regression, plus the
+targeted MSVC check. Host/remote interaction is disabled only in targeted
+development builds; no claim of full equivalence. Policy/test and
+documentation-only profiles do not run native builds. All profiles
+require exact checkout and cumulative merge-base classification.
+
+Before integration, verify live development jobs and negative controls,
+compare actual durations and retain full five-workflow qualification on
+the PR and main because this is a CI policy change. No automatic
+promotion, cache, artifact transfer or change in protected checks.
+OpenSSL deduplication and broader evidence reuse remain separate
+conditional experiments under issue #138.
