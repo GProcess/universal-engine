@@ -92,7 +92,7 @@ set(native_names
     contribution_discovery contribution_extension contract_compatibility
     contribution_resolution contribution_binding invocation_endpoint invocation_outputs
     invocation resolved_invocation protected_authority effect_bindings protected_invocation
-    protected_resource dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control execution_interaction native_abi abi_negotiation extension_discovery extension_dependencies native_loader native_activation native_publication native_lifetime extension_loading native_replacement external_process boundary_frame local_transport external_session isolation_admission windows_job_preparation linux_native_preparation resource_control local_instance resource
+    protected_resource dynamic_foundation execution_lifecycle execution_context completion cancellation_temporal concurrent_execution messages events streams flow_control execution_interaction native_abi abi_negotiation extension_discovery extension_dependencies native_loader native_activation native_publication native_lifetime extension_loading native_replacement external_process boundary_frame bounded_data local_transport external_session isolation_admission windows_job_preparation linux_native_preparation resource_control local_instance resource
     behavior authority
 )
 list(TRANSFORM native_names PREPEND "ue.")
@@ -157,7 +157,7 @@ if(testing)
         list(APPEND expected ${cli_names})
     endif()
     if(benchmarks)
-        list(APPEND expected ue.invocation_allocation_failure)
+        list(APPEND expected ue.invocation_allocation_failure ue.bounded_data_allocation)
     endif()
 endif()
 set(configuration_args)
@@ -245,7 +245,7 @@ if(UE_QUALIFICATION STREQUAL "sanitizers")
 elseif(UE_QUALIFICATION STREQUAL "benchmarks")
     # Existing executable assertions are the oracle, never runner timing thresholds.
     ue_benchmark_run(allocation "${CMAKE_CTEST_COMMAND}" --test-dir "${UE_BUILD_DIR}" ${configuration_args}
-        -R "^ue[.]invocation_allocation_failure$" --output-on-failure --no-tests=error)
+        -R "^ue[.](invocation_allocation_failure|bounded_data_allocation)$" --output-on-failure --no-tests=error)
     if(UE_EXPECT_HOST)
         ue_benchmark_run(allocation "${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_run_host_allocation_benchmarks)
         ue_benchmark_run(allocation "${CMAKE_COMMAND}" --build "${UE_BUILD_DIR}" --target ue_host_discovery_allocation_benchmarks-run)

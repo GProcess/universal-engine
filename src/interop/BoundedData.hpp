@@ -151,8 +151,8 @@ namespace ue::interop
     }
 
     // Output borrows immutable payload storage. Failure changes no output entry.
-    [[nodiscard]] inline TResult<std::size_t>
-    DecodeRecords(std::span<const std::byte> payload, std::span<SRecordView> output) noexcept
+    [[nodiscard]] inline TResult<std::size_t> DecodeRecords(std::span<const std::byte> payload,
+                                                            std::span<SRecordView> output) noexcept
     {
         const auto count = InspectRecords(payload);
         if (!count)
@@ -204,8 +204,8 @@ namespace ue::interop
     }
 
     // Preflight all keys, capacity and aliasing before touching caller output.
-    [[nodiscard]] inline TResult<std::size_t>
-    EncodeRecords(std::span<const SRecordView> records, std::span<std::byte> output) noexcept
+    [[nodiscard]] inline TResult<std::size_t> EncodeRecords(std::span<const SRecordView> records,
+                                                            std::span<std::byte> output) noexcept
     {
         const auto size = RecordPayloadSize(records);
         if (!size)
@@ -282,8 +282,8 @@ namespace ue::interop
     [[nodiscard]] inline TResult<boundary::SFrameView>
     InspectValue(std::span<const std::byte> input, const SExpectedValue& expected) noexcept
     {
-        constexpr auto bodyLimit = boundary::FrameMetadataSize + 2 * boundary::MaximumIdentitySize +
-                                   MaximumValueSize;
+        constexpr auto bodyLimit =
+            boundary::FrameMetadataSize + 2 * boundary::MaximumIdentitySize + MaximumValueSize;
         const auto frame = boundary::DecodeFrame(input, bodyLimit);
         if (!frame)
         {
@@ -296,9 +296,9 @@ namespace ue::interop
         return *frame;
     }
 
-    [[nodiscard]] inline TResult<std::size_t>
-    EncodeValue(const boundary::SFrameView& frame, const SExpectedValue& expected,
-                std::span<std::byte> output) noexcept
+    [[nodiscard]] inline TResult<std::size_t> EncodeValue(const boundary::SFrameView& frame,
+                                                          const SExpectedValue& expected,
+                                                          std::span<std::byte> output) noexcept
     {
         if (const auto valid = ValidateValue(frame, expected); !valid)
         {

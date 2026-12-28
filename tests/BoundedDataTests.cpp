@@ -26,12 +26,12 @@ namespace
 
     constexpr std::byte Sentinel{0xa5};
     constexpr auto MaximumInteger = std::numeric_limits<std::uint64_t>::max();
-    constexpr interop::SExpectedValue Bytes{"sample.input", {1, 0, 0},
-                                            interop::ERepresentation::Bytes, {1, 0, 0}};
-    constexpr interop::SExpectedValue Text{"sample.input", {1, 0, 0},
-                                           interop::ERepresentation::Utf8, {1, 0, 0}};
-    constexpr interop::SExpectedValue Batch{"sample.records", {1, 0, 0},
-                                            interop::ERepresentation::KeyedUInt64, {1, 0, 0}};
+    constexpr interop::SExpectedValue Bytes{
+        "sample.input", {1, 0, 0}, interop::ERepresentation::Bytes, {1, 0, 0}};
+    constexpr interop::SExpectedValue Text{
+        "sample.input", {1, 0, 0}, interop::ERepresentation::Utf8, {1, 0, 0}};
+    constexpr interop::SExpectedValue Batch{
+        "sample.records", {1, 0, 0}, interop::ERepresentation::KeyedUInt64, {1, 0, 0}};
 
     void Require(bool condition, std::string_view description)
     {
@@ -48,7 +48,7 @@ namespace
     }
 
     boundary::SFrameView Frame(const interop::SExpectedValue& expected,
-                              std::string_view representation, std::span<const std::byte> payload)
+                               std::string_view representation, std::span<const std::byte> payload)
     {
         return {expected.SemanticId, representation, expected.SemanticVersion,
                 expected.RepresentationVersion, payload};
@@ -56,12 +56,11 @@ namespace
 
     void TestRecords()
     {
-        constexpr std::array records{interop::SRecordView{"A", 12},
-                                     interop::SRecordView{"A", 8},
+        constexpr std::array records{interop::SRecordView{"A", 12}, interop::SRecordView{"A", 8},
                                      interop::SRecordView{"B", 3}};
-        constexpr std::array<unsigned char, 32> golden{
-            0, 3, 1, 65, 0, 0, 0, 0, 0, 0, 0, 12, 1, 65, 0, 0,
-            0, 0, 0, 0, 0, 8, 1, 66, 0, 0, 0, 0, 0, 0, 0, 3};
+        constexpr std::array<unsigned char, 32> golden{0,  3,  1,  65, 0, 0, 0, 0, 0, 0, 0,
+                                                       12, 1,  65, 0,  0, 0, 0, 0, 0, 0, 8,
+                                                       1,  66, 0,  0,  0, 0, 0, 0, 0, 3};
         const auto wire = std::as_bytes(std::span{golden});
         std::array<std::byte, 33> output{};
         output.fill(Sentinel);
@@ -84,9 +83,8 @@ namespace
         {
             decoded.fill({"sentinel", 99});
             Require(!interop::DecodeRecords(wire.first(size), decoded), "every truncation refused");
-            Require(std::ranges::all_of(decoded, [](const auto& record) {
-                        return record.Key == "sentinel" && record.Value == 99;
-                    }),
+            Require(std::ranges::all_of(decoded, [](const auto& record)
+                                        { return record.Key == "sentinel" && record.Value == 99; }),
                     "decode refusal leaves all records untouched");
         }
         RequireError(interop::InspectRecords(output), std::errc::invalid_argument);
@@ -143,15 +141,13 @@ namespace
                      std::errc::invalid_argument);
         buffer[0] = std::byte{0};
         buffer[1] = std::byte{129};
-        RequireError(interop::InspectRecords(std::span{buffer}.first(14)),
-                     std::errc::message_size);
+        RequireError(interop::InspectRecords(std::span{buffer}.first(14)), std::errc::message_size);
         buffer[1] = std::byte{1};
         buffer[2] = std::byte{0};
         RequireError(interop::InspectRecords(std::span{buffer}.first(11)),
                      std::errc::invalid_argument);
         buffer[2] = std::byte{33};
-        RequireError(interop::InspectRecords(std::span{buffer}.first(11)),
-                     std::errc::message_size);
+        RequireError(interop::InspectRecords(std::span{buffer}.first(11)), std::errc::message_size);
 
         output.fill(std::byte{65});
         const interop::SRecordView alias{
@@ -192,24 +188,24 @@ namespace
             Require(std::ranges::all_of(output, [](auto byte) { return byte == Sentinel; }),
                     "short frame output unchanged");
         }
-        RequireError(interop::ValidateValue(Frame(Bytes, boundary::BytesRepresentation, payload),
-                                            Bytes),
-                     std::errc::message_size);
+        RequireError(
+            interop::ValidateValue(Frame(Bytes, boundary::BytesRepresentation, payload), Bytes),
+            std::errc::message_size);
         payload.fill(std::byte{65});
         payload[0] = std::byte{0};
         for (const std::size_t size : {0U, 8191U, 8192U})
         {
-            const auto frame = Frame(Text, boundary::Utf8Representation,
-                                     std::span{payload}.first(size));
+            const auto frame =
+                Frame(Text, boundary::Utf8Representation, std::span{payload}.first(size));
             const auto encoded = interop::EncodeValue(frame, Text, output);
             Require(encoded.has_value(), "UTF-8 including embedded NUL");
             const auto decoded = interop::InspectValue(std::span{output}.first(*encoded), Text);
             Require(decoded && std::ranges::equal(decoded->Payload, frame.Payload),
                     "UTF-8 bytes preserved");
         }
-        RequireError(interop::ValidateValue(Frame(Text, boundary::Utf8Representation, payload),
-                                            Text),
-                     std::errc::message_size);
+        RequireError(
+            interop::ValidateValue(Frame(Text, boundary::Utf8Representation, payload), Text),
+            std::errc::message_size);
         payload[0] = std::byte{0xff};
         auto frame = Frame(Text, boundary::Utf8Representation, std::span{payload}.first(1));
         RequireError(interop::ValidateValue(frame, Text), std::errc::invalid_argument);
@@ -240,24 +236,24 @@ namespace
         }
         Require(!interop::InspectValue(std::span{output}.first(*size + 1), Batch),
                 "trailing frame bytes refused");
-        RequireError(interop::ValidateValue(Frame(Batch, interop::KeyedUInt64Representation, {}),
-                                            Batch),
-                     std::errc::invalid_argument);
+        RequireError(
+            interop::ValidateValue(Frame(Batch, interop::KeyedUInt64Representation, {}), Batch),
+            std::errc::invalid_argument);
 
         // Owned values must not borrow temporary identity or payload storage.
         std::vector<std::byte> owned;
         {
             const std::string semantic = "sample.temporary";
             const std::array data{std::byte{42}};
-            const interop::SExpectedValue expected{semantic, {1, 0, 0},
-                                                   interop::ERepresentation::Bytes, {1, 0, 0}};
-            auto result = interop::CopyValue(Frame(expected, boundary::BytesRepresentation, data),
-                                             expected);
+            const interop::SExpectedValue expected{
+                semantic, {1, 0, 0}, interop::ERepresentation::Bytes, {1, 0, 0}};
+            auto result =
+                interop::CopyValue(Frame(expected, boundary::BytesRepresentation, data), expected);
             Require(result.has_value(), "temporary inputs copied");
             owned = std::move(*result);
         }
-        const interop::SExpectedValue expected{"sample.temporary", {1, 0, 0},
-                                               interop::ERepresentation::Bytes, {1, 0, 0}};
+        const interop::SExpectedValue expected{
+            "sample.temporary", {1, 0, 0}, interop::ERepresentation::Bytes, {1, 0, 0}};
         const auto retained = interop::InspectValue(owned, expected);
         Require(retained && retained->SemanticId == expected.SemanticId &&
                     retained->Payload.size() == 1 && retained->Payload[0] == std::byte{42},
