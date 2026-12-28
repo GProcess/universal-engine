@@ -96,6 +96,26 @@ if(BUILD_TESTING)
         target_compile_options(ue_boundary_frame_tests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME ue.boundary_frame COMMAND ue_boundary_frame_tests)
+    # Private exchange fixtures. No Rust toolchain is required by a normal build.
+    add_library(ue_bounded_producer STATIC tests/interop/NativeProducer.c)
+    target_include_directories(ue_bounded_producer PRIVATE include src)
+    ue_configure_abi_c(ue_bounded_producer "${UE_WARNINGS_AS_ERRORS}")
+    add_executable(ue_bounded_exchange_tests tests/interop/ExchangeTests.cpp)
+    add_executable(ue_bounded_exchange_tracking EXCLUDE_FROM_ALL
+        tests/interop/ExchangeTests.cpp benchmarks/AllocationTracking.cpp)
+    target_compile_definitions(ue_bounded_exchange_tracking PRIVATE UE_ALLOCATION_FAILURE_INJECTION=1)
+    target_include_directories(ue_bounded_exchange_tracking PRIVATE benchmarks)
+    foreach(target IN ITEMS ue_bounded_exchange_tests ue_bounded_exchange_tracking)
+        target_include_directories(${target} PRIVATE src)
+        target_link_libraries(${target} PRIVATE ue::core ue_bounded_producer)
+        if(WIN32)
+            target_link_libraries(${target} PRIVATE advapi32)
+        endif()
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
+    endforeach()
+    add_test(NAME ue.bounded_exchange COMMAND ue_bounded_exchange_tests)
     include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/LocalTransport.cmake")
     ue_add_local_transport_example(ue_local_transport_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"
