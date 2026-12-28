@@ -277,3 +277,35 @@ No cached executable is tested before exact cold comparison succeeds.
 Measure build times, cache hits, artifact overhead and limitations; no
 cross-run production or integration cache enabled. First push establishes
 a cold/warm baseline; a later controlled fast-forward tests actual import.
+
+### First cold/warm baseline and controlled transfer
+
+The OpenSSL experiment [closed on main](https://github.com/GProcess/universal-engine/pull/140#issuecomment-8158414787).
+Development candidate `dde64a494d6c1045dbb7df87beb2cd926e5a20ef`,
+run [52346385579](https://github.com/GProcess/universal-engine/actions/runs/52346385579),
+cache experiment job 161902647039, produced seven ccache 4.9.1 result
+entries. The corrected result-path grammar follows the upstream
+base16/base32hex digest representation. Independent cold build: 3.828 s;
+first cached build: 3.732 s, zero hits; warm build: 0.426 s, seven hits.
+All nine observed object/executable hashes agree and the three CTest
+invocations passed 2/2 each. Header/flag invalidation and real corrupted
+entry rejection/recompilation passed. These are build-only timings on
+two GCC Release targets, not a measured full engine speedup.
+
+Original artifact 18070378238: 66,307 bytes, outer SHA-256
+`fd52e6c06cbdd268109b0fb35f1b471f51faf2a2d08a11c565b6b26b8e41d16a`.
+Inner cache ZIP SHA-256
+`76b1056e986f5b00faae8e05b85cc6836e3cbb891a7d2c2268209652eb0091a5`.
+Independent downloaded-byte inspection confirmed exactly seven nonempty
+result entries (64,021 bytes total), safe regular ZIP paths, bounded
+expansion, exact manifest and per-entry digests, repository, original run,
+revision, first attempt and tool identity. No scripts or configuration
+imported and no cached object executed in the independent audit.
+
+This documentation-only change intentionally leaves all cache policy,
+compiler and build inputs unchanged for a controlled next-run import
+test. Promote this experiment ref only after the previous run completes
+successfully; verify the original provider identity and actual restored
+hits, compare with an independent direct build of the new revision,
+and retain all negative controls. Tool or environment differences may
+prevent reuse. No protected qualification uses this cache.
