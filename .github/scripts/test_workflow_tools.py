@@ -13,9 +13,34 @@ from analysis_shards import (WINDOWS_ONLY_SOURCES, collect, partition, plan_dige
 from audit_distributions import (library_only_parity, read_archive, safe_path,
                                  verify_documentation_links, verify_source)
 from cache_probe import isolated_environment
+from capacity_package import identity
 from build_audit_manifest import build, package_groups, platform_inventory, release_identity
 from qualification_inventory import inventory
 from provider_receipt import EXPECTED, complete_list, seconds
+
+
+class CapacityPairTests(unittest.TestCase):
+    def test_only_bounded_single_link_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            original = root / "producer"
+            original.write_bytes(b"fixture")
+            self.assertEqual(identity(original), hashlib.sha256(b"fixture").hexdigest())
+            alias = root / "alias"
+            alias.hardlink_to(original)
+            for path in (root, alias, original):
+                with self.subTest(path=path.name), self.assertRaises(ValueError):
+                    identity(path)
+            alias.unlink()
+            if os.name == "posix":
+                alias.symlink_to(original)
+                with self.assertRaises(ValueError):
+                    identity(alias)
+            for size in (0, 16 * 1024 * 1024 + 1):
+                with original.open("wb") as stream:
+                    stream.truncate(size)
+                with self.subTest(size=size), self.assertRaises(ValueError):
+                    identity(original)
 
 
 class ReleaseIdentityTests(unittest.TestCase):

@@ -127,7 +127,17 @@ if(NOT ue_archive_format STREQUAL "")
            OR NOT ue_architecture STREQUAL "x64")
             message(FATAL_ERROR "Unverified capacity package source or architecture")
         endif()
-        list(APPEND ue_package_dependencies ue_capacity_host ue_capacity_native ue_capacity_external)
+        # Noninstalled same-run observer. Keep the Release comparison separate
+        # from allocation instrumentation and the shipped host.
+        add_executable(ue_installed_probe benchmarks/ProcessBenchmarks.cpp)
+        ue_enable_warnings(ue_installed_probe)
+        set_target_properties(ue_installed_probe PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
+        if(WIN32)
+            target_compile_definitions(ue_installed_probe PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+            target_link_libraries(ue_installed_probe PRIVATE Psapi)
+        endif()
+        list(APPEND ue_package_dependencies ue_capacity_host ue_capacity_native
+            ue_capacity_external ue_installed_probe)
     endif()
 
     if(UE_BUILD_APP)

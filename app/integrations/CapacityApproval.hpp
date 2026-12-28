@@ -37,7 +37,8 @@ namespace ue::host::capacity
             identity.Operator.find_first_not_of("0123456789S-") != std::string_view::npos)
             return {};
 
-        const auto take = [&](std::string_view prefix, std::string_view value) {
+        const auto take = [&](std::string_view prefix, std::string_view value)
+        {
             if (!bytes.starts_with(prefix))
                 return false;
             bytes.remove_prefix(prefix.size());
@@ -58,7 +59,8 @@ namespace ue::host::capacity
 
         const auto tail = bytes.substr(key.size());
         const auto reference = tail.substr(0, tail.find('\n'));
-        constexpr auto alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-";
+        constexpr auto alphabet =
+            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-";
         if (reference.empty() || reference.size() > 64 ||
             reference.find_first_not_of(alphabet) != std::string_view::npos ||
             !take(key, reference))

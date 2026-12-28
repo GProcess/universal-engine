@@ -63,8 +63,9 @@ namespace ue::host::capacity
                                        &size) ||
                 elevation.TokenIsElevated)
                 return {};
-            alignas(TOKEN_USER) std::array<unsigned char, sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE>
-                buffer{};
+            alignas(TOKEN_USER)
+                std::array<unsigned char, sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE>
+                    buffer{};
             if (!::GetTokenInformation(token.Get(), TokenUser, buffer.data(),
                                        static_cast<DWORD>(buffer.size()), &size))
                 return {};
@@ -141,11 +142,12 @@ namespace ue::host::capacity
 
         // Walk each component separately. Keep directory handles open until
         // command teardown to deny delete sharing across the entire traversal.
-        inline NativeHandle Open(const std::filesystem::path& path, Role role, std::string_view user)
+        inline NativeHandle Open(const std::filesystem::path& path, Role role,
+                                 std::string_view user)
         {
             const bool file = role == Role::File;
-            const DWORD flags = FILE_FLAG_OPEN_REPARSE_POINT |
-                                (file ? 0U : FILE_FLAG_BACKUP_SEMANTICS);
+            const DWORD flags =
+                FILE_FLAG_OPEN_REPARSE_POINT | (file ? 0U : FILE_FLAG_BACKUP_SEMANTICS);
             const DWORD access = file ? GENERIC_READ : READ_CONTROL | FILE_READ_ATTRIBUTES;
             const DWORD sharing = file ? FILE_SHARE_READ : FILE_SHARE_READ | FILE_SHARE_WRITE;
             NativeHandle h{::CreateFileW(path.c_str(), access, sharing, nullptr, OPEN_EXISTING,
@@ -169,8 +171,8 @@ namespace ue::host::capacity
         inline std::filesystem::path ProgramFiles()
         {
             PWSTR raw = nullptr;
-            const auto result =
-                ::SHGetKnownFolderPath(FOLDERID_ProgramFilesX64, KF_FLAG_DEFAULT_PATH, nullptr, &raw);
+            const auto result = ::SHGetKnownFolderPath(FOLDERID_ProgramFilesX64,
+                                                       KF_FLAG_DEFAULT_PATH, nullptr, &raw);
             const std::unique_ptr<wchar_t, decltype(&::CoTaskMemFree)> owner{raw, ::CoTaskMemFree};
             if (FAILED(result) || !raw)
                 return {};
@@ -303,8 +305,9 @@ namespace ue::host::capacity
                             nullptr) ||
                 length.QuadPart != used)
                 return "manifest";
-            const auto approval = ReadApproval(
-                {bytes.data(), used}, {UE_CAPACITY_REVISION, image->Digest(), native, external, User});
+            const auto approval =
+                ReadApproval({bytes.data(), used},
+                             {UE_CAPACITY_REVISION, image->Digest(), native, external, User});
             if (!approval)
                 return "manifest";
             Image.emplace(std::move(*image));

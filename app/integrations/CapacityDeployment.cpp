@@ -139,19 +139,15 @@ namespace
             return false;
         const auto size = static_cast<std::size_t>(stamp.st_size);
         std::array<char, host::capacity::MaxApprovalBytes> bytes{};
-        std::size_t used = 0;
-        while (used < size)
+        // An approval is a single bounded regular file. Reject short reads.
+        ssize_t count = 0;
+        do
         {
-            const auto count = ::read(file.Fd, bytes.data() + used, size - used);
-            if (count < 0 && errno == EINTR)
-                continue;
-            if (count <= 0)
-                return false;
-            used += static_cast<std::size_t>(count);
-        }
-        if (!CurrentFile(ManifestPath, stamp))
+            count = ::read(file.Fd, bytes.data(), bytes.size());
+        } while (count < 0 && errno == EINTR);
+        if (count != stamp.st_size || !CurrentFile(ManifestPath, stamp))
             return false;
-        const std::string_view data{bytes.data(), used};
+        const std::string_view data{bytes.data(), size};
 #if defined(UE_CAPACITY_PREBUILT)
         struct stat running{};
         if (::stat("/proc/self/exe", &running) != 0 || !CurrentFile(HostPath, running))
@@ -159,9 +155,9 @@ namespace
         const auto image = ue::extension::detail::NativeFile::Prepare(HostPath);
         if (!image || !CurrentFile(HostPath, running))
             return false;
-        const auto approval = host::capacity::ReadApproval(
-            data, {UE_CAPACITY_REVISION, image->Digest(), NativePin, ExternalPin,
-                   std::to_string(::getuid())});
+        const auto approval =
+            host::capacity::ReadApproval(data, {UE_CAPACITY_REVISION, image->Digest(), NativePin,
+                                                ExternalPin, std::to_string(::getuid())});
         if (!approval)
             return false;
         receipt = approval->Receipt;

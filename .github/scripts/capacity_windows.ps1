@@ -1,5 +1,5 @@
 # Disposable hosted machine only. Never change Program Files permissions.
-param([Parameter(Mandatory)][string]$Data)
+param([Parameter(Mandatory)][string]$Data, [Parameter(Mandatory)][string]$Probe)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
     $env:UE_QUALIFY_REMOTE -ne 'ON' -or !$IsWindows -or ![Environment]::Is64BitProcess) {
@@ -48,9 +48,9 @@ function Set-TestApproval([string]$Principal, [string]$Setting) {
     Set-TestProtection $manifest "(A;;FR;;;$sid)"
 }
 
-function Invoke-InstalledCommand([string]$Command, [int]$Expected = 0) {
+function Invoke-InstalledCommand([string]$Command, [int]$Expected = 0, [string]$Program = $image) {
     $options = @{
-        FilePath = Join-Path $root $image
+        FilePath = Join-Path $root $Program
         ArgumentList = $Command
         WorkingDirectory = $root
         Credential = $credential
@@ -118,6 +118,15 @@ try {
         $mixed.external.confirmed_success -ne 1 -or $mixed.external_cleanup_unconfirmed) {
         throw 'Installed composition failed'
     }
+    $bin = Join-Path $Data '..\..\bin'
+    Copy-Item -LiteralPath $Probe -Destination $root
+    foreach ($program in @('universal-engine.exe', 'universal-engine-host.exe')) {
+        Copy-Item -LiteralPath (Join-Path $bin $program) -Destination $root
+    }
+    $arguments = "universal-engine.exe universal-engine-host.exe $image"
+    $measurements = Invoke-InstalledCommand $arguments 0 'ue_installed_probe.exe'
+    if (($measurements -split '\r?\n').Count -ne 80) { throw 'Incomplete process measurements' }
+    Write-Output $measurements
     Set-TestApproval $sid 'on'
     Assert-NoReceipt
     $directory = New-Item -ItemType Directory -Path (Join-Path $root 'receipt')
@@ -139,6 +148,16 @@ try {
     Set-TestProtection $manifest "(A;;FRFW;;;$sid)"
     Assert-Refused
     Set-TestApproval $sid 'off'
+    $linked = Join-Path $root 'original.dll'
+    $module = Join-Path $root $native
+    Move-Item -LiteralPath $module -Destination $linked
+    New-Item -ItemType SymbolicLink -Path $module -Target $linked | Out-Null
+    Assert-Refused
+    Remove-Item -LiteralPath $module
+    Move-Item -LiteralPath $linked -Destination $module
+    if (!(Invoke-InstalledCommand 'list').StartsWith('Declared profile: ue.capacity')) {
+        throw 'Restored Windows producer refused'
+    }
     New-Item -ItemType HardLink -Path (Join-Path $root 'alias') -Target (Join-Path $root $native) | Out-Null
     Assert-Refused
     Write-Output 'Installed Windows operator, composition, receipt and file protection checks passed'

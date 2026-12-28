@@ -92,7 +92,7 @@ jobs:
           cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -DUE_EXPECT_HOST=ON -DUE_CI_DEFER_SDK=ON -P cmake/Qualification.cmake
 
           python3 -B .github/scripts/capacity_package.py gcc build/ci-distribution
-          python3 -B .github/scripts/capacity_linux.py build/ci-distribution/ue-package-work/Release/complete/extracted/share/UniversalEngine
+          python3 -B .github/scripts/capacity_linux.py build/ci-distribution/ue-package-work/Release/complete/extracted/share/UniversalEngine build/ci-distribution/ue_installed_probe
           python3 -B .github/scripts/linux_distribution.py gcc prepare build/ci-distribution build/linux-distribution-stage
       - name: Upload unqualified same-run stage
         id: stage
@@ -245,7 +245,7 @@ jobs:
           cmake -DUE_BUILD_DIR=build/ci-distribution -DUE_QUALIFICATION=full -DUE_EXPECT_HOST=ON -DUE_CI_DEFER_SDK=ON -P cmake/Qualification.cmake
 
           python3 -B .github/scripts/capacity_package.py clang build/ci-distribution
-          python3 -B .github/scripts/capacity_linux.py build/ci-distribution/ue-package-work/Release/complete/extracted/share/UniversalEngine
+          python3 -B .github/scripts/capacity_linux.py build/ci-distribution/ue-package-work/Release/complete/extracted/share/UniversalEngine build/ci-distribution/ue_installed_probe
           python3 -B .github/scripts/linux_distribution.py clang prepare build/ci-distribution build/linux-distribution-stage
       - name: Upload unqualified same-run stage
         id: stage
@@ -379,7 +379,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Release qualification failed' }
           python -B .github/scripts/capacity_package.py msvc build/ci-distribution
           if ($LASTEXITCODE) { throw 'Prebuilt capacity verification failed' }
-          .github/scripts/capacity_windows.ps1 -Data build/ci-distribution/ue-package-work/Release/complete/extracted/share/UniversalEngine
+          .github/scripts/capacity_windows.ps1 -Data build/ci-distribution/ue-package-work/Release/complete/extracted/share/UniversalEngine -Probe build/ci-distribution/ue_installed_probe.exe
           python -B .github/scripts/windows_distribution.py prepare build/ci-distribution build/windows-distribution-stage
       - name: Upload unqualified same-run stage
         id: stage

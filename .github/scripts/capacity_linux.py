@@ -2,12 +2,9 @@
 import json
 import os
 from pathlib import Path
-import resource
-import statistics
 import subprocess
 import sys
 import tempfile
-import time
 
 from capacity_package import EXTERNAL, HOST, NATIVE, identity, require
 
@@ -19,7 +16,8 @@ def admin(*args):
 def main():
     require(os.environ.get("GITHUB_ACTIONS") == "true"
             and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
-            and os.getuid() != 0 and sys.platform == "linux", "Isolated Linux runner required")
+            and os.environ.get("UE_QUALIFY_REMOTE") == "ON"
+            and sys.platform == "linux" and os.getuid() != 0, "Isolated Linux runner required")
     root = Path("/var/lib/universal-engine-capacity")
     data = Path(sys.argv[1]).resolve()
     examples = data / "examples/host"
@@ -30,24 +28,19 @@ def main():
 
     def run(*args, expected=0, executable=host):
         command = [executable, *args]
-        start = time.perf_counter_ns()
-        before = resource.getrusage(resource.RUSAGE_CHILDREN)
         result = subprocess.run(command, cwd="/", env={"LC_ALL": "C"}, capture_output=True, timeout=25)
-        after = resource.getrusage(resource.RUSAGE_CHILDREN)
-        wall = (time.perf_counter_ns() - start) / 1e6
-        cpu = (after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime) * 1000
         require(result.returncode == expected and not result.stderr, "Unexpected installed command status")
-        return result.stdout.decode("utf-8"), (wall, cpu)
+        return result.stdout.decode("utf-8")
 
     def refused():
-        require(run("list")[0] == "No declared profiles.\n", "Unexpected admission")
+        require(run("list") == "No declared profiles.\n", "Unexpected admission")
 
     def compose(plan):
         return ("compose", "--profile", "ue.capacity", "--plan", examples / (plan + "-plan.json"),
                 "--request", examples / (plan + "-request.json"), "--outcome-schema", "2")
 
     def denied():
-        outcome = json.loads(run(*compose("receipt"), expected=1)[0])
+        outcome = json.loads(run(*compose("receipt"), expected=1))
         require(not outcome["ok"] and not outcome["effects_entered"] and outcome["outputs"] is None
                 and not target.exists(), "Receipt authority bypass")
 
@@ -72,9 +65,9 @@ def main():
         approve(0, "off")
         refused()
         approve(os.getuid(), "off")
-        require(run("list", executable=bundle / HOST)[0] == "No declared profiles.\n",
+        require(run("list", executable=bundle / HOST) == "No declared profiles.\n",
                 "Uninstalled image borrowed approval")
-        require("Declared profile: ue.capacity\n" in run("list")[0], "Approved profile missing")
+        require("Declared profile: ue.capacity\n" in run("list"), "Approved profile missing")
         denied()
         # Legacy native-only activation must not launch a mixed profile.
         activation = subprocess.run([host, "activate", "--profile", "ue.capacity"], cwd="/",
@@ -91,33 +84,30 @@ def main():
                               examples / "block-count.json", "--outcome-schema", "2")),
             "compose": (host, compose("capacity")),
         }
-        samples = {name: [] for name in cases}
-        for index in range(16):
-            for name in (cases if index % 2 == 0 else reversed(cases)):
-                executable, args = cases[name]
-                output, sample = run(*args, executable=executable)
-                if name in ("invoke", "compose"):
-                    value = "8192" if name == "compose" else "2"
-                    outcome = json.loads(output)
-                    require(outcome["ok"] and outcome["outputs"]["output"]["value"] == value
-                            and outcome["cleanup"] == "complete" and outcome["managed_effect"] == "none"
-                            and not outcome["external_cleanup_unconfirmed"]
-                            and outcome["external"]["confirmed_success"] == int(name == "compose"),
-                            "Incorrect installed result")
-                else:
-                    require(output.startswith("Declared profile: ue.capacity\n" if name == "discovery"
-                                              else "Universal Engine "), "Unexpected installed output")
-                samples[name].append(sample)
-        for name, rows in samples.items():
-            print("Installed wall/child-tree CPU ms", name, "first", rows[0], "median of 15",
-                  [statistics.median(column) for column in zip(*rows[1:])])
+        for name, (executable, args) in cases.items():
+            output = run(*args, executable=executable)
+            if name in ("invoke", "compose"):
+                value = "8192" if name == "compose" else "2"
+                outcome = json.loads(output)
+                require(outcome["ok"] and outcome["outputs"]["output"]["value"] == value
+                        and outcome["cleanup"] == "complete" and outcome["managed_effect"] == "none"
+                        and not outcome["external_cleanup_unconfirmed"]
+                        and outcome["external"]["confirmed_success"] == int(name == "compose"),
+                        "Incorrect installed result")
+            else:
+                require(output.startswith("Declared profile: ue.capacity\n" if name == "discovery"
+                                          else "Universal Engine "), "Unexpected installed output")
+        probe = Path(sys.argv[2]).resolve()
+        subprocess.run([probe, binary / "universal-engine", binary / "universal-engine-host", host],
+                       cwd=examples, env={"LC_ALL": "C"}, check=True, timeout=120)
+        require(not target.exists(), "Unexpected benchmark effect")
         approve(os.getuid(), "on")
         denied()
         admin("install", "-d", "-o", os.getuid(), "-g", os.getgid(), "-m", "0700", "--", target.parent)
         approve(os.getuid(), "off")
         denied()
         approve(os.getuid(), "on")
-        outcome = json.loads(run(*compose("receipt"))[0])
+        outcome = json.loads(run(*compose("receipt")))
         require(outcome["ok"] and outcome["effects_completed"] == 1
                 and outcome["external"]["confirmed_success"] == 2 and outcome["cleanup"] == "complete"
                 and target.read_bytes() == b"capacity_bytes=8192\n", "Receipt not observed")
@@ -125,6 +115,16 @@ def main():
         run(*compose("receipt"), expected=1)
         require(target.stat().st_ino == original.st_ino and target.stat().st_mtime_ns == original.st_mtime_ns
                 and target.read_bytes() == b"capacity_bytes=8192\n", "Receipt overwritten")
+        # Leave the valid approval in place while changing one trust input.
+        admin("chmod", "0666", "--", approval)
+        refused()
+        admin("chmod", "0644", "--", approval)
+        admin("mv", "--", root / NATIVE, root / "original")
+        admin("ln", "-s", "--", root / "original", root / NATIVE)
+        refused()
+        admin("unlink", "--", root / NATIVE)
+        admin("mv", "--", root / "original", root / NATIVE)
+        require("Declared profile: ue.capacity" in run("list"), "Restored producer refused")
         admin("ln", "--", root / NATIVE, root / "alias")
         refused()
         admin("unlink", "--", root / "alias")
@@ -136,7 +136,8 @@ def main():
             target.unlink()
         if target.parent.exists():
             admin("rmdir", "--", target.parent)
-        admin("rm", "-f", "--", host, root / NATIVE, root / EXTERNAL, approval, root / "alias")
+        admin("rm", "-f", "--", host, root / NATIVE, root / EXTERNAL, approval, root / "alias",
+              root / "original")
         admin("rmdir", "--", root)
 
 
