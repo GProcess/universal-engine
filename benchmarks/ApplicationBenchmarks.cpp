@@ -96,6 +96,126 @@ namespace
 #endif
     }
 
+#if !defined(UE_ALLOCATION_FAILURE_INJECTION)
+    std::uint64_t ControllerCost()
+    {
+#ifdef _WIN32
+        ULONG64 cycles = 0;
+        Check(QueryProcessCycleTime(GetCurrentProcess(), &cycles) != 0);
+        return cycles;
+#else
+        timespec value{};
+        Check(clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &value) == 0);
+        return static_cast<std::uint64_t>(value.tv_sec) * 1000000000 +
+               static_cast<std::uint64_t>(value.tv_nsec);
+#endif
+    }
+#endif
+
+    // Fixed trusted comparison only. Keep the end-to-end RunBounded sample independent.
+    using Costs = std::array<std::uint64_t, 9>;
+    Costs Routes(const host::SBoundedProfile& profile, const host::SBoundedPlan& plan,
+                 const host::SBoundedSelection& selection, Value& current, Value& scratch)
+    {
+        const auto steps = selection.Steps();
+        const auto& policy = profile.Authority;
+        Check(steps.size() == 4 && policy.Command(true, policy.Context) &&
+              policy.Plan(plan, policy.Context));
+        for (const auto& step : steps)
+            Check(step.Adapter ? policy.Adapter(*step.Adapter, policy.Context)
+                               : policy.Offer(*step.Member, *step.Offer, policy.Context));
+        const auto& validator = *steps[0].Member->Native;
+        const auto& parser = *steps[2].Member->External;
+        const auto& guest = *steps[3].Member->Wasm;
+        const ue::process::SInteractionControl control{
+            {}, host::Clock::now() + std::chrono::seconds{15}};
+        std::unique_ptr<io::NativeExchange> native;
+        std::unique_ptr<io::ExternalExchange> external;
+        std::unique_ptr<io::WasmExchange> wasm;
+        Costs costs{};
+        costs[0] = Measure(
+            [&]
+            {
+                native = io::NativeExchange::Open(validator.Acquire(validator.Context).value(),
+                                                  steps[0].Member->Offers, validator.Policy)
+                             .value();
+                auto process =
+                    ue::process::PreparedProcess::Prepare(*parser.Specification, parser.Process)
+                        .value();
+                external = io::ExternalExchange::Open(std::move(process), parser.Origin,
+                                                      steps[2].Member->Offers, parser.Process,
+                                                      parser.Transfer, parser.Policy, control)
+                               .value();
+                wasm = io::WasmExchange::Open(*guest.Deployment, *steps[3].Offer, guest.Authority,
+                                              guest.Process, guest.Transfer, control)
+                           .value();
+            });
+        Check(native->Supports(*steps[0].Offer) && external->Supports(*steps[2].Offer) &&
+              wasm->Supports(*steps[3].Offer));
+        costs[1] = Measure(
+            [&]
+            {
+                scratch.Size =
+                    native
+                        ->Invoke(*steps[0].Offer, current.Frame(), scratch.Bytes, validator.Policy)
+                        .value();
+            });
+        Check(std::ranges::equal(current.Frame(), scratch.Frame()));
+        const auto frame = io::InspectValue(scratch.Frame(), steps[1].Input()).value();
+        costs[2] = Measure(
+            [&]
+            {
+                current.Size = io::AdaptValue(frame, std::span{steps[1].Adapter, 1},
+                                              steps[1].Adapter->Selection, current.Bytes,
+                                              {false, true, true, true})
+                                   .value();
+            });
+        Check(std::ranges::equal(
+            frame.Payload, io::InspectValue(current.Frame(), steps[1].Output()).value().Payload));
+#if defined(UE_ALLOCATION_FAILURE_INJECTION)
+        // Selected byte spans only. Validate.cpp, EncodeFrame payload, two
+        // EncodeRequest input copies and one ExternalExchange reply per child.
+        costs[8] = scratch.Size + frame.Payload.size() + 2 * current.Size;
+#endif
+        // A separate transport codec control, outside both live round trips.
+        std::array<std::byte, io::protocol::RequestCapacity> wire;
+        const auto pack = [&](std::size_t column, const Value& value, std::uint32_t ordinal)
+        {
+            std::size_t size = 0;
+            costs[column] = Measure(
+                [&]
+                { size = io::protocol::EncodeRequest(1, ordinal, value.Frame(), wire).value(); });
+            Check(size > value.Size &&
+                  std::ranges::equal(std::span{wire}.first(size).last(value.Size), value.Frame()));
+        };
+        pack(6, current, steps[2].Offer == &steps[2].Member->Offers.front() ? 0U : 1U);
+        costs[3] = Measure(
+            [&]
+            {
+                scratch.Size = external
+                                   ->Invoke(*steps[2].Offer, current.Frame(), scratch.Bytes,
+                                            parser.Policy, control)
+                                   .value();
+            });
+        pack(7, scratch, 0);
+        costs[4] = Measure(
+            [&] { current.Size = wasm->Invoke(scratch.Frame(), current.Bytes, control).value(); });
+#if defined(UE_ALLOCATION_FAILURE_INJECTION)
+        costs[8] += 3 * scratch.Size + current.Size;
+#endif
+        costs[5] = Measure(
+            [&]
+            {
+                Check(wasm->Close().has_value());
+                wasm.reset();
+                Check(external->Close().has_value());
+                external.reset();
+                native.reset();
+                Check(validator.Release(validator.Context).has_value());
+            });
+        return costs;
+    }
+
     void Compare(const host::SBoundedProfile& profile, std::size_t domain,
                  const std::filesystem::path& path)
     {
@@ -117,10 +237,15 @@ namespace
         auto initial = std::make_unique<Value>();
         auto expected = std::make_unique<Value>();
         auto current = std::make_unique<Value>();
+        auto scratch = std::make_unique<Value>();
         Encode(*initial, sample::Bytes(domain), std::as_bytes(std::span{rows}));
         Direct(domain, *initial, *expected);
         constexpr std::size_t samples = 15;
+#if !defined(UE_ALLOCATION_FAILURE_INJECTION)
+        std::array<std::array<std::uint64_t, samples>, 2> cpu{};
+#endif
         std::array<std::array<std::uint64_t, samples>, 3> results{};
+        std::array<std::array<std::uint64_t, samples>, Costs{}.size()> stages{};
         for (std::size_t i = 0; i <= samples; ++i)
         {
             host::SBoundedSelection selection;
@@ -130,9 +255,23 @@ namespace
             {
                 results[0][i - 1] = setup;
             }
+            const auto routes = [&]
+            {
+                *current = *initial;
+                const auto costs = Routes(profile, plan, selection, *current, *scratch);
+                Check(std::ranges::equal(current->Frame(), expected->Frame()));
+                if (i)
+                    for (std::size_t j = 0; j < costs.size(); ++j)
+                        stages[j][i - 1] = costs[j];
+            };
+            if (i % 2)
+                routes();
             for (const bool mixed : {i % 2 == 0, i % 2 != 0})
             {
                 *current = *initial;
+#if !defined(UE_ALLOCATION_FAILURE_INJECTION)
+                const auto before = ControllerCost();
+#endif
                 const auto cost = Measure(
                     [&]
                     {
@@ -152,9 +291,14 @@ namespace
                     });
                 if (i)
                 {
+#if !defined(UE_ALLOCATION_FAILURE_INJECTION)
+                    cpu[mixed ? 1 : 0][i - 1] = ControllerCost() - before;
+#endif
                     results[mixed ? 2 : 1][i - 1] = cost;
                 }
             }
+            if (!(i % 2))
+                routes();
         }
         std::cout << sample::Domains[domain] << " 128 rows, 15 pairs, median "
 #if defined(UE_ALLOCATION_FAILURE_INJECTION)
@@ -170,6 +314,32 @@ namespace
         }
 #if defined(UE_ALLOCATION_FAILURE_INJECTION)
         Check(results[0][7] == 0 && results[1][7] == 0 && results[2][7] > 0);
+#endif
+        std::cout << " | open native adapter parser-IPC guest-IPC close parser-pack guest-pack";
+#if defined(UE_ALLOCATION_FAILURE_INJECTION)
+        Check(
+            stages.back().front() > 0 &&
+            std::ranges::all_of(stages.back(), [&](auto n) { return n == stages.back().front(); }));
+        std::cout << " selected-copy-bytes";
+#endif
+        for (std::size_t j = 0; j < stages.size(); ++j)
+        {
+            auto& stage = stages[j];
+            std::ranges::sort(stage);
+            if (j + 1 != stages.size() || stage.front())
+                std::cout << ' ' << stage[samples / 2];
+        }
+#if !defined(UE_ALLOCATION_FAILURE_INJECTION)
+#ifdef _WIN32
+        std::cout << " | direct mixed controller cycles";
+#else
+        std::cout << " | direct mixed controller CPU ns";
+#endif
+        for (auto& column : cpu)
+        {
+            std::ranges::sort(column);
+            std::cout << ' ' << column[samples / 2];
+        }
 #endif
         std::cout << '\n';
     }

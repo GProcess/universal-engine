@@ -25,9 +25,15 @@ check_application_files()
 file(WRITE "${apps}/pins" "${parser_digest}${worker_digest}${module_digest}")
 message(STATUS "Application parser SHA-256: ${parser_digest}")
 execute_process(COMMAND "${CMAKE_COMMAND}" --build "${build}" --target
-    ue_applications ue_application_timing ue_application_tracking COMMAND_ERROR_IS_FATAL ANY)
+    ue_applications ue_application_review ue_application_timing ue_application_tracking COMMAND_ERROR_IS_FATAL ANY)
+foreach(file IN ITEMS "${build}/ue_applications${suffix}" "${apps}/parser${suffix}" "${apps}/worker${suffix}" "${apps}/pins")
+    cmake_path(GET file FILENAME name)
+    file(SIZE "${file}" size)
+    message(STATUS "Application stage ${name} bytes: ${size}")
+endforeach()
 execute_process(COMMAND "${python}" -I -B "${CMAKE_CURRENT_LIST_DIR}/../tests/interop/applications.py"
-    "${build}/ue_applications${suffix}" TIMEOUT 180 COMMAND_ERROR_IS_FATAL ANY)
+    "${build}/ue_applications${suffix}" "${build}/ue_application_review${suffix}"
+    TIMEOUT 300 COMMAND_ERROR_IS_FATAL ANY)
 foreach(role IN ITEMS timing tracking)
     execute_process(COMMAND "${build}/ue_application_${role}${suffix}"
         "${examples}/measurements-plan.json" "${examples}/logs-plan.json"
