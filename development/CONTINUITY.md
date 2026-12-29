@@ -84,9 +84,13 @@ for the approved contract and qualification scope.
 [Task 101 qualified and closed](https://github.com/GProcess/universal-engine/pull/142#issuecomment-8167274047)
 at `1a36bae3699a50313faf33ad13f6f67824675b42`. The maintainer approved
 [IO-102-01 through IO-102-04](https://github.com/GProcess/universal-engine/pull/142#issuecomment-8167600459)
-on 2026-12-29. See [Task 102](decisions/102-bounded-exchange.md) and its
-actual branch or PR for native and external qualification. Task 103
-retains its separate runtime, dependency and admission decisions.
+on 2026-12-29. [Task 102](decisions/102-bounded-exchange.md)
+[qualified and closed](https://github.com/GProcess/universal-engine/pull/143#issuecomment-8182616405)
+at `379b4b9e4836ee60335242284202e8d48a3642fb`. The maintainer approved
+[WA-103-01 through WA-103-05](https://github.com/GProcess/universal-engine/pull/143#issuecomment-8182461510)
+on 2026-12-29. See [Task 103](decisions/103-optional-wasm.md) and its
+branch or PR for optional WebAssembly qualification. Task 104 requires
+both routes and separate host and composition decisions.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

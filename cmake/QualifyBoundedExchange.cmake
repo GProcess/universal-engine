@@ -26,13 +26,13 @@ else()
     message(FATAL_ERROR "Unsupported external producer toolchain")
 endif()
 
-# Use a fresh private directory. No installer, shared cache, Cargo, PATH edits or global state.
+# Use a fresh private directory. No installer, shared cache or global state.
 string(RANDOM LENGTH 12 token)
 set(stage "${build}/rust-${token}")
 file(MAKE_DIRECTORY "${stage}")
-function(component name hash)
-    set(stem "${name}-${version}-${triple}")
-    set(archive "${stage}/${name}.tar.xz")
+function(component name hash target)
+    set(stem "${name}-${version}-${target}")
+    set(archive "${stage}/${stem}.tar.xz")
     file(DOWNLOAD "${base}/${stem}.tar.xz" "${archive}" EXPECTED_HASH "SHA256=${hash}"
         TLS_VERIFY ON TIMEOUT 180 INACTIVITY_TIMEOUT 45)
     file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${stage}")
@@ -44,8 +44,8 @@ function(component name hash)
     message(STATUS "Verified ${stem}: ${hash}")
 endfunction()
 
-component(rustc "${compiler_hash}")
-component(rust-std "${library_hash}")
+component(rustc "${compiler_hash}" "${triple}")
+component(rust-std "${library_hash}" "${triple}")
 set(root "${stage}/rustc-${version}-${triple}/rustc")
 file(COPY "${stage}/rust-std-${version}-${triple}/rust-std-${triple}/lib" DESTINATION "${root}")
 set(compiler "${root}/bin/rustc${suffix}")
@@ -66,3 +66,7 @@ foreach(role IN ITEMS tests tracking)
     execute_process(COMMAND "${build}/ue_bounded_exchange_${role}${suffix}" "${producer}"
         TIMEOUT 120 COMMAND_ERROR_IS_FATAL ANY)
 endforeach()
+
+if(UE_QUALIFY_WASM)
+    include("${CMAKE_CURRENT_LIST_DIR}/QualifyWasm.cmake")
+endif()

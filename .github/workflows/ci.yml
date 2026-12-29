@@ -134,7 +134,7 @@ jobs:
           cmake --build --preset "${{ env.UE_PRESET }}"
           cmake "-DUE_BUILD_DIR=build/Windows/${{ env.UE_PRESET }}" -DUE_EXPECT_HOST=ON -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
           if ($env:UE_PRESET -eq "release") {
-              cmake -DUE_BUILD_DIR=build/Windows/release -P cmake/QualifyBoundedExchange.cmake
+              cmake -DUE_BUILD_DIR=build/Windows/release -DUE_QUALIFY_WASM=ON -P cmake/QualifyBoundedExchange.cmake
           }
 
       - name: Measure host process costs
@@ -224,7 +224,7 @@ jobs:
 
       - name: Qualify independent bounded producer
         if: env.UE_PRESET == 'release' && env.UE_COMPILER == 'gcc'
-        run: cmake -DUE_BUILD_DIR=build/Linux/release -P cmake/QualifyBoundedExchange.cmake
+        run: cmake -DUE_BUILD_DIR=build/Linux/release -DUE_QUALIFY_WASM=ON -P cmake/QualifyBoundedExchange.cmake
 
       - name: Measure host process costs
         if: env.UE_PRESET == 'release'
