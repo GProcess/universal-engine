@@ -99,6 +99,20 @@ allocation control. The complete command includes setup and cleanup;
 these are not isolated transport costs or controlled total RSS evidence.
 Task 106 retains the detailed integrated resource accounting.
 
+## Assurance correction
+
+The first ordinary PR candidate passed CI, qualification and sanitizers.
+The independent Clang shard and MSVC analysis artifacts from run
+52527125488 exposed two exceptional-edge dead stores, an index bound
+diagnostic and four excessive stack-frame diagnostics. Preserve the
+exceptional dispatch/cleanup classification with local handlers, make
+the expansion index check explicit, split the two request command
+instantiations, and use one bounded success-only serialization allocation
+with a fixed refusal buffer on allocation failure. Move the test buffers
+off the stack and isolate independent parser-return checks. No analyzer
+suppression or review exemption is added. Requalify the exact correction
+before updating the ordinary PR.
+
 ## Outstanding qualification
 
 Prove scalar

@@ -16,6 +16,8 @@
 #endif
 #include <cstdlib>
 #include <filesystem>
+#include <memory>
+#include <new>
 #include <string_view>
 
 namespace
@@ -537,13 +539,27 @@ namespace
     // Serialize only closed vocabulary, counters and a validated successful
     // frame. The entire result including its LF fits the independent 16 KiB
     // capacity. Never echo user text, diagnostics or an intermediate frame.
-    int WriteBoundedOutcome(const SBoundedOutcome& result, const char* command,
+    int WriteBoundedOutcome(SBoundedOutcome result, const char* command,
                             const SBoundedInput* value = nullptr, bool validate = false) noexcept
     {
         const auto boolean = [](bool state) { return state ? "true" : "false"; };
-        const bool ok = result.Code == ECode::Ok &&
-                        (validate ? result.StructurallyValid
-                                  : result.HasOutput && value && !value->Frame().empty());
+        bool ok = result.Code == ECode::Ok &&
+                  (validate ? result.StructurallyValid
+                            : result.HasOutput && value && !value->Frame().empty());
+        std::array<char, 1024> refusal;
+        std::unique_ptr<char[]> storage;
+        std::span<char> record = refusal;
+        if (ok && !validate)
+        {
+            storage.reset(new (std::nothrow) char[MaximumBoundedOutcomeBytes]);
+            if (storage)
+                record = {storage.get(), MaximumBoundedOutcomeBytes};
+            else
+            {
+                result.Fail(ECode::LimitExceeded, EPhase::Complete);
+                ok = false;
+            }
+        }
         char failure[32] = "null";
         if (result.FailurePosition)
         {
@@ -552,7 +568,6 @@ namespace
             if (length <= 0 || static_cast<std::size_t>(length) >= sizeof failure)
                 return EXIT_FAILURE;
         }
-        std::array<char, MaximumBoundedOutcomeBytes> record;
         const int length = std::snprintf(
             record.data(), record.size(),
             R"({"schema":3,"ok":%s,"code":"%s","phase":"%s","command":"%s",)"
@@ -589,7 +604,7 @@ namespace
                 return EXIT_FAILURE;
             const auto capacity = record.size() - used - suffix.size();
             const auto encoded =
-                EncodeBoundedFrameText(value->Frame(), std::span{record}.subspan(used, capacity));
+                EncodeBoundedFrameText(value->Frame(), record.subspan(used, capacity));
             if (!encoded)
                 return EXIT_FAILURE;
             used += *encoded;
@@ -644,9 +659,10 @@ namespace
         return WriteBoundedOutcome(result, command, &input);
     }
 
-    int BoundedCommand(int argc, NativeChar* argv[], std::span<const SBoundedProfile> profiles,
-                       bool compose)
+    template <bool ComposeCommand>
+    int BoundedCommand(int argc, NativeChar* argv[], std::span<const SBoundedProfile> profiles)
     {
+        constexpr bool compose = ComposeCommand;
         const auto start = Clock::now();
         const char* command = compose ? "compose" : "invoke";
         const int next = compose ? 8 : 6;
@@ -667,7 +683,7 @@ namespace
             return SDeadline{start + budget};
         };
         const auto* config = argc == next + 2 ? argv[next + 1] : nullptr;
-        if (!compose)
+        if constexpr (!compose)
         {
             auto request = ParseBoundedRequest(*bytes);
             if (!request)
@@ -683,30 +699,33 @@ namespace
                 { return SelectBoundedInvocation(profile, *request, limit, &end); });
         }
 
-        auto request = ParseBoundedCompositionRequest(*bytes);
-        if (!request)
-            return BoundedRefusal(command, DocumentError(request.error(), ECode::InvalidRequest),
-                                  EPhase::Request);
-        const auto deadline = makeDeadline(request->TimeoutMs);
-        if (!deadline)
-            return BoundedRefusal(command, ECode::LimitExceeded, EPhase::Request);
-        if (deadline->Expired())
-            return BoundedRefusal(command, ECode::DeadlineExceeded, EPhase::Request);
-        const auto planBytes = ReadDocument(argv[5], MaximumPlanBytes);
-        if (!planBytes)
-            return BoundedRefusal(command, DocumentError(planBytes.error(), ECode::IoError),
-                                  EPhase::Request);
-        const auto plan = ParseBoundedPlan(*planBytes);
-        if (!plan)
-            return BoundedRefusal(command, DocumentError(plan.error(), ECode::InvalidRequest),
-                                  EPhase::Request);
-        if (plan->Id != request->Plan ||
-            !ue::interop::detail::EqualVersion(plan->Version, request->PlanVersion))
-            return BoundedRefusal(command, ECode::Incompatible, EPhase::Selection);
-        return ExecuteBoundedCommand(
-            command, argv[3], config, profiles, request->Input, *deadline, &*plan,
-            [&](const SBoundedProfile& profile, std::size_t limit, SDeadline end)
-            { return SelectBoundedPlan(profile, *plan, limit, &end); });
+        else
+        {
+            auto request = ParseBoundedCompositionRequest(*bytes);
+            if (!request)
+                return BoundedRefusal(command, DocumentError(request.error(), ECode::InvalidRequest),
+                                      EPhase::Request);
+            const auto deadline = makeDeadline(request->TimeoutMs);
+            if (!deadline)
+                return BoundedRefusal(command, ECode::LimitExceeded, EPhase::Request);
+            if (deadline->Expired())
+                return BoundedRefusal(command, ECode::DeadlineExceeded, EPhase::Request);
+            const auto planBytes = ReadDocument(argv[5], MaximumPlanBytes);
+            if (!planBytes)
+                return BoundedRefusal(command, DocumentError(planBytes.error(), ECode::IoError),
+                                      EPhase::Request);
+            const auto plan = ParseBoundedPlan(*planBytes);
+            if (!plan)
+                return BoundedRefusal(command, DocumentError(plan.error(), ECode::InvalidRequest),
+                                      EPhase::Request);
+            if (plan->Id != request->Plan ||
+                !ue::interop::detail::EqualVersion(plan->Version, request->PlanVersion))
+                return BoundedRefusal(command, ECode::Incompatible, EPhase::Selection);
+            return ExecuteBoundedCommand(
+                command, argv[3], config, profiles, request->Input, *deadline, &*plan,
+                [&](const SBoundedProfile& profile, std::size_t limit, SDeadline end)
+                { return SelectBoundedPlan(profile, *plan, limit, &end); });
+        }
     }
 
     int ValidateCommand(int argc, NativeChar* argv[], std::span<const SProfile> profiles,
@@ -824,7 +843,8 @@ namespace ue::host
                 const char* name = command == Compose ? "compose" : "invoke";
                 try
                 {
-                    return BoundedCommand(argc - 2, argv, bounded, command == Compose);
+                    return command == Compose ? BoundedCommand<true>(argc - 2, argv, bounded)
+                                              : BoundedCommand<false>(argc - 2, argv, bounded);
                 }
                 catch (const std::bad_alloc&)
                 {

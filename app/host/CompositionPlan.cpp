@@ -565,6 +565,8 @@ namespace ue::host
             void Visit(std::size_t index, std::size_t depth)
             {
                 Require(depth <= MaximumExpansionDepth, std::errc::value_too_large);
+                if (index >= Active_.size() || index >= Plan_.Definitions.size())
+                    throw std::errc::invalid_argument;
                 Require(!Active_[index]);
                 Charge(Activations_, 1);
                 Active_[index] = true;

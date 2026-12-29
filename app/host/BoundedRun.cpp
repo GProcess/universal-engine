@@ -288,8 +288,6 @@ namespace ue::host
         SBoundedInput* next = &scratch;
         BoundedTraffic traffic;
         bool staging = true;
-        const SBoundedMember* opening = nullptr;
-        bool dispatchingExternal = false;
         try
         {
             for (const auto* member : selection.Required())
@@ -311,11 +309,20 @@ namespace ue::host
                 }
                 auto& slot = staged[stagedCount++];
                 slot.Member = member;
-                opening = member;
-                const bool opened = Stage(slot, result, control);
-                opening = nullptr;
-                if (!opened)
-                    break;
+                try
+                {
+                    if (!Stage(slot, result, control))
+                        break;
+                }
+                catch (...)
+                {
+                    if (!member->Native)
+                    {
+                        result.ExternalCodeMayHaveRun = true;
+                        result.Cleanup = ECleanup::Unconfirmed;
+                    }
+                    throw;
+                }
                 for (const auto& step : steps)
                     if (step.Member == member && !slot.Supports(*step.Offer))
                     {
@@ -349,10 +356,17 @@ namespace ue::host
                         break;
                     }
                 }
-                dispatchingExternal = member && (member->External || member->Wasm);
-                const auto output =
-                    Invoke(step, member, current->Frame(), next->Bytes, result, control);
-                dispatchingExternal = false;
+                TResult<std::size_t> output;
+                try
+                {
+                    output = Invoke(step, member, current->Frame(), next->Bytes, result, control);
+                }
+                catch (...)
+                {
+                    if (member && (member->External || member->Wasm))
+                        ObserveExternalResult(result, EExternalOutcome::Indeterminate);
+                    throw;
+                }
                 if (!output)
                 {
                     ObserveError(result, output.error(), ECode::InvocationFailed,
@@ -394,13 +408,6 @@ namespace ue::host
         {
             result.Fail(ECode::InternalError, staging ? EPhase::Activation : EPhase::Execution);
         }
-        if (opening && !opening->Native)
-        {
-            result.ExternalCodeMayHaveRun = true;
-            result.Cleanup = ECleanup::Unconfirmed;
-        }
-        if (dispatchingExternal)
-            ObserveExternalResult(result, EExternalOutcome::Indeterminate);
 
         if (stagedCount && result.Cleanup != ECleanup::Unconfirmed)
             result.Cleanup = ECleanup::Complete;
