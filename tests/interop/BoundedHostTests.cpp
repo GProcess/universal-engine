@@ -18,9 +18,9 @@ namespace
     namespace host = ue::host;
     namespace io = ue::interop;
     namespace proc = ue::process;
+    using host::EBoundedRoute;
     using ue::SVersion;
     using ue::TResult;
-    using host::EBoundedRoute;
     constexpr SVersion V{1, 0, 0};
 
     template <class T>
@@ -49,18 +49,19 @@ namespace
     constexpr std::array Routes{Echo("sample.bytes", io::ERepresentation::Bytes),
                                 Echo("sample.text", io::ERepresentation::Utf8),
                                 Echo("sample.addends", io::ERepresentation::KeyedUInt64)};
-    constexpr io::SExchange Group{
-        {"sample.group", V, "sample.wasm", "sample.grouping", V},
-        {"sample.addends", V, io::ERepresentation::KeyedUInt64, V},
-        {"sample.grouped", V, io::ERepresentation::KeyedUInt64, V}};
+    constexpr io::SExchange Group{{"sample.group", V, "sample.wasm", "sample.grouping", V},
+                                  {"sample.addends", V, io::ERepresentation::KeyedUInt64, V},
+                                  {"sample.grouped", V, io::ERepresentation::KeyedUInt64, V}};
     constexpr ue::information::SConversionGuarantees Lossless{
         ue::information::EConversionPreservation::Lossless,
         ue::information::EConversionReversibility::Reversible};
     constexpr std::array Adapters{
         io::SAdapterDefinition{{"sample.identity", V, Routes[0].Input, Routes[0].Input},
-                               io::EAdapterOperation::Identity, Lossless},
+                               io::EAdapterOperation::Identity,
+                               Lossless},
         io::SAdapterDefinition{{"sample.identity", V, Group.Input, Group.Input},
-                               io::EAdapterOperation::Identity, Lossless}};
+                               io::EAdapterOperation::Identity,
+                               Lossless}};
 
     host::SDeadline Deadline()
     {
@@ -70,10 +71,10 @@ namespace
     host::SBoundedInput Frame(io::SExpectedValue type, std::span<const std::byte> payload)
     {
         host::SBoundedInput value;
-        value.Size = Take(io::EncodeValue(
-            {type.SemanticId, io::detail::RepresentationId(type.Representation),
-             type.SemanticVersion, type.RepresentationVersion, payload},
-            type, value.Bytes));
+        value.Size = Take(
+            io::EncodeValue({type.SemanticId, io::detail::RepresentationId(type.Representation),
+                             type.SemanticVersion, type.RepresentationVersion, payload},
+                            type, value.Bytes));
         return value;
     }
 
@@ -99,7 +100,7 @@ namespace
     bool Contains(std::span<const io::SExchange> offers, const io::SExchange* selected) noexcept
     {
         return selected && std::ranges::any_of(offers, [&](const io::SExchange& offer)
-                                                { return &offer == selected; });
+                                               { return &offer == selected; });
     }
 
     struct Fixture
@@ -127,12 +128,13 @@ namespace
               External{&ExternalSpec,
                        Take(ue::information::ExtensionId::Parse("sample.external")),
                        {&ProcessAuthority, &ProcessAuthority, &ProcessAuthority, &ExternalSpec},
-                       {&Transfer, &ExternalSpec}, {&ExternalAuthority, this}},
-              Wasm{&Deployment, {&WasmAuthority, this},
+                       {&Transfer, &ExternalSpec},
+                       {&ExternalAuthority, this}},
+              Wasm{&Deployment,
+                   {&WasmAuthority, this},
                    {&ProcessAuthority, &ProcessAuthority, &ProcessAuthority, &WasmSpec},
                    {&Transfer, &WasmSpec}},
-              Members{host::SBoundedMember{EBoundedRoute::Native, "sample.native", Routes,
-                                           &Native},
+              Members{host::SBoundedMember{EBoundedRoute::Native, "sample.native", Routes, &Native},
                       host::SBoundedMember{EBoundedRoute::External, "sample.external", Routes,
                                            nullptr, &External},
                       host::SBoundedMember{EBoundedRoute::Wasm, "ue.wasm", std::span{&Group, 1},
@@ -157,7 +159,9 @@ namespace
 
         host::SBoundedProfile Profile(bool mixed) noexcept
         {
-            return {"sample.host", std::span{Members}.first(mixed ? 3 : 1), Adapters,
+            return {"sample.host",
+                    std::span{Members}.first(mixed ? 3 : 1),
+                    Adapters,
                     {&Command, &Plan, &Offer, &Adapter, this}};
         }
 
@@ -171,8 +175,8 @@ namespace
                 self.Instance = std::make_shared<std::uint32_t>(0);
                 ++self.Acquires;
                 return io::SNativeExchangeSource{self.Instance, &ue_extension_bounded_query,
-                                                  &ue_extension_bounded_describe,
-                                                  &ue_extension_bounded_invoke};
+                                                 &ue_extension_bounded_describe,
+                                                 &ue_extension_bounded_invoke};
             }
             catch (const std::bad_alloc&)
             {
@@ -197,8 +201,8 @@ namespace
         {
             const auto& self = *static_cast<Fixture*>(context);
             return source.Instance.get() == self.Instance.get() &&
-                   (!selected || (Contains(Routes, selected) &&
-                                  (!self.RevokeNative || *self.Instance == 0)));
+                   (!selected ||
+                    (Contains(Routes, selected) && (!self.RevokeNative || *self.Instance == 0)));
         }
 
         static bool ProcessAuthority(const proc::SProcessSpecification& spec,
@@ -267,18 +271,18 @@ namespace
 
     std::string Port(std::string_view previous)
     {
-        return previous.empty() ? R"({"input":"input"})"
-                                : R"({"node":")" + std::string{previous} + R"(","output":"output"})";
+        return previous.empty()
+                   ? R"({"input":"input"})"
+                   : R"({"node":")" + std::string{previous} + R"(","output":"output"})";
     }
 
-    std::string OfferNode(std::string_view name, std::string_view route,
-                          const io::SExchange& offer, std::string_view previous)
+    std::string OfferNode(std::string_view name, std::string_view route, const io::SExchange& offer,
+                          std::string_view previous)
     {
         return R"({"name":")" + std::string{name} + R"(","route":")" + std::string{route} +
                R"(","contribution":{"id":")" + std::string{offer.Identity.Id} +
-               R"(","version":"1.0.0"},"contract":{"id":")" +
-               std::string{offer.Identity.Contract} + R"(","version":"1.0.0"},"inputs":{"input":)" +
-               Port(previous) + "}}";
+               R"(","version":"1.0.0"},"contract":{"id":")" + std::string{offer.Identity.Contract} +
+               R"(","version":"1.0.0"},"inputs":{"input":)" + Port(previous) + "}}";
     }
 
     std::string Association(io::SExpectedValue value)
@@ -306,8 +310,8 @@ namespace
     host::SBoundedPlan MakePlan(bool mixed)
     {
         const auto& type = mixed ? Routes[2] : Routes[0];
-        auto nodes = OfferNode("first", "native", type, "") + "," + AdapterNode(type.Input) +
-                     "," + OfferNode("second", mixed ? "external" : "native", type, "adapt");
+        auto nodes = OfferNode("first", "native", type, "") + "," + AdapterNode(type.Input) + "," +
+                     OfferNode("second", mixed ? "external" : "native", type, "adapt");
         if (mixed)
             nodes += "," + OfferNode("group", "wasm", Group, "second");
         return Take(host::ParseBoundedPlan(PlanText(std::move(nodes), mixed ? "group" : "second")));
@@ -320,10 +324,10 @@ namespace
         const auto selected = Take(host::SelectBoundedPlan(profile, plan, 64));
         Check(selected.Count == 3 && selected.MemberCount == 1 &&
               selected.Budget.Operations() == 3 && !fixture.Acquires);
-        auto incompatible = Take(host::ParseBoundedPlan(PlanText(
-            OfferNode("first", "native", Routes[0], "") + "," +
-                OfferNode("second", "native", Routes[1], "first"),
-            "second")));
+        auto incompatible = Take(
+            host::ParseBoundedPlan(PlanText(OfferNode("first", "native", Routes[0], "") + "," +
+                                                OfferNode("second", "native", Routes[1], "first"),
+                                            "second")));
         Check(!host::SelectBoundedPlan(profile, incompatible, 64));
         incompatible.Definitions[0].Nodes[1].Offer->Offer.ContractVersion.Major = 2;
         Check(!host::SelectBoundedPlan(profile, incompatible, 64) && !fixture.Acquires);
@@ -349,8 +353,8 @@ namespace
         outcome = host::RunBounded(profile, selected, &plan, input, Deadline(), stop.get_token());
         Check(outcome.Cancelled && !outcome.HasOutput && !fixture.Acquires);
         input = initial;
-        outcome = host::RunBounded(profile, selected, &plan, input,
-                                   {host::Clock::time_point::min()});
+        outcome =
+            host::RunBounded(profile, selected, &plan, input, {host::Clock::time_point::min()});
         Check(outcome.DeadlineExpired && !outcome.HasOutput && !fixture.Acquires);
 
         input = initial;
@@ -385,10 +389,10 @@ namespace
         member.Offers = offers;
         auto partial = profile;
         partial.Members = std::span{&member, 1};
-        const auto missing = Take(host::ParseBoundedPlan(PlanText(
-            OfferNode("first", "native", Routes[0], "") + "," +
-                OfferNode("second", "native", extra, "first"),
-            "second")));
+        const auto missing =
+            Take(host::ParseBoundedPlan(PlanText(OfferNode("first", "native", Routes[0], "") + "," +
+                                                     OfferNode("second", "native", extra, "first"),
+                                                 "second")));
         const auto missingSelection = Take(host::SelectBoundedPlan(partial, missing, 64));
         input = initial;
         outcome = host::RunBounded(partial, missingSelection, &missing, input, Deadline());
@@ -444,8 +448,7 @@ namespace
                       result.Code == host::ECode::InvalidOutput);
         }
         fixture.ExternalSpec.Arguments = {"host_good"};
-        input = Records(Group.Input,
-                        std::array<io::SRecordView, 2>{{{"x", UINT64_MAX}, {"x", 1}}});
+        input = Records(Group.Input, std::array<io::SRecordView, 2>{{{"x", UINT64_MAX}, {"x", 1}}});
         result = host::RunBounded(profile, selection, &plan, input, Deadline());
         Check(!result.HasOutput && !input.Size && result.Completed == 3 &&
               result.External.ConfirmedSuccess == 1 && result.External.ConfirmedFailure == 1 &&
@@ -462,8 +465,8 @@ namespace
         for (const auto& row : std::span{rows}.first(count))
         {
             auto entries = std::span{grouped}.first(used);
-            auto found = std::ranges::find_if(entries,
-                                             [&](const auto& entry) { return entry.Key == row.Key; });
+            auto found = std::ranges::find_if(entries, [&](const auto& entry)
+                                              { return entry.Key == row.Key; });
             if (found == entries.end())
                 grouped[used++] = row;
             else
@@ -487,9 +490,9 @@ namespace
 #else
         const auto start = host::Clock::now();
         operation();
-        return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
-                                              host::Clock::now() - start)
-                                              .count());
+        return static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(host::Clock::now() - start)
+                .count());
 #endif
     }
 
@@ -514,25 +517,26 @@ namespace
         for (std::size_t sample = 0; sample <= samples; ++sample)
         {
             host::SBoundedSelection selection;
-            const auto setup = Measure([&]
-                                       { selection = Take(host::SelectBoundedPlan(profile, plan, 64)); });
+            const auto setup =
+                Measure([&] { selection = Take(host::SelectBoundedPlan(profile, plan, 64)); });
             if (sample)
                 results[0][sample - 1] = setup;
             for (const bool mixed : {sample % 2 == 0, sample % 2 != 0})
             {
                 auto value = initial;
-                const auto cost = Measure([&]
-                {
-                    if (mixed)
+                const auto cost = Measure(
+                    [&]
                     {
-                        const auto result =
-                            host::RunBounded(profile, selection, &plan, value, Deadline());
-                        Check(result.HasOutput && result.Completed == 4);
-                    }
-                    else
-                        value = Reference(initial);
-                    Check(std::ranges::equal(value.Frame(), expected.Frame()));
-                });
+                        if (mixed)
+                        {
+                            const auto result =
+                                host::RunBounded(profile, selection, &plan, value, Deadline());
+                            Check(result.HasOutput && result.Completed == 4);
+                        }
+                        else
+                            value = Reference(initial);
+                        Check(std::ranges::equal(value.Frame(), expected.Frame()));
+                    });
                 if (sample)
                     results[mixed ? 2 : 1][sample - 1] = cost;
             }
