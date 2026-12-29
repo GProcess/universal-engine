@@ -116,6 +116,25 @@ if(BUILD_TESTING)
             INTERPROCEDURAL_OPTIMIZATION OFF INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
     endforeach()
     add_test(NAME ue.bounded_exchange COMMAND ue_bounded_exchange_tests)
+    # Optional, explicitly invoked worker qualification only.
+    add_executable(ue_wasm_tests EXCLUDE_FROM_ALL tests/interop/WasmTests.cpp)
+    add_executable(ue_wasm_tracking EXCLUDE_FROM_ALL tests/interop/WasmTests.cpp
+        benchmarks/AllocationTracking.cpp)
+    target_compile_definitions(ue_wasm_tracking PRIVATE UE_ALLOCATION_FAILURE_INJECTION=1)
+    target_include_directories(ue_wasm_tracking PRIVATE benchmarks)
+    foreach(target IN ITEMS ue_wasm_tests ue_wasm_tracking)
+        target_include_directories(${target} PRIVATE src)
+        target_link_libraries(${target} PRIVATE ue::core)
+        if(WIN32)
+            target_link_libraries(${target} PRIVATE bcrypt advapi32)
+        elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+            target_link_libraries(${target} PRIVATE OpenSSL::Crypto ${CMAKE_DL_LIBS})
+        endif()
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
+    endforeach()
     include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/LocalTransport.cmake")
     ue_add_local_transport_example(ue_local_transport_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer"

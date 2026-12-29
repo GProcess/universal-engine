@@ -1,0 +1,16 @@
+[package]
+name = "ue-bounded-worker"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "ue-bounded-worker"
+path = "worker.rs"
+
+[dependencies]
+wasmi = { version = "=2.0.6", default-features = false, features = ["stable", "std", "validate", "portable-dispatch", "extra-checks"] }
+wasmparser = { version = "=0.228.0", default-features = false }
+
+[profile.release]
+lto = "off"
