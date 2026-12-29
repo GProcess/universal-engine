@@ -82,6 +82,6 @@ namespace ue::host
 
     // Once a syntactically valid root selects schema 2, preserve that
     // selection even when its bounded grammar is subsequently refused.
-    [[nodiscard]] TResult<ValidationPlan>
-    ParseValidationPlan(std::string_view bytes, bool& bounded) noexcept;
+    [[nodiscard]] TResult<ValidationPlan> ParseValidationPlan(std::string_view bytes,
+                                                              bool& bounded) noexcept;
 } // namespace ue::host

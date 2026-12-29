@@ -72,6 +72,32 @@ if(BUILD_TESTING)
     ue_enable_warnings(ue_host_tests)
     add_test(NAME ue.host COMMAND ue_host_tests "${CMAKE_CURRENT_BINARY_DIR}/host-test-files")
     set_tests_properties(ue.host PROPERTIES TIMEOUT 30)
+
+    # Independent host trial. No optional Rust or Wasm runtime is required
+    # to build or run the ordinary native-only controls.
+    include("${CMAKE_CURRENT_SOURCE_DIR}/examples/sdk-consumer/NativeAbi.cmake")
+    add_library(ue_bounded_host_producer STATIC tests/interop/NativeProducer.c)
+    target_include_directories(ue_bounded_host_producer PRIVATE include src)
+    target_compile_definitions(ue_bounded_host_producer PRIVATE UE_BOUNDED_HOST_FIXTURE)
+    ue_configure_abi_c(ue_bounded_host_producer "${UE_WARNINGS_AS_ERRORS}")
+    add_executable(ue_bounded_host_tests tests/interop/BoundedHostTests.cpp)
+    add_executable(ue_bounded_host_tracking EXCLUDE_FROM_ALL tests/interop/BoundedHostTests.cpp
+        benchmarks/AllocationTracking.cpp)
+    target_compile_definitions(ue_bounded_host_tracking PRIVATE UE_ALLOCATION_FAILURE_INJECTION=1)
+    target_include_directories(ue_bounded_host_tracking PRIVATE benchmarks)
+    foreach(target IN ITEMS ue_bounded_host_tests ue_bounded_host_tracking)
+        target_link_libraries(${target} PRIVATE ue_host_support ue_bounded_host_producer)
+        if(WIN32)
+            target_link_libraries(${target} PRIVATE bcrypt advapi32)
+        else()
+            target_link_libraries(${target} PRIVATE OpenSSL::Crypto ${CMAKE_DL_LIBS})
+        endif()
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
+    endforeach()
+    add_test(NAME ue.bounded_host COMMAND ue_bounded_host_tests)
+    set_tests_properties(ue.bounded_host PROPERTIES TIMEOUT 60)
     add_test(NAME ue.host_cli COMMAND "${CMAKE_COMMAND}"
         "-DUE_HOST_PATH=$<TARGET_FILE:ue_host>"
         "-DUE_EXPECTED_VERSION=${UE_RELEASE_VERSION}"

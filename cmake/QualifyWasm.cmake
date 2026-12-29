@@ -58,3 +58,24 @@ foreach(role IN ITEMS tests tracking)
     execute_process(COMMAND "${build}/ue_wasm_${role}${suffix}" "${worker}"
         "${worker_digest}" "${module_digest}" TIMEOUT 120 COMMAND_ERROR_IS_FATAL ANY)
 endforeach()
+
+# Task 104's combined host is a separate private qualification deployment.
+# Host-disabled explicit exchange qualification remains usable.
+file(STRINGS "${build}/CMakeCache.txt" host_enabled REGEX "^UE_BUILD_HOST:BOOL=ON$")
+if(host_enabled)
+    file(SHA256 "${producer}" producer_digest)
+    execute_process(COMMAND "${CMAKE_COMMAND}" --build "${build}" --target
+        ue_bounded_host_tests ue_bounded_host_tracking COMMAND_ERROR_IS_FATAL ANY)
+    foreach(role IN ITEMS tests tracking)
+        execute_process(COMMAND "${build}/ue_bounded_host_${role}${suffix}" "${producer}"
+            "${producer_digest}" "${worker}" "${worker_digest}" "${module_digest}"
+            TIMEOUT 180 COMMAND_ERROR_IS_FATAL ANY)
+    endforeach()
+    execute_process(COMMAND "${CMAKE_COMMAND}"
+        "-DUE_FIXTURE=${build}/ue_bounded_host_tests${suffix}"
+        "-DUE_PRODUCER=${producer}" "-DUE_PRODUCER_DIGEST=${producer_digest}"
+        "-DUE_WORKER=${worker}" "-DUE_WORKER_DIGEST=${worker_digest}"
+        "-DUE_MODULE_DIGEST=${module_digest}" "-DUE_FIXTURE_DIR=${stage}/host"
+        -P "${CMAKE_CURRENT_LIST_DIR}/../tests/BoundedHostMixed.cmake"
+        TIMEOUT 180 COMMAND_ERROR_IS_FATAL ANY)
+endif()

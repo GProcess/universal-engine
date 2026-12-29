@@ -77,7 +77,29 @@ closed status vocabulary, observation counters and a successful final
 frame. Do not emit intermediate frames, guest diagnostics or user text.
 Malformed/mixed schemas and the default empty bounded inventory refuse.
 
-## Outstanding work
+## Integrated qualification controls
+
+The private fixture keeps the ordinary native and Rust echo identities
+unchanged outside its explicit host mode. Its record echo association
+matches the independent Wasm grouping input; the plan needs no lossy
+projection. The optional saved plan exercises native echo, an explicit
+identity adapter, independent Rust echo and Wasm grouping. Check exact
+independently constructed frame bytes, passive discovery/validation,
+denied admission before code entry, live revocation, absent negotiated
+offer, confirmed failure, indeterminate peer loss, bad reply, cancellation,
+deadline and unconfirmed cleanup. Ordinary host builds run native-only
+controls and need no Rust tools or Wasm runtime. Extend the existing
+explicit Linux GCC and Windows MSVC Release qualification, keeping all
+fixtures outside normal installation and packaging.
+
+Compare passive selection, direct grouping and a complete mixed command
+with 128 rows and 64 repeated keys, 15 alternating paired samples after
+warm-up, separate timing and host allocation instrumentation with positive
+allocation control. The complete command includes setup and cleanup;
+these are not isolated transport costs or controlled total RSS evidence.
+Task 106 retains the detailed integrated resource accounting.
+
+## Outstanding qualification
 
 Prove scalar
 compatibility, mixed-plan reload, uncertainty, redaction and denial controls,

@@ -154,7 +154,8 @@ namespace
                            value.SemanticVersion.Patch) >= 0 &&
                Print(ue::interop::detail::RepresentationId(value.Representation)) &&
                std::printf(" %u.%u.%u", value.RepresentationVersion.Major,
-                           value.RepresentationVersion.Minor, value.RepresentationVersion.Patch) >= 0;
+                           value.RepresentationVersion.Minor,
+                           value.RepresentationVersion.Patch) >= 0;
     }
 
     int ListOffers(std::span<const ue::host::SProfile> profiles,
@@ -204,8 +205,9 @@ namespace
                 {
                     const auto& id = offer.Identity;
                     if (!Print("  route ") || !Print(ue::host::RouteName(member.Route)) ||
-                        !Print(" ") || !PrintOffer(id.Id, id.Version, id.Kind, member.Origin,
-                                                   id.Contract, id.ContractVersion) ||
+                        !Print(" ") ||
+                        !PrintOffer(id.Id, id.Version, id.Kind, member.Origin, id.Contract,
+                                    id.ContractVersion) ||
                         !Print("    input ") || !PrintAssociation(offer.Input) ||
                         !Print("\n    output ") || !PrintAssociation(offer.Output) || !Print("\n"))
                         return Fail("Error: output failed.\n");
@@ -435,9 +437,8 @@ namespace
                                "cleanup_failed",
                                "io_error",
                                "internal_error"};
-    constexpr std::array phases{"command",    "config",    "request",   "selection",
-                                "activation", "admission", "execution", "validation",
-                                "cleanup",    "complete"};
+    constexpr std::array phases{"command",   "config",    "request",    "selection", "activation",
+                                "admission", "execution", "validation", "cleanup",   "complete"};
     constexpr std::array cleanups{"not_needed", "complete", "unconfirmed"};
 
     // Only closed vocabulary and a validated decimal scalar can reach stdout.
@@ -546,8 +547,8 @@ namespace
         char failure[32] = "null";
         if (result.FailurePosition)
         {
-            const auto length = std::snprintf(failure, sizeof failure, "%zu",
-                                              *result.FailurePosition);
+            const auto length =
+                std::snprintf(failure, sizeof failure, "%zu", *result.FailurePosition);
             if (length <= 0 || static_cast<std::size_t>(length) >= sizeof failure)
                 return EXIT_FAILURE;
         }
@@ -587,8 +588,8 @@ namespace
                 suffix.size() > record.size() - used)
                 return EXIT_FAILURE;
             const auto capacity = record.size() - used - suffix.size();
-            const auto encoded = EncodeBoundedFrameText(value->Frame(),
-                                                         std::span{record}.subspan(used, capacity));
+            const auto encoded =
+                EncodeBoundedFrameText(value->Frame(), std::span{record}.subspan(used, capacity));
             if (!encoded)
                 return EXIT_FAILURE;
             used += *encoded;
@@ -670,16 +671,16 @@ namespace
         {
             auto request = ParseBoundedRequest(*bytes);
             if (!request)
-                return BoundedRefusal(command, DocumentError(request.error(), ECode::InvalidRequest),
+                return BoundedRefusal(command,
+                                      DocumentError(request.error(), ECode::InvalidRequest),
                                       EPhase::Request);
             const auto deadline = makeDeadline(request->TimeoutMs);
             if (!deadline)
                 return BoundedRefusal(command, ECode::LimitExceeded, EPhase::Request);
-            return ExecuteBoundedCommand(command, argv[3], config, profiles, request->Input,
-                                         *deadline, nullptr,
-                                         [&](const SBoundedProfile& profile, std::size_t limit,
-                                             SDeadline end)
-                                         { return SelectBoundedInvocation(profile, *request, limit, &end); });
+            return ExecuteBoundedCommand(
+                command, argv[3], config, profiles, request->Input, *deadline, nullptr,
+                [&](const SBoundedProfile& profile, std::size_t limit, SDeadline end)
+                { return SelectBoundedInvocation(profile, *request, limit, &end); });
         }
 
         auto request = ParseBoundedCompositionRequest(*bytes);
@@ -702,11 +703,10 @@ namespace
         if (plan->Id != request->Plan ||
             !ue::interop::detail::EqualVersion(plan->Version, request->PlanVersion))
             return BoundedRefusal(command, ECode::Incompatible, EPhase::Selection);
-        return ExecuteBoundedCommand(command, argv[3], config, profiles, request->Input,
-                                     *deadline, &*plan,
-                                     [&](const SBoundedProfile& profile, std::size_t limit,
-                                         SDeadline end)
-                                     { return SelectBoundedPlan(profile, *plan, limit, &end); });
+        return ExecuteBoundedCommand(
+            command, argv[3], config, profiles, request->Input, *deadline, &*plan,
+            [&](const SBoundedProfile& profile, std::size_t limit, SDeadline end)
+            { return SelectBoundedPlan(profile, *plan, limit, &end); });
     }
 
     int ValidateCommand(int argc, NativeChar* argv[], std::span<const SProfile> profiles,
@@ -738,7 +738,8 @@ namespace
             {
                 const auto parsed = ReadConfiguration(argv[7]);
                 if (!parsed)
-                    return refuse(DocumentError(parsed.error(), ECode::InvalidConfig), EPhase::Config);
+                    return refuse(DocumentError(parsed.error(), ECode::InvalidConfig),
+                                  EPhase::Config);
                 config = *parsed;
             }
             if (boundedSchema)
