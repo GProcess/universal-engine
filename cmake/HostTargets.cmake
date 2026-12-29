@@ -340,6 +340,17 @@ if(BUILD_TESTING)
     target_link_libraries(ue_application_profile PUBLIC ue_host_support ue_application_validator)
     add_executable(ue_applications EXCLUDE_FROM_ALL examples/interop/Main.cpp)
     target_link_libraries(ue_applications PRIVATE ue_application_profile)
+    # The explicit packager replaces the empty (fail-closed) build-tree header.
+    set(pin_dir "${CMAKE_CURRENT_BINARY_DIR}/application-config")
+    if(NOT EXISTS "${pin_dir}/ApplicationPins.hpp")
+        file(WRITE "${pin_dir}/ApplicationPins.hpp" "#define UE_APPLICATION_DIGESTS \"\"\n")
+    endif()
+    add_executable(ue_installed_applications EXCLUDE_FROM_ALL
+        examples/interop/Main.cpp examples/interop/Deployment.cpp)
+    target_link_libraries(ue_installed_applications PRIVATE ue_host_support ue_application_validator)
+    target_include_directories(ue_installed_applications PRIVATE "${pin_dir}")
+    target_compile_definitions(ue_installed_applications PRIVATE
+        UE_INSTALLED_APPLICATIONS UE_APPLICATION_SUFFIX="${CMAKE_EXECUTABLE_SUFFIX}")
     add_executable(ue_application_review EXCLUDE_FROM_ALL tests/interop/ApplicationReview.cpp)
     target_link_libraries(ue_application_review PRIVATE ue_application_profile)
     if(WIN32)
@@ -352,7 +363,7 @@ if(BUILD_TESTING)
     target_link_libraries(ue_application_timing PRIVATE ue_application_profile)
     target_link_libraries(ue_application_tracking PRIVATE ue_application_profile)
     foreach(target IN ITEMS ue_application_validator ue_application_profile ue_applications
-            ue_application_review ue_application_timing ue_application_tracking)
+            ue_installed_applications ue_application_review ue_application_timing ue_application_tracking)
         ue_enable_warnings(${target})
         set_target_properties(${target} PROPERTIES
             INTERPROCEDURAL_OPTIMIZATION OFF INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)

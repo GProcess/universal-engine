@@ -40,3 +40,7 @@ foreach(role IN ITEMS timing tracking)
         TIMEOUT 180 COMMAND_ERROR_IS_FATAL ANY)
 endforeach()
 check_application_files()
+
+if(UE_PACKAGE_APPLICATIONS)
+    include("${CMAKE_CURRENT_LIST_DIR}/PackageApplications.cmake")
+endif()

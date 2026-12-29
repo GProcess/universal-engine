@@ -153,11 +153,14 @@ all named job results and original artifact IDs/digests through the read-only
 GitHub REST API, independently of the artifact contents. It validates PR
 merge-tree or main-push source identity using the local trusted Git objects.
 It can optionally download original ZIPs and verify their provider SHA-256
-before writing them. Supply the four explicit run IDs, head, source revision,
+before writing them. Supply the five explicit run IDs, head, source revision,
 event and repository; see --help. An existing read-only GH_TOKEN can be used
 when necessary; credentials are not stored in receipts or forwarded to signed
 storage URLs. Provider metadata and independent generated-text references feed
-the manifest builder, then the original ZIPs feed the audit. No successful
+the ordinary manifest builder. The receipt also records the two CI
+Applications artifacts for separate inspection with
+[the Applications verifier](../.github/scripts/audit_applications.py).
+The original ZIPs feed the audit. No successful
 provider status alone proves source/byte integrity. Local verifier execution
 remains independent from candidate CI. A changed workflow matrix must update
 the explicit receipt policy and its tests; unknown job inventories fail closed.
