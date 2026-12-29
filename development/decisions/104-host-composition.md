@@ -34,9 +34,23 @@ are checked during parsing; association, representation version and authority
 must still be checked against the selected deployment. No CLI command uses
 this grammar yet. Keep schema 1 strict and unchanged.
 
+## Typed plan grammar increment
+
+Schema 2 uses the existing plan identity, entry, definitions and named
+input/output ports. Each definition is a nonempty sequence. A node selects
+an exact route/contribution/contract, a reusable definition, or an explicit
+adapter with its ID, version, semantic and representation endpoints and
+lossless preservation policy. Each input must name the immediately
+preceding output (or the outer input at the first node); the definition's
+output is its last node. No scalar predicate, arbitrary graph, skipped
+value, implicit conversion or loss is admitted. Reuse the depth-, event-,
+identifier-, port- and connection-bounded parser. Expand ordered leaves
+to stable indices, refusing cycles, unreachable definitions and over 64
+expanded leaves. The resulting plan is not yet a deployment selection.
+
 ## Outstanding work
 
-Implement strict schema 2 plan parsing, exact schema 3 opt-in
+Implement exact schema 3 opt-in
 and output, passive mixed-profile discovery and typed plan preflight.
 Bind all required routes and adapters explicitly; stage and retain admitted
 sessions, preserve live authority, one deadline and cancellation, and

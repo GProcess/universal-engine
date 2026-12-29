@@ -1,4 +1,5 @@
 #include "../app/host/BoundedEncoding.hpp"
+#include "../app/host/BoundedPlan.hpp"
 #include "../app/host/BoundedRequest.hpp"
 #include "../app/host/CompositionPlan.hpp"
 #include "../app/host/CompositionRequest.hpp"
@@ -208,6 +209,76 @@ namespace
                 !host::ParseBoundedCompositionRequest(
                     replace(composition, R"("schema":2)", R"("schema":1)")),
             "Bounded grammar refuses mixed schemas, malformed frames, duplicate and absent fields");
+    }
+
+    bool BoundedPlanTests()
+    {
+        const std::string leaf =
+            R"({"name":"leaf","kind":"sequence","nodes":[{"name":"one","route":"native",)"
+            R"("contribution":{"id":"demo.exchange","version":"1.0.0"},)"
+            R"("contract":{"id":"demo.contract","version":"1.0.0"},)"
+            R"("inputs":{"input":{"input":"input"}}}],"outputs":{"output":{"node":"one","output":"output"}}})";
+        const std::string first =
+            R"({"name":"main","kind":"sequence","nodes":[{"name":"one","definition":"leaf",)"
+            R"("inputs":{"input":{"input":"input"}}},{"name":"two","definition":"leaf",)"
+            R"("inputs":{"input":{"node":"one","output":"output"}}}],)"
+            R"("outputs":{"output":{"node":"two","output":"output"}}})";
+        const std::string prefix =
+            R"({"schema":2,"plan":{"id":"demo.plan","version":"1.0.0"},"entry":"main","definitions":[)";
+        const std::string source = prefix + first + "," + leaf + "]}";
+        const auto replace = [](std::string value, std::string_view from, std::string_view to)
+        {
+            value.replace(value.find(from), from.size(), to);
+            return value;
+        };
+        const auto parsed = host::ParseBoundedPlan(source);
+        if (!Check(parsed && parsed->Id.Text() == "demo.plan" && parsed->Sites.size() == 2 &&
+                       parsed->Sites[0].Definition == 1 && parsed->Sites[1].Definition == 1 &&
+                       parsed->Sites[0].Node == 0 && parsed->Sites[1].Node == 0 &&
+                       parsed->Definitions[1].Nodes[0].Offer->Route == host::EBoundedRoute::Native,
+                   "Ordered reusable bounded leaf expansion"))
+            return false;
+
+        const std::string association =
+            R"({"semantic":"sample.input","semantic_version":"1.0.0","representation":"ue.boundary.bytes","representation_version":"1.0.0"})";
+        const std::string adapter =
+            R"({"name":"main","kind":"sequence","nodes":[{"name":"one","adapter":{"id":"demo.identity","version":"1.0.0","source":)" +
+            association + R"(,"target":)" + association +
+            R"(,"preservation":"lossless"},"inputs":{"input":{"input":"input"}}}],)"
+            R"("outputs":{"output":{"node":"one","output":"output"}}})";
+        const auto conversion = host::ParseBoundedPlan(prefix + adapter + "]}");
+        if (!Check(conversion && conversion->Sites.size() == 1 &&
+                       conversion->Definitions[0].Nodes[0].Adapter->Source.Semantic == "sample.input",
+                   "Explicit adapter with owned endpoints"))
+            return false;
+        const auto cycle = replace(first, R"("definition":"leaf")", R"("definition":"main")");
+        const auto bypass = replace(first, R"("node":"one","output":"output")", R"("input":"input")");
+        const auto missing = replace(first, R"("definition":"leaf")", R"("definition":"absent")");
+        const auto lossy = replace(adapter, "lossless", "lossy");
+        if (!Check(!host::ParseBoundedPlan(prefix + cycle + "," + leaf + "]}") &&
+                       !host::ParseBoundedPlan(prefix + bypass + "," + leaf + "]}") &&
+                       !host::ParseBoundedPlan(prefix + missing + "," + leaf + "]}") &&
+                       !host::ParseBoundedPlan(prefix + adapter + "," + leaf + "]}") &&
+                       !host::ParseBoundedPlan(prefix + lossy + "]}") &&
+                       !host::ParseBoundedPlan(replace(source, R"("schema":2)", R"("schema":1)")) &&
+                       !host::ParseCompositionPlan(source),
+                   "Cycles, unused definitions, skipped edges, loss and mixed schemas refused"))
+            return false;
+
+        std::string many = R"({"name":"main","kind":"sequence","nodes":[)";
+        for (std::size_t index = 0; index < 65; ++index)
+        {
+            const auto name = "n" + std::to_string(index);
+            if (index)
+                many += ",";
+            many += R"({"name":")" + name + R"(","definition":"leaf","inputs":{"input":)";
+            many += index ? R"({"node":"n)" + std::to_string(index - 1) + R"(","output":"output"})"
+                          : R"({"input":"input"})";
+            many += "}}";
+        }
+        many += R"(],"outputs":{"output":{"node":"n64","output":"output"}}})";
+        return Check(!host::ParseBoundedPlan(prefix + many + "," + leaf + "]}"),
+                     "Expanded leaf ceiling refuses repeated definitions");
     }
 
     bool RequestTests()
@@ -811,7 +882,8 @@ int main(int argc, char** argv)
         return EXIT_FAILURE;
     }
 
-    return BoundedEncodingTests() && BoundedRequestTests() && RequestTests() &&
+    return BoundedEncodingTests() && BoundedRequestTests() && BoundedPlanTests() &&
+                   RequestTests() &&
                    CompositionRequestTests() && CompositionPlanTests() && ConfigurationTests() &&
                    FileTests(argv[1]) && EnvironmentTests()
                ? EXIT_SUCCESS
