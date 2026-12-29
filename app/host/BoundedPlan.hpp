@@ -3,6 +3,8 @@
 #include "BoundedRequest.hpp"
 #include "CompositionPlan.hpp"
 
+#include <variant>
+
 namespace ue::host
 {
     // All association text is owned by the parsed document. Reacquire views
@@ -75,4 +77,11 @@ namespace ue::host
     };
 
     [[nodiscard]] TResult<SBoundedPlan> ParseBoundedPlan(std::string_view bytes) noexcept;
+
+    using ValidationPlan = std::variant<SCompositionPlan, SBoundedPlan>;
+
+    // Once a syntactically valid root selects schema 2, preserve that
+    // selection even when its bounded grammar is subsequently refused.
+    [[nodiscard]] TResult<ValidationPlan>
+    ParseValidationPlan(std::string_view bytes, bool& bounded) noexcept;
 } // namespace ue::host

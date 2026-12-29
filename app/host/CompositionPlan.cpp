@@ -679,4 +679,16 @@ namespace ue::host
     {
         return ParsePlan<SBoundedPlan>(bytes, DecodeBounded);
     }
+    TResult<ValidationPlan> ParseValidationPlan(std::string_view bytes, bool& bounded) noexcept
+    {
+        bounded = false;
+        return ParsePlan<ValidationPlan>(bytes, [&](const SField& root) -> ValidationPlan
+        {
+            const auto* schema = root.Find("schema");
+            bounded = schema && schema->Kind == EKind::Unsigned && schema->Number == 2;
+            if (bounded)
+                return DecodeBounded(root);
+            return Decode(root);
+        });
+    }
 } // namespace ue::host

@@ -63,7 +63,8 @@ namespace ue::host
                 return member.Native->Acquire && member.Native->Release &&
                        member.Native->Policy.Authorize;
             const auto launch = member.External ? member.External->Process : member.Wasm->Process;
-            const auto transfer = member.External ? member.External->Transfer : member.Wasm->Transfer;
+            const auto transfer =
+                member.External ? member.External->Transfer : member.Wasm->Transfer;
             return launch.Trust && launch.Environment && launch.Authorize && transfer.Authorize &&
                    (member.External ? bool(member.External->Policy.Authorize)
                                     : bool(member.Wasm->Authority.Approve));
@@ -135,8 +136,8 @@ namespace ue::host
                     return false;
                 }
                 slot.NativeAcquired = true;
-                auto opened = io::NativeExchange::Open(std::move(*acquired), member.Offers,
-                                                       source.Policy);
+                auto opened =
+                    io::NativeExchange::Open(std::move(*acquired), member.Offers, source.Policy);
                 if (!opened)
                 {
                     ObserveError(result, opened.error(), ECode::ActivationFailed,
@@ -148,17 +149,17 @@ namespace ue::host
             else if (member.External)
             {
                 const auto& source = *member.External;
-                auto prepared = process::PreparedProcess::Prepare(*source.Specification,
-                                                                  source.Process);
+                auto prepared =
+                    process::PreparedProcess::Prepare(*source.Specification, source.Process);
                 if (!prepared)
                 {
                     ObserveError(result, prepared.error(), ECode::ActivationFailed,
                                  EPhase::Activation);
                     return false;
                 }
-                auto opened = io::ExternalExchange::Open(
-                    std::move(*prepared), source.Origin, member.Offers, source.Process,
-                    source.Transfer, source.Policy, control);
+                auto opened = io::ExternalExchange::Open(std::move(*prepared), source.Origin,
+                                                         member.Offers, source.Process,
+                                                         source.Transfer, source.Policy, control);
                 if (!opened)
                 {
                     ObserveOpen(result, opened.error());
@@ -213,13 +214,13 @@ namespace ue::host
                 if (!frame)
                     return std::unexpected(frame.error());
                 constexpr information::SConversionPolicy policy{false, true, true, true};
-                return io::AdaptValue(*frame, std::span{leaf.Adapter, 1},
-                                      leaf.Adapter->Selection, output, policy);
+                return io::AdaptValue(*frame, std::span{leaf.Adapter, 1}, leaf.Adapter->Selection,
+                                      output, policy);
             }
             if (member->Native)
             {
-                const auto call = member->Native->Invoke(*leaf.Offer, input, output,
-                                                         leaf.Member->Native->Policy);
+                const auto call =
+                    member->Native->Invoke(*leaf.Offer, input, output, leaf.Member->Native->Policy);
                 if (!call)
                 {
                     if (call.error().Called)
@@ -293,8 +294,8 @@ namespace ue::host
         {
             for (const auto* member : selection.Required())
             {
-                const auto first = std::ranges::find_if(
-                    steps, [&](const SBoundedLeaf& step) { return step.Member == member; });
+                const auto first = std::ranges::find_if(steps, [&](const SBoundedLeaf& step)
+                                                        { return step.Member == member; });
                 result.FailurePosition = static_cast<std::size_t>(first - steps.begin());
                 if (first == steps.end())
                 {
@@ -321,8 +322,7 @@ namespace ue::host
                         result.Fail(ECode::Incompatible, EPhase::Activation);
                         break;
                     }
-                if (result.Code != ECode::Ok ||
-                    !InTime(result, deadline, stop, EPhase::Activation))
+                if (result.Code != ECode::Ok || !InTime(result, deadline, stop, EPhase::Activation))
                     break;
             }
             staging = false;
@@ -350,8 +350,8 @@ namespace ue::host
                     }
                 }
                 dispatchingExternal = member && (member->External || member->Wasm);
-                const auto output = Invoke(step, member, current->Frame(), next->Bytes,
-                                           result, control);
+                const auto output =
+                    Invoke(step, member, current->Frame(), next->Bytes, result, control);
                 dispatchingExternal = false;
                 if (!output)
                 {

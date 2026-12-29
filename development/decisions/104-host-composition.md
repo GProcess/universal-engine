@@ -65,10 +65,21 @@ frame. Preserve one deadline and stop token. Record transport outcomes
 separately from local publication. Release in reverse order and clear
 the final frame length on any failure or unconfirmed cleanup.
 
+## CLI boundary increment
+
+Keep the scalar profile inventory and commands. An independent deployment
+may supply an immutable bounded mixed profile to the same host entry point.
+List its offers and associations without activation. Only explicit trailing
+`--outcome-schema 3` selects bounded invocation or composition. Passive
+validation selects the plan schema from the single parsed document.
+Schema 3 output has its own 16 KiB limit including LF. Serialize only
+closed status vocabulary, observation counters and a successful final
+frame. Do not emit intermediate frames, guest diagnostics or user text.
+Malformed/mixed schemas and the default empty bounded inventory refuse.
+
 ## Outstanding work
 
-Implement exact schema 3 opt-in and output, passive mixed-profile listing
-and CLI integration. Prove scalar
+Prove scalar
 compatibility, mixed-plan reload, uncertainty, redaction and denial controls,
 and paired resource evidence. See the approved proposal for all applicable
 requirements. No official publication or branch deletion is authorized.

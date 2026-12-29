@@ -36,8 +36,9 @@ namespace ue::host
 
     // The owned request is one of two live frame slots. On failure clear
     // its published length; on success retain the final frame after cleanup.
-    [[nodiscard]] SBoundedOutcome
-    RunBounded(const SBoundedProfile& profile, const SBoundedSelection& selection,
-               const SBoundedPlan* plan, SBoundedInput& value, SDeadline deadline,
-               std::stop_token stop = {}) noexcept;
+    [[nodiscard]] SBoundedOutcome RunBounded(const SBoundedProfile& profile,
+                                             const SBoundedSelection& selection,
+                                             const SBoundedPlan* plan, SBoundedInput& value,
+                                             SDeadline deadline,
+                                             std::stop_token stop = {}) noexcept;
 } // namespace ue::host
