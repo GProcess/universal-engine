@@ -567,9 +567,10 @@ namespace ue::host
                 Require(depth <= MaximumExpansionDepth, std::errc::value_too_large);
                 if (index >= Active_.size() || index >= Plan_.Definitions.size())
                     throw std::errc::invalid_argument;
-                Require(!Active_[index]);
+                auto& active = Active_[index];
+                Require(!active);
                 Charge(Activations_, 1);
-                Active_[index] = true;
+                active = true;
                 Reached_[index] = true;
                 const auto& definition = Plan_.Definitions[index];
                 for (std::size_t node = 0; node < definition.Nodes.size(); ++node)
@@ -585,7 +586,7 @@ namespace ue::host
                     else
                         Visit(Find(item.Definition), depth + 1);
                 }
-                Active_[index] = false;
+                active = false;
             }
 
             SBoundedPlan& Plan_;

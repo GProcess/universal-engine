@@ -113,6 +113,14 @@ off the stack and isolate independent parser-return checks. No analyzer
 suppression or review exemption is added. Requalify the exact correction
 before updating the ordinary PR.
 
+The corrected PR candidate passed CI, qualification, distribution,
+sanitizers and all Clang analysis shards. MSVC retained one C28020
+at the final active-state write after recursive expansion. Bind the
+checked array element once before recursion and clear that same stable
+reference afterwards. The fixed array cannot relocate during recursion;
+cycle detection and expansion bounds are unchanged. Requalify without
+suppressing the remaining diagnostic.
+
 ## Outstanding qualification
 
 Prove scalar
