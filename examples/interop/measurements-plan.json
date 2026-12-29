@@ -1,0 +1,101 @@
+{
+  "schema": 2,
+  "plan": {
+    "id": "sample.measurements",
+    "version": "1.0.0"
+  },
+  "entry": "run",
+  "definitions": [
+    {
+      "name": "run",
+      "kind": "sequence",
+      "nodes": [
+        {
+          "name": "validate",
+          "route": "native",
+          "contribution": {
+            "id": "sample.validate_ms",
+            "version": "1.0.0"
+          },
+          "contract": {
+            "id": "sample.validate_ms",
+            "version": "1.0.0"
+          },
+          "inputs": {
+            "input": {
+              "input": "input"
+            }
+          }
+        },
+        {
+          "name": "text",
+          "adapter": {
+            "id": "sample.utf8",
+            "version": "1.0.0",
+            "source": {
+              "semantic": "sample.measurements",
+              "semantic_version": "1.0.0",
+              "representation": "ue.boundary.bytes",
+              "representation_version": "1.0.0"
+            },
+            "target": {
+              "semantic": "sample.measurements",
+              "semantic_version": "1.0.0",
+              "representation": "ue.boundary.utf8",
+              "representation_version": "1.0.0"
+            },
+            "preservation": "lossless"
+          },
+          "inputs": {
+            "input": {
+              "node": "validate",
+              "output": "output"
+            }
+          }
+        },
+        {
+          "name": "parse",
+          "route": "external",
+          "contribution": {
+            "id": "sample.read_ms",
+            "version": "1.0.0"
+          },
+          "contract": {
+            "id": "sample.read_ms",
+            "version": "1.0.0"
+          },
+          "inputs": {
+            "input": {
+              "node": "text",
+              "output": "output"
+            }
+          }
+        },
+        {
+          "name": "group",
+          "route": "wasm",
+          "contribution": {
+            "id": "sample.group",
+            "version": "1.0.0"
+          },
+          "contract": {
+            "id": "sample.grouping",
+            "version": "1.0.0"
+          },
+          "inputs": {
+            "input": {
+              "node": "parse",
+              "output": "output"
+            }
+          }
+        }
+      ],
+      "outputs": {
+        "output": {
+          "node": "group",
+          "output": "output"
+        }
+      }
+    }
+  ]
+}
