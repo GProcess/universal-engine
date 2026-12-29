@@ -42,9 +42,9 @@ namespace
             source[index] = static_cast<std::byte>(index % 256);
         std::array<std::byte, ue::interop::MaximumFrameSize + 1> decoded{};
         std::array<char, host::MaximumBoundedFrameText + 1> encoded{};
-        for (const std::size_t size : {std::size_t{1}, std::size_t{2}, std::size_t{3},
-                                       std::size_t{256}, ue::interop::MaximumFrameSize - 1,
-                                       ue::interop::MaximumFrameSize})
+        for (const std::size_t size :
+             {std::size_t{1}, std::size_t{2}, std::size_t{3}, std::size_t{256},
+              ue::interop::MaximumFrameSize - 1, ue::interop::MaximumFrameSize})
         {
             encoded.fill('!');
             decoded.fill(sentinel);
@@ -71,9 +71,9 @@ namespace
                    "Independent alphabet and padding vectors"))
             return false;
 
-        for (const std::string_view invalid : {"", "A", "AA", "AAA", "AB==", "AAB=", "====",
-                                               "A===", "A=AA", "AAAA====", "AA==AAAA", "AA-_",
-                                               "A A=", "AA=\\n"})
+        for (const std::string_view invalid :
+             {"", "A", "AA", "AAA", "AB==", "AAB=", "====", "A===", "A=AA", "AAAA====", "AA==AAAA",
+              "AA-_", "A A=", "AA=\\n"})
         {
             decoded.fill(sentinel);
             if (!Check(!host::DecodeBoundedFrameText(invalid, decoded) &&
@@ -96,9 +96,9 @@ namespace
 
         std::array<char, 4> aliased{'A', 'A', '=', '='};
         if (!Check(!host::DecodeBoundedFrameText({aliased.data(), aliased.size()},
-                                               std::as_writable_bytes(std::span{aliased})) &&
+                                                 std::as_writable_bytes(std::span{aliased})) &&
                        !host::EncodeBoundedFrameText(std::as_bytes(std::span{aliased}).first(1),
-                                                    aliased) &&
+                                                     aliased) &&
                        std::string_view{aliased.data(), aliased.size()} == "AA==",
                    "Overlapping storage refused"))
             return false;
@@ -733,8 +733,8 @@ int main(int argc, char** argv)
     }
 
     return BoundedEncodingTests() && RequestTests() && CompositionRequestTests() &&
-                   CompositionPlanTests() &&
-                   ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests()
+                   CompositionPlanTests() && ConfigurationTests() && FileTests(argv[1]) &&
+                   EnvironmentTests()
                ? EXIT_SUCCESS
                : EXIT_FAILURE;
 }
