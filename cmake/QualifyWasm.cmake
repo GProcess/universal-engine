@@ -78,4 +78,5 @@ if(host_enabled)
         "-DUE_MODULE_DIGEST=${module_digest}" "-DUE_FIXTURE_DIR=${stage}/host"
         -P "${CMAKE_CURRENT_LIST_DIR}/../tests/BoundedHostMixed.cmake"
         TIMEOUT 180 COMMAND_ERROR_IS_FATAL ANY)
+    include("${CMAKE_CURRENT_LIST_DIR}/QualifyApplications.cmake")
 endif()

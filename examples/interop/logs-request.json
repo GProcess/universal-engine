@@ -1,0 +1,14 @@
+{
+  "schema": 2,
+  "plan": {
+    "id": "sample.logs",
+    "version": "1.0.0"
+  },
+  "inputs": {
+    "input": {
+      "type": "uebf_base64",
+      "value": "VUVCRgABAAAAAABbAAsAEQAAAAEAAAAAAAAAAAAAAAEAAAAAAAAAAHNhbXBsZS5sb2dzdWUuYm91bmRhcnkuYnl0ZXNXQVJOCWZpcnN0CkVSUk9SCXNlY29uZApXQVJOCXRoaXJkCg=="
+    }
+  },
+  "timeout_ms": 15000
+}

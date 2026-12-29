@@ -324,3 +324,32 @@ if(BUILD_TESTING OR UE_BUILD_BENCHMARKS)
             UE_CAPACITY_ALLOCATIONS UE_ALLOCATION_FAILURE_INJECTION)
     endif()
 endif()
+
+# Native validation needs no Rust tools. Only the explicit trial stages applications.
+if(BUILD_TESTING)
+    add_library(ue_application_validator STATIC EXCLUDE_FROM_ALL examples/interop/Validate.cpp)
+    target_link_libraries(ue_application_validator PRIVATE ue::core)
+    add_executable(ue_application_validator_tests tests/interop/ApplicationValidatorTests.cpp)
+    target_link_libraries(ue_application_validator_tests PRIVATE ue_application_validator ue::core)
+    ue_enable_warnings(ue_application_validator_tests)
+    add_test(NAME ue.application_validator COMMAND ue_application_validator_tests)
+    add_library(ue_application_profile STATIC EXCLUDE_FROM_ALL examples/interop/Deployment.cpp)
+    target_compile_definitions(ue_application_profile PRIVATE
+        UE_APPLICATION_STAGE="${CMAKE_CURRENT_BINARY_DIR}/applications"
+        UE_APPLICATION_SUFFIX="${CMAKE_EXECUTABLE_SUFFIX}")
+    target_link_libraries(ue_application_profile PUBLIC ue_host_support ue_application_validator)
+    add_executable(ue_applications EXCLUDE_FROM_ALL examples/interop/Main.cpp)
+    target_link_libraries(ue_applications PRIVATE ue_application_profile)
+    add_executable(ue_application_timing EXCLUDE_FROM_ALL benchmarks/ApplicationBenchmarks.cpp)
+    add_executable(ue_application_tracking EXCLUDE_FROM_ALL benchmarks/ApplicationBenchmarks.cpp
+        benchmarks/AllocationTracking.cpp)
+    target_compile_definitions(ue_application_tracking PRIVATE UE_ALLOCATION_FAILURE_INJECTION=1)
+    target_link_libraries(ue_application_timing PRIVATE ue_application_profile)
+    target_link_libraries(ue_application_tracking PRIVATE ue_application_profile)
+    foreach(target IN ITEMS ue_application_validator ue_application_profile ue_applications
+            ue_application_timing ue_application_tracking)
+        ue_enable_warnings(${target})
+        set_target_properties(${target} PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION OFF INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
+    endforeach()
+endif()

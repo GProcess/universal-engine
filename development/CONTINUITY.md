@@ -88,9 +88,16 @@ on 2026-12-29. [Task 102](decisions/102-bounded-exchange.md)
 [qualified and closed](https://github.com/GProcess/universal-engine/pull/143#issuecomment-8182616405)
 at `379b4b9e4836ee60335242284202e8d48a3642fb`. The maintainer approved
 [WA-103-01 through WA-103-05](https://github.com/GProcess/universal-engine/pull/143#issuecomment-8182461510)
-on 2026-12-29. See [Task 103](decisions/103-optional-wasm.md) and its
-branch or PR for optional WebAssembly qualification. Task 104 requires
-both routes and separate host and composition decisions.
+on 2026-12-29. [Task 103](decisions/103-optional-wasm.md)
+[qualified and closed](https://github.com/GProcess/universal-engine/pull/144#issuecomment-8184716824)
+at `a7c9daabf81beb29266dcb65d69ce4ec71d3d9a9`. The maintainer approved
+[HC-104-01–05](https://github.com/GProcess/universal-engine/pull/144#issuecomment-8184913522).
+[Task 104](decisions/104-host-composition.md)
+[qualified and closed](https://github.com/GProcess/universal-engine/pull/145#issuecomment-8193077912)
+at `e3fd0351897898a8218d9e3c76a2d4b3ada7c4a8`. The maintainer approved
+[RA-105-01–04](https://github.com/GProcess/universal-engine/pull/145#issuecomment-8192827282)
+on 2026-12-29. See [Task 105](decisions/105-representative-applications.md)
+and its branch or PR for the representative applications and qualification.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

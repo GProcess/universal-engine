@@ -1,0 +1,14 @@
+{
+  "schema": 2,
+  "plan": {
+    "id": "sample.measurements",
+    "version": "1.0.0"
+  },
+  "inputs": {
+    "input": {
+      "type": "uebf_base64",
+      "value": "VUVCRgABAAAAAABWABMAEQAAAAEAAAAAAAAAAAAAAAEAAAAAAAAAAHNhbXBsZS5tZWFzdXJlbWVudHN1ZS5ib3VuZGFyeS5ieXRlc0EJMTIJbXMKQgkzCW1zCkEJOAltcwo="
+    }
+  },
+  "timeout_ms": 15000
+}
