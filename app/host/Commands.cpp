@@ -703,7 +703,8 @@ namespace
         {
             auto request = ParseBoundedCompositionRequest(*bytes);
             if (!request)
-                return BoundedRefusal(command, DocumentError(request.error(), ECode::InvalidRequest),
+                return BoundedRefusal(command,
+                                      DocumentError(request.error(), ECode::InvalidRequest),
                                       EPhase::Request);
             const auto deadline = makeDeadline(request->TimeoutMs);
             if (!deadline)

@@ -41,13 +41,16 @@ namespace
     bool BoundedEncodingTests()
     {
         constexpr std::byte sentinel{0xa5};
-        const auto sourceStorage = std::make_unique<std::array<std::byte, ue::interop::MaximumFrameSize + 1>>();
+        const auto sourceStorage =
+            std::make_unique<std::array<std::byte, ue::interop::MaximumFrameSize + 1>>();
         auto& source = *sourceStorage;
         for (std::size_t index = 0; index < source.size(); ++index)
             source[index] = static_cast<std::byte>(index % 256);
-        const auto decodedStorage = std::make_unique<std::array<std::byte, ue::interop::MaximumFrameSize + 1>>();
+        const auto decodedStorage =
+            std::make_unique<std::array<std::byte, ue::interop::MaximumFrameSize + 1>>();
         auto& decoded = *decodedStorage;
-        const auto encodedStorage = std::make_unique<std::array<char, host::MaximumBoundedFrameText + 1>>();
+        const auto encodedStorage =
+            std::make_unique<std::array<char, host::MaximumBoundedFrameText + 1>>();
         auto& encoded = *encodedStorage;
         for (const std::size_t size :
              {std::size_t{1}, std::size_t{2}, std::size_t{3}, std::size_t{256},
@@ -170,12 +173,14 @@ namespace
 
     bool BoundedRequestTests()
     {
-        const auto payloadStorage = std::make_unique<std::array<std::byte, ue::interop::MaximumValueSize>>();
+        const auto payloadStorage =
+            std::make_unique<std::array<std::byte, ue::interop::MaximumValueSize>>();
         auto& payload = *payloadStorage;
         payload.back() = std::byte{0xff};
         constexpr ue::interop::SExpectedValue association{
             "sample.input", {1, 0, 0}, ue::interop::ERepresentation::Bytes, {1, 0, 0}};
-        const auto frameStorage = std::make_unique<std::array<std::byte, ue::interop::MaximumFrameSize>>();
+        const auto frameStorage =
+            std::make_unique<std::array<std::byte, ue::interop::MaximumFrameSize>>();
         auto& frame = *frameStorage;
         const auto size = ue::interop::EncodeValue(
             {association.SemanticId, ue::boundary::BytesRepresentation, association.SemanticVersion,
@@ -183,7 +188,8 @@ namespace
             association, frame);
         if (!Check(size.has_value(), "Create a full-size payload frame"))
             return false;
-        const auto encodedStorage = std::make_unique<std::array<char, host::MaximumBoundedFrameText>>();
+        const auto encodedStorage =
+            std::make_unique<std::array<char, host::MaximumBoundedFrameText>>();
         auto& encoded = *encodedStorage;
         const auto textSize = host::EncodeBoundedFrameText(std::span{frame}.first(*size), encoded);
         if (!Check(textSize.has_value(), "Encode request frame"))
@@ -227,7 +233,7 @@ namespace
                 !BoundedRequestAccepted(replace(source, R"("route":"external",)", "")) &&
                 !BoundedRequestAccepted(replace(source, "external", "automatic")) &&
                 !BoundedRequestAccepted(replace(source, R"("route":"external",)",
-                                                   R"("route":"native","route":"external",)")) &&
+                                                R"("route":"native","route":"external",)")) &&
                 !BoundedRequestAccepted(replace(source, "uebf_base64", "uint64")) &&
                 !BoundedRequestAccepted(replace(source, "60000", "60001")) &&
                 !BoundedRequestAccepted(replace(source, "60000", "0")) &&
@@ -235,8 +241,7 @@ namespace
                     replace(source, std::string_view{encoded.data(), *textSize}, "AA==")) &&
                 !BoundedCompositionAccepted(
                     replace(composition, R"("schema":2)", R"("schema":2,"route":"native")")) &&
-                !BoundedCompositionAccepted(
-                    replace(composition, R"("schema":2)", R"("schema":1)")),
+                !BoundedCompositionAccepted(replace(composition, R"("schema":2)", R"("schema":1)")),
             "Bounded grammar refuses mixed schemas, malformed frames, duplicate and absent fields");
     }
 
