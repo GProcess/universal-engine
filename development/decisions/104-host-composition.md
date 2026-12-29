@@ -22,9 +22,21 @@ sizes, malformed encodings, unused bits, overlapping storage, atomic refusal
 and exact traffic and operation ceilings. These are intended controls, not
 a claim of successful execution.
 
+## Request grammar increment
+
+Reuse the existing text-only SAX reader and exact document limits. Schema 2
+invocation requires an explicit `route` (native, external or wasm), the
+existing contribution and contract identity/version objects, one input of
+type `uebf_base64` and the existing timeout field. A schema 2 composition
+request instead selects the exact plan identity/version and has no route
+field. Both own the decoded frame bytes. Structural frame and payload bounds
+are checked during parsing; association, representation version and authority
+must still be checked against the selected deployment. No CLI command uses
+this grammar yet. Keep schema 1 strict and unchanged.
+
 ## Outstanding work
 
-Implement strict schema 2 request and plan parsing, exact schema 3 opt-in
+Implement strict schema 2 plan parsing, exact schema 3 opt-in
 and output, passive mixed-profile discovery and typed plan preflight.
 Bind all required routes and adapters explicitly; stage and retain admitted
 sessions, preserve live authority, one deadline and cancellation, and

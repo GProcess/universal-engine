@@ -14,6 +14,7 @@
 #pragma warning(pop)
 #endif
 
+#include "BoundedRequest.hpp"
 #include "CompositionRequest.hpp"
 #include "DocumentLexical.hpp"
 #include "Request.hpp"
@@ -120,6 +121,7 @@ namespace ue::host
             ContributionVersion,
             ContractId,
             ContractVersion,
+            Route,
             Plan,
             PlanId,
             PlanVersion,
@@ -139,6 +141,7 @@ namespace ue::host
             {EField::Config, "limits", EField::Limits},
             {EField::Limits, "max_contributions", EField::Maximum},
             {EField::Request, "schema", EField::Schema},
+            {EField::Request, "route", EField::Route},
             {EField::Request, "contribution", EField::Contribution},
             {EField::Request, "contract", EField::Contract},
             {EField::Request, "inputs", EField::Inputs},
@@ -161,8 +164,9 @@ namespace ue::host
         class DocumentSax final : public detail::DocumentHandler
         {
         public:
-            DocumentSax(SRequest* request, SCompositionRequest* composition) noexcept
-                : Request_(request), Composition_(composition),
+            DocumentSax(SRequest* request, SCompositionRequest* composition,
+                        SBoundedInput* bounded, EBoundedRoute* route) noexcept
+                : Request_(request), Composition_(composition), Bounded_(bounded), Route_(route),
                   Pending_(composition ? EField::CompositionRequest
                            : request   ? EField::Request
                                        : EField::Config)
@@ -184,7 +188,7 @@ namespace ue::host
                 switch (std::exchange(Pending_, EField::None))
                 {
                 case EField::Schema:
-                    return value == 1;
+                    return value == (Bounded_ ? 2U : 1U);
                 case EField::Maximum:
                     if (value < 1 || value > MaximumContributions)
                         return false;
@@ -221,9 +225,34 @@ namespace ue::host
                     return Composition_ && Identifier(text, Composition_->Plan);
                 case EField::PlanVersion:
                     return Composition_ && Version(text, Composition_->PlanVersion);
+                case EField::Route:
+                    if (!Route_)
+                        return false;
+                    if (text == "native")
+                        *Route_ = EBoundedRoute::Native;
+                    else if (text == "external")
+                        *Route_ = EBoundedRoute::External;
+                    else if (text == "wasm")
+                        *Route_ = EBoundedRoute::Wasm;
+                    else
+                        return false;
+                    return true;
                 case EField::Type:
-                    return text == "uint64";
+                    return text == (Bounded_ ? "uebf_base64" : "uint64");
                 case EField::Value:
+                    if (Bounded_)
+                    {
+                        const auto decoded = DecodeBoundedFrameText(text, Bounded_->Bytes);
+                        if (!decoded)
+                            return false;
+                        const auto frame = boundary::DecodeFrame(
+                            std::span{Bounded_->Bytes}.first(*decoded),
+                            interop::MaximumFrameSize - boundary::FrameHeaderSize);
+                        if (!frame || frame->Payload.size() > interop::MaximumValueSize)
+                            return false;
+                        Bounded_->Size = *decoded;
+                        return true;
+                    }
                     return Decimal(text, Request_ ? Request_->Input : Composition_->Input);
                 default:
                     return false;
@@ -251,6 +280,8 @@ namespace ue::host
                 for (const auto& field : Fields)
                     if (field.Parent == Stack_[Depth_ - 1] && name == field.Name)
                     {
+                        if (field.Field == EField::Route && !Route_)
+                            return false;
                         auto& seen = Seen_[static_cast<std::size_t>(field.Field)];
                         if (seen)
                             return false;
@@ -269,6 +300,7 @@ namespace ue::host
                 for (const auto& field : Fields)
                     if (field.Parent == parent && field.Field != EField::Limits &&
                         field.Field != EField::Maximum &&
+                        (field.Field != EField::Route || Route_) &&
                         !Seen_[static_cast<std::size_t>(field.Field)])
                         return false;
                 return true;
@@ -290,6 +322,8 @@ namespace ue::host
             }
             SRequest* Request_;
             SCompositionRequest* Composition_;
+            SBoundedInput* Bounded_;
+            EBoundedRoute* Route_;
             EField Pending_;
             std::array<EField, MaximumDocumentDepth> Stack_{};
             std::array<bool, static_cast<std::size_t>(EField::Count)> Seen_{};
@@ -299,7 +333,9 @@ namespace ue::host
         };
 
         TResult<std::size_t> Parse(std::string_view bytes, SRequest* request,
-                                   SCompositionRequest* composition = nullptr) noexcept
+                                   SCompositionRequest* composition = nullptr,
+                                   SBoundedInput* bounded = nullptr,
+                                   EBoundedRoute* route = nullptr) noexcept
         {
             if (bytes.size() > MaximumDocumentBytes)
                 return std::unexpected(std::make_error_code(std::errc::file_too_large));
@@ -310,7 +346,7 @@ namespace ue::host
                 return std::unexpected(invalid);
             try
             {
-                DocumentSax sax{request, composition};
+                DocumentSax sax{request, composition, bounded, route};
                 if (!detail::ParseJson(bytes, sax) || !sax.Complete())
                     return std::unexpected(invalid);
                 return sax.Maximum();
@@ -354,6 +390,32 @@ namespace ue::host
         SCompositionRequest request;
         if (const auto parsed = Parse(bytes, nullptr, &request); !parsed)
             return std::unexpected(parsed.error());
+        return request;
+    }
+    TResult<SBoundedRequest> ParseBoundedRequest(std::string_view bytes) noexcept
+    {
+        SRequest fields;
+        SBoundedRequest request;
+        if (const auto parsed = Parse(bytes, &fields, nullptr, &request.Input, &request.Route);
+            !parsed)
+            return std::unexpected(parsed.error());
+        request.Contribution = std::move(fields.Contribution);
+        request.ContributionVersion = fields.ContributionVersion;
+        request.Contract = std::move(fields.Contract);
+        request.ContractVersion = fields.ContractVersion;
+        request.TimeoutMs = fields.TimeoutMs;
+        return request;
+    }
+
+    TResult<SBoundedCompositionRequest> ParseBoundedCompositionRequest(std::string_view bytes) noexcept
+    {
+        SCompositionRequest fields;
+        SBoundedCompositionRequest request;
+        if (const auto parsed = Parse(bytes, nullptr, &fields, &request.Input); !parsed)
+            return std::unexpected(parsed.error());
+        request.Plan = std::move(fields.Plan);
+        request.PlanVersion = fields.PlanVersion;
+        request.TimeoutMs = fields.TimeoutMs;
         return request;
     }
 } // namespace ue::host

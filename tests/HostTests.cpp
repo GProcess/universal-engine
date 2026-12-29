@@ -1,4 +1,5 @@
 #include "../app/host/BoundedEncoding.hpp"
+#include "../app/host/BoundedRequest.hpp"
 #include "../app/host/CompositionPlan.hpp"
 #include "../app/host/CompositionRequest.hpp"
 #include "../app/host/Configuration.hpp"
@@ -129,6 +130,84 @@ namespace
                          operations.Operations() == host::MaximumBoundedOperations &&
                          operations.Bytes() == 2 * host::MaximumBoundedOperations,
                      "Exact expanded operation ceiling");
+    }
+
+    bool BoundedRequestTests()
+    {
+        std::array<std::byte, ue::interop::MaximumValueSize> payload{};
+        payload.back() = std::byte{0xff};
+        constexpr ue::interop::SExpectedValue association{
+            "sample.input", {1, 0, 0}, ue::interop::ERepresentation::Bytes, {1, 0, 0}};
+        std::array<std::byte, ue::interop::MaximumFrameSize> frame{};
+        const auto size = ue::interop::EncodeValue(
+            {association.SemanticId, ue::boundary::BytesRepresentation, association.SemanticVersion,
+             association.RepresentationVersion, payload},
+            association, frame);
+        if (!Check(size.has_value(), "Create a full-size payload frame"))
+            return false;
+        std::array<char, host::MaximumBoundedFrameText> encoded{};
+        const auto textSize = host::EncodeBoundedFrameText(std::span{frame}.first(*size), encoded);
+        if (!Check(textSize.has_value(), "Encode request frame"))
+            return false;
+
+        const std::string input =
+            R"("inputs":{"input":{"type":"uebf_base64","value":")" +
+            std::string{encoded.data(), *textSize} + R"("}},"timeout_ms":60000})";
+        const std::string source =
+            R"({"schema":2,"route":"external","contribution":{"id":"demo.exchange","version":"1.0.0"},)"
+            R"("contract":{"id":"demo.contract","version":"1.0.0"},)" +
+            input;
+        const auto replace = [](std::string value, std::string_view from, std::string_view to)
+        {
+            value.replace(value.find(from), from.size(), to);
+            return value;
+        };
+        auto parsed = host::ParseBoundedRequest(source);
+        if (!Check(parsed && parsed->Route == host::EBoundedRoute::External &&
+                       parsed->Contribution.Text() == "demo.exchange" &&
+                       parsed->Contract.Text() == "demo.contract" && parsed->TimeoutMs == 60000 &&
+                       std::ranges::equal(parsed->Input.Frame(), std::span{frame}.first(*size)) &&
+                       ue::interop::InspectValue(parsed->Input.Frame(), association),
+                   "Owned bounded invocation request and exact bytes"))
+            return false;
+
+        const auto native = host::ParseBoundedRequest(replace(source, "external", "native"));
+        const auto wasm = host::ParseBoundedRequest(replace(source, "external", "wasm"));
+        if (!Check(native && native->Route == host::EBoundedRoute::Native && wasm &&
+                       wasm->Route == host::EBoundedRoute::Wasm,
+                   "Explicit route alternatives"))
+            return false;
+
+        const std::string composition = R"({"schema":2,"plan":{"id":"demo.plan","version":"1.0.0"},)" +
+                                        input;
+        auto run = host::ParseBoundedCompositionRequest(composition);
+        if (!Check(run && run->Plan.Text() == "demo.plan" && run->TimeoutMs == 60000 &&
+                       std::ranges::equal(run->Input.Frame(), std::span{frame}.first(*size)),
+                   "Owned bounded composition request"))
+            return false;
+
+        auto padded = source;
+        padded.resize(host::MaximumDocumentBytes, ' ');
+        const std::string rawNul = source + '\0';
+        return Check(
+            host::ParseBoundedRequest(padded) && !host::ParseBoundedRequest(padded + " ") &&
+                !host::ParseBoundedRequest(rawNul) && !host::ParseBoundedRequest(source + "{}") &&
+                !host::ParseRequest(source) && !host::ParseCompositionRequest(composition) &&
+                !host::ParseBoundedRequest(replace(source, R"("schema":2)", R"("schema":1)")) &&
+                !host::ParseBoundedRequest(replace(source, R"("route":"external",)", "")) &&
+                !host::ParseBoundedRequest(replace(source, "external", "automatic")) &&
+                !host::ParseBoundedRequest(
+                    replace(source, R"("route":"external",)", R"("route":"native","route":"external",)")) &&
+                !host::ParseBoundedRequest(replace(source, "uebf_base64", "uint64")) &&
+                !host::ParseBoundedRequest(replace(source, "60000", "60001")) &&
+                !host::ParseBoundedRequest(replace(source, "60000", "0")) &&
+                !host::ParseBoundedRequest(
+                    replace(source, std::string_view{encoded.data(), *textSize}, "AA==")) &&
+                !host::ParseBoundedCompositionRequest(
+                    replace(composition, R"("schema":2)", R"("schema":2,"route":"native")")) &&
+                !host::ParseBoundedCompositionRequest(
+                    replace(composition, R"("schema":2)", R"("schema":1)")),
+            "Bounded grammar refuses mixed schemas, malformed frames, duplicate and absent fields");
     }
 
     bool RequestTests()
@@ -732,7 +811,8 @@ int main(int argc, char** argv)
         return EXIT_FAILURE;
     }
 
-    return BoundedEncodingTests() && RequestTests() && CompositionRequestTests() &&
+    return BoundedEncodingTests() && BoundedRequestTests() && RequestTests() &&
+                   CompositionRequestTests() &&
                    CompositionPlanTests() && ConfigurationTests() && FileTests(argv[1]) &&
                    EnvironmentTests()
                ? EXIT_SUCCESS
