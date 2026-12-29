@@ -1,3 +1,4 @@
+#include "../app/host/BoundedEncoding.hpp"
 #include "../app/host/CompositionPlan.hpp"
 #include "../app/host/CompositionRequest.hpp"
 #include "../app/host/Configuration.hpp"
@@ -12,6 +13,7 @@
 #include <ue/contributions/ContributionView.hpp>
 #include <ue/information/Identity.hpp>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdlib>
@@ -31,6 +33,103 @@ namespace
     namespace information = ue::information;
     namespace contributions = ue::contributions;
     using ue::tests::Check;
+
+    bool BoundedEncodingTests()
+    {
+        constexpr std::byte sentinel{0xa5};
+        std::array<std::byte, ue::interop::MaximumFrameSize + 1> source{};
+        for (std::size_t index = 0; index < source.size(); ++index)
+            source[index] = static_cast<std::byte>(index % 256);
+        std::array<std::byte, ue::interop::MaximumFrameSize + 1> decoded{};
+        std::array<char, host::MaximumBoundedFrameText + 1> encoded{};
+        for (const std::size_t size : {std::size_t{1}, std::size_t{2}, std::size_t{3},
+                                       std::size_t{256}, ue::interop::MaximumFrameSize - 1,
+                                       ue::interop::MaximumFrameSize})
+        {
+            encoded.fill('!');
+            decoded.fill(sentinel);
+            const auto input = std::span{source}.first(size);
+            const auto textSize = host::EncodeBoundedFrameText(input, encoded);
+            if (!Check(textSize == 4 * ((size + 2) / 3) && encoded[*textSize] == '!',
+                       "Bounded encoding size and untouched tail"))
+                return false;
+            const std::string_view text{encoded.data(), *textSize};
+            if (!Check(host::DecodeBoundedFrameText(text, decoded) == size &&
+                           std::ranges::equal(input, std::span{decoded}.first(size)) &&
+                           decoded[size] == sentinel,
+                       "Exact bounded round trip and untouched tail"))
+                return false;
+        }
+
+        constexpr std::array golden{std::byte{0xfb}, std::byte{0xff}, std::byte{0xef}};
+        if (!Check(host::EncodeBoundedFrameText(golden, encoded) == 4 &&
+                       std::string_view{encoded.data(), 4} == "+//v" &&
+                       host::DecodeBoundedFrameText("AA==", decoded) == 1 &&
+                       decoded[0] == std::byte{0} &&
+                       host::DecodeBoundedFrameText("AAE=", decoded) == 2 &&
+                       decoded[0] == std::byte{0} && decoded[1] == std::byte{1},
+                   "Independent alphabet and padding vectors"))
+            return false;
+
+        for (const std::string_view invalid : {"", "A", "AA", "AAA", "AB==", "AAB=", "====",
+                                               "A===", "A=AA", "AAAA====", "AA==AAAA", "AA-_",
+                                               "A A=", "AA=\\n"})
+        {
+            decoded.fill(sentinel);
+            if (!Check(!host::DecodeBoundedFrameText(invalid, decoded) &&
+                           std::ranges::all_of(decoded, [](auto byte) { return byte == sentinel; }),
+                       "Noncanonical encoding refused without publication"))
+                return false;
+        }
+        decoded.fill(sentinel);
+        encoded.fill('!');
+        const std::string oversized(host::MaximumBoundedFrameText + 4, 'A');
+        if (!Check(!host::DecodeBoundedFrameText(oversized, decoded) &&
+                       !host::DecodeBoundedFrameText("AAAA", std::span{decoded}.first(2)) &&
+                       std::ranges::all_of(decoded, [](auto byte) { return byte == sentinel; }) &&
+                       !host::EncodeBoundedFrameText(source, encoded) &&
+                       !host::EncodeBoundedFrameText({}, encoded) &&
+                       !host::EncodeBoundedFrameText(golden, std::span{encoded}.first(3)) &&
+                       std::ranges::all_of(encoded, [](auto value) { return value == '!'; }),
+                   "Capacity refusal is atomic"))
+            return false;
+
+        std::array<char, 4> aliased{'A', 'A', '=', '='};
+        if (!Check(!host::DecodeBoundedFrameText({aliased.data(), aliased.size()},
+                                               std::as_writable_bytes(std::span{aliased})) &&
+                       !host::EncodeBoundedFrameText(std::as_bytes(std::span{aliased}).first(1),
+                                                    aliased) &&
+                       std::string_view{aliased.data(), aliased.size()} == "AA==",
+                   "Overlapping storage refused"))
+            return false;
+
+        host::BoundedTraffic traffic;
+        constexpr auto frame = ue::interop::MaximumFrameSize;
+        for (std::size_t index = 0; index < 59; ++index)
+            if (!Check(traffic.Charge(frame, frame), "Maximum frame pair within budget"))
+                return false;
+        if (!Check(!traffic.Charge(frame, frame) && traffic.Operations() == 59 &&
+                       traffic.Bytes() == 118 * frame && !traffic.Charge(0, 1) &&
+                       !traffic.Charge(frame + 1, 1) &&
+                       !traffic.Charge(std::numeric_limits<std::size_t>::max(), 1),
+                   "Traffic and size refusal preserve counters"))
+            return false;
+
+        const auto remaining = host::MaximumBoundedTraffic - traffic.Bytes();
+        if (!Check(traffic.Charge(remaining / 2, remaining - remaining / 2) &&
+                       traffic.Bytes() == host::MaximumBoundedTraffic && !traffic.Charge(1, 1),
+                   "Exact cumulative byte ceiling"))
+            return false;
+
+        host::BoundedTraffic operations;
+        for (std::size_t index = 0; index < host::MaximumBoundedOperations; ++index)
+            if (!Check(operations.Charge(1, 1), "Expanded operation within budget"))
+                return false;
+        return Check(!operations.Charge(1, 1) &&
+                         operations.Operations() == host::MaximumBoundedOperations &&
+                         operations.Bytes() == 2 * host::MaximumBoundedOperations,
+                     "Exact expanded operation ceiling");
+    }
 
     bool RequestTests()
     {
@@ -633,7 +732,8 @@ int main(int argc, char** argv)
         return EXIT_FAILURE;
     }
 
-    return RequestTests() && CompositionRequestTests() && CompositionPlanTests() &&
+    return BoundedEncodingTests() && RequestTests() && CompositionRequestTests() &&
+                   CompositionPlanTests() &&
                    ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests()
                ? EXIT_SUCCESS
                : EXIT_FAILURE;
