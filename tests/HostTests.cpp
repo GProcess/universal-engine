@@ -248,11 +248,13 @@ namespace
             R"("outputs":{"output":{"node":"one","output":"output"}}})";
         const auto conversion = host::ParseBoundedPlan(prefix + adapter + "]}");
         if (!Check(conversion && conversion->Sites.size() == 1 &&
-                       conversion->Definitions[0].Nodes[0].Adapter->Source.Semantic == "sample.input",
+                       conversion->Definitions[0].Nodes[0].Adapter->Source.Semantic ==
+                           "sample.input",
                    "Explicit adapter with owned endpoints"))
             return false;
         const auto cycle = replace(first, R"("definition":"leaf")", R"("definition":"main")");
-        const auto bypass = replace(first, R"("node":"one","output":"output")", R"("input":"input")");
+        const auto bypass =
+            replace(first, R"("node":"one","output":"output")", R"("input":"input")");
         const auto missing = replace(first, R"("definition":"leaf")", R"("definition":"absent")");
         const auto lossy = replace(adapter, "lossless", "lossy");
         if (!Check(!host::ParseBoundedPlan(prefix + cycle + "," + leaf + "]}") &&
@@ -883,9 +885,8 @@ int main(int argc, char** argv)
     }
 
     return BoundedEncodingTests() && BoundedRequestTests() && BoundedPlanTests() &&
-                   RequestTests() &&
-                   CompositionRequestTests() && CompositionPlanTests() && ConfigurationTests() &&
-                   FileTests(argv[1]) && EnvironmentTests()
+                   RequestTests() && CompositionRequestTests() && CompositionPlanTests() &&
+                   ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests()
                ? EXIT_SUCCESS
                : EXIT_FAILURE;
 }

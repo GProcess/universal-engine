@@ -451,7 +451,8 @@ namespace ue::host
 
         SBoundedAssociation Association(const SField& value, SParseBudget& budget)
         {
-            Object(value, {"semantic", "semantic_version", "representation", "representation_version"});
+            Object(value,
+                   {"semantic", "semantic_version", "representation", "representation_version"});
             SBoundedAssociation result;
             const auto semantic = Text(value.At("semantic"));
             Require(boundary::detail::ValidIdentity(semantic));
@@ -606,7 +607,8 @@ namespace ue::host
             for (const auto& value : definitions)
             {
                 auto definition = BoundedDefinition(value, budget);
-                Require(!std::ranges::any_of(plan.Definitions, [&](const SBoundedDefinition& previous)
+                Require(!std::ranges::any_of(plan.Definitions,
+                                             [&](const SBoundedDefinition& previous)
                                              { return previous.Name == definition.Name; }));
                 plan.Definitions.push_back(std::move(definition));
             }
