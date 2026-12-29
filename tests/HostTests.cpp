@@ -150,9 +150,9 @@ namespace
         if (!Check(textSize.has_value(), "Encode request frame"))
             return false;
 
-        const std::string input =
-            R"("inputs":{"input":{"type":"uebf_base64","value":")" +
-            std::string{encoded.data(), *textSize} + R"("}},"timeout_ms":60000})";
+        const std::string input = R"("inputs":{"input":{"type":"uebf_base64","value":")" +
+                                  std::string{encoded.data(), *textSize} +
+                                  R"("}},"timeout_ms":60000})";
         const std::string source =
             R"({"schema":2,"route":"external","contribution":{"id":"demo.exchange","version":"1.0.0"},)"
             R"("contract":{"id":"demo.contract","version":"1.0.0"},)" +
@@ -178,8 +178,8 @@ namespace
                    "Explicit route alternatives"))
             return false;
 
-        const std::string composition = R"({"schema":2,"plan":{"id":"demo.plan","version":"1.0.0"},)" +
-                                        input;
+        const std::string composition =
+            R"({"schema":2,"plan":{"id":"demo.plan","version":"1.0.0"},)" + input;
         auto run = host::ParseBoundedCompositionRequest(composition);
         if (!Check(run && run->Plan.Text() == "demo.plan" && run->TimeoutMs == 60000 &&
                        std::ranges::equal(run->Input.Frame(), std::span{frame}.first(*size)),
@@ -196,8 +196,8 @@ namespace
                 !host::ParseBoundedRequest(replace(source, R"("schema":2)", R"("schema":1)")) &&
                 !host::ParseBoundedRequest(replace(source, R"("route":"external",)", "")) &&
                 !host::ParseBoundedRequest(replace(source, "external", "automatic")) &&
-                !host::ParseBoundedRequest(
-                    replace(source, R"("route":"external",)", R"("route":"native","route":"external",)")) &&
+                !host::ParseBoundedRequest(replace(source, R"("route":"external",)",
+                                                   R"("route":"native","route":"external",)")) &&
                 !host::ParseBoundedRequest(replace(source, "uebf_base64", "uint64")) &&
                 !host::ParseBoundedRequest(replace(source, "60000", "60001")) &&
                 !host::ParseBoundedRequest(replace(source, "60000", "0")) &&
@@ -812,9 +812,8 @@ int main(int argc, char** argv)
     }
 
     return BoundedEncodingTests() && BoundedRequestTests() && RequestTests() &&
-                   CompositionRequestTests() &&
-                   CompositionPlanTests() && ConfigurationTests() && FileTests(argv[1]) &&
-                   EnvironmentTests()
+                   CompositionRequestTests() && CompositionPlanTests() && ConfigurationTests() &&
+                   FileTests(argv[1]) && EnvironmentTests()
                ? EXIT_SUCCESS
                : EXIT_FAILURE;
 }

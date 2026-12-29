@@ -164,8 +164,8 @@ namespace ue::host
         class DocumentSax final : public detail::DocumentHandler
         {
         public:
-            DocumentSax(SRequest* request, SCompositionRequest* composition,
-                        SBoundedInput* bounded, EBoundedRoute* route) noexcept
+            DocumentSax(SRequest* request, SCompositionRequest* composition, SBoundedInput* bounded,
+                        EBoundedRoute* route) noexcept
                 : Request_(request), Composition_(composition), Bounded_(bounded), Route_(route),
                   Pending_(composition ? EField::CompositionRequest
                            : request   ? EField::Request
@@ -407,7 +407,8 @@ namespace ue::host
         return request;
     }
 
-    TResult<SBoundedCompositionRequest> ParseBoundedCompositionRequest(std::string_view bytes) noexcept
+    TResult<SBoundedCompositionRequest>
+    ParseBoundedCompositionRequest(std::string_view bytes) noexcept
     {
         SCompositionRequest fields;
         SBoundedCompositionRequest request;
