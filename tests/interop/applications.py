@@ -8,6 +8,8 @@ import struct
 import subprocess
 import sys
 import tempfile
+from statistics import median
+from time import perf_counter_ns
 
 ROOT = Path(__file__).resolve().parents[2] / "examples/interop"
 VERSION = struct.pack(">III", 1, 0, 0)
@@ -138,8 +140,86 @@ def exercise(directory, domain, reference):
             compose(raw, failure=2)
 
 
+def process_sample(arguments):
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes.wintypes import HANDLE, FILETIME
+    else:
+        import resource
+
+        def cpu():
+            usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+            return round((usage.ru_utime + usage.ru_stime) * 1e9)
+
+        before = cpu()
+
+    start = perf_counter_ns()
+    with subprocess.Popen([HOST, *arguments], stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE) as process:
+        raw, error = process.communicate(timeout=30)
+        wall = perf_counter_ns() - start
+        require(not error and process.returncode == 0)
+        if sys.platform == "win32":
+            times = [FILETIME() for _ in range(4)]
+            require(ctypes.windll.kernel32.GetProcessTimes(
+                HANDLE(int(process._handle)), *(ctypes.byref(t) for t in times)))
+            spent = 100 * sum((t.dwHighDateTime << 32) + t.dwLowDateTime for t in times[2:])
+        else:
+            spent = cpu() - before
+    result = json.loads(raw)
+    require(result["schema"] == 3 and result["ok"])
+    return result, wall, spent
+
+
+def journeys(directory, domain):
+    plan = ROOT / (domain + "-plan.json")
+    request = json.loads((ROOT / (domain + "-request.json")).read_bytes())
+    path = directory / (domain + ".json")
+    target = directory / "private-marker"
+    target.write_bytes(b"before")
+    target.write_bytes(b"control")
+    require(target.read_bytes() == b"control")
+    path.write_text(json.dumps(dict(request, target=str(target))), encoding="utf-8")
+    arguments = ["--plan", plan, "--request", path, "--outcome-schema", "3"]
+    inventory = set(directory.iterdir())
+    refused = run("compose", *arguments, success=False)
+    passive(refused)
+    require(target.read_bytes() == b"control" and set(directory.iterdir()) == inventory)
+
+    if domain == "measurements":
+        rows = [(str(i % 64), 12) for i in range(128)]
+        data = "".join(f"{key}\t12\tms\n" for key, _ in rows)
+    else:
+        rows = [("WARN" if i % 2 else "ERROR", 1) for i in range(128)]
+        data = "".join(f"{key}\tevent\n" for key, _ in rows)
+    request["inputs"]["input"]["value"] = frame("sample." + domain, "ue.boundary.bytes", data.encode())
+    path.write_text(json.dumps(request), encoding="utf-8")
+    answer = expected(rows)
+    (directory / (domain + ".bin")).write_bytes(base64.b64decode(answer))
+    samples = [[], [], [], []]
+    for i in range(16):
+        for mixed in (i % 2, 1 - i % 2):
+            command = ["compose", *PROFILE, *arguments] if mixed else ["validate", *PROFILE, "--plan", plan]
+            result, wall, cpu = process_sample(command)
+            if mixed:
+                require(result["outputs"] == {"output": {"type": "uebf_base64", "value": answer}})
+                require(result["cleanup"] == "complete" and result["completed_leaves"] == 4)
+            else:
+                passive(result)
+            if i:
+                samples[2*mixed].append(wall)
+                samples[2*mixed+1].append(cpu)
+    scope = "host" if sys.platform == "win32" else "host+waited children"
+    print(domain, "15 CLI pairs, median ns validate wall/CPU, compose wall/CPU", scope,
+          *map(median, samples), flush=True)
+
+
 with tempfile.TemporaryDirectory() as temp:
     exercise(Path(temp), "measurements", [("A", 12), ("B", 3), ("A", 8)])
     exercise(Path(temp), "logs", [("WARN", 1), ("ERROR", 1), ("WARN", 1)])
+    if len(sys.argv) == 3:
+        for application in ("measurements", "logs"):
+            journeys(Path(temp), application)
+        subprocess.run([sys.argv[2], ROOT, temp], timeout=120, check=True)
 print("Both saved applications passed exact wire, limits, refusal, redaction and cleanup checks",
       dict(CALLS))
