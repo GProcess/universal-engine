@@ -95,6 +95,12 @@ namespace ue::interop
             return std::unique_ptr<NativeExchange>{owner};
         }
 
+        // Serial observation of the admitted catalogue. No producer callback.
+        [[nodiscard]] bool Supports(const SExchange& selected) const noexcept
+        {
+            return Catalog_.Find(selected).has_value();
+        }
+
         [[nodiscard]] std::expected<std::size_t, SNativeExchangeError>
         Invoke(const SExchange& selected, std::span<const std::byte> input,
                std::span<std::byte> output, SNativeExchangePolicy policy) noexcept

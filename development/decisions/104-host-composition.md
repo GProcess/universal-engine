@@ -48,13 +48,27 @@ identifier-, port- and connection-bounded parser. Expand ordered leaves
 to stable indices, refusing cycles, unreachable definitions and over 64
 expanded leaves. The resulting plan is not yet a deployment selection.
 
+## Passive deployment selection and command-session execution
+
+The private mixed profile describes trusted native leases, independent
+external processes and exact Wasm worker/module deployments. Compare
+explicit route, contribution and contract versions, exact adjacent
+semantic and representation associations and explicit adapter policy.
+Charge a conservative maximum frame pair at each expanded leaf.
+Deduplicate required members in first-use order without code entry.
+
+The executor checks the initial association and all host grants before
+activation. Stage required members using the existing exchange contracts.
+Inspect their admitted catalogues without dispatch, reuse the sessions,
+recheck live authority, and alternate the owned request and one scratch
+frame. Preserve one deadline and stop token. Record transport outcomes
+separately from local publication. Release in reverse order and clear
+the final frame length on any failure or unconfirmed cleanup.
+
 ## Outstanding work
 
-Implement exact schema 3 opt-in
-and output, passive mixed-profile discovery and typed plan preflight.
-Bind all required routes and adapters explicitly; stage and retain admitted
-sessions, preserve live authority, one deadline and cancellation, and
-validate results before publishing after reverse cleanup. Prove scalar
+Implement exact schema 3 opt-in and output, passive mixed-profile listing
+and CLI integration. Prove scalar
 compatibility, mixed-plan reload, uncertainty, redaction and denial controls,
 and paired resource evidence. See the approved proposal for all applicable
 requirements. No official publication or branch deletion is authorized.

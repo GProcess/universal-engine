@@ -34,6 +34,7 @@ endif()
 add_library(ue_host_support STATIC
     app/host/Configuration.cpp
     app/host/BoundedSelection.cpp
+    app/host/BoundedRun.cpp
     app/host/CompositionPlan.cpp
     app/host/CompositionSelection.cpp
     app/host/CompositionStructure.cpp

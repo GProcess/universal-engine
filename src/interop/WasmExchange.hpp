@@ -67,6 +67,11 @@ namespace ue::interop
             }
         }
 
+        [[nodiscard]] bool Supports(const SExchange& selected) const noexcept
+        {
+            return &selected == &Selected_ && Session_->Supports(selected);
+        }
+
         [[nodiscard]] std::expected<std::size_t, SExchangeError>
         Invoke(std::span<const std::byte> input, std::span<std::byte> output, Control control)
         {

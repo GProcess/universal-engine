@@ -116,6 +116,6 @@ namespace ue::host
                             std::size_t limit, const SDeadline* deadline = nullptr) noexcept;
 
     [[nodiscard]] std::expected<SBoundedSelection, ECode>
-    SelectBoundedPlan(const SBoundedProfile& profile, const SBoundedPlan& plan,
-                      std::size_t limit, const SDeadline* deadline = nullptr) noexcept;
+    SelectBoundedPlan(const SBoundedProfile& profile, const SBoundedPlan& plan, std::size_t limit,
+                      const SDeadline* deadline = nullptr) noexcept;
 } // namespace ue::host

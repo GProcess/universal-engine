@@ -28,9 +28,8 @@ namespace ue::host
                     return false;
                 break;
             case EBoundedRoute::Wasm:
-                if (member.Native || member.External || !member.Wasm ||
-                    !member.Wasm->Deployment || member.Offers.size() != 1 ||
-                    member.Origin != "ue.wasm")
+                if (member.Native || member.External || !member.Wasm || !member.Wasm->Deployment ||
+                    member.Offers.size() != 1 || member.Origin != "ue.wasm")
                     return false;
                 break;
             default:
@@ -75,15 +74,15 @@ namespace ue::host
             if (!selected.Offer)
                 return std::unexpected(versionMismatch ? ECode::Incompatible : ECode::NotFound);
             const auto& id = selected.Offer->Identity;
-            if (id.Contract != contract || !io::detail::EqualVersion(id.ContractVersion,
-                                                                    contractVersion))
+            if (id.Contract != contract ||
+                !io::detail::EqualVersion(id.ContractVersion, contractVersion))
                 return std::unexpected(ECode::Incompatible);
             return selected;
         }
 
         std::expected<SBoundedLeaf, ECode>
-        SelectAdapter(const SBoundedProfile& profile, const SBoundedAdapterSelection& request)
-        noexcept
+        SelectAdapter(const SBoundedProfile& profile,
+                      const SBoundedAdapterSelection& request) noexcept
         {
             const auto selected = io::detail::SelectAdapter(profile.Adapters, request.View());
             if (!selected)
@@ -104,12 +103,11 @@ namespace ue::host
                    io::detail::RepresentationId(association.Representation).size() + payload;
         }
 
-        std::expected<void, ECode> Append(SBoundedSelection& selection,
-                                          SBoundedLeaf leaf) noexcept
+        std::expected<void, ECode> Append(SBoundedSelection& selection, SBoundedLeaf leaf) noexcept
         {
             if (selection.Count &&
                 !io::detail::SameAssociation(selection.Leaves[selection.Count - 1].Output(),
-                                              leaf.Input()))
+                                             leaf.Input()))
                 return std::unexpected(ECode::Incompatible);
             if (!selection.Budget.Charge(MaximumSize(leaf.Input()), MaximumSize(leaf.Output())))
                 return std::unexpected(ECode::LimitExceeded);
@@ -176,9 +174,10 @@ namespace ue::host
         return selection;
     }
 
-    std::expected<SBoundedSelection, ECode>
-    SelectBoundedPlan(const SBoundedProfile& profile, const SBoundedPlan& plan, std::size_t limit,
-                      const SDeadline* deadline) noexcept
+    std::expected<SBoundedSelection, ECode> SelectBoundedPlan(const SBoundedProfile& profile,
+                                                              const SBoundedPlan& plan,
+                                                              std::size_t limit,
+                                                              const SDeadline* deadline) noexcept
     {
         if (deadline && deadline->Expired())
             return std::unexpected(ECode::DeadlineExceeded);
@@ -196,13 +195,12 @@ namespace ue::host
             const auto& node = plan.Definitions[site.Definition].Nodes[site.Node];
             if (bool(node.Offer) == bool(node.Adapter) || !node.Definition.empty())
                 return std::unexpected(ECode::InvalidRequest);
-            const auto leaf =
-                node.Offer ? SelectOffer(profile, node.Offer->Route,
-                                         node.Offer->Offer.Contribution.Text(),
-                                         node.Offer->Offer.ContributionVersion,
-                                         node.Offer->Offer.Contract.Text(),
-                                         node.Offer->Offer.ContractVersion)
-                           : SelectAdapter(profile, *node.Adapter);
+            const auto leaf = node.Offer ? SelectOffer(profile, node.Offer->Route,
+                                                       node.Offer->Offer.Contribution.Text(),
+                                                       node.Offer->Offer.ContributionVersion,
+                                                       node.Offer->Offer.Contract.Text(),
+                                                       node.Offer->Offer.ContractVersion)
+                                         : SelectAdapter(profile, *node.Adapter);
             if (!leaf)
                 return std::unexpected(leaf.error());
             if (const auto added = Append(selection, *leaf); !added)
