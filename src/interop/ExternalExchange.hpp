@@ -96,6 +96,12 @@ namespace ue::interop
             return Child_.Id();
         }
 
+        // Serial observation of the admitted catalogue. No peer request.
+        [[nodiscard]] bool Supports(const SExchange& selected) const noexcept
+        {
+            return IsActive() && Catalog_.Find(selected).has_value();
+        }
+
         [[nodiscard]] std::expected<std::size_t, SExchangeError>
         Invoke(const SExchange& selected, std::span<const std::byte> input,
                std::span<std::byte> output, SExchangePolicy policy, Control control = {})

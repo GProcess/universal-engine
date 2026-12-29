@@ -1,3 +1,6 @@
+#include "../app/host/BoundedEncoding.hpp"
+#include "../app/host/BoundedPlan.hpp"
+#include "../app/host/BoundedRequest.hpp"
 #include "../app/host/CompositionPlan.hpp"
 #include "../app/host/CompositionRequest.hpp"
 #include "../app/host/Configuration.hpp"
@@ -12,12 +15,15 @@
 #include <ue/contributions/ContributionView.hpp>
 #include <ue/information/Identity.hpp>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -31,6 +37,285 @@ namespace
     namespace information = ue::information;
     namespace contributions = ue::contributions;
     using ue::tests::Check;
+
+    bool BoundedEncodingTests()
+    {
+        constexpr std::byte sentinel{0xa5};
+        const auto sourceStorage =
+            std::make_unique<std::array<std::byte, ue::interop::MaximumFrameSize + 1>>();
+        auto& source = *sourceStorage;
+        for (std::size_t index = 0; index < source.size(); ++index)
+            source[index] = static_cast<std::byte>(index % 256);
+        const auto decodedStorage =
+            std::make_unique<std::array<std::byte, ue::interop::MaximumFrameSize + 1>>();
+        auto& decoded = *decodedStorage;
+        const auto encodedStorage =
+            std::make_unique<std::array<char, host::MaximumBoundedFrameText + 1>>();
+        auto& encoded = *encodedStorage;
+        for (const std::size_t size :
+             {std::size_t{1}, std::size_t{2}, std::size_t{3}, std::size_t{256},
+              ue::interop::MaximumFrameSize - 1, ue::interop::MaximumFrameSize})
+        {
+            encoded.fill('!');
+            decoded.fill(sentinel);
+            const auto input = std::span{source}.first(size);
+            const auto textSize = host::EncodeBoundedFrameText(input, encoded);
+            if (!Check(textSize == 4 * ((size + 2) / 3) && encoded[*textSize] == '!',
+                       "Bounded encoding size and untouched tail"))
+                return false;
+            const std::string_view text{encoded.data(), *textSize};
+            if (!Check(host::DecodeBoundedFrameText(text, decoded) == size &&
+                           std::ranges::equal(input, std::span{decoded}.first(size)) &&
+                           decoded[size] == sentinel,
+                       "Exact bounded round trip and untouched tail"))
+                return false;
+        }
+
+        constexpr std::array golden{std::byte{0xfb}, std::byte{0xff}, std::byte{0xef}};
+        if (!Check(host::EncodeBoundedFrameText(golden, encoded) == 4 &&
+                       std::string_view{encoded.data(), 4} == "+//v" &&
+                       host::DecodeBoundedFrameText("AA==", decoded) == 1 &&
+                       decoded[0] == std::byte{0} &&
+                       host::DecodeBoundedFrameText("AAE=", decoded) == 2 &&
+                       decoded[0] == std::byte{0} && decoded[1] == std::byte{1},
+                   "Independent alphabet and padding vectors"))
+            return false;
+
+        for (const std::string_view invalid :
+             {"", "A", "AA", "AAA", "AB==", "AAB=", "====", "A===", "A=AA", "AAAA====", "AA==AAAA",
+              "AA-_", "A A=", "AA=\\n"})
+        {
+            decoded.fill(sentinel);
+            if (!Check(!host::DecodeBoundedFrameText(invalid, decoded) &&
+                           std::ranges::all_of(decoded, [](auto byte) { return byte == sentinel; }),
+                       "Noncanonical encoding refused without publication"))
+                return false;
+        }
+        decoded.fill(sentinel);
+        encoded.fill('!');
+        const std::string oversized(host::MaximumBoundedFrameText + 4, 'A');
+        if (!Check(!host::DecodeBoundedFrameText(oversized, decoded) &&
+                       !host::DecodeBoundedFrameText("AAAA", std::span{decoded}.first(2)) &&
+                       std::ranges::all_of(decoded, [](auto byte) { return byte == sentinel; }) &&
+                       !host::EncodeBoundedFrameText(source, encoded) &&
+                       !host::EncodeBoundedFrameText({}, encoded) &&
+                       !host::EncodeBoundedFrameText(golden, std::span{encoded}.first(3)) &&
+                       std::ranges::all_of(encoded, [](auto value) { return value == '!'; }),
+                   "Capacity refusal is atomic"))
+            return false;
+
+        std::array<char, 4> aliased{'A', 'A', '=', '='};
+        if (!Check(!host::DecodeBoundedFrameText({aliased.data(), aliased.size()},
+                                                 std::as_writable_bytes(std::span{aliased})) &&
+                       !host::EncodeBoundedFrameText(std::as_bytes(std::span{aliased}).first(1),
+                                                     aliased) &&
+                       std::string_view{aliased.data(), aliased.size()} == "AA==",
+                   "Overlapping storage refused"))
+            return false;
+
+        host::BoundedTraffic traffic;
+        constexpr auto frame = ue::interop::MaximumFrameSize;
+        for (std::size_t index = 0; index < 59; ++index)
+            if (!Check(traffic.Charge(frame, frame), "Maximum frame pair within budget"))
+                return false;
+        if (!Check(!traffic.Charge(frame, frame) && traffic.Operations() == 59 &&
+                       traffic.Bytes() == 118 * frame && !traffic.Charge(0, 1) &&
+                       !traffic.Charge(frame + 1, 1) &&
+                       !traffic.Charge(std::numeric_limits<std::size_t>::max(), 1),
+                   "Traffic and size refusal preserve counters"))
+            return false;
+
+        const auto remaining = host::MaximumBoundedTraffic - traffic.Bytes();
+        if (!Check(traffic.Charge(remaining / 2, remaining - remaining / 2) &&
+                       traffic.Bytes() == host::MaximumBoundedTraffic && !traffic.Charge(1, 1),
+                   "Exact cumulative byte ceiling"))
+            return false;
+
+        host::BoundedTraffic operations;
+        for (std::size_t index = 0; index < host::MaximumBoundedOperations; ++index)
+            if (!Check(operations.Charge(1, 1), "Expanded operation within budget"))
+                return false;
+        return Check(!operations.Charge(1, 1) &&
+                         operations.Operations() == host::MaximumBoundedOperations &&
+                         operations.Bytes() == 2 * host::MaximumBoundedOperations,
+                     "Exact expanded operation ceiling");
+    }
+
+    bool BoundedRequestAccepted(std::string_view text,
+                                std::optional<host::EBoundedRoute> route = {})
+    {
+        const auto parsed = host::ParseBoundedRequest(text);
+        return parsed && (!route || parsed->Route == *route);
+    }
+
+    bool BoundedCompositionAccepted(std::string_view text)
+    {
+        return host::ParseBoundedCompositionRequest(text).has_value();
+    }
+
+    bool BoundedRequestContents(std::string_view text, std::span<const std::byte> frame,
+                                ue::interop::SExpectedValue association)
+    {
+        const auto parsed = host::ParseBoundedRequest(text);
+        return parsed && parsed->Route == host::EBoundedRoute::External &&
+               parsed->Contribution.Text() == "demo.exchange" &&
+               parsed->Contract.Text() == "demo.contract" && parsed->TimeoutMs == 60000 &&
+               std::ranges::equal(parsed->Input.Frame(), frame) &&
+               ue::interop::InspectValue(parsed->Input.Frame(), association);
+    }
+
+    bool BoundedCompositionContents(std::string_view text, std::span<const std::byte> frame)
+    {
+        const auto run = host::ParseBoundedCompositionRequest(text);
+        return run && run->Plan.Text() == "demo.plan" && run->TimeoutMs == 60000 &&
+               std::ranges::equal(run->Input.Frame(), frame);
+    }
+
+    bool BoundedRequestTests()
+    {
+        const auto payloadStorage =
+            std::make_unique<std::array<std::byte, ue::interop::MaximumValueSize>>();
+        auto& payload = *payloadStorage;
+        payload.back() = std::byte{0xff};
+        constexpr ue::interop::SExpectedValue association{
+            "sample.input", {1, 0, 0}, ue::interop::ERepresentation::Bytes, {1, 0, 0}};
+        const auto frameStorage =
+            std::make_unique<std::array<std::byte, ue::interop::MaximumFrameSize>>();
+        auto& frame = *frameStorage;
+        const auto size = ue::interop::EncodeValue(
+            {association.SemanticId, ue::boundary::BytesRepresentation, association.SemanticVersion,
+             association.RepresentationVersion, payload},
+            association, frame);
+        if (!Check(size.has_value(), "Create a full-size payload frame"))
+            return false;
+        const auto encodedStorage =
+            std::make_unique<std::array<char, host::MaximumBoundedFrameText>>();
+        auto& encoded = *encodedStorage;
+        const auto textSize = host::EncodeBoundedFrameText(std::span{frame}.first(*size), encoded);
+        if (!Check(textSize.has_value(), "Encode request frame"))
+            return false;
+
+        const std::string input = R"("inputs":{"input":{"type":"uebf_base64","value":")" +
+                                  std::string{encoded.data(), *textSize} +
+                                  R"("}},"timeout_ms":60000})";
+        const std::string source =
+            R"({"schema":2,"route":"external","contribution":{"id":"demo.exchange","version":"1.0.0"},)"
+            R"("contract":{"id":"demo.contract","version":"1.0.0"},)" +
+            input;
+        const auto replace = [](std::string value, std::string_view from, std::string_view to)
+        {
+            value.replace(value.find(from), from.size(), to);
+            return value;
+        };
+        if (!Check(BoundedRequestContents(source, std::span{frame}.first(*size), association),
+                   "Owned bounded invocation request and exact bytes"))
+            return false;
+        if (!Check(BoundedRequestAccepted(replace(source, "external", "native"),
+                                          host::EBoundedRoute::Native) &&
+                       BoundedRequestAccepted(replace(source, "external", "wasm"),
+                                              host::EBoundedRoute::Wasm),
+                   "Explicit route alternatives"))
+            return false;
+        const std::string composition =
+            R"({"schema":2,"plan":{"id":"demo.plan","version":"1.0.0"},)" + input;
+        if (!Check(BoundedCompositionContents(composition, std::span{frame}.first(*size)),
+                   "Owned bounded composition request"))
+            return false;
+
+        auto padded = source;
+        padded.resize(host::MaximumDocumentBytes, ' ');
+        const std::string rawNul = source + '\0';
+        return Check(
+            BoundedRequestAccepted(padded) && !BoundedRequestAccepted(padded + " ") &&
+                !BoundedRequestAccepted(rawNul) && !BoundedRequestAccepted(source + "{}") &&
+                !host::ParseRequest(source) && !host::ParseCompositionRequest(composition) &&
+                !BoundedRequestAccepted(replace(source, R"("schema":2)", R"("schema":1)")) &&
+                !BoundedRequestAccepted(replace(source, R"("route":"external",)", "")) &&
+                !BoundedRequestAccepted(replace(source, "external", "automatic")) &&
+                !BoundedRequestAccepted(replace(source, R"("route":"external",)",
+                                                R"("route":"native","route":"external",)")) &&
+                !BoundedRequestAccepted(replace(source, "uebf_base64", "uint64")) &&
+                !BoundedRequestAccepted(replace(source, "60000", "60001")) &&
+                !BoundedRequestAccepted(replace(source, "60000", "0")) &&
+                !BoundedRequestAccepted(
+                    replace(source, std::string_view{encoded.data(), *textSize}, "AA==")) &&
+                !BoundedCompositionAccepted(
+                    replace(composition, R"("schema":2)", R"("schema":2,"route":"native")")) &&
+                !BoundedCompositionAccepted(replace(composition, R"("schema":2)", R"("schema":1)")),
+            "Bounded grammar refuses mixed schemas, malformed frames, duplicate and absent fields");
+    }
+
+    bool BoundedPlanTests()
+    {
+        const std::string leaf =
+            R"({"name":"leaf","kind":"sequence","nodes":[{"name":"one","route":"native",)"
+            R"("contribution":{"id":"demo.exchange","version":"1.0.0"},)"
+            R"("contract":{"id":"demo.contract","version":"1.0.0"},)"
+            R"("inputs":{"input":{"input":"input"}}}],"outputs":{"output":{"node":"one","output":"output"}}})";
+        const std::string first =
+            R"({"name":"main","kind":"sequence","nodes":[{"name":"one","definition":"leaf",)"
+            R"("inputs":{"input":{"input":"input"}}},{"name":"two","definition":"leaf",)"
+            R"("inputs":{"input":{"node":"one","output":"output"}}}],)"
+            R"("outputs":{"output":{"node":"two","output":"output"}}})";
+        const std::string prefix =
+            R"({"schema":2,"plan":{"id":"demo.plan","version":"1.0.0"},"entry":"main","definitions":[)";
+        const std::string source = prefix + first + "," + leaf + "]}";
+        const auto replace = [](std::string value, std::string_view from, std::string_view to)
+        {
+            value.replace(value.find(from), from.size(), to);
+            return value;
+        };
+        const auto parsed = host::ParseBoundedPlan(source);
+        if (!Check(parsed && parsed->Id.Text() == "demo.plan" && parsed->Sites.size() == 2 &&
+                       parsed->Sites[0].Definition == 1 && parsed->Sites[1].Definition == 1 &&
+                       parsed->Sites[0].Node == 0 && parsed->Sites[1].Node == 0 &&
+                       parsed->Definitions[1].Nodes[0].Offer->Route == host::EBoundedRoute::Native,
+                   "Ordered reusable bounded leaf expansion"))
+            return false;
+
+        const std::string association =
+            R"({"semantic":"sample.input","semantic_version":"1.0.0","representation":"ue.boundary.bytes","representation_version":"1.0.0"})";
+        const std::string adapter =
+            R"({"name":"main","kind":"sequence","nodes":[{"name":"one","adapter":{"id":"demo.identity","version":"1.0.0","source":)" +
+            association + R"(,"target":)" + association +
+            R"(,"preservation":"lossless"},"inputs":{"input":{"input":"input"}}}],)"
+            R"("outputs":{"output":{"node":"one","output":"output"}}})";
+        const auto conversion = host::ParseBoundedPlan(prefix + adapter + "]}");
+        if (!Check(conversion && conversion->Sites.size() == 1 &&
+                       conversion->Definitions[0].Nodes[0].Adapter->Source.Semantic ==
+                           "sample.input",
+                   "Explicit adapter with owned endpoints"))
+            return false;
+        const auto cycle = replace(first, R"("definition":"leaf")", R"("definition":"main")");
+        const auto bypass =
+            replace(first, R"("node":"one","output":"output")", R"("input":"input")");
+        const auto missing = replace(first, R"("definition":"leaf")", R"("definition":"absent")");
+        const auto lossy = replace(adapter, "lossless", "lossy");
+        if (!Check(!host::ParseBoundedPlan(prefix + cycle + "," + leaf + "]}") &&
+                       !host::ParseBoundedPlan(prefix + bypass + "," + leaf + "]}") &&
+                       !host::ParseBoundedPlan(prefix + missing + "," + leaf + "]}") &&
+                       !host::ParseBoundedPlan(prefix + adapter + "," + leaf + "]}") &&
+                       !host::ParseBoundedPlan(prefix + lossy + "]}") &&
+                       !host::ParseBoundedPlan(replace(source, R"("schema":2)", R"("schema":1)")) &&
+                       !host::ParseCompositionPlan(source),
+                   "Cycles, unused definitions, skipped edges, loss and mixed schemas refused"))
+            return false;
+
+        std::string many = R"({"name":"main","kind":"sequence","nodes":[)";
+        for (std::size_t index = 0; index < 65; ++index)
+        {
+            const auto name = "n" + std::to_string(index);
+            if (index)
+                many += ",";
+            many += R"({"name":")" + name + R"(","definition":"leaf","inputs":{"input":)";
+            many += index ? R"({"node":"n)" + std::to_string(index - 1) + R"(","output":"output"})"
+                          : R"({"input":"input"})";
+            many += "}}";
+        }
+        many += R"(],"outputs":{"output":{"node":"n64","output":"output"}}})";
+        return Check(!host::ParseBoundedPlan(prefix + many + "," + leaf + "]}"),
+                     "Expanded leaf ceiling refuses repeated definitions");
+    }
 
     bool RequestTests()
     {
@@ -633,7 +918,8 @@ int main(int argc, char** argv)
         return EXIT_FAILURE;
     }
 
-    return RequestTests() && CompositionRequestTests() && CompositionPlanTests() &&
+    return BoundedEncodingTests() && BoundedRequestTests() && BoundedPlanTests() &&
+                   RequestTests() && CompositionRequestTests() && CompositionPlanTests() &&
                    ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests()
                ? EXIT_SUCCESS
                : EXIT_FAILURE;

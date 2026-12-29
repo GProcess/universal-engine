@@ -1,5 +1,7 @@
 #include "CompositionPlan.hpp"
 
+#include "BoundedPlan.hpp"
+
 #include "Configuration.hpp"
 #include "DocumentLexical.hpp"
 
@@ -436,6 +438,187 @@ namespace ue::host
             std::size_t Leaves_ = MaximumLeafInvocations;
         };
 
+        EBoundedRoute BoundedRoute(const SField& value)
+        {
+            const auto route = Text(value);
+            if (route == "native")
+                return EBoundedRoute::Native;
+            if (route == "external")
+                return EBoundedRoute::External;
+            Require(route == "wasm");
+            return EBoundedRoute::Wasm;
+        }
+
+        SBoundedAssociation Association(const SField& value, SParseBudget& budget)
+        {
+            Object(value,
+                   {"semantic", "semantic_version", "representation", "representation_version"});
+            SBoundedAssociation result;
+            const auto semantic = Text(value.At("semantic"));
+            Require(boundary::detail::ValidIdentity(semantic));
+            Charge(budget.IdentifierBytes, semantic.size());
+            result.Semantic = semantic;
+            Require(detail::Version(Text(value.At("semantic_version")), result.SemanticVersion));
+            Require(detail::Version(Text(value.At("representation_version")),
+                                    result.RepresentationVersion));
+            const auto representation = Text(value.At("representation"));
+            if (representation == boundary::BytesRepresentation)
+                result.Representation = interop::ERepresentation::Bytes;
+            else if (representation == boundary::Utf8Representation)
+                result.Representation = interop::ERepresentation::Utf8;
+            else
+            {
+                Require(representation == interop::KeyedUInt64Representation);
+                result.Representation = interop::ERepresentation::KeyedUInt64;
+            }
+            Charge(budget.IdentifierBytes, representation.size());
+            Require(interop::detail::EqualVersion(result.RepresentationVersion, {1, 0, 0}),
+                    std::errc::protocol_not_supported);
+            Require(interop::detail::ValidateAssociation(result.View()).has_value());
+            return result;
+        }
+
+        SBoundedDefinition BoundedDefinition(const SField& value, SParseBudget& budget)
+        {
+            Object(value, {"name", "kind", "nodes", "outputs"});
+            Exact(value.At("kind"), "sequence");
+            SBoundedDefinition definition;
+            definition.Name = Name(value.At("name"), budget);
+            Charge(budget.Ports, 2);
+            const auto& nodes = value.At("nodes").Array();
+            Require(!nodes.empty());
+            Charge(budget.Nodes, nodes.size());
+            Require(nodes.size() <= budget.Ports / 2, std::errc::value_too_large);
+            Charge(budget.Ports, 2 * nodes.size());
+            definition.Nodes.reserve(nodes.size());
+            for (const auto& entry : nodes)
+            {
+                SBoundedNode node;
+                node.Name = Name(entry.At("name"), budget);
+                Require(!std::ranges::any_of(definition.Nodes, [&](const SBoundedNode& previous)
+                                             { return previous.Name == node.Name; }));
+                if (entry.Find("route"))
+                {
+                    Object(entry, {"name", "route", "contribution", "contract", "inputs"});
+                    auto& selected = node.Offer.emplace();
+                    selected.Route = BoundedRoute(entry.At("route"));
+                    Selector(entry.At("contribution"), selected.Offer.Contribution,
+                             selected.Offer.ContributionVersion, budget);
+                    Selector(entry.At("contract"), selected.Offer.Contract,
+                             selected.Offer.ContractVersion, budget);
+                }
+                else if (entry.Find("adapter"))
+                {
+                    Object(entry, {"name", "adapter", "inputs"});
+                    const auto& adapter = entry.At("adapter");
+                    Object(adapter, {"id", "version", "source", "target", "preservation"});
+                    Exact(adapter.At("preservation"), "lossless");
+                    auto& selected = node.Adapter.emplace();
+                    const auto id = Text(adapter.At("id"));
+                    Require(boundary::detail::ValidIdentity(id));
+                    Charge(budget.IdentifierBytes, id.size());
+                    selected.Id = id;
+                    Require(detail::Version(Text(adapter.At("version")), selected.Version));
+                    selected.Source = Association(adapter.At("source"), budget);
+                    selected.Target = Association(adapter.At("target"), budget);
+                }
+                else
+                {
+                    Object(entry, {"name", "definition", "inputs"});
+                    node.Definition = Name(entry.At("definition"), budget);
+                }
+                const auto input = Port(entry.At("inputs"), "input", budget);
+                // Only a linear chain is admitted. No skipped value, fanout,
+                // implicit coercion or retention of earlier node outputs.
+                Require(input.Node == (definition.Nodes.empty() ? std::string_view{}
+                                                                : definition.Nodes.back().Name));
+                definition.Nodes.push_back(std::move(node));
+            }
+            const auto output = Port(value.At("outputs"), "output", budget);
+            Require(output.Node == definition.Nodes.back().Name);
+            return definition;
+        }
+
+        class BoundedExpansion final
+        {
+        public:
+            explicit BoundedExpansion(SBoundedPlan& plan) noexcept : Plan_(plan)
+            {
+            }
+
+            void Check()
+            {
+                Visit(Find(Plan_.Entry), 1);
+                for (std::size_t index = 0; index < Plan_.Definitions.size(); ++index)
+                    Require(Reached_[index]);
+            }
+
+        private:
+            std::size_t Find(std::string_view name) const
+            {
+                for (std::size_t index = 0; index < Plan_.Definitions.size(); ++index)
+                    if (Plan_.Definitions[index].Name == name)
+                        return index;
+                throw std::errc::invalid_argument;
+            }
+
+            void Visit(std::size_t index, std::size_t depth)
+            {
+                Require(depth <= MaximumExpansionDepth, std::errc::value_too_large);
+                if (index >= Active_.size() || index >= Plan_.Definitions.size())
+                    throw std::errc::invalid_argument;
+                auto& active = Active_[index];
+                Require(!active);
+                Charge(Activations_, 1);
+                active = true;
+                Reached_[index] = true;
+                const auto& definition = Plan_.Definitions[index];
+                for (std::size_t node = 0; node < definition.Nodes.size(); ++node)
+                {
+                    const auto& item = definition.Nodes[node];
+                    if (item.Offer || item.Adapter)
+                    {
+                        Charge(Activations_, 1);
+                        Require(Plan_.Sites.size() < MaximumBoundedOperations,
+                                std::errc::value_too_large);
+                        Plan_.Sites.push_back({index, node});
+                    }
+                    else
+                        Visit(Find(item.Definition), depth + 1);
+                }
+                active = false;
+            }
+
+            SBoundedPlan& Plan_;
+            std::array<bool, MaximumDefinitions> Active_{};
+            std::array<bool, MaximumDefinitions> Reached_{};
+            std::size_t Activations_ = MaximumActivations;
+        };
+
+        SBoundedPlan DecodeBounded(const SField& root)
+        {
+            Object(root, {"schema", "plan", "entry", "definitions"});
+            Require(Unsigned(root.At("schema")) == 2);
+            SParseBudget budget;
+            SBoundedPlan plan;
+            Selector(root.At("plan"), plan.Id, plan.Version, budget);
+            plan.Entry = Name(root.At("entry"), budget);
+            const auto& definitions = root.At("definitions").Array();
+            Require(!definitions.empty());
+            Require(definitions.size() <= MaximumDefinitions, std::errc::value_too_large);
+            plan.Definitions.reserve(definitions.size());
+            for (const auto& value : definitions)
+            {
+                auto definition = BoundedDefinition(value, budget);
+                Require(!std::ranges::any_of(plan.Definitions,
+                                             [&](const SBoundedDefinition& previous)
+                                             { return previous.Name == definition.Name; }));
+                plan.Definitions.push_back(std::move(definition));
+            }
+            BoundedExpansion{plan}.Check();
+            return plan;
+        }
+
         SCompositionPlan Decode(const SField& root)
         {
             Object(root, {"schema", "plan", "entry", "definitions"});
@@ -460,7 +643,8 @@ namespace ue::host
         }
     } // namespace
 
-    TResult<SCompositionPlan> ParseCompositionPlan(std::string_view bytes) noexcept
+    template <typename T, typename Decoder>
+    TResult<T> ParsePlan(std::string_view bytes, Decoder decode) noexcept
     {
         if (bytes.size() > MaximumPlanBytes)
             return std::unexpected(std::make_error_code(std::errc::file_too_large));
@@ -474,7 +658,7 @@ namespace ue::host
             if (!detail::ParseJson(bytes, sax) || !sax.Complete())
                 return std::unexpected(
                     sax.Limit() ? std::make_error_code(std::errc::value_too_large) : invalid);
-            return Decode(sax.Root());
+            return decode(sax.Root());
         }
         catch (std::errc error)
         {
@@ -488,5 +672,28 @@ namespace ue::host
         {
             return std::unexpected(invalid);
         }
+    }
+    TResult<SCompositionPlan> ParseCompositionPlan(std::string_view bytes) noexcept
+    {
+        return ParsePlan<SCompositionPlan>(bytes, Decode);
+    }
+
+    TResult<SBoundedPlan> ParseBoundedPlan(std::string_view bytes) noexcept
+    {
+        return ParsePlan<SBoundedPlan>(bytes, DecodeBounded);
+    }
+    TResult<ValidationPlan> ParseValidationPlan(std::string_view bytes, bool& bounded) noexcept
+    {
+        bounded = false;
+        return ParsePlan<ValidationPlan>(bytes,
+                                         [&](const SField& root) -> ValidationPlan
+                                         {
+                                             const auto* schema = root.Find("schema");
+                                             bounded = schema && schema->Kind == EKind::Unsigned &&
+                                                       schema->Number == 2;
+                                             if (bounded)
+                                                 return DecodeBounded(root);
+                                             return Decode(root);
+                                         });
     }
 } // namespace ue::host

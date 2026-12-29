@@ -2,7 +2,11 @@
 #include "interop/BoundedContribution.h"
 #include <string.h>
 
+#if defined(UE_BOUNDED_HOST_FIXTURE)
+static const char* const names[] = {"sample.bytes", "sample.text", "sample.addends"};
+#else
 static const char* const names[] = {"sample.bytes", "sample.text", "sample.records"};
+#endif
 static const char* const representations[] = {"ue.boundary.bytes", "ue.boundary.utf8",
                                               "ue.interop.keyed_u64"};
 

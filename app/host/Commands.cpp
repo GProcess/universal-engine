@@ -1,5 +1,6 @@
 #include "Commands.hpp"
 
+#include "BoundedRun.hpp"
 #include "CompositionNative.hpp"
 
 #include <algorithm>
@@ -15,6 +16,8 @@
 #endif
 #include <cstdlib>
 #include <filesystem>
+#include <memory>
+#include <new>
 #include <string_view>
 
 namespace
@@ -39,6 +42,7 @@ namespace
     constexpr NativeStringView Profile = L"--profile";
     constexpr NativeStringView OutcomeSchema = L"--outcome-schema";
     constexpr NativeStringView Two = L"2";
+    constexpr NativeStringView Three = L"3";
 #else
     constexpr NativeStringView Help = "--help";
     constexpr NativeStringView Version = "--version";
@@ -56,6 +60,7 @@ namespace
     constexpr NativeStringView Profile = "--profile";
     constexpr NativeStringView OutcomeSchema = "--outcome-schema";
     constexpr NativeStringView Two = "2";
+    constexpr NativeStringView Three = "3";
 #endif
 
     int Fail(const char* message)
@@ -84,10 +89,10 @@ namespace
                        "  universal-engine-host list [--config PATH]\n"
                        "  universal-engine-host activate --profile ID [--config PATH]\n"
                        "  universal-engine-host invoke --profile ID --request PATH [--config PATH] "
-                       "[--outcome-schema 2]\n"
+                       "[--outcome-schema 2|3]\n"
                        "  universal-engine-host validate --profile ID --plan PATH [--config PATH]\n"
                        "  universal-engine-host compose --profile ID --plan PATH --request PATH "
-                       "[--config PATH] [--outcome-schema 2]\n",
+                       "[--config PATH] [--outcome-schema 2|3]\n",
                        stdout) == EOF)
         {
             return Fail("Error: output failed.\n");
@@ -144,11 +149,32 @@ namespace
         return Finish();
     }
 
-    int ListOffers(std::span<const ue::host::SProfile> profiles, std::size_t limit)
+    bool PrintAssociation(ue::interop::SExpectedValue value)
+    {
+        return Print(value.SemanticId) &&
+               std::printf(" %u.%u.%u ", value.SemanticVersion.Major, value.SemanticVersion.Minor,
+                           value.SemanticVersion.Patch) >= 0 &&
+               Print(ue::interop::detail::RepresentationId(value.Representation)) &&
+               std::printf(" %u.%u.%u", value.RepresentationVersion.Major,
+                           value.RepresentationVersion.Minor,
+                           value.RepresentationVersion.Patch) >= 0;
+    }
+
+    int ListOffers(std::span<const ue::host::SProfile> profiles,
+                   std::span<const ue::host::SBoundedProfile> bounded, std::size_t limit)
     {
         if (!ue::host::FitsInventory(profiles, limit))
             return Fail("Error: inventory refused.\n");
-        if (profiles.empty() && !Print("No declared profiles.\n"))
+        for (const auto& profile : profiles)
+        {
+            for (const auto& module : profile.Modules)
+                limit -= module.Offers.size();
+            for (const auto& external : profile.External)
+                limit -= external.Offers.size();
+        }
+        if (!ue::host::FitsBoundedInventory(bounded, limit))
+            return Fail("Error: inventory refused.\n");
+        if (profiles.empty() && bounded.empty() && !Print("No declared profiles.\n"))
             return Fail("Error: output failed.\n");
         for (const auto& profile : profiles)
         {
@@ -169,6 +195,23 @@ namespace
                     const auto& contract = offer.Contract.Signature().Descriptor();
                     if (!PrintOffer(offer.Id.Text(), offer.Version, offer.Kind.Text(),
                                     source.Origin.Text(), contract.Id().Text(), contract.Version()))
+                        return Fail("Error: output failed.\n");
+                }
+        }
+        for (const auto& profile : bounded)
+        {
+            if (!Print("Declared bounded profile: ") || !Print(profile.Id) || !Print("\n"))
+                return Fail("Error: output failed.\n");
+            for (const auto& member : profile.Members)
+                for (const auto& offer : member.Offers)
+                {
+                    const auto& id = offer.Identity;
+                    if (!Print("  route ") || !Print(ue::host::RouteName(member.Route)) ||
+                        !Print(" ") ||
+                        !PrintOffer(id.Id, id.Version, id.Kind, member.Origin, id.Contract,
+                                    id.ContractVersion) ||
+                        !Print("    input ") || !PrintAssociation(offer.Input) ||
+                        !Print("\n    output ") || !PrintAssociation(offer.Output) || !Print("\n"))
                         return Fail("Error: output failed.\n");
                 }
         }
@@ -208,10 +251,29 @@ namespace
         return selected;
     }
 
+    std::expected<const SBoundedProfile*, ECode>
+    SelectBoundedProfile(NativeStringView name, std::span<const SBoundedProfile> profiles)
+    {
+        if (profiles.size() > MaximumContributions)
+            return std::unexpected(ECode::LimitExceeded);
+        const SBoundedProfile* selected = nullptr;
+        for (const auto& profile : profiles)
+        {
+            if (!std::ranges::equal(name, profile.Id))
+                continue;
+            if (selected)
+                return std::unexpected(ECode::Ambiguous);
+            selected = &profile;
+        }
+        if (!selected)
+            return std::unexpected(ECode::NotFound);
+        return selected;
+    }
+
     ECode DocumentError(std::error_code error, ECode fallback)
     {
         return error == std::errc::file_too_large || error == std::errc::not_enough_memory ||
-                       error == std::errc::value_too_large
+                       error == std::errc::value_too_large || error == std::errc::message_size
                    ? ECode::LimitExceeded
                    : fallback;
     }
@@ -361,32 +423,32 @@ namespace
         return result;
     }
 
+    constexpr std::array codes{"ok",
+                               "invalid_arguments",
+                               "invalid_config",
+                               "invalid_request",
+                               "not_found",
+                               "ambiguous",
+                               "incompatible",
+                               "denied",
+                               "limit_exceeded",
+                               "deadline_exceeded",
+                               "activation_failed",
+                               "invocation_failed",
+                               "invalid_output",
+                               "cleanup_failed",
+                               "io_error",
+                               "internal_error"};
+    constexpr std::array phases{"command",   "config",    "request",    "selection", "activation",
+                                "admission", "execution", "validation", "cleanup",   "complete"};
+    constexpr std::array cleanups{"not_needed", "complete", "unconfirmed"};
+
     // Only closed vocabulary and a validated decimal scalar can reach stdout.
     // Keep an allocation-independent error path even when parsing failed.
     int WriteOutcome(const SOutcome& result, const SCompositionOutcome* composition = nullptr,
                      bool validate = false, EOutcomeSchema schema = EOutcomeSchema::Native) noexcept
     {
-        constexpr std::array codes{"ok",
-                                   "invalid_arguments",
-                                   "invalid_config",
-                                   "invalid_request",
-                                   "not_found",
-                                   "ambiguous",
-                                   "incompatible",
-                                   "denied",
-                                   "limit_exceeded",
-                                   "deadline_exceeded",
-                                   "activation_failed",
-                                   "invocation_failed",
-                                   "invalid_output",
-                                   "cleanup_failed",
-                                   "io_error",
-                                   "internal_error"};
-        constexpr std::array phases{"command",    "config",    "request",   "selection",
-                                    "activation", "admission", "execution", "validation",
-                                    "cleanup",    "complete"};
         constexpr std::array effects{"none", "entered", "completed", "unknown"};
-        constexpr std::array cleanups{"not_needed", "complete", "unconfirmed"};
         static_assert(codes.size() == static_cast<std::size_t>(ECode::InternalError) + 1);
         static_assert(phases.size() == static_cast<std::size_t>(EPhase::Complete) + 1);
         static_assert(effects.size() == static_cast<std::size_t>(EEffect::Unknown) + 1);
@@ -474,6 +536,262 @@ namespace
         return written && flushed && ok ? EXIT_SUCCESS : EXIT_FAILURE;
     }
 
+    // Serialize only closed vocabulary, counters and a validated successful
+    // frame. The entire result including its LF fits the independent 16 KiB
+    // capacity. Never echo user text, diagnostics or an intermediate frame.
+    int WriteBoundedOutcome(SBoundedOutcome result, const char* command,
+                            const SBoundedInput* value = nullptr, bool validate = false) noexcept
+    {
+        const auto boolean = [](bool state) { return state ? "true" : "false"; };
+        bool ok = result.Code == ECode::Ok &&
+                  (validate ? result.StructurallyValid
+                            : result.HasOutput && value && !value->Frame().empty());
+        std::array<char, 1024> refusal;
+        std::unique_ptr<char[]> storage;
+        std::span<char> record = refusal;
+        if (ok && !validate)
+        {
+            storage.reset(new (std::nothrow) char[MaximumBoundedOutcomeBytes]);
+            if (storage)
+                record = {storage.get(), MaximumBoundedOutcomeBytes};
+            else
+            {
+                result.Fail(ECode::LimitExceeded, EPhase::Complete);
+                ok = false;
+            }
+        }
+        char failure[32] = "null";
+        if (result.FailurePosition)
+        {
+            const auto length =
+                std::snprintf(failure, sizeof failure, "%zu", *result.FailurePosition);
+            if (length <= 0 || static_cast<std::size_t>(length) >= sizeof failure)
+                return EXIT_FAILURE;
+        }
+        const int length = std::snprintf(
+            record.data(), record.size(),
+            R"({"schema":3,"ok":%s,"code":"%s","phase":"%s","command":"%s",)"
+            R"("structurally_valid":%s,"deadline_expired":%s,"cancelled":%s,)"
+            R"("native_code_may_have_run":%s,"external_code_may_have_run":%s,)"
+            R"("cleanup":"%s","native_calls":%zu,"external":{"not_dispatched":%zu,)"
+            R"("confirmed_failure":%zu,"confirmed_success":%zu,"indeterminate":%zu},)"
+            R"("completed_leaves":%zu,"traffic_bytes":%zu,"failure_position":%s,"outputs":)",
+            boolean(ok), codes[static_cast<std::size_t>(result.Code)],
+            phases[static_cast<std::size_t>(result.Phase)], command,
+            boolean(result.StructurallyValid), boolean(result.DeadlineExpired),
+            boolean(result.Cancelled), boolean(result.NativeCodeMayHaveRun),
+            boolean(result.ExternalCodeMayHaveRun),
+            cleanups[static_cast<std::size_t>(result.Cleanup)], result.NativeCalls,
+            result.External.NotDispatched, result.External.ConfirmedFailure,
+            result.External.ConfirmedSuccess, result.External.Indeterminate, result.Completed,
+            result.TrafficBytes, failure);
+        if (length <= 0 || static_cast<std::size_t>(length) >= record.size())
+            return EXIT_FAILURE;
+        std::size_t used = static_cast<std::size_t>(length);
+        const auto append = [&](std::string_view text)
+        {
+            if (text.size() > record.size() - used)
+                return false;
+            std::ranges::copy(text, record.begin() + static_cast<std::ptrdiff_t>(used));
+            used += text.size();
+            return true;
+        };
+        if (ok && !validate)
+        {
+            constexpr std::string_view suffix = "\"}}}\n";
+            if (!append(R"({"output":{"type":"uebf_base64","value":")") ||
+                suffix.size() > record.size() - used)
+                return EXIT_FAILURE;
+            const auto capacity = record.size() - used - suffix.size();
+            const auto encoded =
+                EncodeBoundedFrameText(value->Frame(), record.subspan(used, capacity));
+            if (!encoded)
+                return EXIT_FAILURE;
+            used += *encoded;
+            if (!append(suffix))
+                return EXIT_FAILURE;
+        }
+        else if (!append("null}\n"))
+            return EXIT_FAILURE;
+#ifdef _WIN32
+        if (_setmode(_fileno(stdout), _O_BINARY) == -1)
+            return EXIT_FAILURE;
+#endif
+        const bool written = std::fwrite(record.data(), 1, used, stdout) == used;
+        const bool flushed = std::fflush(stdout) == 0 && !std::ferror(stdout);
+        return written && flushed && ok ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+
+    int BoundedRefusal(const char* command, ECode code, EPhase phase) noexcept
+    {
+        SBoundedOutcome result;
+        result.Fail(code, phase);
+        result.DeadlineExpired = code == ECode::DeadlineExceeded;
+        return WriteBoundedOutcome(result, command);
+    }
+
+    template <typename Selector>
+    int ExecuteBoundedCommand(const char* command, NativeStringView profileName,
+                              const NativeChar* configPath,
+                              std::span<const SBoundedProfile> profiles, SBoundedInput& input,
+                              SDeadline deadline, const SBoundedPlan* plan, Selector select)
+    {
+        if (deadline.Expired())
+            return BoundedRefusal(command, ECode::DeadlineExceeded, EPhase::Request);
+        Configuration configuration;
+        if (configPath)
+        {
+            const auto parsed = ReadConfiguration(configPath);
+            if (!parsed)
+                return BoundedRefusal(command, DocumentError(parsed.error(), ECode::InvalidConfig),
+                                      EPhase::Config);
+            configuration = *parsed;
+        }
+        if (deadline.Expired())
+            return BoundedRefusal(command, ECode::DeadlineExceeded, EPhase::Config);
+        const auto profile = SelectBoundedProfile(profileName, profiles);
+        if (!profile)
+            return BoundedRefusal(command, profile.error(), EPhase::Selection);
+        const auto selected = select(**profile, configuration.MaxContributions(), deadline);
+        if (!selected)
+            return BoundedRefusal(command, selected.error(), EPhase::Selection);
+        const auto result = RunBounded(**profile, *selected, plan, input, deadline);
+        return WriteBoundedOutcome(result, command, &input);
+    }
+
+    template <bool ComposeCommand>
+    int BoundedCommand(int argc, NativeChar* argv[], std::span<const SBoundedProfile> profiles)
+    {
+        constexpr bool compose = ComposeCommand;
+        const auto start = Clock::now();
+        const char* command = compose ? "compose" : "invoke";
+        const int next = compose ? 8 : 6;
+        if ((argc != next && argc != next + 2) || NativeStringView{argv[2]} != Profile ||
+            !*argv[3] || NativeStringView{argv[4]} != (compose ? Plan : Request) || !*argv[5] ||
+            (compose && (NativeStringView{argv[6]} != Request || !*argv[7])) ||
+            (argc == next + 2 && (NativeStringView{argv[next]} != Config || !*argv[next + 1])))
+            return BoundedRefusal(command, ECode::InvalidArguments, EPhase::Command);
+        const auto bytes = ReadDocument(argv[compose ? 7 : 5], MaximumDocumentBytes);
+        if (!bytes)
+            return BoundedRefusal(command, DocumentError(bytes.error(), ECode::IoError),
+                                  EPhase::Request);
+        const auto makeDeadline = [&](std::uint32_t timeout) -> std::optional<SDeadline>
+        {
+            const auto budget = std::chrono::milliseconds{timeout};
+            if (start > Clock::time_point::max() - budget)
+                return std::nullopt;
+            return SDeadline{start + budget};
+        };
+        const auto* config = argc == next + 2 ? argv[next + 1] : nullptr;
+        if constexpr (!compose)
+        {
+            auto request = ParseBoundedRequest(*bytes);
+            if (!request)
+                return BoundedRefusal(command,
+                                      DocumentError(request.error(), ECode::InvalidRequest),
+                                      EPhase::Request);
+            const auto deadline = makeDeadline(request->TimeoutMs);
+            if (!deadline)
+                return BoundedRefusal(command, ECode::LimitExceeded, EPhase::Request);
+            return ExecuteBoundedCommand(
+                command, argv[3], config, profiles, request->Input, *deadline, nullptr,
+                [&](const SBoundedProfile& profile, std::size_t limit, SDeadline end)
+                { return SelectBoundedInvocation(profile, *request, limit, &end); });
+        }
+
+        else
+        {
+            auto request = ParseBoundedCompositionRequest(*bytes);
+            if (!request)
+                return BoundedRefusal(command,
+                                      DocumentError(request.error(), ECode::InvalidRequest),
+                                      EPhase::Request);
+            const auto deadline = makeDeadline(request->TimeoutMs);
+            if (!deadline)
+                return BoundedRefusal(command, ECode::LimitExceeded, EPhase::Request);
+            if (deadline->Expired())
+                return BoundedRefusal(command, ECode::DeadlineExceeded, EPhase::Request);
+            const auto planBytes = ReadDocument(argv[5], MaximumPlanBytes);
+            if (!planBytes)
+                return BoundedRefusal(command, DocumentError(planBytes.error(), ECode::IoError),
+                                      EPhase::Request);
+            const auto plan = ParseBoundedPlan(*planBytes);
+            if (!plan)
+                return BoundedRefusal(command, DocumentError(plan.error(), ECode::InvalidRequest),
+                                      EPhase::Request);
+            if (plan->Id != request->Plan ||
+                !ue::interop::detail::EqualVersion(plan->Version, request->PlanVersion))
+                return BoundedRefusal(command, ECode::Incompatible, EPhase::Selection);
+            return ExecuteBoundedCommand(
+                command, argv[3], config, profiles, request->Input, *deadline, &*plan,
+                [&](const SBoundedProfile& profile, std::size_t limit, SDeadline end)
+                { return SelectBoundedPlan(profile, *plan, limit, &end); });
+        }
+    }
+
+    int ValidateCommand(int argc, NativeChar* argv[], std::span<const SProfile> profiles,
+                        std::span<const SBoundedProfile> bounded) noexcept
+    {
+        bool boundedSchema = false;
+        const auto refuse = [&](ECode code, EPhase phase)
+        {
+            if (boundedSchema)
+                return BoundedRefusal("validate", code, phase);
+            SCompositionOutcome result;
+            result.Status.Fail(code, phase);
+            return WriteOutcome(result.Status, &result, true);
+        };
+        try
+        {
+            if ((argc != 6 && argc != 8) || NativeStringView{argv[2]} != Profile || !*argv[3] ||
+                NativeStringView{argv[4]} != Plan || !*argv[5] ||
+                (argc == 8 && (NativeStringView{argv[6]} != Config || !*argv[7])))
+                return refuse(ECode::InvalidArguments, EPhase::Command);
+            const auto bytes = ReadDocument(argv[5], MaximumPlanBytes);
+            if (!bytes)
+                return refuse(DocumentError(bytes.error(), ECode::IoError), EPhase::Request);
+            const auto plan = ParseValidationPlan(*bytes, boundedSchema);
+            if (!plan)
+                return refuse(DocumentError(plan.error(), ECode::InvalidRequest), EPhase::Request);
+            Configuration config;
+            if (argc == 8)
+            {
+                const auto parsed = ReadConfiguration(argv[7]);
+                if (!parsed)
+                    return refuse(DocumentError(parsed.error(), ECode::InvalidConfig),
+                                  EPhase::Config);
+                config = *parsed;
+            }
+            if (boundedSchema)
+            {
+                const auto profile = SelectBoundedProfile(argv[3], bounded);
+                if (!profile)
+                    return refuse(profile.error(), EPhase::Selection);
+                const auto selected = SelectBoundedPlan(**profile, std::get<SBoundedPlan>(*plan),
+                                                        config.MaxContributions());
+                if (!selected)
+                    return refuse(selected.error(), EPhase::Selection);
+                SBoundedOutcome result;
+                result.StructurallyValid = true;
+                return WriteBoundedOutcome(result, "validate", nullptr, true);
+            }
+            const auto profile = SelectProfile(argv[3], profiles);
+            if (!profile)
+                return refuse(profile.error(), EPhase::Selection);
+            const auto result = ValidateComposition(**profile, std::get<SCompositionPlan>(*plan),
+                                                    config.MaxContributions());
+            return WriteOutcome(result.Status, &result, true);
+        }
+        catch (const std::bad_alloc&)
+        {
+            return refuse(ECode::LimitExceeded, EPhase::Command);
+        }
+        catch (...)
+        {
+            return refuse(ECode::InternalError, EPhase::Command);
+        }
+    }
+
     int ActivateProfile(Environment& environment, NativeStringView name,
                         std::span<const SProfile> profiles)
     {
@@ -509,14 +827,36 @@ namespace
 
 namespace ue::host
 {
-    int RunHost(int argc, NativeChar* argv[], std::span<const SProfile> profiles) noexcept
+    int RunHost(int argc, NativeChar* argv[], std::span<const SProfile> profiles,
+                std::span<const SBoundedProfile> bounded) noexcept
     {
         try
         {
             if (argc <= 1)
                 return PrintHelp();
             const NativeStringView command{argv[1]};
-            if (command == Validate || command == Compose)
+            if (command == Validate)
+                return ValidateCommand(argc, argv, profiles, bounded);
+            if ((command == Invoke || command == Compose) && argc >= 4 &&
+                NativeStringView{argv[argc - 2]} == OutcomeSchema &&
+                NativeStringView{argv[argc - 1]} == Three)
+            {
+                const char* name = command == Compose ? "compose" : "invoke";
+                try
+                {
+                    return command == Compose ? BoundedCommand<true>(argc - 2, argv, bounded)
+                                              : BoundedCommand<false>(argc - 2, argv, bounded);
+                }
+                catch (const std::bad_alloc&)
+                {
+                    return BoundedRefusal(name, ECode::LimitExceeded, EPhase::Command);
+                }
+                catch (...)
+                {
+                    return BoundedRefusal(name, ECode::InternalError, EPhase::Command);
+                }
+            }
+            if (command == Compose)
             {
                 auto schema = EOutcomeSchema::Native;
                 if (command == Compose && argc >= 4 &&
@@ -590,7 +930,7 @@ namespace ue::host
                 configuration = *parsed;
             }
             if (command == List)
-                return ListOffers(profiles, configuration.MaxContributions());
+                return ListOffers(profiles, bounded, configuration.MaxContributions());
             Environment environment{configuration};
             if (!environment.Start() || !environment.CheckContributionCapacity(0))
                 return Fail("Error: host assembly failed.\n");
