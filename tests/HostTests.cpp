@@ -1163,8 +1163,8 @@ namespace
             ++probe.Waits;
             return probe.Stop;
         };
-        const auto run = [&](SServiceProbe& probe,
-                             const std::filesystem::path::value_type* config = nullptr)
+        const auto run =
+            [&](SServiceProbe& probe, const std::filesystem::path::value_type* config = nullptr)
         { return host::RunServiceLifecycle(config, {&probe, authorize, report, wait}); };
         const auto matches = [](const SServiceProbe& probe, auto expected)
         { return std::ranges::equal(std::span{probe.States}.first(probe.Count), expected); };
@@ -1172,10 +1172,11 @@ namespace
         for (int i = 0; i < 2; ++i)
         {
             SServiceProbe probe;
-            if (!Check(run(probe) && probe.Waits == 1 &&
-                           matches(probe, std::array{EServiceState::Starting, EServiceState::Ready,
-                                                     EServiceState::Stopping, EServiceState::Stopped}),
-                       "Fresh supervised readiness and terminal stop"))
+            if (!Check(
+                    run(probe) && probe.Waits == 1 &&
+                        matches(probe, std::array{EServiceState::Starting, EServiceState::Ready,
+                                                  EServiceState::Stopping, EServiceState::Stopped}),
+                    "Fresh supervised readiness and terminal stop"))
                 return false;
         }
         SServiceProbe denied;
@@ -1196,8 +1197,7 @@ namespace
         observer.Stop = false;
         return Check(!run(notification) && notification.Waits == 0 &&
                          matches(notification, failed) && !run(observer) && observer.Waits == 1 &&
-                         matches(observer, failed) &&
-                         !host::RunServiceLifecycle(nullptr, {}),
+                         matches(observer, failed) && !host::RunServiceLifecycle(nullptr, {}),
                      "Readiness and wait failures do not publish successful termination");
     }
 } // namespace

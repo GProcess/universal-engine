@@ -23,9 +23,8 @@ namespace ue::host
         bool (*WaitForStop)(void*) noexcept;
     };
 
-    [[nodiscard]] bool
-    RunServiceLifecycle(const std::filesystem::path::value_type* config,
-                        const SServiceAdapter& adapter) noexcept;
+    [[nodiscard]] bool RunServiceLifecycle(const std::filesystem::path::value_type* config,
+                                           const SServiceAdapter& adapter) noexcept;
 
     // Standalone process entry only. No installation or registration.
     [[nodiscard]] bool RunNativeService(const std::filesystem::path::value_type* config) noexcept;

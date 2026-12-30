@@ -129,7 +129,8 @@ namespace ue::host
                                     static_cast<DWORD>(privileges.size()), &bytes) != FALSE;
             LUID allowed{};
             if (valid)
-                valid = LookupPrivilegeValueW(nullptr, L"SeChangeNotifyPrivilege", &allowed) != FALSE;
+                valid =
+                    LookupPrivilegeValueW(nullptr, L"SeChangeNotifyPrivilege", &allowed) != FALSE;
             if (valid)
             {
                 DWORD count = 0;
@@ -247,9 +248,9 @@ namespace ue::host
             uid_t realUid{}, effectiveUid{}, savedUid{};
             gid_t realGid{}, effectiveGid{}, savedGid{};
             if (getresuid(&realUid, &effectiveUid, &savedUid) != 0 ||
-                getresgid(&realGid, &effectiveGid, &savedGid) != 0 ||
-                realUid != account.pw_uid || effectiveUid != realUid || savedUid != realUid ||
-                realGid != account.pw_gid || effectiveGid != realGid || savedGid != realGid)
+                getresgid(&realGid, &effectiveGid, &savedGid) != 0 || realUid != account.pw_uid ||
+                effectiveUid != realUid || savedUid != realUid || realGid != account.pw_gid ||
+                effectiveGid != realGid || savedGid != realGid)
                 return false;
             std::array<gid_t, 32> groups{};
             const int count = getgroups(static_cast<int>(groups.size()), groups.data());
@@ -301,7 +302,8 @@ namespace ue::host
         {
             const auto& service = *static_cast<SLinuxService*>(context);
             int signal = 0;
-            return sigwait(&service.Signals, &signal) == 0 && (signal == SIGTERM || signal == SIGINT);
+            return sigwait(&service.Signals, &signal) == 0 &&
+                   (signal == SIGTERM || signal == SIGINT);
         }
 
         bool Prepare(SLinuxService& service) noexcept
@@ -318,8 +320,8 @@ namespace ue::host
             const bool abstract = name[0] == '@';
             if (abstract)
                 service.Address.sun_path[0] = '\0';
-            service.Length =
-                static_cast<socklen_t>(offsetof(sockaddr_un, sun_path) + length + (abstract ? 0 : 1));
+            service.Length = static_cast<socklen_t>(offsetof(sockaddr_un, sun_path) + length +
+                                                    (abstract ? 0 : 1));
             if (sigemptyset(&service.Signals) != 0 || sigaddset(&service.Signals, SIGTERM) != 0 ||
                 sigaddset(&service.Signals, SIGINT) != 0 ||
                 pthread_sigmask(SIG_BLOCK, &service.Signals, nullptr) != 0)
