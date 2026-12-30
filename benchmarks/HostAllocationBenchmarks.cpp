@@ -2,6 +2,7 @@
 #include "../app/host/CompositionRequest.hpp"
 #include "../app/host/Configuration.hpp"
 #include "../app/host/Foreground.hpp"
+#include "../app/host/LocalControl.hpp"
 #include "../app/host/Request.hpp"
 #include "AllocationTracking.hpp"
 
@@ -94,8 +95,51 @@ bool ForegroundAllocations()
     return true;
 }
 
+bool ControlAllocations()
+{
+    using namespace ue::benchmarks;
+    using namespace ue::host;
+    ForegroundHost owner;
+    if (!owner.Start())
+        return false;
+    for (const int count : {1, 64, 1024})
+    {
+        for (const bool gated : {false, true})
+        {
+            SAllocationStats stats;
+            {
+                AllocationScope scope(stats);
+                ControlGate gate{owner, EControl::Status,
+                                 std::chrono::steady_clock::time_point::max()};
+                for (int i = 0; i < count; ++i)
+                {
+                    if (gated)
+                    {
+                        if (gate.Apply(EControl::Status, 0) != 4)
+                            return false;
+                    }
+                    else
+                    {
+                        const auto value = owner.Snapshot();
+                        if (value.State != EForegroundState::Ready || value.Active)
+                            return false;
+                    }
+                }
+            }
+            if (stats.Attempts || stats.RequestedBytes)
+                return false;
+            std::cout << "Local status checks=" << count << " gated=" << gated
+                      << " attempts=" << stats.Attempts << " bytes=" << stats.RequestedBytes
+                      << '\n';
+        }
+    }
+    return owner.RequestDrain();
+}
+
 int main()
 {
+    if (!ControlAllocations())
+        return EXIT_FAILURE;
     if (!ForegroundAllocations())
         return EXIT_FAILURE;
     if (Probe(

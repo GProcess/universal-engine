@@ -11,6 +11,7 @@
 #endif
 #if defined(UE_DISCOVERY_TIMING)
 #include "../app/host/Foreground.hpp"
+#include "../app/host/LocalControl.hpp"
 
 #include <chrono>
 #endif
@@ -22,6 +23,39 @@ namespace
 #if defined(UE_DISCOVERY_TIMING)
     // Paired in-process assembly reference, separate from allocation tracking.
     // Includes startup and cleanup in the resident total. No timing threshold.
+    void ControlTiming()
+    {
+        using Clock = std::chrono::steady_clock;
+        using Duration = std::chrono::nanoseconds;
+        host::ForegroundHost owner;
+        Check(owner.Start());
+        for (const int count : {1, 64, 1024})
+            for (int sample = 0; sample < 5; ++sample)
+                for (const bool gated : {sample % 2 == 0, sample % 2 != 0})
+                {
+                    const auto begin = Clock::now();
+                    host::ControlGate gate{owner, host::EControl::Status, Clock::time_point::max()};
+                    const auto ready = Clock::now();
+                    for (int i = 0; i < count; ++i)
+                    {
+                        if (gated)
+                            Check(gate.Apply(host::EControl::Status, 0) == 4);
+                        else
+                        {
+                            const auto value = owner.Snapshot();
+                            Check(value.State == host::EForegroundState::Ready && !value.Active);
+                        }
+                    }
+                    const auto end = Clock::now();
+                    std::cout << "Local status checks=" << count << " sample=" << sample
+                              << " gated=" << gated << " setup_ns="
+                              << std::chrono::duration_cast<Duration>(ready - begin).count()
+                              << " operations_ns="
+                              << std::chrono::duration_cast<Duration>(end - ready).count() << '\n';
+                }
+        Check(owner.RequestDrain());
+    }
+
     void ForegroundTiming()
     {
         using Clock = std::chrono::steady_clock;
@@ -719,7 +753,10 @@ int main(int argc, char** argv)
     const std::string_view mode{argv[1]};
 #if defined(UE_DISCOVERY_TIMING)
     if (mode == "timing")
+    {
+        ControlTiming();
         ForegroundTiming();
+    }
 #endif
     const std::filesystem::path marker{argv[6]};
     Definitions definitions;

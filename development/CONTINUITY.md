@@ -125,7 +125,11 @@ closed at `c3b16569faca03f80402c8c330bbb98636af4adf`.
 [Task 109](decisions/109-operational-preflight.md) maps current boundaries
 and test gaps. Check its PR for qualification and subsequent decisions.
 The maintainer approved [FH-110-01–03 A](https://github.com/GProcess/universal-engine/pull/152#issuecomment-8219872910).
-[Task 110](decisions/110-foreground-host.md) records the candidate and qualification scope.
+[Task 110](decisions/110-foreground-host.md) [closed](https://github.com/GProcess/universal-engine/pull/153#issuecomment-8223567284)
+at `5753d3c0c9b996b18f4fe6e9819bcdd72fdfb8f3`.
+The maintainer [approved LC-111-01–03 A](https://github.com/GProcess/universal-engine/pull/153#issuecomment-8223646977).
+[Task 111](decisions/111-local-control.md) records the local control boundary.
+Check its branch and PR for actual qualification and integration evidence.
 Supervised and cross-host evidence remains open. Keep 1.2.0 until a separate version decision.
 
 ## Next material decision

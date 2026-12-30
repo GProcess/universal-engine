@@ -1390,6 +1390,21 @@ environment has been retired and destroyed. Caller-owned threads must
 finish before owner destruction. No hard exit deadline is promised for an
 uncooperative request.
 
+The optional host also supports a separate local control mode. A trusted
+launcher starts `local-control ENDPOINT` and `local-request ENDPOINT`
+with distinct private inherited channels. These modes require explicit
+provisioning. They do not read terminal commands. The server waits without
+an open rendezvous until the launcher selects an operation and separately
+assigns permission for one pairing.
+
+Each fresh same-user pairing pins both native processes, incarnations
+and one protected scalar contract under the [local profile](local-multi-instance.md).
+The launcher may revoke permission at invocation. Status returns only
+the lifecycle state and active bit. Drain and stop acknowledge the request
+without disclosing that state. Neither acknowledgment proves completion.
+A lost reply after possible dispatch leaves the outcome indeterminate.
+A further operation requires fresh explicit provisioning.
+
 ### 8.4. Observability
 
 Observability mechanisms may include:

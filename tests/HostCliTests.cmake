@@ -258,3 +258,11 @@ foreground_trial("SECRET_SENTINEL\n" LF "1" "${ready}" "Error: foreground input 
 foreground_trial("checkx\n" LF "1" "${ready}" "Error: foreground input refused.\n")
 check_failure("${config_error}" foreground --config "${UE_FIXTURE_DIR}/invalid.json")
 check_failure("${argument_error}" foreground extra)
+
+foreach(role IN ITEMS local-control local-request)
+    check_failure("Error: local control refused.\n" ${role})
+    check_failure("Error: local control refused.\n" ${role} SECRET_SENTINEL)
+    check_failure("Error: local control refused.\n" ${role} 0)
+    check_failure("Error: local control refused.\n" ${role} 18446744073709551616)
+    check_failure("Error: local control refused.\n" ${role} 3 extra)
+endforeach()

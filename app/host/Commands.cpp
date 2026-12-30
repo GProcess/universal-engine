@@ -3,6 +3,7 @@
 #include "BoundedRun.hpp"
 #include "CompositionNative.hpp"
 #include "Foreground.hpp"
+#include "LocalControl.hpp"
 
 #include <algorithm>
 
@@ -31,6 +32,8 @@ namespace
     constexpr NativeStringView Version = L"--version";
     constexpr NativeStringView Check = L"check";
     constexpr NativeStringView Foreground = L"foreground";
+    constexpr NativeStringView LocalServer = L"local-control";
+    constexpr NativeStringView LocalClient = L"local-request";
     constexpr NativeStringView Config = L"--config";
     constexpr NativeStringView Inspect = L"inspect";
     constexpr NativeStringView Metadata = L"--metadata";
@@ -50,6 +53,8 @@ namespace
     constexpr NativeStringView Version = "--version";
     constexpr NativeStringView Check = "check";
     constexpr NativeStringView Foreground = "foreground";
+    constexpr NativeStringView LocalServer = "local-control";
+    constexpr NativeStringView LocalClient = "local-request";
     constexpr NativeStringView Config = "--config";
     constexpr NativeStringView Inspect = "inspect";
     constexpr NativeStringView Metadata = "--metadata";
@@ -89,6 +94,8 @@ namespace
                        "  universal-engine-host --version\n"
                        "  universal-engine-host check [--config PATH]\n"
                        "  universal-engine-host foreground [--config PATH]\n"
+                       "  universal-engine-host local-control ENDPOINT\n"
+                       "  universal-engine-host local-request ENDPOINT\n"
                        "  universal-engine-host inspect --metadata PATH\n"
                        "  universal-engine-host list [--config PATH]\n"
                        "  universal-engine-host activate --profile ID [--config PATH]\n"
@@ -909,6 +916,12 @@ namespace ue::host
             if (argc <= 1)
                 return PrintHelp();
             const NativeStringView command{argv[1]};
+            if (command == LocalServer || command == LocalClient)
+            {
+                if (argc != 3 || !RunLocalControl(command == LocalServer, argv[2]))
+                    return Fail("Error: local control refused.\n");
+                return EXIT_SUCCESS;
+            }
             if (command == Validate)
                 return ValidateCommand(argc, argv, profiles, bounded);
             if ((command == Invoke || command == Compose) && argc >= 4 &&

@@ -6,6 +6,7 @@
 #include "../app/host/Configuration.hpp"
 #include "../app/host/Environment.hpp"
 #include "../app/host/Foreground.hpp"
+#include "../app/host/LocalControl.hpp"
 #include "../app/host/Request.hpp"
 #include "Check.hpp"
 
@@ -935,6 +936,47 @@ namespace
                    : host::EForegroundWork::Completed;
     }
 
+    bool ControlGateTests()
+    {
+        using namespace host;
+        using Clock = std::chrono::steady_clock;
+        ForegroundHost owner;
+        if (!owner.Start())
+            return false;
+        const auto end = Clock::now() + std::chrono::seconds{10};
+        ControlGate status{owner, EControl::Status, end};
+        ControlGate drain{owner, EControl::Drain, end};
+        ControlGate stop{owner, EControl::Stop, end};
+        ControlGate revoked{owner, EControl::Stop, end};
+        ControlGate expired{owner, EControl::Stop, Clock::now()};
+        ControlGate denied{owner, EControl::None, end};
+        if (!Check(revoked.Allows(EControl::Stop), "Initial permission"))
+            return false;
+        revoked.Revoke();
+        if (!Check(!revoked.Apply(EControl::Stop, 0) && !expired.Apply(EControl::Stop, 0) &&
+                       !denied.Apply(EControl::Status, 0) && !status.Apply(EControl::Stop, 0) &&
+                       !stop.Apply(EControl::Status, 0) && !drain.Apply(EControl::Drain, 1) &&
+                       !status.Apply(static_cast<EControl>(255), 0) &&
+                       status.Apply(EControl::Status, 0) == 4,
+                   "Denied, expired and withdrawn control cannot change readiness"))
+            return false;
+
+        SForegroundProbe probe;
+        TForegroundResult result = std::unexpected(EForegroundRefusal::Closed);
+        std::jthread worker{[&] { result = owner.Submit(HoldForeground, &probe); }};
+        probe.Entered.wait();
+        const bool observed =
+            status.Apply(EControl::Status, 0) == 5 && !owner.Submit() &&
+            drain.Apply(EControl::Drain, 0) == 1 && status.Apply(EControl::Status, 0) == 7 &&
+            drain.Apply(EControl::Drain, 0) == 1 && stop.Apply(EControl::Stop, 0) == 1 &&
+            status.Apply(EControl::Status, 0) == 9 && !owner.WaitUntil(Clock::now());
+        probe.Release.count_down();
+        worker.join();
+        return Check(observed && result == EForegroundWork::Cancelled && probe.SawCancellation &&
+                         status.Apply(EControl::Status, 0) == 10 && !owner.Submit(),
+                     "Independent control while busy, escalation, observation and cleanup");
+    }
+
     bool ForegroundRaceTests()
     {
         using namespace host;
@@ -1103,7 +1145,7 @@ int main(int argc, char** argv)
     return BoundedEncodingTests() && BoundedRequestTests() && BoundedPlanTests() &&
                    RequestTests() && CompositionRequestTests() && CompositionPlanTests() &&
                    ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests() &&
-                   ForegroundTests() && ForegroundRaceTests()
+                   ForegroundTests() && ForegroundRaceTests() && ControlGateTests()
                ? EXIT_SUCCESS
                : EXIT_FAILURE;
 }
