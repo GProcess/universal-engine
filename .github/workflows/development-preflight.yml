@@ -150,6 +150,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Probe private Windows and WSL 2 connectivity
+        if: >-
+          github.repository == 'GProcess/universal-engine' &&
+          github.ref == 'refs/heads/dev/preflight/task-114-two-host-operation' &&
+          github.run_attempt == 1
+        shell: pwsh
+        timeout-minutes: 14
+        run: |
+          $subject = git log -1 --format=%s
+          if ($LASTEXITCODE -ne 0) { throw 'Missing trial commit' }
+          if ($subject.StartsWith('[TH-114-Q02] ')) {
+              python -I -B .github/scripts/probe_two_hosts.py
+              if ($LASTEXITCODE -ne 0) { throw 'Hosted readiness failed' }
+          }
       - name: Parse real SCM qualification driver
         shell: pwsh
         run: |
