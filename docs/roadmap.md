@@ -1298,6 +1298,9 @@ approval. Integrated qualification does not authorize publication.
 On 2026-12-30 the maintainer [approved Plan A](https://github.com/GProcess/universal-engine/pull/150#issuecomment-8219426777)
 for Windows and Linux. The [planning record (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/m11-task-plan.md)
 covers M11-P01–P06, alternatives and decisions reserved for each task.
+The [operational preflight (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/109-operational-preflight.md)
+maps reuse, failure tests and costs. Supervised operation and two-host
+interaction still require direct evidence.
 Keep 1.2.0 during development. A compatible 1.3.0 remains subject
 to a separate version decision.
 

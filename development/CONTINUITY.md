@@ -120,8 +120,12 @@ verifies the tag and all 22 files, including both Applications profiles.
 On 2026-12-30 the maintainer [approved Plan A](https://github.com/GProcess/universal-engine/pull/150#issuecomment-8219426777),
 [M11-P01–P06](decisions/m11-task-plan.md) and
 [Tasks 109–118 with M11-E01–E12](../docs/roadmap.md#184-m11---persistent-and-distributed-operation).
-Begin with Task 109, operational preflight without deployment. Keep 1.2.0
-until a separate version decision.
+The [planning gate](https://github.com/GProcess/universal-engine/pull/151#issuecomment-8219495020)
+closed at `c3b16569faca03f80402c8c330bbb98636af4adf`.
+[Task 109](decisions/109-operational-preflight.md) maps current boundaries
+and test gaps. Check its PR for qualification and subsequent decisions.
+Task 110 requires the foreground host design decision. Supervised and
+cross-host evidence remains open. Keep 1.2.0 until a separate version decision.
 
 ## Next material decision
 
