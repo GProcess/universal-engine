@@ -93,7 +93,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(p["tested"], MERGE)
         self.assertEqual(p["integrated"], MAIN)
         self.assertEqual(sum(r["jobs"] for r in p["runs"]), 58)
-        self.assertEqual(sum(len(r["artifacts"]) for r in p["runs"]), 5)
+        self.assertEqual(sum(len(r["artifacts"]) for r in p["runs"]), 7)
 
     def test_wrong_tree(self):
         self.f.commits[MERGE]["tree"]["sha"] = HEAD
@@ -164,6 +164,12 @@ class ProviderTests(unittest.TestCase):
     def test_duplicate_receipt(self):
         job = next(iter(self.f.logs))
         self.f.logs[job] *= 2
+        self.reject()
+
+    def test_missing_applications(self):
+        rows = next(rows for rows in self.f.artifacts.values()
+                    if any(item["name"] == "universal-engine-applications-MSVC-1" for item in rows))
+        rows.pop()
         self.reject()
 
     def test_expired_artifact(self):

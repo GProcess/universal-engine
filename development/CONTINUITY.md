@@ -100,8 +100,12 @@ on 2026-12-29. [Task 105](decisions/105-representative-applications.md)
 [qualified and closed](https://github.com/GProcess/universal-engine/pull/146#issuecomment-8195265767)
 at `ce0f35ce47f7cb0ff0b9fb1e4ec00770e8f8d4c9`. The maintainer approved
 [SR-106-01 A](https://github.com/GProcess/universal-engine/pull/146#issuecomment-8200971678).
-See [Task 106](decisions/106-security-resources.md) and its branch or PR
-for application security observations and resource measurements.
+[Task 106](decisions/106-security-resources.md)
+[qualified and closed](https://github.com/GProcess/universal-engine/pull/147#issuecomment-8202869493)
+at `b0786946ca95c467fda920ecf331292dde1b95d3`. The maintainer approved
+[IM-107-01 A](https://github.com/GProcess/universal-engine/pull/147#issuecomment-8203584816)
+on 2026-12-30. See [Task 107](decisions/107-installation-migration.md)
+and its branch or PR for installation and migration evidence.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

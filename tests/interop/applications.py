@@ -14,6 +14,9 @@ from time import perf_counter_ns
 ROOT = Path(__file__).resolve().parents[2] / "examples/interop"
 VERSION = struct.pack(">III", 1, 0, 0)
 HOST = Path(sys.argv[1]).resolve(strict=True)
+INSTALLED = sys.argv[2:] == ["--installed"]
+if INSTALLED:
+    ROOT = HOST.parent.parent / "examples"
 CALLS = Counter()
 PROFILE = ["--profile", "sample.applications"]
 
@@ -98,6 +101,8 @@ def exercise(directory, domain, reference):
         require(result["outputs"] == {"output": {"type": "uebf_base64", "value": expected(rows)}})
 
     compose(rows=reference)
+    if INSTALLED:
+        return
     compose(b"", [])
     for raw in [b"\xff", b"\xef\xbb\xbftext", b"a\0b", b"\n", b"a\nb\r\n", b"a\r", b"x\n"*129]:
         compose(raw, failure=0)
@@ -217,9 +222,13 @@ def journeys(directory, domain):
 with tempfile.TemporaryDirectory() as temp:
     exercise(Path(temp), "measurements", [("A", 12), ("B", 3), ("A", 8)])
     exercise(Path(temp), "logs", [("WARN", 1), ("ERROR", 1), ("WARN", 1)])
-    if len(sys.argv) == 3:
+    if len(sys.argv) == 3 and not INSTALLED:
         for application in ("measurements", "logs"):
             journeys(Path(temp), application)
         subprocess.run([sys.argv[2], ROOT, temp], timeout=120, check=True)
+if INSTALLED:
+    require(CALLS == {"validate": 2, "compose": 2})
+    print("Both installed applications passed exact wire checks", dict(CALLS))
+    sys.exit(0)
 print("Both saved applications passed exact wire, limits, refusal, redaction and cleanup checks",
       dict(CALLS))

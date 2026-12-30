@@ -1,5 +1,13 @@
 # Development workflow changelog
 
+## 2026-12-30 — Independent Applications artifacts
+
+- [IM-107-01 A](https://github.com/GProcess/universal-engine/pull/147#issuecomment-8203584816)
+  adds two separately qualified CI artifacts and migration checks. Full
+  qualification, provider receipts and transfer eligibility require both
+  in addition to the original five distributions. No ordinary package,
+  protection or publication change.
+
 ## 2026-12-28 — Isolated development compiler-cache experiment
 
 - [Issue #138](https://github.com/GProcess/universal-engine/issues/138):

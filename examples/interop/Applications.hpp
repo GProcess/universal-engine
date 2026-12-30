@@ -30,6 +30,9 @@ namespace sample
         host::SBoundedProfile Profile() const&& = delete;
 
     private:
+#ifdef UE_INSTALLED_APPLICATIONS
+        [[nodiscard]] static std::string_view InstalledDigests() noexcept;
+#endif
         std::shared_ptr<unsigned> Instance_;
         ue::process::SProcessSpecification Parser_;
         io::SWasmDeployment Guest_;

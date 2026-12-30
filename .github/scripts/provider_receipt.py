@@ -99,7 +99,7 @@ def collect(repository, head, revision, event, runs, directory):
     prefix = f'/repos/{repository}/actions'
     require(set(runs) == set(EXPECTED) and len(set(runs.values())) == len(EXPECTED),
             'Missing or duplicate run identity')
-    reports, artifacts = [], []
+    reports, artifacts, applications = [], [], []
     for workflow, run_id in runs.items():
         run = data(f'{prefix}/runs/{run_id}')
         require(run['id'] == run_id and run['head_sha'] == head and run['event'] == event
@@ -120,7 +120,10 @@ def collect(repository, head, revision, event, runs, directory):
                                   'seconds': seconds(j.get('started_at'), j.get('completed_at'))}
                                  for j in jobs]})
         expected = {}
-        if workflow == 'distribution.yml':
+        if workflow == 'ci.yml':
+            for c in ('GCC', 'MSVC'):
+                expected[f'universal-engine-applications-{c}-{attempt}'] = (c.lower(), False)
+        elif workflow == 'distribution.yml':
             for c, p in (('GCC', 'Linux'), ('Clang', 'Linux'), ('MSVC', 'Windows')):
                 expected[f'universal-engine-{p}-{c}-{attempt}'] = (c.lower(), False)
         elif workflow == 'qualification.yml':
@@ -136,15 +139,17 @@ def collect(repository, head, revision, event, runs, directory):
                         re.fullmatch(r'sha256:[0-9a-f]{64}', artifact.get('digest') or ''),
                         'Missing or expired provider artifact')
                 compiler, library = expected[artifact['name']]
-                artifacts.append({'id': artifact['id'], 'run_id': run_id,
-                                  'file': f"github-actions-artifact-{artifact['id']}.zip",
-                                  'sha256': artifact['digest'].removeprefix('sha256:'),
-                                  'compiler': compiler, 'library_only': library})
-    require(len(artifacts) == 5 and len({a['id'] for a in artifacts}) == 5,
-            'Expected five independent artifact IDs')
+                destination = applications if workflow == 'ci.yml' else artifacts
+                destination.append({'id': artifact['id'], 'run_id': run_id,
+                                    'file': f"github-actions-artifact-{artifact['id']}.zip",
+                                    'sha256': artifact['digest'].removeprefix('sha256:'),
+                                    'compiler': compiler, 'library_only': library})
+    all_archives = artifacts + applications
+    require(len(artifacts) == 5 and len(applications) == 2 and
+            len({a['id'] for a in all_archives}) == 7, 'Expected seven independent artifact IDs')
     if directory is not None:
         directory.mkdir(parents=True, exist_ok=True)
-        for artifact in artifacts:
+        for artifact in all_archives:
             target = directory / artifact['file']
             if target.exists():
                 require(target.is_file() and not target.is_symlink() and
@@ -161,7 +166,7 @@ def collect(repository, head, revision, event, runs, directory):
             with target.open('xb') as output:
                 output.write(blob)
     return {'schema': 1, 'repository': repository, 'head': head, 'revision': revision,
-            'event': event, 'runs': reports, 'artifacts': artifacts}
+            'event': event, 'runs': reports, 'artifacts': artifacts, 'applications': applications}
 
 
 def main():

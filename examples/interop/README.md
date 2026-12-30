@@ -4,8 +4,8 @@ Run these examples from a **private, trusted Release build** of the optional
 host. Use only a build tree, executables, dependencies and working directory
 that the build owner controls and keeps immutable during use. Never run this
 deployment from an untrusted checkout or shared writable directory. Its
-build-time paths and pins are for the qualification trial. Installation,
-relocation and administrator trust policy belong to Task 107.
+build-time paths and pins are for the qualification trial. For a separate
+relocatable deployment see [Applications](Installed.md).
 
 ## Prepare and run
 
@@ -70,3 +70,18 @@ Passive validation checks structure and selection. Permission to run is
 checked separately. The deployment rejects prefixes, alternate sequences
 and individual invocations. Failure produces no partial result. Neither
 application has a receipt grant or a fallback path.
+
+## Build the separate Applications archive
+
+Start with the configured, clean GCC Linux or MSVC Windows x64 Release
+checkout above. Reconfigure after committing any changes so the Git
+revision in the build metadata matches. Add the packaging flag to the
+explicit networked qualification command.
+
+```sh
+cmake -DUE_BUILD_DIR=build/apps -DUE_QUALIFY_WASM=ON -DUE_PACKAGE_APPLICATIONS=ON -P cmake/QualifyBoundedExchange.cmake
+```
+
+The archive and checksum appear in `build/apps/applications-dist`.
+The [installed guide](Installed.md) explains the trust and rollback
+requirements. The private stage and installed host are distinct builds.

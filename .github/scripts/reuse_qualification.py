@@ -134,6 +134,8 @@ def commit_tree(record, sha, parents=None):
 
 
 def expected_artifacts(workflow, attempt):
+    if workflow == "ci.yml":
+        return {f"universal-engine-applications-{compiler}-{attempt}" for compiler in ("GCC", "MSVC")}
     if workflow == "distribution.yml":
         return {f"universal-engine-{platform}-{compiler}-{attempt}"
                 for platform, compiler in (("Windows", "MSVC"), ("Linux", "GCC"), ("Linux", "Clang"))}
@@ -233,7 +235,7 @@ def verify(repo, base, candidate, tree, read=data, read_logs=logs):
                 assets.append({"id": aid, "name": artifact["name"], "digest": artifact["digest"]})
         reports.append({"workflow": workflow, "run": run_id, "attempt": attempt,
                         "impact_job": impact["id"], "jobs": len(jobs), "artifacts": assets})
-    require(len(artifact_ids) == 5, "Incomplete original archive provenance")
+    require(len(artifact_ids) == 7, "Incomplete original archive provenance")
     return {"schema": 1, "pr": number, "base": base, "head": head, "tested": merge_sha,
             "integrated": candidate, "tree": tree, "runs": reports}
 

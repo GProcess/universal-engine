@@ -2,6 +2,10 @@
 
 #include <ue/extension/ExtensionLoading.hpp>
 
+#if defined(UE_INSTALLED_APPLICATIONS) && defined(_WIN32)
+#include <windows.h>
+#endif
+
 #include <fstream>
 #include <stdexcept>
 
@@ -192,8 +196,37 @@ namespace sample
             return &adapter == &Adapters[0] || &adapter == &Adapters[1];
         }
 
+#ifdef UE_INSTALLED_APPLICATIONS
+        std::filesystem::path Companions()
+        {
+#ifdef _WIN32
+            std::wstring name(32768, L'\0');
+            const auto used =
+                GetModuleFileNameW(nullptr, name.data(), static_cast<DWORD>(name.size()));
+            if (!used || used >= name.size())
+                throw std::runtime_error("Application image unavailable");
+            name.resize(used);
+            const std::filesystem::path image{name};
+#elif defined(__linux__)
+            const auto image = std::filesystem::read_symlink("/proc/self/exe");
+#else
+            const std::filesystem::path image;
+#endif
+            if (!image.is_absolute() || !std::filesystem::is_regular_file(image))
+                throw std::runtime_error("Invalid application image");
+            const auto directory = std::filesystem::canonical(image).parent_path() / "applications";
+            if (!std::filesystem::is_directory(std::filesystem::symlink_status(directory)) ||
+                std::filesystem::canonical(directory) != directory)
+                throw std::runtime_error("Invalid application directory");
+            return directory;
+        }
+#endif
+
         void Verify(const std::filesystem::path& file, std::string_view expected)
         {
+            if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(file)) ||
+                std::filesystem::hard_link_count(file) != 1)
+                throw std::runtime_error("Invalid application file");
             const auto size = std::filesystem::file_size(file);
             if (!size || size > ue::extension::MaxNativeArtifactBytes)
             {
@@ -231,8 +264,11 @@ namespace sample
               host::SBoundedMember{Route::External, "sample.parser", Parsers, nullptr, &External_},
               host::SBoundedMember{Route::Wasm, "ue.wasm", {&Group, 1}, nullptr, nullptr, &Wasm_}}
     {
-        // Only a private, trusted build stage is supported. Its owner protects
-        // the pins, files, dependencies and directory through process cleanup.
+        // Approval and protection of the whole prefix and its dependencies
+        // through cleanup are prerequisites. Hashes establish consistency only.
+#ifdef UE_INSTALLED_APPLICATIONS
+        const auto digests = InstalledDigests();
+#else
         const std::filesystem::path stage{UE_APPLICATION_STAGE};
         std::array<char, 192> pins{};
         std::ifstream input(stage / "pins", std::ios::binary);
@@ -242,10 +278,14 @@ namespace sample
             throw std::runtime_error("Missing deployment evidence");
         }
         const std::string_view digests{pins.data(), pins.size()};
-        if (!ue::extension::IsSha256Hex(digests.substr(128)))
+#endif
+        if (digests.size() != 192 || !ue::extension::IsSha256Hex(digests.substr(128)))
         {
             throw std::runtime_error("Invalid module identity");
         }
+#ifdef UE_INSTALLED_APPLICATIONS
+        const auto stage = Companions();
+#endif
         Parser_ = {stage / ("parser" UE_APPLICATION_SUFFIX), stage, {}, {}};
         Guest_ = {stage / ("worker" UE_APPLICATION_SUFFIX), stage,
                   std::string{digests.substr(64, 64)}, std::string{digests.substr(128)}};

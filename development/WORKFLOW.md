@@ -213,8 +213,10 @@ successful full attempts of all five PR workflows, all named native
 and impact jobs and successful applicable steps completed before merge.
 Use provider-owned impact logs to identify the actual tested merge
 revision across all workflows; the PR head SHA alone is insufficient.
-Require the five original non-expired distribution artifacts and
-provider digests. The assistant must have independently audited their
+Require the five original non-expired distribution artifacts and both
+[Applications artifacts](decisions/107-installation-migration.md) from CI
+with provider digests. Audit the seven outer ZIPs and thirteen inner archives
+independently for each full PR or main phase. Keep publication separate. The assistant must have independently audited their
 actual bytes before protected integration under section 6.
 
 The policy has a conservative source/change allowlist. Version changes,
