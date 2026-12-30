@@ -116,8 +116,12 @@ and [specific approval](https://github.com/GProcess/universal-engine/pull/149#is
 [v1.2.0](https://github.com/GProcess/universal-engine/releases/tag/v1.2.0) was published
 as the latest stable release on 2026-12-30. The [publication receipt](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8219008778)
 verifies the tag and all 22 files, including both Applications profiles.
-M11 remains prospective. Follow the [planning gate](WORKFLOW.md#31-milestone-planning-gate)
-before implementation.
+
+On 2026-12-30 the maintainer [approved Plan A](https://github.com/GProcess/universal-engine/pull/150#issuecomment-8219426777),
+[M11-P01–P06](decisions/m11-task-plan.md) and
+[Tasks 109–118 with M11-E01–E12](../docs/roadmap.md#184-m11---persistent-and-distributed-operation).
+Begin with Task 109, operational preflight without deployment. Keep 1.2.0
+until a separate version decision.
 
 ## Next material decision
 

@@ -409,7 +409,9 @@ on 2026-12-26. This does not fix release versions or authorize implementation.
 M09 is complete. On 2026-12-28 the maintainer approved the
 [M10 task plan](roadmap.md#183-m10---integration-and-interoperability).
 M10 closed with [v1.2.0](https://github.com/GProcess/universal-engine/releases/tag/v1.2.0)
-on 2026-12-30. M11–M15 retain their prospective status.
+on 2026-12-30. The maintainer then approved the
+[M11 task plan](roadmap.md#184-m11---persistent-and-distributed-operation).
+M12–M15 retain their prospective status.
 This document consolidates the useful strategic substance recovered from
 earlier discussions, not a verbatim transcript or a claim that every
 historical detail was retrieved. It is the approved reference going
