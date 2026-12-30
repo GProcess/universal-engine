@@ -259,6 +259,21 @@ foreground_trial("checkx\n" LF "1" "${ready}" "Error: foreground input refused.\
 check_failure("${config_error}" foreground --config "${UE_FIXTURE_DIR}/invalid.json")
 check_failure("${argument_error}" foreground extra)
 
+# Ordinary execution cannot silently register, run or impersonate a service.
+check_failure("${argument_error}" service extra)
+check_failure("${argument_error}" service --config)
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env --unset=NOTIFY_SOCKET
+        "${UE_HOST_PATH}" service RESULT_VARIABLE code OUTPUT_VARIABLE out
+        ERROR_VARIABLE err TIMEOUT 5)
+    if(NOT code STREQUAL "1" OR NOT out STREQUAL "" OR
+       NOT err STREQUAL "Error: service refused or failed.\n")
+        message(FATAL_ERROR "Unexpected unsupervised service result: ${code}, ${out}, ${err}")
+    endif()
+elseif(CMAKE_HOST_WIN32)
+    check_failure("Error: service refused or failed.\n" service)
+endif()
+
 foreach(role IN ITEMS local-control local-request)
     check_failure("Error: local control refused.\n" ${role})
     check_failure("Error: local control refused.\n" ${role} SECRET_SENTINEL)

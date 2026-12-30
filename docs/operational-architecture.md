@@ -1458,6 +1458,36 @@ without disclosing that state. Neither acknowledgment proves completion.
 A lost reply after possible dispatch leaves the outcome indeterminate.
 A further operation requires fresh explicit provisioning.
 
+#### Explicit service supervision
+
+The passive optional host has a separate `service [--config PATH]` mode.
+Windows uses the Service Control Manager (SCM) and Linux uses systemd's
+main-process notification socket and synchronous termination signal wait.
+The shared private foreground owner publishes readiness only after its
+assembly check and cleanup. The initial supervised profile is idle:
+it does not read stdin, open a request listener, run contributions or
+restore a checkpoint, grant or session. A new process starts with fresh
+state. Manager status is not a new Universal Engine authorization channel.
+
+Provisioning is explicit and requires an administrator; the runtime
+must instead use the dedicated restricted identity. Use the fixed
+Windows service name UniversalEngine with virtual account
+`NT SERVICE\UniversalEngine` and only SeChangeNotifyPrivilege,
+or a dedicated non-root Linux user/group named universal-engine
+with no other supplementary groups, no capabilities and no privilege
+escalation. Protect the executable, configuration and service definition
+from runtime modification. The command never registers or enables itself.
+The ordinary foreground and local control modes retain their existing
+contracts; cross-account pairing is not implied by service operation.
+
+Manager stop requests close admission and terminate the idle owner before
+successful exit. Initialization, notification or wait failures are reported
+as failures without revealing configuration contents. A manager timeout
+or forced termination is not confirmed cleanup. An explicit restart does
+not resume checkpoints or replay effects. Native manager start, status,
+stop, restart, refusal and removal must be verified on actual authorized
+test environments; a simulated callback is not that evidence.
+
 ### 8.4. Observability
 
 Observability mechanisms may include:

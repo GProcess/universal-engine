@@ -1,0 +1,86 @@
+# Task 113 — Explicit native service integration
+
+The maintainer [approved SV-113-01–05 A](https://github.com/GProcess/universal-engine/issues/159).
+Base main `e53a7247902406f56ccaf3bf01b48ed3e188a62e`; [optimization closure](https://github.com/GProcess/universal-engine/pull/158#issuecomment-8229922849).
+Preserve [M11](m11-task-plan.md), [foreground](110-foreground-host.md),
+[control](111-local-control.md) and [checkpoint](112-checkpoint.md) contracts.
+
+## Scope
+
+- SV-113-01: Private native adapters in the optional passive host, using
+  the existing ForegroundHost owner. No installed C++ API, dependency,
+  second lifecycle or default activation.
+- SV-113-02: Report native readiness only after the actual startup
+  assembly and cleanup. Wait for a supervisor stop without polling.
+  Report terminal success only after confirmed stop. Startup, notification,
+  observer or cleanup failure does not become success.
+- SV-113-03: Fixed dedicated restricted service identities. On Windows,
+  the UniversalEngine SCM own-process service uses the virtual account
+  NT SERVICE\\UniversalEngine; compare the actual token user SID,
+  reject elevation and privileges other than SeChangeNotifyPrivilege.
+  On Linux require the universal-engine account and its primary group,
+  no root saved/effective/real identity, other supplementary groups,
+  capabilities or privilege escalation. Unavailable identity evidence
+  refuses the operation. Manager permissions remain separate from
+  existing one-use same-user peer grants.
+- SV-113-04: Only an explicit administrator-managed service registration
+  may start the host. The executable never installs, enables, starts or
+  removes itself. No open TCP/UDP listener. Restrict the installed binary,
+  configuration and supervisor definitions against runtime writes.
+- SV-113-05: Start one fresh idle owner. No inherited grant, persisted
+  session, checkpoint recovery, arbitrary command execution or automatic
+  replay. The existing operator checkpoint commands are unchanged.
+
+The Windows dispatcher owns the stop event and callback context until
+it returns. SCM status uses START_PENDING, RUNNING, STOP_PENDING and
+STOPPED with generic failure code 1. The handler signals the event;
+it does not perform foreground work or wait on termination. The Linux
+adapter uses a bounded Unix datagram notification to NOTIFY_SOCKET,
+including abstract addresses, with Type=notify and NotifyAccess=main.
+SIGTERM and SIGINT are blocked before assembly and consumed synchronously
+by the standalone service process. No signal handler calls C++ owner code.
+Successful notification is not proof of actual manager observation.
+Neither adapter adds a thread or polling loop of its own.
+
+The initial supervised profile is deliberately idle. Existing separate
+foreground input and local-control modes are not automatically attached
+to it. The optional service is a real platform lifecycle, not a general
+administrator, scheduler or cross-account broker.
+
+## Provisioning boundary and required evidence
+
+No service/account is installed by building or running unit tests.
+Real manager trials require separately authorized disposable environments.
+On Linux use a protected static account/group and a systemd unit with
+Type=notify, NotifyAccess=main, User=universal-engine,
+Group=universal-engine, NoNewPrivileges=yes, CapabilityBoundingSet=
+(empty), AmbientCapabilities= (empty), RestrictAddressFamilies=AF_UNIX,
+ProtectSystem=strict, ProtectHome=yes, PrivateTmp=yes, PrivateDevices=yes,
+UMask=0077, Restart=no and a protected absolute ExecStart pointing at
+the exact host binary and service argument. Do not enable the unit.
+On Windows use an own-process demand-start service with the exact
+UniversalEngine name, virtual account NT SERVICE\\UniversalEngine,
+explicitly restricted required privileges (SeChangeNotifyPrivilege),
+and protected absolute quoted binary path with service argument.
+Do not start under LocalSystem or the interactive administrator.
+
+Prepare valid and invalid bounded configuration documents outside the
+runtime identity's write permissions. Verify the initial absence of the
+test registration/account; refuse to overwrite any existing registration.
+For both managers, record actual start result, readiness/status,
+runtime identity and privileges, same-process idle resource observations,
+stop completion, fresh restart with changed process identity, startup
+failure with invalid configuration and no successful readiness, refusal
+under an incorrect runtime identity, explicit removal and final absence
+of all test-owned services/processes/account/state. Do not alter unrelated
+services, trust material, network policy or existing local state. Preserve
+negative results and sanitized receipts. No automatic service recovery
+or reboot is needed. A failure to provision or observe the manager
+remains an open M11-E05 gate, not a unit-test pass.
+
+Unit/CLI tests exercise real shared owner startup/stop and simulated
+notification and observer failures, denied identity, invalid configuration,
+repeat startup, argument refusal and direct unsupervised refusal.
+These do not replace actual SCM and systemd tests. No local or hosted
+qualification result is claimed by this decision record. The current
+scope changes no package membership or release version. Keep 1.2.0.

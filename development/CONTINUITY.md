@@ -135,11 +135,13 @@ The maintainer [approved CP-112-01–04 A](https://github.com/GProcess/universal
 [Task 112 qualified and closed](https://github.com/GProcess/universal-engine/pull/156#issuecomment-8227759521)
 at `e447048fac5a3d0d9380790153d3333185c36b6a`.
 The maintainer approved [OPT-A–OPT-D, issue #157](https://github.com/GProcess/universal-engine/issues/157)
-before Task 113. Check the actual optimization candidate and its
-qualification/closure before starting the service integration task.
+before Task 113. [Optimization qualification and closure](https://github.com/GProcess/universal-engine/pull/158#issuecomment-8229922849)
+at `e53a7247902406f56ccaf3bf01b48ed3e188a62e`.
 No broader changed-candidate evidence transfer is authorized without
 its own qualified proof.
-Supervised and cross-host evidence remains open. Keep 1.2.0 until a separate version decision.
+The maintainer approved [SV-113-01–05 A](https://github.com/GProcess/universal-engine/issues/159).
+See [Task 113](decisions/113-service-integration.md) and its actual qualification.
+Real supervised and cross-host evidence remains open. Keep 1.2.0 until a separate version decision.
 
 ## Next material decision
 
