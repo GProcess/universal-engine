@@ -382,10 +382,76 @@ def select_partition_backend(name):
             continue
         receipt(f"guest partition backend={backend}")
         return backend
-    raise Refusal("No usable guest IPv4 filter backend")
+    # iproute2 is already used by the private-link isolation. Traffic
+    # control can enforce the same endpoint cut without xtables.
+    tc(name, "qdisc", "show", "dev", "eth0")
+    receipt("guest partition backend=tc-flower (read-only probe)")
+    return "tc-flower"
+
+
+def tc(name, *args):
+    return run("Guest traffic control " + " ".join(args[:2]), "wsl.exe",
+               "-d", name, "-u", "root", "--cd", "/tmp", "--exec", "tc", *args)
+
+
+def tc_partition(stack, name, role, host, guest, port):
+    # Own a fresh classifier attachment on the isolated guest link.
+    # Never replace an existing ingress/clsact qdisc or change its rules.
+    direction = "egress" if role == "server" else "ingress"
+    source, destination = (guest, host) if role == "server" else (host, guest)
+
+    def qdiscs():
+        return tc(name, "qdisc", "show", "dev", "eth0").decode("ascii").splitlines()
+
+    def attached(rows):
+        return [row for row in rows if re.match(r"qdisc (?:clsact|ingress) ", row)]
+
+    original = qdiscs()
+    require(not attached(original), "Existing guest classifier attachment")
+
+    def remove():
+        current = attached(qdiscs())
+        require(len(current) <= 1 and all(row.startswith("qdisc clsact ") for row in current),
+                "Unexpected guest classifier attachment")
+        if current:
+            tc(name, "qdisc", "del", "dev", "eth0", "clsact")
+        require(qdiscs() == original, "Guest qdisc inventory changed")
+        receipt("test traffic-control attachment and filter absent")
+
+    stack.callback(remove)
+    tc(name, "qdisc", "add", "dev", "eth0", "clsact")
+    require(len(attached(qdiscs())) == 1, "Missing guest classifier attachment")
+    tc(name, "filter", "add", "dev", "eth0", direction, "protocol", "ip",
+       "pref", "115", "flower", "skip_hw", "src_ip", source + "/32",
+       "dst_ip", destination + "/32", "ip_proto", "tcp", "dst_port", str(port),
+       "action", "drop")
+
+    def packets():
+        report = tc(name, "-s", "filter", "show", "dev", "eth0", direction,
+                    "pref", "115").decode("ascii")
+        require("flower" in report and re.search(r"gact action drop\b", report),
+                "Missing traffic-control drop action")
+        counts = re.findall(r"Sent\s+\d+\s+bytes\s+(\d+)\s+pkt\s+\(dropped\s+(\d+),",
+                            report)
+        require(len(counts) == 1, "Missing or ambiguous traffic-control drop counter")
+        sent, dropped = map(int, counts[0])
+        require(dropped <= sent, "Invalid traffic-control drop counter")
+        return dropped
+
+    baseline = packets()
+    receipt("exact guest TCP endpoint traffic-control partition installed")
+
+    def observed():
+        dropped = packets() - baseline
+        require(dropped > 0, "No packet drop observed after partition barrier")
+        receipt(f"test endpoint dropped packets={dropped}")
+
+    return observed
 
 
 def partition_rule(stack, name, backend, label, role, host, guest, port):
+    if backend == "tc-flower":
+        return tc_partition(stack, name, role, host, guest, port)
     # Cut only client-to-server TCP traffic in the test-owned guest.
     chain = "OUTPUT" if role == "server" else "INPUT"
     source, destination = (guest, host) if role == "server" else (host, guest)
