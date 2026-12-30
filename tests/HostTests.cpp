@@ -5,6 +5,7 @@
 #include "../app/host/CompositionRequest.hpp"
 #include "../app/host/Configuration.hpp"
 #include "../app/host/Environment.hpp"
+#include "../app/host/Foreground.hpp"
 #include "../app/host/Request.hpp"
 #include "Check.hpp"
 
@@ -21,12 +22,14 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <latch>
 #include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <thread>
 
 namespace
 {
@@ -909,6 +912,88 @@ namespace
                          !env.Invoke(binding, endpoint, {}, approved, policy),
                      "Exception cleanup, authorized effect and terminal stop");
     }
+    struct SForegroundProbe
+    {
+        std::latch Entered{1};
+        std::latch Release{1};
+        bool SawCancellation = false;
+    };
+
+    host::EForegroundWork HoldForeground(host::Environment& environment,
+                                         const std::atomic_bool& cancelled, void* context)
+    {
+        auto& probe = *static_cast<SForegroundProbe*>(context);
+        const bool running = environment.State() == host::EEnvironmentState::Running;
+        probe.Entered.count_down();
+        probe.Release.wait();
+        probe.SawCancellation = cancelled.load();
+        if (!running)
+            return host::EForegroundWork::Failed;
+        return probe.SawCancellation ? host::EForegroundWork::Cancelled
+                                     : host::EForegroundWork::Completed;
+    }
+
+    bool ForegroundTests()
+    {
+        using namespace host;
+        const auto fail = [](Environment&, const std::atomic_bool&, void*) -> EForegroundWork
+        { throw std::runtime_error("controlled foreground failure"); };
+        ForegroundHost failed;
+        if (!Check(!failed.Start(fail) && failed.Snapshot().State == EForegroundState::Failed &&
+                       !failed.Start() && !failed.Submit() && !failed.RequestStop(),
+                   "Startup failure rolls back before terminal publication"))
+            return false;
+
+        for (const bool stop : {false, true})
+        {
+            ForegroundHost owner;
+            if (!Check(!owner.Submit() && !owner.RequestDrain() && owner.Start() && !owner.Start(),
+                       "Explicit one-time readiness"))
+                return false;
+            for (int index = 0; index < 64; ++index)
+                if (!Check(owner.Submit() == EForegroundWork::Completed,
+                           "Fresh repeated assembly"))
+                    return false;
+            if (!Check(owner.Submit(fail) == EForegroundWork::Failed &&
+                           owner.Submit() == EForegroundWork::Completed,
+                       "Failure releases admission"))
+                return false;
+
+            SForegroundProbe probe;
+            TForegroundResult result = std::unexpected(EForegroundRefusal::Closed);
+            std::jthread worker{[&] { result = owner.Submit(HoldForeground, &probe); }};
+            probe.Entered.wait();
+            const auto occupied = owner.Snapshot();
+            const auto busy = owner.Submit();
+            const bool drained = owner.RequestDrain();
+            const bool stopped = !stop || owner.RequestStop();
+            const auto pending = owner.Snapshot();
+            const bool expired = !owner.WaitUntil(std::chrono::steady_clock::now());
+            const auto refused = owner.Submit();
+            probe.Release.count_down();
+            worker.join();
+
+            if (!Check(occupied.State == EForegroundState::Ready && occupied.Active && !busy &&
+                           busy.error() == EForegroundRefusal::Busy && drained && stopped &&
+                           pending.Active &&
+                           pending.State ==
+                               (stop ? EForegroundState::Stopping : EForegroundState::Draining) &&
+                           expired && !refused && refused.error() == EForegroundRefusal::Closed &&
+                           probe.SawCancellation == stop &&
+                           result == (stop ? EForegroundWork::Cancelled
+                                           : EForegroundWork::Completed) &&
+                           owner.WaitUntil(std::chrono::steady_clock::now()) &&
+                           owner.Snapshot().State == EForegroundState::Stopped &&
+                           !owner.Snapshot().Active && owner.RequestDrain() && owner.RequestStop() &&
+                           !owner.Start(),
+                       "Saturation, close admission, pending observer and confirmed cleanup"))
+                return false;
+        }
+        ForegroundHost idle;
+        return Check(idle.Start() && idle.RequestStop() &&
+                         idle.WaitUntil(std::chrono::steady_clock::now()) && !idle.Submit(),
+                     "Idle stop is terminal without accepted work");
+    }
 } // namespace
 
 int main(int argc, char** argv)
@@ -920,7 +1005,8 @@ int main(int argc, char** argv)
 
     return BoundedEncodingTests() && BoundedRequestTests() && BoundedPlanTests() &&
                    RequestTests() && CompositionRequestTests() && CompositionPlanTests() &&
-                   ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests()
+                   ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests() &&
+                   ForegroundTests()
                ? EXIT_SUCCESS
                : EXIT_FAILURE;
 }

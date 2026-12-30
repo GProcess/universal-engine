@@ -217,3 +217,27 @@ composition_error(compose limit_exceeded config --profile demo.fixture --plan "$
 file(APPEND "${plan}" " ")
 composition_error(validate limit_exceeded request --profile demo.fixture --plan "${plan}")
 composition_error(compose limit_exceeded request --profile demo.fixture --plan "${plan}" --request "${run}")
+
+# Foreground is opt-in and accepts only bounded local assembly commands.
+set(foreground_input "${UE_FIXTURE_DIR}/foreground-input")
+function(foreground_trial input expected_code expected_out expected_err)
+    file(WRITE "${foreground_input}" "${input}")
+    execute_process(COMMAND "${UE_HOST_PATH}" foreground --config "${UE_FIXTURE_DIR}/valid.json"
+        INPUT_FILE "${foreground_input}" RESULT_VARIABLE code OUTPUT_VARIABLE out
+        ERROR_VARIABLE err TIMEOUT 5)
+    if(NOT code STREQUAL expected_code OR NOT out STREQUAL expected_out OR
+       NOT err STREQUAL expected_err)
+        message(FATAL_ERROR "Unexpected foreground result: ${code}, ${out}, ${err}")
+    endif()
+endfunction()
+set(ready "Host foreground: ready\n")
+set(stopped "Host foreground: stopped\n")
+foreground_trial("check\ncheck\ndrain\n" "0" "${ready}Host check: OK\nHost check: OK\n${stopped}" "")
+foreground_trial("check\r\nstop\r\n" "0" "${ready}Host check: OK\n${stopped}" "")
+foreground_trial("" "0" "${ready}${stopped}" "")
+foreground_trial("check\n" "0" "${ready}Host check: OK\n${stopped}" "")
+foreground_trial("check" "1" "${ready}" "Error: foreground input refused.\n")
+foreground_trial("SECRET_SENTINEL\n" "1" "${ready}" "Error: foreground input refused.\n")
+foreground_trial("checkx\n" "1" "${ready}" "Error: foreground input refused.\n")
+check_failure("${config_error}" foreground --config "${UE_FIXTURE_DIR}/invalid.json")
+check_failure("${argument_error}" foreground extra)

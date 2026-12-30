@@ -43,11 +43,13 @@ add_library(ue_host_support STATIC
     app/host/CompositionNative.cpp
     app/host/ConfigurationFile.cpp
     app/host/Environment.cpp
+    app/host/Foreground.cpp
     app/host/Discovery.cpp
     app/host/Invocation.cpp
     app/host/Commands.cpp
 )
-target_link_libraries(ue_host_support PUBLIC ue::core)
+find_package(Threads REQUIRED)
+target_link_libraries(ue_host_support PUBLIC ue::core PRIVATE Threads::Threads)
 target_include_directories(ue_host_support SYSTEM PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}/host-json"
 )

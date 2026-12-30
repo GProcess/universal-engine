@@ -2,6 +2,7 @@
 
 #include "BoundedRun.hpp"
 #include "CompositionNative.hpp"
+#include "Foreground.hpp"
 
 #include <algorithm>
 
@@ -29,6 +30,7 @@ namespace
     constexpr NativeStringView Help = L"--help";
     constexpr NativeStringView Version = L"--version";
     constexpr NativeStringView Check = L"check";
+    constexpr NativeStringView Foreground = L"foreground";
     constexpr NativeStringView Config = L"--config";
     constexpr NativeStringView Inspect = L"inspect";
     constexpr NativeStringView Metadata = L"--metadata";
@@ -47,6 +49,7 @@ namespace
     constexpr NativeStringView Help = "--help";
     constexpr NativeStringView Version = "--version";
     constexpr NativeStringView Check = "check";
+    constexpr NativeStringView Foreground = "foreground";
     constexpr NativeStringView Config = "--config";
     constexpr NativeStringView Inspect = "inspect";
     constexpr NativeStringView Metadata = "--metadata";
@@ -85,6 +88,7 @@ namespace
                        "  universal-engine-host --help\n"
                        "  universal-engine-host --version\n"
                        "  universal-engine-host check [--config PATH]\n"
+                       "  universal-engine-host foreground [--config PATH]\n"
                        "  universal-engine-host inspect --metadata PATH\n"
                        "  universal-engine-host list [--config PATH]\n"
                        "  universal-engine-host activate --profile ID [--config PATH]\n"
@@ -98,6 +102,74 @@ namespace
             return Fail("Error: output failed.\n");
         }
 
+        return Finish();
+    }
+
+    // Only the explicit foreground mode consumes standard input. Commands
+    // are short ASCII lines; no producer, arbitrary path or authority input.
+    int RunForeground(ue::host::Configuration configuration)
+    {
+        using namespace ue::host;
+#ifdef _WIN32
+        if (_setmode(_fileno(stdin), _O_BINARY) == -1)
+            return Fail("Error: input mode failed.\n");
+#endif
+        ForegroundHost owner{configuration};
+        if (!owner.Start())
+            return Fail("Error: host assembly failed.\n");
+        if (std::fputs("Host foreground: ready\n", stdout) == EOF || Finish() != EXIT_SUCCESS)
+        {
+            static_cast<void>(owner.RequestDrain());
+            return Fail("Error: output failed.\n");
+        }
+
+        for (;;)
+        {
+            std::array<char, 6> line{};
+            std::size_t length = 0;
+            int character = std::fgetc(stdin);
+            while (character != EOF && character != '\n' && length < line.size())
+            {
+                line[length++] = static_cast<char>(character);
+                character = std::fgetc(stdin);
+            }
+            if (character == EOF && std::ferror(stdin) == 0 && length == 0)
+                break;
+            if (character != '\n')
+            {
+                static_cast<void>(owner.RequestDrain());
+                return Fail("Error: foreground input refused.\n");
+            }
+            if (length != 0 && line[length - 1] == '\r')
+                --length;
+            const std::string_view command{line.data(), length};
+            if (command == "drain")
+                break;
+            if (command == "stop")
+            {
+                static_cast<void>(owner.RequestStop());
+                break;
+            }
+            if (command != "check")
+            {
+                static_cast<void>(owner.RequestDrain());
+                return Fail("Error: foreground input refused.\n");
+            }
+            if (owner.Submit() != EForegroundWork::Completed)
+            {
+                static_cast<void>(owner.RequestDrain());
+                return Fail("Error: host assembly failed.\n");
+            }
+            if (std::fputs("Host check: OK\n", stdout) == EOF || Finish() != EXIT_SUCCESS)
+            {
+                static_cast<void>(owner.RequestDrain());
+                return Fail("Error: output failed.\n");
+            }
+        }
+        if (!owner.RequestDrain() || owner.Snapshot().State != EForegroundState::Stopped)
+            return Fail("Error: host shutdown failed.\n");
+        if (std::fputs("Host foreground: stopped\n", stdout) == EOF)
+            return Fail("Error: output failed.\n");
         return Finish();
     }
 
@@ -915,7 +987,7 @@ namespace ue::host
 
             const bool activate = command == Activate;
             const int next = activate ? 4 : 2;
-            if ((command != Check && command != List && !activate) ||
+            if ((command != Check && command != List && command != Foreground && !activate) ||
                 (activate && (argc < 4 || NativeStringView{argv[2]} != Profile ||
                               NativeStringView{argv[3]}.empty())) ||
                 (argc != next && (argc != next + 2 || NativeStringView{argv[next]} != Config)))
@@ -931,6 +1003,8 @@ namespace ue::host
             }
             if (command == List)
                 return ListOffers(profiles, bounded, configuration.MaxContributions());
+            if (command == Foreground)
+                return RunForeground(configuration);
             Environment environment{configuration};
             if (!environment.Start() || !environment.CheckContributionCapacity(0))
                 return Fail("Error: host assembly failed.\n");
