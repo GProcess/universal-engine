@@ -1,6 +1,16 @@
 #include "../../app/host/Commands.hpp"
 #include "Applications.hpp"
 
+#ifdef UE_INSTALLED_APPLICATIONS
+#include <ApplicationPins.hpp>
+
+// Only the dedicated executable owns the immutable build-time identities.
+std::string_view sample::Deployment::InstalledDigests() noexcept
+{
+    return UE_APPLICATION_DIGESTS;
+}
+#endif
+
 #ifdef _WIN32
 int wmain(int argc, wchar_t** argv)
 #else

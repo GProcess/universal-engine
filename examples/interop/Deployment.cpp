@@ -2,11 +2,8 @@
 
 #include <ue/extension/ExtensionLoading.hpp>
 
-#ifdef UE_INSTALLED_APPLICATIONS
-#include <ApplicationPins.hpp>
-#ifdef _WIN32
+#if defined(UE_INSTALLED_APPLICATIONS) && defined(_WIN32)
 #include <windows.h>
-#endif
 #endif
 
 #include <fstream>
@@ -270,8 +267,7 @@ namespace sample
         // Approval and protection of the whole prefix and its dependencies
         // through cleanup are prerequisites. Hashes establish consistency only.
 #ifdef UE_INSTALLED_APPLICATIONS
-        const auto stage = Companions();
-        constexpr std::string_view digests{UE_APPLICATION_DIGESTS};
+        const auto digests = InstalledDigests();
 #else
         const std::filesystem::path stage{UE_APPLICATION_STAGE};
         std::array<char, 192> pins{};
@@ -287,6 +283,9 @@ namespace sample
         {
             throw std::runtime_error("Invalid module identity");
         }
+#ifdef UE_INSTALLED_APPLICATIONS
+        const auto stage = Companions();
+#endif
         Parser_ = {stage / ("parser" UE_APPLICATION_SUFFIX), stage, {}, {}};
         Guest_ = {stage / ("worker" UE_APPLICATION_SUFFIX), stage,
                   std::string{digests.substr(64, 64)}, std::string{digests.substr(128)}};
