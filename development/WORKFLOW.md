@@ -153,29 +153,58 @@ and original sequential execution. See the [CI optimization experiment](decision
 
 #### Development iteration lane
 
-The maintainer approved [CI iteration optimization](https://github.com/GProcess/universal-engine/issues/138) on 2026-12-28. The separate Development preflight workflow
-runs only on `dev/**` pushes. Its first conservative classifier compares
-the exact checkout against its unique merge base with fetched main.
-Known documentation and policy-test changes use formatter and policy
-controls; the reviewed boundary and MSVC allocation-shard input sets
-use targeted configured builds and exact CTest selections. All other
-changes use one broad GCC Release configuration with host, remote
-interaction and benchmarks enabled, plus the targeted MSVC allocation
-check. Missing or ambiguous Git inputs fail. Mixed or unknown change
-sets widen checks. The Windows development configuration deliberately
-excludes host and remote interaction; it is not Windows full coverage.
+The [CI iteration optimization](https://github.com/GProcess/universal-engine/issues/138)
+established a separate diagnostic lane. The maintainer approved OPT-A–OPT-D
+in [issue #157](https://github.com/GProcess/universal-engine/issues/157) on
+2026-12-30. Use one task branch and one ordinary PR by default. Batch
+related edits, tests, documentation and fixes before publication. Use
+sufficient exact local checks when available; do not require a separate
+hosted preflight merely because a commit will be published.
 
-Stage intermediate corrections on a development branch without a PR
-against main. For an existing failed PR, base a separate development
-branch on its exact head and preserve unresolved evidence; do not
-advance the PR until applicable development checks pass. Use guarded
-non-force branch updates. The automatic classifier checks cumulative
-changes, not just the latest commit. Its scope is diagnostic only.
-Development results cannot satisfy a protected integration gate or
-transfer native qualification. Open or update the ordinary PR only
-after the candidate is stable; all five full qualification workflows
-and independent distribution audits remain mandatory where applicable.
-No cache or OpenSSL cross-run reuse is introduced by this increment.
+Choose the branch lane before publishing the candidate. Ordinary
+`dev/**` branches do not trigger Development preflight. If hosted
+diagnostics are necessary, use `dev/preflight/**` for the actual task
+branch and subsequently open the ordinary PR from that same branch.
+The isolated `dev/ci-cache-experiment` ref remains reserved for its
+existing experiment. There is no separate manual dispatch requirement.
+Never create a branch solely to requalify an identical published tree.
+An opt-in push validates its exact event, checkout and same-repository
+open-PR identity using read-only provider metadata. When an ordinary
+PR against main already owns the exact head, the development plan
+records that route and does not repeat formatter, policy, native or
+cache workers. Ambiguous, mismatched or unavailable metadata fails
+the diagnostic, never supplies integration evidence.
+
+The conservative cumulative classifier compares the exact checkout
+against its unique merge base with fetched main. Known documentation
+and policy-test changes use formatter and policy controls; reviewed
+boundary and MSVC allocation-shard inputs retain targeted configured
+builds and exact CTest selections. The reviewed checkpoint-specific
+input set uses targeted native host checks on GCC and MSVC with the
+host enabled, remote interaction disabled, exact pinned JSON input and
+exact configured host test selection. Other changes retain the broad
+GCC Release configuration with host, remote interaction and benchmarks
+enabled, plus MSVC targeted host and allocation checks. Missing or
+ambiguous Git inputs fail. Mixed or unknown change sets widen checks.
+The MSVC development configuration is not full Windows coverage.
+
+Correct defects in the existing PR branch by default. Prepare and
+check the complete correction locally when feasible, then use one
+guarded non-force update. Use an extra diagnostic ref only when
+indispensable, document its reason, and reuse it directly if it is the
+final candidate. Do not push another commit just to store receipts:
+use the PR conversation. If an unchanged exact candidate encounters a
+transient provider failure, retry only the indispensable failed
+job(s) or affected workflow when its existing attempt/provenance
+contract permits; do not rerun other successful workflows.
+Different source trees require the current full integration policy
+until a conservative per-job input/provenance proof has itself been
+qualified. Do not equate an old green job with a new protected check.
+Development receipts never satisfy protected integration. All five
+full workflows and independent distribution audits remain mandatory
+where applicable. Keep the existing exact-tree main equivalence gate,
+preserve original archive identities, and batch reads once per
+actionable gate rather than continuously poll.
 
 #### Exact-candidate authenticated OpenSSL sharing experiment
 

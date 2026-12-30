@@ -5,6 +5,53 @@ Task 067 [closure](https://github.com/GProcess/universal-engine/pull/61#issuecom
 at 43176e5a2738ecb6bb418ee441c29e31d8ab97f4. No functional task number or
 release change. Round 64 is suspended pending this work.
 
+## 2026-12-30 — Execution-count optimization (OPT-A–OPT-D)
+
+[Maintainer approval #157](https://github.com/GProcess/universal-engine/issues/157).
+Task 112 actually used two development preflights and ten full PR
+workflow runs across two source candidates, followed by five lightweight
+main assessments. The corrected PR completed 58 jobs; exact-tree
+integration avoided the 53 non-impact jobs and a second archive audit.
+See the [independent PR receipt](https://github.com/GProcess/universal-engine/pull/156#issuecomment-8227633932)
+and [main closure](https://github.com/GProcess/universal-engine/pull/156#issuecomment-8227759521).
+This is a trigger/job-count baseline, not a timing or billing measurement.
+
+- A: one ordinary task branch/PR, guarded correction of the same ref,
+  batched edits and evidence in the PR conversation.
+- B: opt-in development branch lane; the ordinary lane has no automatic
+  preflight. An existing exact ordinary PR suppresses the diagnostic
+  workers. Targeted host checks include the Windows checkpoint test
+  that the earlier host-disabled MSVC preflight omitted. The same
+  opt-in branch is used for integration, not copied to another ref.
+- C: retain exact-source receipts and retry only applicable failed jobs
+  or workflows on an unchanged candidate, respecting attempt-specific
+  artifact dependencies. A new source candidate still requires full
+  integration; broader reuse is explicitly not enabled.
+- D: retain all five independent exact-tree main assessments and
+  original audited artifacts, avoid rebuilds for valid equivalence,
+  avoid repeated polling and receipt-only commits.
+
+For future cross-candidate per-job reuse, a conservative proof must
+bind the successful original provider attempt, exact tested Git
+objects, trusted workflow and job role, transitive source/header and
+generated inputs, external dependencies and toolchain/environment
+identity, configure/compile/link flags, test inventory and contracts,
+and required original artifact provenance. A source path allowlist or
+unchanged test names alone do not prove this equality. Unknown,
+changed, missing, expired or ambiguous inputs fail closed. No old
+success may masquerade as a protected pass for changed source. Retain
+independent packaging builds and byte audits where applicable. Do not
+introduce production cross-run compiler caches or a general dependency
+tracker for this increment.
+
+Qualify the new route and host selection with positive/negative
+controls and the actual hosted opt-in preflight on the same candidate
+used for the protected PR. Observe ordinary branch suppression and
+post-PR routing during normal future work rather than create artificial
+test branches or force extra builds. Measure actual triggers, job
+counts, native builds, wall-clock and runner execution separately.
+Do not declare unobserved savings or cross-candidate reuse proven.
+
 ## Baseline
 
 Qualification push workflow 51196839262. Actual first-to-last job log timestamps,

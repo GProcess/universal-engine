@@ -3,10 +3,12 @@ name: Development preflight
 on:
   push:
     branches:
-      - 'dev/**'
+      - 'dev/preflight/**'
+      - 'dev/ci-cache-experiment'
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: development-preflight-${{ github.ref }}
@@ -25,7 +27,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Route and classify cumulative exact development changes
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/scripts/development_preflight.py plan
       - name: Test development and qualification policy
+        if: steps.plan.outputs.profile != 'integration'
         run: |
           python3 -B .github/scripts/test_impact.py
           python3 -B .github/scripts/test_reuse_qualification.py
@@ -36,10 +44,8 @@ jobs:
           python3 -B .github/scripts/test_development_preflight.py
           python3 -B .github/scripts/test_openssl_shared.py
           python3 -B .github/scripts/test_development_cache.py
-      - name: Classify cumulative exact development changes
-        id: plan
-        run: python3 -B .github/scripts/development_preflight.py plan
       - name: Reference formatter and refusal control
+        if: steps.plan.outputs.profile != 'integration'
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/ue-format"
@@ -69,7 +75,7 @@ jobs:
   linux:
     name: Development / GCC native
     needs: plan
-    if: ${{ needs.plan.outputs.profile == 'boundary' || needs.plan.outputs.profile == 'broad' }}
+    if: ${{ needs.plan.outputs.profile == 'boundary' || needs.plan.outputs.profile == 'host' || needs.plan.outputs.profile == 'broad' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -80,11 +86,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify Linux OpenSSL
-        if: env.UE_DEVELOPMENT_PROFILE == 'broad'
+        if: env.UE_DEVELOPMENT_PROFILE == 'host' || env.UE_DEVELOPMENT_PROFILE == 'broad'
         shell: pwsh
         run: .github/scripts/setup_openssl.ps1
       - name: Provision exact host JSON dependency
-        if: env.UE_DEVELOPMENT_PROFILE == 'broad'
+        if: env.UE_DEVELOPMENT_PROFILE == 'host' || env.UE_DEVELOPMENT_PROFILE == 'broad'
         run: cmake "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -P cmake/ProvisionHostJson.cmake
       - name: Build and exercise affected development scope
         shell: bash
@@ -106,12 +112,17 @@ jobs:
               test "$(cat /proc/sys/kernel/core_pattern)" != ""
               [[ "$(cat /proc/sys/kernel/core_pattern)" != '|'* ]]
               ;;
+            host)
+              args=(-DUE_BUILD_HOST=ON -DUE_BUILD_REMOTE_INTERACTION=OFF "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp")
+              ;;
             boundary) ;;
             *) exit 1 ;;
           esac
           cmake -S . -B build/development -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF -DUE_BUILD_APP=ON -DBUILD_TESTING=ON -DUE_BUILD_BENCHMARKS=ON -DUE_WARNINGS_AS_ERRORS=ON "${args[@]}"
           if [[ "$UE_DEVELOPMENT_PROFILE" == boundary ]]; then
             python3 -B .github/scripts/development_preflight.py boundary build/development
+          elif [[ "$UE_DEVELOPMENT_PROFILE" == host ]]; then
+            python3 -B .github/scripts/development_preflight.py host build/development
           else
             cmake --build build/development --parallel 3
             UE_QUALIFY_REMOTE=ON cmake -DUE_BUILD_DIR=build/development -DUE_QUALIFICATION=benchmarks -DUE_EXPECT_HOST=ON -P cmake/Qualification.cmake
@@ -122,9 +133,9 @@ jobs:
   windows:
     name: Development / MSVC targeted
     needs: plan
-    if: ${{ needs.plan.outputs.profile == 'allocation' || needs.plan.outputs.profile == 'boundary' || needs.plan.outputs.profile == 'broad' }}
+    if: ${{ needs.plan.outputs.profile == 'allocation' || needs.plan.outputs.profile == 'boundary' || needs.plan.outputs.profile == 'host' || needs.plan.outputs.profile == 'broad' }}
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       UE_DEVELOPMENT_PROFILE: ${{ needs.plan.outputs.profile }}
     steps:
@@ -144,19 +155,28 @@ jobs:
           & (Join-Path $installation "Common7/Tools/Launch-VsDevShell.ps1") -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
           cmake --version
           ninja --version
-          cmake -S . -B build/development -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=cl -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF -DUE_BUILD_APP=ON -DBUILD_TESTING=ON -DUE_BUILD_BENCHMARKS=ON -DUE_WARNINGS_AS_ERRORS=ON -DUE_BUILD_HOST=OFF -DUE_BUILD_REMOTE_INTERACTION=OFF
+          $hostOptions = @("-DUE_BUILD_HOST=OFF")
+          if ($env:UE_DEVELOPMENT_PROFILE -in @("host", "broad")) {
+              cmake "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -P cmake/ProvisionHostJson.cmake
+              $hostOptions = @("-DUE_BUILD_HOST=ON", "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp")
+          }
+          cmake -S . -B build/development -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=cl -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF -DUE_BUILD_APP=ON -DBUILD_TESTING=ON -DUE_BUILD_BENCHMARKS=ON -DUE_WARNINGS_AS_ERRORS=ON -DUE_BUILD_REMOTE_INTERACTION=OFF @hostOptions
           switch ($env:UE_DEVELOPMENT_PROFILE) {
               "boundary" { python -B .github/scripts/development_preflight.py boundary build/development }
               "allocation" { python -B .github/scripts/development_preflight.py allocation build/development }
-              "broad" { python -B .github/scripts/development_preflight.py allocation build/development }
+              "host" { python -B .github/scripts/development_preflight.py host build/development }
+              "broad" {
+                  python -B .github/scripts/development_preflight.py host build/development
+                  python -B .github/scripts/development_preflight.py allocation build/development
+              }
               default { throw "Unknown development profile" }
           }
-          Write-Host "Development-only MSVC checks; host and remote interaction excluded. Full integration qualification remains mandatory."
+          Write-Host "Development-only MSVC checks; remote interaction excluded. Full integration qualification remains mandatory."
 
   cache-experiment:
     name: Development / GCC cache experiment
     needs: plan
-    if: github.ref == 'refs/heads/dev/ci-cache-experiment' && github.run_attempt == 1
+    if: github.ref == 'refs/heads/dev/ci-cache-experiment' && github.run_attempt == 1 && needs.plan.outputs.profile != 'integration'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
