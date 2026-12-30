@@ -8,6 +8,7 @@
 #include "../app/host/Foreground.hpp"
 #include "../app/host/LocalControl.hpp"
 #include "../app/host/Request.hpp"
+#include "../app/host/Service.hpp"
 #include "Check.hpp"
 
 #include <ue/contract/ContractDescriptor.hpp>
@@ -1133,6 +1134,72 @@ namespace
                          !idle.Submit(),
                      "Idle stop is terminal without accepted work");
     }
+    struct SServiceProbe
+    {
+        std::array<host::EServiceState, 5> States{};
+        std::size_t Count = 0;
+        int Waits = 0;
+        bool Allowed = true;
+        bool Stop = true;
+        std::optional<host::EServiceState> Reject;
+    };
+
+    bool ServiceTests()
+    {
+        using host::EServiceState;
+        const auto authorize = [](void* context) noexcept
+        { return static_cast<SServiceProbe*>(context)->Allowed; };
+        const auto report = [](void* context, EServiceState state) noexcept
+        {
+            auto& probe = *static_cast<SServiceProbe*>(context);
+            if (probe.Count == probe.States.size())
+                return false;
+            probe.States[probe.Count++] = state;
+            return probe.Reject != state;
+        };
+        const auto wait = [](void* context) noexcept
+        {
+            auto& probe = *static_cast<SServiceProbe*>(context);
+            ++probe.Waits;
+            return probe.Stop;
+        };
+        const auto run =
+            [&](SServiceProbe& probe, const std::filesystem::path::value_type* config = nullptr)
+        { return host::RunServiceLifecycle(config, {&probe, authorize, report, wait}); };
+        const auto matches = [](const SServiceProbe& probe, auto expected)
+        { return std::ranges::equal(std::span{probe.States}.first(probe.Count), expected); };
+
+        for (int i = 0; i < 2; ++i)
+        {
+            SServiceProbe probe;
+            if (!Check(
+                    run(probe) && probe.Waits == 1 &&
+                        matches(probe, std::array{EServiceState::Starting, EServiceState::Ready,
+                                                  EServiceState::Stopping, EServiceState::Stopped}),
+                    "Fresh supervised readiness and terminal stop"))
+                return false;
+        }
+        SServiceProbe denied;
+        denied.Allowed = false;
+        SServiceProbe invalid;
+        const std::filesystem::path empty;
+        const auto refused = std::array{EServiceState::Starting, EServiceState::Failed};
+        if (!Check(!run(denied) && denied.Waits == 0 && matches(denied, refused) &&
+                       !run(invalid, empty.c_str()) && invalid.Waits == 0 &&
+                       matches(invalid, refused),
+                   "Identity and configuration refusal before readiness"))
+            return false;
+        const auto failed = std::array{EServiceState::Starting, EServiceState::Ready,
+                                       EServiceState::Stopping, EServiceState::Failed};
+        SServiceProbe notification;
+        notification.Reject = EServiceState::Ready;
+        SServiceProbe observer;
+        observer.Stop = false;
+        return Check(!run(notification) && notification.Waits == 0 &&
+                         matches(notification, failed) && !run(observer) && observer.Waits == 1 &&
+                         matches(observer, failed) && !host::RunServiceLifecycle(nullptr, {}),
+                     "Readiness and wait failures do not publish successful termination");
+    }
 } // namespace
 
 int main(int argc, char** argv)
@@ -1145,7 +1212,8 @@ int main(int argc, char** argv)
     return BoundedEncodingTests() && BoundedRequestTests() && BoundedPlanTests() &&
                    RequestTests() && CompositionRequestTests() && CompositionPlanTests() &&
                    ConfigurationTests() && FileTests(argv[1]) && EnvironmentTests() &&
-                   ForegroundTests() && ForegroundRaceTests() && ControlGateTests()
+                   ForegroundTests() && ForegroundRaceTests() && ControlGateTests() &&
+                   ServiceTests()
                ? EXIT_SUCCESS
                : EXIT_FAILURE;
 }

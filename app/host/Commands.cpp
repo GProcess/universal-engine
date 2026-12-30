@@ -5,6 +5,7 @@
 #include "CompositionNative.hpp"
 #include "Foreground.hpp"
 #include "LocalControl.hpp"
+#include "Service.hpp"
 
 #include <algorithm>
 
@@ -36,6 +37,7 @@ namespace
     constexpr NativeStringView Initialize = L"initialize";
     constexpr NativeStringView Resume = L"resume";
     constexpr NativeStringView Foreground = L"foreground";
+    constexpr NativeStringView Service = L"service";
     constexpr NativeStringView LocalServer = L"local-control";
     constexpr NativeStringView LocalClient = L"local-request";
     constexpr NativeStringView Config = L"--config";
@@ -60,6 +62,7 @@ namespace
     constexpr NativeStringView Initialize = "initialize";
     constexpr NativeStringView Resume = "resume";
     constexpr NativeStringView Foreground = "foreground";
+    constexpr NativeStringView Service = "service";
     constexpr NativeStringView LocalServer = "local-control";
     constexpr NativeStringView LocalClient = "local-request";
     constexpr NativeStringView Config = "--config";
@@ -144,6 +147,7 @@ namespace
                        "  universal-engine-host --version\n"
                        "  universal-engine-host check [--config PATH]\n"
                        "  universal-engine-host foreground [--config PATH]\n"
+                       "  universal-engine-host service [--config PATH]\n"
                        "  universal-engine-host checkpoint initialize|inspect DIR\n"
                        "  universal-engine-host checkpoint resume DIR GENERATION\n"
                        "  universal-engine-host local-control ENDPOINT\n"
@@ -1053,6 +1057,16 @@ namespace ue::host
                 return PrintVersion();
             if (command == Inspect && argc == 4 && NativeStringView{argv[2]} == Metadata)
                 return InspectFile(argv[3]);
+
+            if (command == Service)
+            {
+                if (argc != 2 && (argc != 4 || NativeStringView{argv[2]} != Config))
+                    return Fail("Error: invalid arguments.\n");
+                if (!profiles.empty() || !bounded.empty() ||
+                    !RunNativeService(argc == 4 ? argv[3] : nullptr))
+                    return Fail("Error: service refused or failed.\n");
+                return EXIT_SUCCESS;
+            }
 
             const bool activate = command == Activate;
             const int next = activate ? 4 : 2;

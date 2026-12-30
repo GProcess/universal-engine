@@ -44,6 +44,17 @@ class DevelopmentPreflightTests(unittest.TestCase):
         self.assertEqual(dev.classify([change("app/host/Checkpoint.cpp"),
                                        change("src/interop/BoundedData.hpp")]), "broad")
 
+    def test_service_diagnostic_selection(self):
+        for path in dev.SERVICE_INPUTS:
+            with self.subTest(path=path):
+                self.assertTrue(dev.service_diagnostic([change(path)]))
+                self.assertEqual(dev.classify([change(path)]), "broad")
+        self.assertTrue(dev.service_diagnostic([change("app/host/Service.cpp"),
+                                                change("src/new.cpp")]))
+        self.assertFalse(dev.service_diagnostic([change("app/host/Checkpoint.cpp")]))
+        self.assertFalse(dev.service_diagnostic([change(".github/workflows/ci.yml")]))
+        self.assertFalse(dev.service_diagnostic([change("docs/new.md")]))
+
     def test_push_identity(self):
         repository, head = "owner/project", "a" * 40
         ref = dev.PREFLIGHT_REF + "task"

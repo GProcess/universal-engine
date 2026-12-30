@@ -44,6 +44,7 @@ add_library(ue_host_support STATIC
     app/host/ConfigurationFile.cpp
     app/host/Environment.cpp
     app/host/Foreground.cpp
+    app/host/Service.cpp
     app/host/Checkpoint.cpp
     app/host/LocalControl.cpp
     app/host/Discovery.cpp
