@@ -982,8 +982,8 @@ namespace
                 const bool refused = !result && result.error() == EForegroundRefusal::Closed;
                 const bool completed = result == EForegroundWork::Completed;
                 const bool cancelled = stop && result == EForegroundWork::Cancelled;
-                const bool accounted = (completed && calls == 1) ||
-                                       ((refused || cancelled) && calls == 0);
+                const bool accounted =
+                    (completed && calls == 1) || ((refused || cancelled) && calls == 0);
                 if (!Check(closing && accounted && !owner.Snapshot().Active &&
                                owner.Snapshot().State == EForegroundState::Stopped,
                            "Competing close and submit account for work exactly once"))
