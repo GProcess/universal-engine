@@ -50,7 +50,21 @@ administrator, scheduler or cross-account broker.
 ## Provisioning boundary and required evidence
 
 No service/account is installed by building or running unit tests.
-Real manager trials require separately authorized disposable environments.
+[SV-113-Q01 A](https://github.com/GProcess/universal-engine/issues/159#issuecomment-8230253539) explicitly authorizes real manager trials
+on disposable GitHub-hosted Windows/Linux runners only. The existing CI
+Release MSVC and GCC jobs execute the platform drivers on same-repository
+integration and main qualification, without adding a workflow or matrix
+role. Direct execution outside the authorized repository and GitHub-hosted
+environment refuses before provisioning. All setup, bounded observation,
+negative trials and cleanup must pass; unavailable facilities fail the gate.
+The optional preflight checks driver syntax and exercises the real manager
+only for direct service source/driver changes, in the existing native jobs.
+This catches provisioning or platform errors before full integration; these
+diagnostic receipts do not substitute for the protected integration gates.
+The Windows and Linux integration trials use the actual full Release builds.
+The Linux manager fixture records its own SERVICE_RESULT, EXIT_CODE and
+EXIT_STATUS in the journal through a restricted ExecStopPost, correlated by
+invocation ID; this preserves termination evidence across unit collection.
 On Linux use a protected static account/group and a systemd unit with
 Type=notify, NotifyAccess=main, User=universal-engine,
 Group=universal-engine, NoNewPrivileges=yes, CapabilityBoundingSet=
@@ -82,5 +96,10 @@ Unit/CLI tests exercise real shared owner startup/stop and simulated
 notification and observer failures, denied identity, invalid configuration,
 repeat startup, argument refusal and direct unsupervised refusal.
 These do not replace actual SCM and systemd tests. No local or hosted
-qualification result is claimed by this decision record. The current
+qualification result is claimed by this decision record. The drivers retain
+actual manager receipts, independent process identity and idle samples;
+Windows required privileges are checked through SCM configuration and the
+host's readiness-time token check. The Windows wrong-identity control uses
+LocalService, not a privileged account. Linux uses nobody only for refusal.
+These are idle observations, not controlled resource-budget benchmarks. The current
 scope changes no package membership or release version. Keep 1.2.0.

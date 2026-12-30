@@ -43,6 +43,12 @@ HOST_INPUTS = {
     "tests/HostCheckpointTests.cpp",
     "tests/HostCheckpointTests.cmake",
 }
+SERVICE_INPUTS = {
+    "app/host/Service.cpp",
+    "app/host/Service.hpp",
+    ".github/scripts/qualify_service_linux.py",
+    ".github/scripts/qualify_service_windows.ps1",
+}
 HOST_TESTS = {
     "ue.host": "ue_host_tests",
     "ue.host_cli": "ue_host",
@@ -114,6 +120,12 @@ def classify(rows):
     return "broad"
 
 
+def service_diagnostic(rows):
+    # This optional privileged trial is deliberately narrower than full CI.
+    # Unknown/mixed inputs still widen normal native coverage.
+    return any(path in SERVICE_INPUTS for _, _, _, path in rows)
+
+
 def validate_event(head, event_name, ref, repository, event):
     require(SHA.fullmatch(head) and REPOSITORY.fullmatch(repository)
             and event_name == "push"
@@ -181,18 +193,19 @@ def plan():
             {"head": head, "profile": "integration", "pr": pr}, sort_keys=True))
         print("Ordinary PR qualification owns this exact candidate; no duplicate preflight.")
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-            output.write("profile=integration\n")
+            output.write("profile=integration\nservice=false\n")
         return
     bases = git("merge-base", "--all", "refs/remotes/origin/main", head).decode().split()
     require(len(bases) == 1 and SHA.fullmatch(bases[0]), "Missing or ambiguous development base")
     base = bases[0]
     rows = parse_changes(git("diff", "--raw", "--no-renames", "-z", base, head, "--"))
     profile = classify(rows)
+    service = service_diagnostic(rows)
     print("Development plan: " + json.dumps(
-        {"base": base, "head": head, "profile": profile, "paths": [r[3] for r in rows]},
-        sort_keys=True))
+        {"base": base, "head": head, "profile": profile, "service": service,
+         "paths": [r[3] for r in rows]}, sort_keys=True))
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-        output.write(f"profile={profile}\nbase={base}\n")
+        output.write(f"profile={profile}\nbase={base}\nservice={str(service).lower()}\n")
 
 
 def allocation_targets(graph):

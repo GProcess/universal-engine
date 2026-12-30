@@ -137,6 +137,12 @@ jobs:
               cmake -DUE_BUILD_DIR=build/Windows/release -DUE_QUALIFY_WASM=ON -DUE_PACKAGE_APPLICATIONS=ON -P cmake/QualifyBoundedExchange.cmake
           }
 
+      - name: Qualify real restricted SCM supervision
+        if: ${{ env.UE_PRESET == 'release' && github.repository == 'GProcess/universal-engine' && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: .github/scripts/qualify_service_windows.ps1 build/Windows/release/universal-engine-host.exe
+
       - name: Verify upgrade and rollback against pinned v1.1.0 Runtime
         if: env.UE_PRESET == 'release'
         run: cmake -DUE_BUILD_DIR=build/Windows/release -P cmake/CheckApplicationsUpgrade.cmake
@@ -233,6 +239,12 @@ jobs:
 
       - name: Test
         run: cmake "-DUE_BUILD_DIR=build/Linux/${{ env.UE_PRESET }}" -DUE_EXPECT_HOST=ON -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
+
+      - name: Qualify real restricted systemd supervision
+        if: ${{ env.UE_PRESET == 'release' && env.UE_COMPILER == 'gcc' && github.repository == 'GProcess/universal-engine' && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+        shell: bash
+        timeout-minutes: 4
+        run: python3 -B .github/scripts/qualify_service_linux.py build/Linux/release/universal-engine-host
 
       - name: Qualify independent bounded producer
         if: env.UE_PRESET == 'release' && env.UE_COMPILER == 'gcc'

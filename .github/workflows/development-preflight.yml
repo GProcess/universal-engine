@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       profile: ${{ steps.plan.outputs.profile }}
+      service: ${{ steps.plan.outputs.service }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,6 +44,7 @@ jobs:
           python3 -B .github/scripts/test_linux_distribution.py
           python3 -B .github/scripts/test_development_preflight.py
           python3 -B .github/scripts/test_openssl_shared.py
+          python3 -B -c "import ast; from pathlib import Path; ast.parse(Path('.github/scripts/qualify_service_linux.py').read_text(encoding='utf-8'))"
           python3 -B .github/scripts/test_development_cache.py
       - name: Reference formatter and refusal control
         if: steps.plan.outputs.profile != 'integration'
@@ -129,6 +131,11 @@ jobs:
             ctest --test-dir build/development -C Release --output-on-failure --no-tests=error
           fi
           echo "Development-only evidence; full integration qualification remains mandatory."
+      - name: Diagnose real restricted systemd supervision
+        if: ${{ github.repository == 'GProcess/universal-engine' && needs.plan.outputs.service == 'true' }}
+        shell: bash
+        timeout-minutes: 4
+        run: python3 -B .github/scripts/qualify_service_linux.py build/development/universal-engine-host
 
   windows:
     name: Development / MSVC targeted
@@ -143,6 +150,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Parse real SCM qualification driver
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path .github/scripts/qualify_service_windows.ps1).Path,
+              [ref]$tokens, [ref]$errors)
+          if ($errors.Count) { throw ($errors -join [Environment]::NewLine) }
       - name: Configure and run targeted MSVC checks without remote interaction
         shell: pwsh
         run: |
@@ -172,6 +188,11 @@ jobs:
               default { throw "Unknown development profile" }
           }
           Write-Host "Development-only MSVC checks; remote interaction excluded. Full integration qualification remains mandatory."
+      - name: Diagnose real restricted SCM supervision
+        if: ${{ github.repository == 'GProcess/universal-engine' && needs.plan.outputs.service == 'true' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: .github/scripts/qualify_service_windows.ps1 build/development/universal-engine-host.exe
 
   cache-experiment:
     name: Development / GCC cache experiment
