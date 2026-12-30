@@ -41,8 +41,8 @@ network listener or service manager integration is included.
 
 Existing host and CLI tests gain repeated assembly, startup failure,
 saturation, drain versus cancellation, expired observation, terminal state,
-reentrant submission, an independent termination observer and bounded input
-controls. An uncooperative callback can report confirmed completion despite
+reentrant submission, an independent termination observer, competing
+startup/close/submit at latches and bounded input controls. An uncooperative callback can report confirmed completion despite
 a stop request. Compare equivalent assembly counts with and without the
 resident owner in the existing allocation and separate timing roles, using
 five alternating timing samples at 1, 64 and 1024 checks. These are
