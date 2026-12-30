@@ -109,6 +109,7 @@ verifies eleven archives and eleven SHA-256 sidecars.
 | M08 | Universal Foundation Qualification | 1.0.0 | Completed |
 | M09 | Operational Software Platform | 1.1.0 | Completed |
 | M10 | Integration & Interoperability | 1.2.0 | Completed |
+| M11 | Persistent & Distributed Operation | Separate decision | Plan approved |
 
 ```mermaid
 flowchart TD
@@ -123,6 +124,7 @@ flowchart TD
     M08["M08 - Universal Foundation Qualification - 1.0.0"]
     M09["M09 - Operational Software Platform - 1.1.0"]
     M10["M10 - Integration and Interoperability"]
+    M11["M11 - Persistent and Distributed Operation"]
 
     M00 --> M01
     M01 --> M02
@@ -134,6 +136,7 @@ flowchart TD
     M07 --> M08
     M08 --> M09
     M09 --> M10
+    M10 --> M11
 ```
 
 Target versions establish intended functional progression.
@@ -1184,7 +1187,8 @@ See the [approved planning record (repository)](https://github.com/GProcess/univ
 Approved as strategic direction on 2026-12-26, not as implementation
 plans, fixed release versions or delivery commitments. M09 and
 [M10](#183-m10---integration-and-interoperability) are complete.
-M11–M15 remain prospective. The remaining order may
+The [M11 task plan](#184-m11---persistent-and-distributed-operation) is approved.
+M12–M15 remain prospective. The remaining order may
 be revised with explicit approval as needs and dependencies emerge.
 
 | Milestone | Strategic objective | Representative scope |
@@ -1288,6 +1292,79 @@ Apply the active qualification policy to each increment. Resolve applicable
 contract, security and dependency decisions before implementation.
 Changes to material scope, dependencies or exit criteria require explicit
 approval. Integrated qualification does not authorize publication.
+
+### 18.4. M11 - Persistent and Distributed Operation
+
+On 2026-12-30 the maintainer [approved Plan A](https://github.com/GProcess/universal-engine/pull/150#issuecomment-8219426777)
+for Windows and Linux. The [planning record (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/m11-task-plan.md)
+covers M11-P01–P06, alternatives and decisions reserved for each task.
+Keep 1.2.0 during development. A compatible 1.3.0 remains subject
+to a separate version decision.
+
+An operator should be able to start a long-lived host, inspect it locally, restart it with one explicitly saved non-secret checkpoint, then run a protected operation between two machines and tell what is known after a disconnect. Existing on-demand applications and library-only consumers must keep working independently.
+
+Keep foreground operation, OS supervision, local control, storage and
+network access optional. Use explicit peers and finite sessions for one
+existing protected scalar operation. Authority stays with the executing
+host. Never restore grants, keys or sessions from a checkpoint. Do not
+retry an uncertain effect automatically.
+
+#### 18.4.1. Tasks and dependencies
+
+```mermaid
+flowchart TD
+    A["109 Operational preflight"] --> B["110 Foreground host"]
+    B --> C["111 Local control"]
+    B --> D["112 Checkpoint and recovery"]
+    C --> E["113 Service integration"]
+    D --> E
+    A -->|Test readiness| F["114 Two-host operation"]
+    B --> F
+    E --> G["115 Interruption and recovery"]
+    F --> G
+    G --> H["116 Security and resources"]
+    H --> I["117 Installation and migration"]
+    I --> J{"Separate version decision"}
+    J --> K["118 Integrated qualification"]
+    K --> L{"Separate publication decision"}
+```
+
+| ID | Task | Requires | Deliverable and checks |
+| --- | --- | --- | --- |
+| 109 | Operational preflight | Published 1.2.0 and approved plan integrated in roadmap and decision record | Map existing ownership, authority, platform support, costs and threats. Identify feasible isolated two-host and service tests, provisioning and cleanup. Compare approaches and surface decisions before implementation. No deployment. |
+| 110 | Long-lived foreground host | 109 | Implement explicit start, readiness, bounded admission, drain and stop under the approved lifecycle. Prove failed startup cleanup, repeated sessions, saturation, cancellation and pending work at shutdown. |
+| 111 | Local control | 110 | Expose narrowly authorized status, drain and stop to explicit local peers. Check identity, stale endpoints, revocation, contention and cleanup. No general command execution. |
+| 112 | Checkpoint and recovery | 110 | Persist only the approved workload state. Test empty state, limits, interrupted updates, contention, malformed and incompatible data, migration and restart with fresh authority. Document actual durability limits. |
+| 113 | Service integration | 111, 112 | Provide opt-in supervision on both systems. Verify real start, status, stop, restart, failure reporting and removal with restricted runtime privileges. Separate setup rights from runtime rights. |
+| 114 | Two-host operation | 110 and 109 test readiness | Exercise the optional remote route between distinct hosts in both directions. Check peer and contract mismatch, trust refusal, grant revocation, quotas and clean reconnection. No public listener by default. |
+| 115 | Interruption and recovery | 111–114 | Deliver an operator walkthrough with observable outcomes before dispatch, after effect but before reply, on cancellation, partition and peer restart. Check a controlled effect counter for unintended replay. |
+| 116 | Security and resources | 115 | Review authority, storage access, sensitive diagnostics and failure containment. Measure idle and active cost, bounded load, repeated restarts, leaks and teardown with controls and documented measurement limits. |
+| 117 | Installation and migration | 116 | Qualify clean installation, upgrade from 1.2.0, rollback, state retention and removal. Repeat the operator walkthrough from extracted distributions. Verify optional dependencies, application and SDK compatibility. |
+| 118 | Integrated qualification | 117 and separate version decision | Qualify one exact candidate against all exits, resolve gaps and record provenance, limitations and independent artifact audit. Prepare the release dossier separately from publication. |
+
+After 110, local control, storage and remote work may proceed independently against the approved common lifecycle. Integrate in dependency order and recheck interactions at 115. Service work may overlap remote work. Every material API, storage, identity, security, service provisioning or packaging choice requires its own applicable decision before use.
+
+#### 18.4.2. Exit criteria and evidence
+
+| ID | Evidence required | Tasks |
+| --- | --- | --- |
+| M11-E01 | Reviewed reuse, threat and cost map, supported test environments, approved decisions and explicit deployment boundaries. | 109, 118 |
+| M11-E02 | Repeated foreground sessions and fault-injected startup and shutdown traces account for all resources and outstanding work. Cancellation is not proof of completion. | 110, 115–116 |
+| M11-E03 | Local control tests show allowed operations, safe refusal, stale peer rejection and no implicit grants. | 111, 116 |
+| M11-E04 | Valid progress survives restart. Invalid, stale or partial state cannot create privileges or silently trigger work. Record filesystem and crash assumptions. | 112, 115, 117 |
+| M11-E05 | Actual supervisor logs on each OS demonstrate opt-in operation, lifecycle, least privilege and clean removal. | 113, 117 |
+| M11-E06 | Correlated sanitized receipts from two distinct hosts show both role assignments, expected results and trust, identity and authorization refusals. Loopback alone cannot close this exit. | 114, 117 |
+| M11-E07 | Controlled fault traces distinguish refusal, confirmation and uncertainty, including lost replies, with no silent replay after restart. | 114–115 |
+| M11-E08 | Admission, backpressure, finite sessions, storage limits and diagnostics withstand negative and sustained-load tests. Check redaction and separation of local and remote authority. | 110–116 |
+| M11-E09 | Paired Release measurements with IPO disabled, separate timing and allocation runs, positive controls and samples cover startup, idle, operation and recovery. Report process and OS costs separately where observable. | 109, 116 |
+| M11-E10 | Extracted installations reproduce the documented scenario, upgrade and rollback. Verify old consumers, optional profiles and the unchanged minimal dependency boundary. | 117–118 |
+| M11-E11 | Exact-candidate evidence covers applicable platform and optional matrices, regression, sanitizers, assurance, SDK, benchmarks, security and integrated interactions. Resolve outstanding environmental gaps explicitly before closure. | 118 |
+| M11-E12 | Independently inspect actual original artifacts, hashes, sidecars, inventories, safe extraction, shared content and revision. Record reproducible provenance and known limits before any publication decision. | 118 |
+
+Task 109 must flag unavailable test facilities. Keep the corresponding
+exits open until actual evidence is available. Approval of this plan
+does not authorize machine changes or release publication. Material
+changes to scope, dependencies or exit criteria require approval.
 
 ## 19. Approved Decisions
 
