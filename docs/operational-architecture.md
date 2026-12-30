@@ -1334,6 +1334,57 @@ is required.
 Persistence remains optional unless required by a particular
 contract.
 
+#### Explicit checkpoint example
+
+The optional Windows and Linux host can save progress through eight
+effect-free foreground assembly checks with the built-in settings.
+Choose an existing, private directory on a trusted local filesystem.
+Use an absolute path without links, redirections, dot components or a
+trailing separator. On Linux the owner must be the current user with
+no group or other write access. On Windows use a fixed drive and a
+private access control list. Protect all ancestors from changes.
+Keep the directory dedicated to this workload.
+
+```text
+universal-engine-host checkpoint initialize DIR
+universal-engine-host checkpoint inspect DIR
+universal-engine-host checkpoint resume DIR 1
+```
+
+Replace `DIR` with that path. Initialization writes position 0 and
+generation 1 only into a directory without checkpoint files. Inspection
+does no work and writes nothing. Resume requires the generation you
+expect. One successful check advances both values by one. At position
+8, generation 9, resume reports completion without further work.
+
+```mermaid
+flowchart TD
+    A["Lock directory and validate"] --> B{"Expected generation?"}
+    B -->|No| C["Preserve and refuse"]
+    B -->|Yes| D{"Finished?"}
+    D -->|Yes| E["Report current progress"]
+    D -->|No| F["Run one check and confirm cleanup"]
+    F --> G["Stage, flush and replace"]
+    G --> H["Synchronize and verify before reporting"]
+```
+
+Only `progress.bin` holds confirmed progress. Never promote
+`progress.tmp` automatically. If an operation loses its response,
+inspect before resuming. If a stage remains, stop all writers, preserve
+both files and move the stage aside for investigation. Inspect the
+original and compare with independent progress evidence. Preserve any
+invalid or inconsistent record for diagnosis. To start over explicitly,
+choose a new empty directory. A checksum cannot detect intentional edits.
+A valid older copy alone cannot prove freshness.
+
+Linux synchronizes the staged file and directory. Windows flushes the
+file and requests write-through replacement. An interruption may leave
+the old record, the new record or an explicit refusal. Power-loss
+durability depends on the filesystem and device. A repeat of an
+unrecorded check is safe only for this effect-free example. No secrets,
+sessions or permissions survive through the checkpoint. Ordinary host
+startup never resumes work automatically.
+
 ### 8.2. Execution Lifetime
 
 Resource and information lifetimes must remain valid throughout

@@ -44,6 +44,7 @@ add_library(ue_host_support STATIC
     app/host/ConfigurationFile.cpp
     app/host/Environment.cpp
     app/host/Foreground.cpp
+    app/host/Checkpoint.cpp
     app/host/LocalControl.cpp
     app/host/Discovery.cpp
     app/host/Invocation.cpp
@@ -75,6 +76,17 @@ if(BUILD_TESTING)
     ue_enable_warnings(ue_host_tests)
     add_test(NAME ue.host COMMAND ue_host_tests "${CMAKE_CURRENT_BINARY_DIR}/host-test-files")
     set_tests_properties(ue.host PROPERTIES TIMEOUT 30)
+
+    add_executable(ue_host_checkpoint_tests tests/HostCheckpointTests.cpp)
+    target_link_libraries(ue_host_checkpoint_tests PRIVATE ue_host_support)
+    ue_enable_warnings(ue_host_checkpoint_tests)
+    add_dependencies(ue_host_checkpoint_tests ue_host)
+    add_test(NAME ue.host_checkpoint COMMAND "${CMAKE_COMMAND}"
+        "-DUE_HOST_PATH=$<TARGET_FILE:ue_host>"
+        "-DUE_CHECKPOINT_TEST=$<TARGET_FILE:ue_host_checkpoint_tests>"
+        "-DUE_FIXTURE_DIR=${CMAKE_CURRENT_BINARY_DIR}/checkpoint-files"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/HostCheckpointTests.cmake")
+    set_tests_properties(ue.host_checkpoint PROPERTIES TIMEOUT 90)
 
     add_executable(ue_host_control_tests tests/HostControlTests.cpp)
     target_link_libraries(ue_host_control_tests PRIVATE ue_host_support)
