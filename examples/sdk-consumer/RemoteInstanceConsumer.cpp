@@ -767,8 +767,8 @@ namespace
                 std::stop_source cancellation;
                 if (scenario == "cancel")
                     cancellation.request_stop();
-                const auto result = session->Invoke(fixture.Binding, 41, policy,
-                                                    cancellation.get_token());
+                const auto result =
+                    session->Invoke(fixture.Binding, 41, policy, cancellation.get_token());
                 if (scenario == "no-grant" || scenario == "invocation-denial" ||
                     scenario == "expiry")
                     Check(!result && result.error().Outcome == EOutcome::NotDispatched);

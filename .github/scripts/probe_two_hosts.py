@@ -360,7 +360,32 @@ def isolate_guest(name, host, guest, prefix):
     receipt("guest IPv4 main table restricted to Windows peer")
 
 
-def partition_rule(stack, name, label, role, host, guest, port):
+def partition_command(name, backend, *args):
+    return run(f"Guest partition {backend} {args[0]}", "wsl.exe", "-d", name,
+               "-u", "root", "--cd", "/tmp", "--exec", backend, "-w", "2",
+               "-t", "filter", *args)
+
+
+def select_partition_backend(name):
+    # The disposable WSL kernel may support a different xtables backend
+    # from the guest's default alternative. Probe both chains without
+    # changing any rule, and retain one backend for the complete trial.
+    for backend in ("iptables", "iptables-legacy", "iptables-nft"):
+        try:
+            for chain in ("INPUT", "OUTPUT"):
+                rows = partition_command(name, backend, "-S", chain).decode("ascii").splitlines()
+                require(any(row.startswith(f"-P {chain} ") for row in rows),
+                        f"Guest partition {backend} missing chain policy")
+                partition_command(name, backend, "-L", chain, "-v", "-x", "-n")
+        except Refusal as error:
+            receipt(str(error))
+            continue
+        receipt(f"guest partition backend={backend}")
+        return backend
+    raise Refusal("No usable guest IPv4 filter backend")
+
+
+def partition_rule(stack, name, backend, label, role, host, guest, port):
     # Cut only client-to-server TCP traffic in the test-owned guest.
     chain = "OUTPUT" if role == "server" else "INPUT"
     source, destination = (guest, host) if role == "server" else (host, guest)
@@ -369,8 +394,7 @@ def partition_rule(stack, name, label, role, host, guest, port):
             "-m", "comment", "--comment", tag, "-j", "DROP")
 
     def rule(*args):
-        return run("Guest endpoint partition", "wsl.exe", "-d", name, "-u", "root",
-                   "--cd", "/tmp", "--exec", "iptables", "-w", "2", *args)
+        return partition_command(name, backend, *args)
 
     def matching():
         return [row for row in rule("-S", chain).decode("ascii").splitlines() if tag in row]
@@ -404,7 +428,7 @@ def partition_rule(stack, name, label, role, host, guest, port):
     return observed
 
 
-def windows_sessions(peer, name, host, guest, prefix):
+def windows_sessions(peer, name, host, guest, prefix, backend):
     windows = (Path("build/Windows/release") / "ue_remote_instance_tests.exe").resolve(strict=True)
     linux = guest_path().read_bytes()
     digest = hashlib.sha256(linux).hexdigest()
@@ -442,7 +466,7 @@ def windows_sessions(peer, name, host, guest, prefix):
                     require(read_line(peer, "Guest fault barrier") == "ready " + label,
                             "Uncorrelated guest fault barrier")
                     port = check_public(raw if role == "server" else remote, "server")
-                    observed = partition_rule(rules, name, label, role, host, guest, port)
+                    observed = partition_rule(rules, name, backend, label, role, host, guest, port)
                     send_line(peer, "go " + label)
                     release(root)
                 result = complete(child, root, role, case)
@@ -486,7 +510,8 @@ def probe(name):
         fingerprint = hashlib.sha256(uuid.UUID(boot).bytes).hexdigest()[:16]
         receipt(f"Linux kernel={kernel} boot_label={fingerprint} pid={pid} distinct_private_link=true")
         isolate_guest(name, host, guest, prefix)
-        windows_sessions(peer, name, host, guest, prefix)
+        backend = select_partition_backend(name)
+        windows_sessions(peer, name, host, guest, prefix, backend)
 
 
 def main():
