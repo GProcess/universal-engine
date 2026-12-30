@@ -5,6 +5,7 @@
 #include <openssl/pem.h>
 
 #include <array>
+#include <charconv>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -13,6 +14,7 @@
 #include <iterator>
 #include <latch>
 #include <memory>
+#include <optional>
 #include <source_location>
 #include <thread>
 #include <type_traits>
@@ -111,6 +113,39 @@ namespace
         return address;
     }
 
+    // A numeric private IPv4 address is an explicit test endpoint, never peer authority.
+    std::optional<SAddress> PrivateAddress(std::string_view text)
+    {
+        SAddress address{};
+        for (std::size_t i = 0; i < 4; ++i)
+        {
+            const auto dot = text.find('.');
+            if ((dot == std::string_view::npos) != (i == 3))
+                return {};
+            const auto part = text.substr(0, dot);
+            if (part.empty() || part.size() > 3 || (part.size() > 1 && part.front() == '0'))
+                return {};
+            const auto end = part.data() + part.size();
+            const auto result = std::from_chars(part.data(), end, address.Bytes[i]);
+            if (result.ec != std::errc{} || result.ptr != end)
+                return {};
+            if (i != 3)
+                text.remove_prefix(dot + 1);
+        }
+        const auto first = address.Bytes[0];
+        const auto second = address.Bytes[1];
+        if (first == 10 || (first == 172 && second >= 16 && second <= 31) ||
+            (first == 192 && second == 168))
+            return address;
+        return {};
+    }
+
+    bool LabScenario(std::string_view name)
+    {
+        return name == "good" || name == "wrong-pin" || name == "wrong-trust" || name == "stale" ||
+               name == "version" || name == "no-grant" || name == "revoked" || name == "quota";
+    }
+
     // Only the qualification harness establishes trust through an isolated,
     // caller-selected directory. Each private key remains in its own process.
     void Publish(const fs::path& directory, bool server, const SRemoteIdentity& identity,
@@ -189,6 +224,13 @@ namespace
 
     void Controls()
     {
+        for (const auto* address : {"10.0.0.1", "172.16.0.1", "172.31.255.254", "192.168.1.1"})
+            Check(PrivateAddress(address));
+        for (const auto* address : {"", "0.0.0.0", "127.0.0.1", "::1", "192.0.2.1", "172.15.0.1",
+                                    "172.32.0.1", "10.0.0.256", "10.0.01.2", "10..1.1", "10.1.2",
+                                    "10.1.2.3.", "10.1.2.3:9", "localhost"})
+            Check(!PrivateAddress(address));
+        Check(LabScenario("good") && !LabScenario("integrated-good") && !LabScenario("unknown"));
         const auto credential = Generate(1, "control");
         Check(!NewIdentity({}, credential.Cert.get()));
         Identity logical{};
@@ -441,9 +483,9 @@ namespace
     }
 
     void Peer(bool server, const fs::path& directory, std::string_view scenario,
-              const fs::path& producer)
+              const fs::path& producer, std::optional<SAddress> lab = {})
     {
-        const auto deadline = Deadline();
+        auto deadline = Deadline();
         const bool integrated = scenario.starts_with("integrated-");
         Check(integrated == !producer.empty());
         if (integrated)
@@ -457,17 +499,25 @@ namespace
             file.close();
             Check(file);
         }
-        const bool ipv6 = scenario == "ipv6";
+        auto address = lab.value_or(Loopback(scenario == "ipv6"));
         const auto credential = Generate(server ? 1 : 2, server ? "server" : "client");
         Identity logical{};
         logical[0] = server ? std::byte{1} : std::byte{2};
         const auto local = Take(NewIdentity(logical, credential.Cert.get()));
         std::unique_ptr<RemoteListener> listener;
         if (server)
-            listener = Take(RemoteListener::Open(Loopback(ipv6)));
+            listener = Take(RemoteListener::Open(address));
         Publish(directory, server, local, server ? listener->BoundAddress().Port : 0,
                 credential.Cert.get());
-        const auto publication = Discover(directory, server, deadline);
+        const auto preparation =
+            lab ? execution::MonotonicClock::now() + std::chrono::seconds{45} : deadline;
+        const auto publication = Discover(directory, server, preparation);
+        if (lab)
+        {
+            Check(server ? publication.Port == 0 : publication.Port >= 1024);
+            deadline = Deadline();
+        }
+        address.Port = publication.Port;
         auto peer = publication.Identity;
         Check(peer.Logical[0] == (server ? std::byte{2} : std::byte{1}));
         STlsCredentials credentials{credential.Cert.get(), credential.PrivateKey.get(),
@@ -495,10 +545,14 @@ namespace
                 : deadline};
         SFixture fixture{scenario == "disconnect", integrated && server ? &effect : nullptr};
 
-        const auto connect = [&]
+        const auto report = [&](std::string_view outcome)
         {
-            return RemoteEndpoint::Connect(Loopback(ipv6, publication.Port), credentials, deadline);
+            if (lab)
+                std::cout << (server ? "server " : "client ") << scenario << ' ' << outcome
+                          << " effects=" << fixture.Calls << '\n';
         };
+        const auto connect = [&]
+        { return RemoteEndpoint::Connect(address, credentials, deadline); };
         if (!server && (scenario == "bench-direct" || scenario == "bench-engine"))
         {
             if (scenario == "bench-direct")
@@ -523,6 +577,10 @@ namespace
         if (!connected && (scenario == "wrong-pin" || scenario == "wrong-trust"))
         {
             Check(fixture.Calls == 0);
+            if (lab && !server)
+                Check(connected.error() == std::errc::permission_denied ||
+                      connected.error() == std::errc::protocol_error);
+            report("tls-refused");
             return;
         }
         auto endpoint = Take(std::move(connected));
@@ -561,6 +619,7 @@ namespace
         if (AuthenticationFailure(scenario))
         {
             Check(!opened && fixture.Calls == 0);
+            report("session-refused");
             return;
         }
         auto session = Take(std::move(opened));
@@ -653,6 +712,14 @@ namespace
         }
         Check(session->Close());
         Check(!session->IsActive());
+        if (scenario == "revoked")
+            report("indeterminate");
+        else if (scenario == "no-grant")
+            report("not-dispatched");
+        else if (scenario == "quota")
+            report("confirmed-42-twice-then-refused");
+        else
+            report("confirmed-42");
         if (integrated && server)
         {
             if (fixture.Calls == 0)
@@ -674,6 +741,17 @@ int main(int argc, char** argv)
     if (argc == 2 && std::string_view(argv[1]) == "controls")
     {
         Controls();
+        return EXIT_SUCCESS;
+    }
+    if (argc >= 2 && std::string_view{argv[1]} == "--two-host")
+    {
+        if (argc != 6 || !LabScenario(argv[4]))
+            return EXIT_FAILURE;
+        const std::string_view role{argv[2]};
+        const auto address = PrivateAddress(argv[5]);
+        if (!address || (role != "server" && role != "client"))
+            return EXIT_FAILURE;
+        Peer(role == "server", argv[3], argv[4], {}, address);
         return EXIT_SUCCESS;
     }
     Check(argc == 4 || argc == 5);

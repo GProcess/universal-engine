@@ -140,8 +140,13 @@ at `e53a7247902406f56ccaf3bf01b48ed3e188a62e`.
 No broader changed-candidate evidence transfer is authorized without
 its own qualified proof.
 The maintainer approved [SV-113-01–05 A](https://github.com/GProcess/universal-engine/issues/159).
-See [Task 113](decisions/113-service-integration.md) and its actual qualification.
-Real supervised and cross-host evidence remains open. Keep 1.2.0 until a separate version decision.
+[Task 113](decisions/113-service-integration.md) [closed](https://github.com/GProcess/universal-engine/pull/160#issuecomment-8232951092)
+at `e7e7ca4611ba52799285b61b5e5646ddf0594b6a`.
+The [Task 114 decisions](decisions/114-two-host-operation.md) cover
+the optional SDK example, in-memory credentials and the hosted test pair.
+Check [issue 161](https://github.com/GProcess/universal-engine/issues/161)
+and the actual PR for current evidence. Installed repetitions remain
+in Task 117. Keep 1.2.0 until a separate version decision.
 
 ## Next material decision
 

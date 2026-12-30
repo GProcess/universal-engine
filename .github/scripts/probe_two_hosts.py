@@ -1,6 +1,6 @@
-"""Task 114 facility probe only. No product qualification or deployment."""
+"""Task 114 hosted qualification of the optional two-host SDK example."""
 import base64
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import hashlib
 import ipaddress
 import json
@@ -14,10 +14,12 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import traceback
 import uuid
+import zlib
 
-REF = "refs/heads/dev/preflight/task-114-two-host-operation"
+BRANCH = "dev/preflight/task-114-two-host-operation"
 IMAGE = "https://releases.ubuntu.com/24.04.5/ubuntu-24.04.5-wsl-amd64.wsl"
 # Ubuntu 24.04.5 SHA256SUMS and Microsoft's WSL DistributionInfo.json agree.
 DIGEST = "bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e"
@@ -49,33 +51,146 @@ def validate_link(host, guest, prefix):
             "Expected two distinct private endpoints on one link")
 
 
-def bound(address):
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    try:
-        sock.settimeout(20)
-        if sys.platform == "win32":
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        sock.bind((address, 0))
-        return sock
-    except Exception:
-        sock.close()
-        raise
+# Only the trusted orchestration channel carries public descriptors.
+# Each SDK process generates its own credentials and owns its private key.
+CASES = ("good", "wrong-pin", "wrong-trust", "stale", "version", "no-grant",
+         "revoked", "quota", "good")
+GUEST_LIMIT = 16 * 1024 * 1024
+PUBLIC_LIMIT = 98 + 16384
 
 
-def exchange(stream, local, peer, label, server):
-    stream.settimeout(15)
-    require(stream.getsockname()[0] == local and stream.getpeername()[0] == peer,
-            "Unexpected TCP path")
-    request, reply = b"trial:" + label, b"reply:" + label
-    if not server:
-        stream.sendall(request)
-        stream.shutdown(socket.SHUT_WR)
-    expected = request if server else reply
-    with stream.makefile("rb") as reader:
-        require(reader.read(len(expected) + 1) == expected, "Unexpected trial payload")
-    if server:
-        stream.sendall(reply)
-        stream.shutdown(socket.SHUT_WR)
+def guest_path():
+    return Path(os.environ["RUNNER_TEMP"]) / "ue114-linux"
+
+
+def fetch():
+    import io
+    import zipfile
+    from provider_receipt import data, request
+
+    artifact = os.environ["UE_GUEST_ID"]
+    digest = os.environ["UE_GUEST_DIGEST"].removeprefix("sha256:")
+    require(artifact.isdecimal() and re.fullmatch("[0-9a-f]{64}", digest), "Missing producer")
+    path = "/repos/GProcess/universal-engine/actions/artifacts/" + artifact
+    record = data(path)
+    require(record["name"] == "two-host-linux-" + os.environ["GITHUB_RUN_ATTEMPT"]
+            and str(record["workflow_run"]["id"]) == os.environ["GITHUB_RUN_ID"]
+            and record["workflow_run"]["head_repository_id"] == record["workflow_run"]["repository_id"]
+            and str(record["id"]) == artifact and not record["expired"]
+            and record["digest"] == "sha256:" + digest, "Wrong Linux artifact provenance")
+    with request(path + "/zip") as response:
+        payload = response.read(GUEST_LIMIT + 1)
+    require(len(payload) == record["size_in_bytes"] <= GUEST_LIMIT
+            and hashlib.sha256(payload).hexdigest() == digest, "Wrong Linux artifact")
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        entry, = archive.infolist()
+        require(entry.filename == "ue_remote_instance_tests" and entry.file_size <= GUEST_LIMIT
+                and not entry.flag_bits & 1, "Unexpected Linux inventory")
+        binary = archive.read(entry)
+    require(binary.startswith(b"\x7fELF") and len(binary) == entry.file_size, "Invalid guest file")
+    with guest_path().open("xb") as output:
+        output.write(binary)
+    receipt(f"same_run_artifact={artifact} zip_sha256={digest} linux_sha256="
+            + hashlib.sha256(binary).hexdigest())
+
+
+def check_public(raw, role):
+    port = int.from_bytes(raw[96:98], "big")
+    require(98 < len(raw) <= PUBLIC_LIMIT and re.fullmatch(
+                rb"-----BEGIN CERTIFICATE-----\r?\n[A-Za-z0-9+/=\r\n]+-----END CERTIFICATE-----\r?\n",
+                raw[98:])
+            and (port >= 1024 if role == "server" else port == 0),
+            "Malformed public descriptor")
+    return port
+
+
+@contextmanager
+def participant(binary, role, case, address):
+    with tempfile.TemporaryDirectory(prefix="ue114-peer-") as directory:
+        root = Path(directory)
+        with subprocess.Popen([binary, "--two-host", role, root, case, address],
+                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, cwd=root) as child:
+            try:
+                limit = time.monotonic() + 15
+                publication = root / role
+                while not publication.exists():
+                    require(child.poll() is None and time.monotonic() < limit,
+                            "SDK participant failed before publication")
+                    time.sleep(0.02)
+                with publication.open("rb") as source:
+                    raw = source.read(PUBLIC_LIMIT + 1)
+                check_public(raw, role)
+                yield child, root, raw
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                child.wait(timeout=10)
+
+
+def complete(child, root, raw, role, case):
+    other = "server" if role == "client" else "client"
+    check_public(raw, other)
+    temporary = root / "incoming"
+    temporary.write_bytes(raw)
+    temporary.rename(root / other)
+    out, err = child.communicate(timeout=25)
+    require(child.returncode == 0 and not err and len(out) <= 128,
+            f"SDK {role} {case} failed, exit {child.returncode}")
+    return out.decode("ascii").strip()
+
+
+def check_result(role, case, result):
+    outcome = {"good": "confirmed-42", "quota": "confirmed-42-twice-then-refused",
+               "revoked": "indeterminate", "no-grant": "not-dispatched",
+               "stale": "session-refused", "version": "session-refused",
+               "wrong-pin": "tls-refused", "wrong-trust": "tls-refused"}[case]
+    effects = {"good": 1, "quota": 2}.get(case, 0) if role == "server" else 0
+    allowed = [outcome]
+    if role == "server" and case in ("wrong-trust", "wrong-pin"):
+        # TLS 1.3 may deliver the client's refusal during session negotiation.
+        allowed.append("session-refused")
+    require(result in [f"{role} {case} {value} effects={effects}" for value in allowed],
+            "Unexpected SDK outcome or effect count")
+
+
+def linux_sessions(host, guest):
+    import resource
+
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    with tempfile.TemporaryDirectory(prefix="ue114-linux-") as directory:
+        binary = Path(directory) / "peer"
+        size, digest = input().split()
+        require(0 < int(size) <= GUEST_LIMIT, "Invalid guest binary size")
+        print("ready", flush=True)
+        data = sys.stdin.buffer.read(int(size))
+        require(len(data) == int(size) and hashlib.sha256(data).hexdigest() == digest,
+                "Guest digest mismatch")
+        binary.write_bytes(data)
+        binary.chmod(0o500)
+        print(digest, flush=True)
+        for role in ("client", "server"):
+            for case in CASES:
+                label = input()
+                require(re.fullmatch("[0-9a-f]{32}", label), "Missing session label")
+                address = host if role == "client" else guest
+                with participant(binary, role, case, address) as (child, root, raw):
+                    if role == "server":
+                        check_linux_listener(child.pid, guest, check_public(raw, role))
+                    print(base64.b64encode(raw).decode(), flush=True)
+                    remote = base64.b64decode(input(), validate=True)
+                    result = complete(child, root, remote, role, case)
+                    check_result(role, case, result)
+                    print(label, result, flush=True)
+    print("complete", flush=True)
+
+
+def check_linux_listener(pid, guest, port):
+    local = socket.inet_aton(guest)[::-1].hex().upper() + f":{port:04X}"
+    rows = [line.split() for line in Path("/proc/net/tcp").read_text().splitlines()[1:]]
+    row, = [r for r in rows if r[1] == local and r[3] == "0A"]
+    require(any(os.readlink(fd) == "socket:[" + row[9] + "]"
+                for fd in Path(f"/proc/{pid}/fd").iterdir()), "Unowned Linux listener")
 
 
 def linux_peer():
@@ -97,16 +212,7 @@ def linux_peer():
     validate_link(host, guest, prefix)
     boot = uuid.UUID(Path("/proc/sys/kernel/random/boot_id").read_text().strip())
     print(json.dumps([host, guest, prefix, boot.hex, os.getpid(), platform.release()]), flush=True)
-    port, first, second = input().split()
-    with bound(guest) as client:
-        client.connect((host, int(port)))
-        exchange(client, guest, host, first.encode("ascii"), False)
-    with bound(guest) as listener:
-        listener.listen(1)
-        print(listener.getsockname()[1], flush=True)
-        with listener.accept()[0] as stream:
-            exchange(stream, guest, host, second.encode("ascii"), True)
-    print("complete", flush=True)
+    linux_sessions(host, guest)
 
 
 def run(stage, *args, timeout=45):
@@ -160,11 +266,13 @@ def remove_rule(name):
     receipt("test firewall rule absent")
 
 
-def firewall(stack, host, guest, prefix, port, name):
+def firewall(stack, host, guest, prefix, port, name, pid):
     # All interpolated values have already been validated or were generated here.
     powershell("Private WSL interface and rule preflight", f"""
         $ip = @(Get-NetIPAddress -AddressFamily IPv4 -IPAddress '{host}')
-        if ($ip.Count -ne 1 -or $ip[0].PrefixLength -ne {prefix} -or
+        $listener = @(Get-NetTCPConnection -OwningProcess {pid} -State Listen)
+        if ($listener.Count -ne 1 -or $listener[0].LocalAddress -ne '{host}' -or
+            $listener[0].LocalPort -ne {port} -or $ip.Count -ne 1 -or $ip[0].PrefixLength -ne {prefix} -or
             $ip[0].InterfaceAlias -notlike 'vEthernet (WSL*' -or
             (Get-NetFirewallRule -Name '{name}' -ErrorAction SilentlyContinue)) {{
             throw 'Unexpected network or rule conflict'
@@ -187,19 +295,88 @@ def stop_peer(peer):
     peer.stdout.close()
 
 
-def read_line(peer, stage):
-    data = peer.stdout.readline(512)
+def read_line(peer, stage, limit=512):
+    data = peer.stdout.readline(limit)
     if not data:
         status = peer.wait(timeout=10)
         raise Refusal(f"{stage} missing, guest exit {status}")
     require(data.endswith(b"\n"), stage + " oversized")
+    if data.startswith(b"TH-114 "):
+        # The guest diagnostic is generated here and never echoes SDK stderr.
+        raise Refusal("Guest reported " + data.decode("ascii").strip())
     return data.decode("ascii").strip()
+
+
+def send_line(peer, value):
+    peer.stdin.write(value.encode("ascii") + b"\n")
+    peer.stdin.flush()
+
+
+def isolate_guest(name, host, guest, prefix):
+    # This VM has exactly one disposable distribution. Retain only the host
+    # route on its private IPv4 link while the SDK participants are active.
+    def route(*args):
+        return run("Guest route " + args[0], "wsl.exe", "-d", name, "-u", "root",
+                   "--cd", "/tmp", "--exec", "ip", "-4", "route", *args)
+
+    network = str(ipaddress.IPv4Interface(f"{guest}/{prefix}").network)
+    route("replace", host + "/32", "dev", "eth0", "src", guest)
+    route("del", "default", "via", host, "dev", "eth0")
+    route("del", network, "dev", "eth0")
+    rows = route("show").decode("ascii").splitlines()
+    require(len(rows) == 1 and rows[0].split()[:3] == [host, "dev", "eth0"],
+            "Guest routes not restricted to host")
+    receipt("guest IPv4 main table restricted to Windows peer")
+
+
+def windows_sessions(peer, name, host, guest, prefix):
+    windows = (Path("build/Windows/release") / "ue_remote_instance_tests.exe").resolve(strict=True)
+    linux = guest_path().read_bytes()
+    digest = hashlib.sha256(linux).hexdigest()
+    receipt("windows_sha256=" + hashlib.sha256(windows.read_bytes()).hexdigest())
+    # Wait for the guest to consume its text header before sending raw bytes.
+    send_line(peer, f"{len(linux)} {digest}")
+    require(read_line(peer, "Binary channel") == "ready", "Guest not ready")
+    peer.stdin.write(linux)
+    peer.stdin.flush()
+    require(read_line(peer, "Binary digest") == digest, "Guest binary changed")
+    receipt("guest verified linux_sha256=" + digest)
+    seen = set()
+    for role in ("server", "client"):
+        other = "server" if role == "client" else "client"
+        for index, case in enumerate(CASES):
+            label = secrets.token_hex(16)
+            send_line(peer, label)
+            remote = base64.b64decode(read_line(peer, "Public descriptor", 24000), validate=True)
+            check_public(remote, other)
+            address = host if role == "server" else guest
+            with participant(windows, role, case, address) as (child, root, raw), ExitStack() as rules:
+                for value in (raw, remote):
+                    for identity in (value[32:64], value[64:96]):
+                        require(any(identity) and identity not in seen, "Stale incarnation or pin")
+                        seen.add(identity)
+                if role == "server":
+                    port = check_public(raw, role)
+                    firewall(rules, host, guest, prefix, port, name, child.pid)
+                send_line(peer, base64.b64encode(raw).decode())
+                result = complete(child, root, remote, role, case)
+                check_result(role, case, result)
+                session, response = read_line(peer, "Guest result").split(" ", 1)
+                require(session == label, "Uncorrelated guest result")
+                check_result(other, case, response)
+                requests = "1,2,3" if case == "quota" else (
+                    "none" if case in ("wrong-pin", "wrong-trust", "stale", "version") else "1")
+                receipt(f"session={label} case={index+1} attempts={requests} "
+                        f"Windows={result} Linux={response}")
+    require(read_line(peer, "Guest result") == "complete" and peer.wait(timeout=15) == 0,
+            "Incomplete guest exchange")
+    receipt("18 trials, 36 distinct incarnations and pins, both role assignments verified")
 
 
 def probe(name):
     # Pass the reviewed source over the control channel, never over the test sockets.
-    payload = base64.b64encode(Path(__file__).read_bytes()).decode("ascii")
-    code = "exec(__import__('base64').b64decode('" + payload + "'))"
+    payload = base64.b64encode(zlib.compress(Path(__file__).read_bytes())).decode("ascii")
+    code = "exec(__import__('zlib').decompress(__import__('base64').b64decode('" + payload + "')))"
     require(len(code) < 28000, "Guest command exceeds launch limit")
     with ExitStack() as stack:
         peer = subprocess.Popen(["wsl.exe", "-d", name, "-u", "nobody", "--cd", "/tmp",
@@ -207,7 +384,7 @@ def probe(name):
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL)
         stack.callback(stop_peer, peer)
-        timer = threading.Timer(150, peer.kill)
+        timer = threading.Timer(340, peer.kill)
         timer.start()
         stack.callback(timer.cancel)
         host, guest, prefix, boot, pid, kernel = json.loads(read_line(peer, "Guest handshake"))
@@ -217,34 +394,39 @@ def probe(name):
         validate_link(host, guest, prefix)
         fingerprint = hashlib.sha256(uuid.UUID(boot).bytes).hexdigest()[:16]
         receipt(f"Linux kernel={kernel} boot_label={fingerprint} pid={pid} distinct_private_link=true")
-        first, second = secrets.token_hex(16), secrets.token_hex(16)
-        with bound(host) as listener:
-            port = listener.getsockname()[1]
-            firewall(stack, host, guest, prefix, port, name)
-            listener.listen(1)
-            peer.stdin.write(f"{port} {first} {second}\n".encode("ascii"))
-            peer.stdin.flush()
-            with listener.accept()[0] as stream:
-                exchange(stream, host, guest, first.encode("ascii"), True)
-        port = int(read_line(peer, "Guest listener"))
-        require(1024 <= port <= 65535, "Invalid guest port")
-        receipt(f"Linux to Windows verified trial={first}")
-        with bound(host) as client:
-            client.connect((guest, port))
-            exchange(client, host, guest, second.encode("ascii"), False)
-        require(read_line(peer, "Guest result") == "complete" and peer.wait(timeout=15) == 0,
-                "Incomplete guest exchange")
-        receipt(f"Windows to Linux verified trial={second}")
+        isolate_guest(name, host, guest, prefix)
+        windows_sessions(peer, name, host, guest, prefix)
 
 
 def main():
     env = os.environ
     require(sys.platform == "win32" and env.get("RUNNER_ENVIRONMENT") == "github-hosted"
             and env.get("GITHUB_REPOSITORY") == "GProcess/universal-engine"
-            and env.get("GITHUB_EVENT_NAME") == "push" and env.get("GITHUB_REF") == REF
-            and env.get("GITHUB_RUN_ATTEMPT") == "1", "Outside authorized trial")
+            and env.get("UE_PRESET") == "release", "Outside authorized trial")
+    event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    if env.get("GITHUB_EVENT_NAME") == "pull_request":
+        head = event["pull_request"]["head"]
+        require(head["repo"]["full_name"] == env["GITHUB_REPOSITORY"]
+                and head["ref"] == BRANCH and event["pull_request"]["base"]["ref"] == "main",
+                "Untrusted PR")
+    else:
+        require(env.get("GITHUB_EVENT_NAME") == "push" and env.get("GITHUB_REF") == "refs/heads/main"
+                and event["head_commit"]["message"].startswith("Task 114 — Two-host operation")
+                and not event["forced"], "Unexpected push")
     revision = run("Git revision", "git", "rev-parse", "HEAD").decode("ascii")
     require(revision == env["GITHUB_SHA"], "Unexpected checkout")
+    if sys.argv[1:] == ["fetch"]:
+        fetch()
+        return
+    require(sys.argv[1:] == ["trial"] and "GH_TOKEN" not in env, "Invalid trial environment")
+    with ExitStack() as cleanup:
+        cleanup.callback(guest_path().unlink)
+        trial(revision)
+    require(not guest_path().exists(), "Residual guest executable")
+    receipt("Task 114 SDK qualification passed")
+
+
+def trial(revision):
     boot = powershell("Windows boot", "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks")
     require(boot.isdigit(), "Missing Windows boot evidence")
     receipt(f"revision={revision} Windows={platform.version()} pid={os.getpid()} "
@@ -254,7 +436,7 @@ def main():
     require(not distributions() and not os.path.lexists(config), "Existing WSL state")
     name = "ue114-" + uuid.uuid4().hex
     with ExitStack() as cleanup:
-        temporary = tempfile.TemporaryDirectory(dir=env["RUNNER_TEMP"], prefix="ue114-")
+        temporary = tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="ue114-")
         root = Path(temporary.name)
 
         def remove_files():
@@ -282,7 +464,6 @@ def main():
             require(distributions() == {name: 2}, "Unexpected WSL inventory or version")
             receipt("one test-owned WSL 2 registration")
             probe(name)
-    receipt("hosted readiness probe passed, no product qualification")
 
 
 if __name__ == "__main__":
