@@ -55,3 +55,17 @@ No local formatter or full repository checkout is available in this session;
 the development lane is the first qualification dependency.
 
 Version remains 1.2.0. Tasks 111–118 and the publication gate are unchanged.
+
+## Windows input fixture correction
+
+The first full PR candidate `ba55843130012b25096057bc7997e2180be018bc` failed
+`ue.host_cli` in [MSVC Debug](https://github.com/GProcess/universal-engine/actions/runs/52747290281/job/163263247164)
+and the [MSVC distribution producer](https://github.com/GProcess/universal-engine/actions/runs/52747290278/job/163263352679).
+Both reached foreground readiness but refused the CRLF trial at line 236.
+The native CMake text writer can translate LF to CRLF on Windows; supplying
+literal CRLF risks an extra CR. The failed run did not record fixture bytes,
+so this diagnosis is provisional. Use explicit LF/CRLF generation from LF
+input and compare actual bytes to independent expected bytes before every
+trial. Write empty and partial inputs separately to preserve missing LF.
+Add matching LF/CRLF stop and EOF controls; retain all refusal tests and
+the original strict parser. Qualify the correction before claiming closure.
