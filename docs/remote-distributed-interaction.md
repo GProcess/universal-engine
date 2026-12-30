@@ -86,12 +86,50 @@ directories if preparation fails. Use new processes for reconnection.
 | `no-grant` | No dispatch and zero effects. |
 | `revoked` | Indeterminate outcome despite zero effects in this controlled trial. |
 | `quota` | Two successful requests and refusal of a third, with two effects. |
+| `invocation-denial` | Authenticated request refused before the protected effect. |
+| `disconnect` | Reply suppressed after one observed effect; client is indeterminate. |
+| `cancel` | Client cancels before sending; neither role observes an effect. |
+| `idle` | Fresh authenticated session closes without any invocation. |
+| `restart` | Controller terminates the server after one observed effect and before reply. |
+| `partition` | Controller cuts only the test connection after authentication; no server effect. |
 
 Reverse roles and repeat with fresh identities. Correlate each pair's
 results with the build, unique trial label and request order. The
 effect count belongs to this test fixture. It cannot resolve an unknown
 production outcome. A VM administered by its peer can test different
 kernels and network stacks but provides no independent administrator.
+
+### Interruption and explicit recovery walkthrough
+
+First use the [local control procedure](local-multi-instance.md) to inspect
+and request drain or stop on a foreground owner. Observe termination
+separately from the stop acknowledgement. Use the independent
+[checkpoint example](operational-architecture.md#explicit-checkpoint-example)
+to inspect the last confirmed generation and explicitly resume the next
+effect-free check. The checkpoint never represents a remote invocation.
+
+Then use a trusted controller on the authorized private link. After an
+ordinary confirmed scalar invocation, the `disconnect` case requests
+server-side cancellation after the effect and before the reply. The
+`restart` case writes a test-owned `effect` marker containing `effect=1`
+with a newline and waits for the controller to terminate that server.
+The marker survives the process in its private fixture directory until
+inspection and cleanup. Neither case lets the client infer a result.
+Start new processes with fresh credentials, run `idle` without invoking,
+and only then issue a separate explicit request. Check the cumulative
+fixture effect count outside the processes. A new session is not recovery
+of the old request or durable deduplication.
+
+For `partition`, both roles publish `ready` after session negotiation.
+The controller must verify both markers, install an exact peer/port
+traffic drop, and atomically publish `release` containing `go` and a
+newline in each private directory. The active deadline is 30 seconds for
+this case and `restart`; other cases retain 12 seconds. Verify actual
+packet drops, the server's refusal without effects and the client's
+observed outcome independently. A completed local write does not prove
+remote dispatch. Remove the test filter and processes on all paths.
+Do not treat simulated reply suppression as a network partition, or
+an uncertain outcome as permission to retry.
 
 ## Installed public declaration reference
 
