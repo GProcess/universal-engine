@@ -60,6 +60,39 @@ Allocation tracking measures C++ allocation operators, not OpenSSL's
 internal C allocator or kernel socket buffers. The optional module requires
 native qualification before being considered integrated.
 
+### Explicit two-host example
+
+The optional SDK example accepts
+`--two-host ROLE DIRECTORY SCENARIO SERVER_IPV4` on both participants.
+Use only an authorized isolated link and trusted controller. Supply
+`server` or `client`, a fresh private directory on each system and the
+same numeric private IPv4 server address. The server binds that address
+and publishes an ephemeral port. The client connects to that address
+and the provisioned port. An address alone grants no authority.
+
+Start both roles. The controller checks each role's public file
+(`server` or `client`) and atomically places a copy in the opposite
+directory under the original name. Keep the 98-byte header and PEM
+certificate intact. Protect this channel against substitution. No key
+file is exchanged. The example allows 45 seconds for publication lookup
+and a separate 12-second active deadline. Stop and clean both roles and
+directories if preparation fails. Use new processes for reconnection.
+
+| Scenario | Expected observation |
+| --- | --- |
+| `good` | Input 41 returns 42 and the server records one effect. |
+| `wrong-pin`, `wrong-trust` | Authentication fails with no effect. |
+| `stale`, `version` | Session negotiation fails with no effect. |
+| `no-grant` | No dispatch and zero effects. |
+| `revoked` | Indeterminate outcome despite zero effects in this controlled trial. |
+| `quota` | Two successful requests and refusal of a third, with two effects. |
+
+Reverse roles and repeat with fresh identities. Correlate each pair's
+results with the build, unique trial label and request order. The
+effect count belongs to this test fixture. It cannot resolve an unknown
+production outcome. A VM administered by its peer can test different
+kernels and network stacks but provides no independent administrator.
+
 ## Installed public declaration reference
 
 The public CertificatePin alias is an array<unsigned char, 32>. STlsCredentials

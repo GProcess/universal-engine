@@ -137,6 +137,33 @@ jobs:
               cmake -DUE_BUILD_DIR=build/Windows/release -DUE_QUALIFY_WASM=ON -DUE_PACKAGE_APPLICATIONS=ON -P cmake/QualifyBoundedExchange.cmake
           }
 
+      - name: Verify same-run Linux SDK example
+        if: >-
+          env.UE_PRESET == 'release' &&
+          github.repository == 'GProcess/universal-engine' &&
+          ((github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.head_ref == 'dev/preflight/task-114-two-host-operation') ||
+           (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+            startsWith(github.event.head_commit.message, 'Task 114 — Two-host operation')))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UE_GUEST_ID: ${{ needs.gcc-release.outputs.guest_id }}
+          UE_GUEST_DIGEST: ${{ needs.gcc-release.outputs.guest_digest }}
+        run: python -B .github/scripts/probe_two_hosts.py fetch
+
+      - name: Qualify protected Windows and Linux SDK sessions
+        if: >-
+          env.UE_PRESET == 'release' &&
+          github.repository == 'GProcess/universal-engine' &&
+          ((github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.head_ref == 'dev/preflight/task-114-two-host-operation') ||
+           (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+            startsWith(github.event.head_commit.message, 'Task 114 — Two-host operation')))
+        timeout-minutes: 14
+        run: python -I -B .github/scripts/probe_two_hosts.py trial
+
       - name: Qualify real restricted SCM supervision
         if: ${{ env.UE_PRESET == 'release' && github.repository == 'GProcess/universal-engine' && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
         shell: pwsh
@@ -161,10 +188,10 @@ jobs:
 
   msvc-release:
     name: Windows / MSVC / release
-    needs: [impact, openssl]
+    needs: [impact, openssl, gcc-release]
     if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       UE_PRESET: release
       UE_COMPILER: msvc
@@ -240,6 +267,23 @@ jobs:
       - name: Test
         run: cmake "-DUE_BUILD_DIR=build/Linux/${{ env.UE_PRESET }}" -DUE_EXPECT_HOST=ON -DUE_QUALIFICATION=full -P cmake/Qualification.cmake
 
+      - name: Stage same-run Linux SDK example
+        id: guest
+        if: >-
+          env.UE_PRESET == 'release' && env.UE_COMPILER == 'gcc' &&
+          github.repository == 'GProcess/universal-engine' &&
+          ((github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.head_ref == 'dev/preflight/task-114-two-host-operation') ||
+           (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+            startsWith(github.event.head_commit.message, 'Task 114 — Two-host operation')))
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: two-host-linux-${{ github.run_attempt }}
+          path: build/Linux/release/ue_remote_instance_tests
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Qualify real restricted systemd supervision
         if: ${{ env.UE_PRESET == 'release' && env.UE_COMPILER == 'gcc' && github.repository == 'GProcess/universal-engine' && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
         shell: bash
@@ -268,6 +312,9 @@ jobs:
 
   gcc-release:
     name: Linux / gcc / release
+    outputs:
+      guest_id: ${{ steps.guest.outputs.artifact-id }}
+      guest_digest: ${{ steps.guest.outputs.artifact-digest }}
     needs: impact
     if: ${{ always() && (needs.impact.result != 'success' || needs.impact.outputs.full != 'false') }}
     runs-on: ubuntu-24.04
