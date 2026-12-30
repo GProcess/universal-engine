@@ -1343,7 +1343,9 @@ Use an absolute path without links, redirections, dot components or a
 trailing separator. On Linux the owner must be the current user with
 no group or other write access. On Windows use a fixed drive and a
 private access control list. Protect all ancestors from changes.
-Keep the directory dedicated to this workload.
+Keep the directory dedicated to this workload. Windows initialization
+also provisions an empty `progress.lock`. Leave it in place. Inspection
+and resume require that file and never create it.
 
 ```text
 universal-engine-host checkpoint initialize DIR

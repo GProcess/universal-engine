@@ -60,16 +60,19 @@ namespace ue::host
         };
 
         // A private local directory with stable trusted ancestors is required.
-        // Lock the directory itself so inspection never creates a lock file.
+        // The lock must stay independent of the file replaced during an update.
 #ifdef _WIN32
-        Handle Lock(const Path& directory)
+        Handle Lock(const Path& directory, bool initialize)
         {
             const std::wstring_view name{directory.native()};
             if (name.size() < 4 || name[1] != L':' || name.find(L':', 2) != name.npos ||
-                name.find(L'\0') != name.npos ||
-                GetDriveTypeW(directory.root_path().make_preferred().c_str()) != DRIVE_FIXED)
+                name.find(L'\0') != name.npos)
                 return Invalid;
-            Path current = directory.root_path();
+            const wchar_t root[]{name[0], L':', L'\\', L'\0'};
+            if (GetDriveTypeW(root) != DRIVE_FIXED)
+                return Invalid;
+
+            Path current{root};
             for (const auto& part : directory.relative_path())
             {
                 if (part.empty() || part.native().back() == L'.' || part.native().back() == L' ')
@@ -81,8 +84,21 @@ namespace ue::host
                         FILE_ATTRIBUTE_DIRECTORY)
                     return Invalid;
             }
-            return CreateFileW(directory.c_str(), FILE_LIST_DIRECTORY, 0, nullptr, OPEN_EXISTING,
-                               FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+
+            // Do not deny the system access to the parent directory during
+            // replacement. Only initialization may provision the empty lock.
+            current /= L"progress.lock";
+            File lock{CreateFileW(current.c_str(), GENERIC_READ, 0, nullptr,
+                                  initialize ? OPEN_ALWAYS : OPEN_EXISTING,
+                                  FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
+            BY_HANDLE_FILE_INFORMATION info{};
+            if (lock.Value == Invalid || GetFileType(lock.Value) != FILE_TYPE_DISK ||
+                !GetFileInformationByHandle(lock.Value, &info) ||
+                (info.dwFileAttributes &
+                 (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) ||
+                info.nNumberOfLinks != 1 || info.nFileSizeHigh != 0 || info.nFileSizeLow != 0)
+                return Invalid;
+            return std::exchange(lock.Value, Invalid);
         }
 
         struct Storage
@@ -93,6 +109,8 @@ namespace ue::host
             explicit Storage(const Path& directory, Handle)
                 : State(directory / L"progress.bin"), Stage(directory / L"progress.tmp")
             {
+                State.make_preferred();
+                Stage.make_preferred();
             }
 
             static bool Missing(const Path& path)
@@ -154,7 +172,7 @@ namespace ue::host
             }
         };
 #else
-        Handle Lock(const Path& directory)
+        Handle Lock(const Path& directory, bool)
         {
             if (directory.native().find('\0') != std::string::npos)
                 return Invalid;
@@ -258,7 +276,7 @@ namespace ue::host
                 Configuration{}.MaxContributions() != checkpoint::Contributions)
                 return refused;
 
-            const File lock{Lock(directory)};
+            const File lock{Lock(directory, initialize)};
             if (lock.Value == Invalid || !observe(Boundary::Locked))
                 return refused;
             const Storage storage{directory, lock.Value};

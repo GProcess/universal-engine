@@ -28,6 +28,12 @@ namespace
     Boundary Fault{};
     bool Crash = false;
 
+    bool Trace(Boundary point)
+    {
+        std::fprintf(stderr, "Checkpoint boundary %d completed\n", static_cast<int>(point));
+        return true;
+    }
+
     bool Interrupt(Boundary reached)
     {
         if (reached != Fault)
@@ -199,7 +205,21 @@ int main(int argc, char* argv[])
     Check(!RunCheckpoint(Action::Resume, Directory, 1));
     Check(!RunCheckpoint(Action::Resume, Directory));
     Check(!RunCheckpoint(Action::Initialize, Directory, 1));
-    Check(RunCheckpoint(Action::Initialize, Directory).has_value());
+    Check(fs::is_empty(Directory));
+    Check(RunCheckpoint(Action::Initialize, Directory, 0, Trace).has_value());
+#ifdef _WIN32
+    const auto lock = Directory / "progress.lock";
+    const auto alias = Directory / "alias";
+    Check(fs::file_size(lock) == 0);
+    fs::create_hard_link(lock, alias);
+    RefuseAll();
+    fs::remove(alias);
+    fs::rename(lock, alias);
+    Check(!RunCheckpoint(Action::Inspect, Directory));
+    Check(!RunCheckpoint(Action::Resume, Directory, 1));
+    Check(!fs::exists(lock));
+    fs::rename(alias, lock);
+#endif
     Check(!RunCheckpoint(Action::Initialize, Directory));
     Check(!RunCheckpoint(Action::Resume, Directory, 2));
     Check(RunCheckpoint(Action::Resume, Directory, 1, Compete).has_value());

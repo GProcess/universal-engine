@@ -53,8 +53,10 @@ All participants must respect the same exclusive directory lock. Hold it
 through validation, execution, replacement and reread. Linux walks directory
 descriptors without following links and uses nonblocking flock, exclusive
 0600 staging, file fsync, renameat2 and directory fsync. Windows checks
-fixed-drive components for reparse points, holds an exclusive directory
-handle, creates a new file, calls FlushFileBuffers and requests same-volume
+fixed-drive components for reparse points and exclusively opens a regular,
+empty, single-link `progress.lock`. Only initialization can create it.
+The handle releases exclusion on exit and the empty file stays in place.
+Windows stages a new file, calls FlushFileBuffers and requests same-volume
 write-through MoveFileExW replacement. Never copy across volumes. Reject
 multi-link records. Refuse ambiguous staging debris even when the previous
 record validates. Never repair uncertain state automatically.
