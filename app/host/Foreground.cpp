@@ -16,7 +16,8 @@ namespace ue::host
                 if (Cancel_.load())
                     result = EForegroundWork::Cancelled;
                 else
-                    result = work ? work(environment, Cancel_, context) : EForegroundWork::Completed;
+                    result =
+                        work ? work(environment, Cancel_, context) : EForegroundWork::Completed;
             }
         }
         catch (...)
@@ -119,11 +120,8 @@ namespace ue::host
     bool ForegroundHost::WaitUntil(std::chrono::steady_clock::time_point deadline)
     {
         std::unique_lock lock{Mutex_};
-        return Changed_.wait_until(lock, deadline,
-                                   [this]
-                                   {
-                                       return State_ == EForegroundState::Stopped ||
-                                              State_ == EForegroundState::Failed;
-                                   });
+        return Changed_.wait_until(
+            lock, deadline, [this]
+            { return State_ == EForegroundState::Stopped || State_ == EForegroundState::Failed; });
     }
 } // namespace ue::host

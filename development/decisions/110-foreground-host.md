@@ -40,12 +40,17 @@ network listener or service manager integration is included.
 ## Qualification plan
 
 Existing host and CLI tests gain repeated assembly, startup failure,
-saturation, drain versus cancellation, expired observation, terminal state
-and bounded input controls. Compare equivalent assembly counts with and
-without the resident owner; separate C++ allocations from OS resources.
-Collect actual timing/idle and other applicable resource evidence, full
-native and assurance results and independent archive inspection before
-integration. No test result or archive evidence is claimed by this record.
+saturation, drain versus cancellation, expired observation, terminal state,
+reentrant submission, an independent termination observer and bounded input
+controls. An uncooperative callback can report confirmed completion despite
+a stop request. Compare equivalent assembly counts with and without the
+resident owner in the existing allocation and separate timing roles, using
+five alternating timing samples at 1, 64 and 1024 checks. These are
+in-process assembly comparisons, not process startup or OS idle costs.
+The existing parser positive allocation controls remain. Collect actual
+measurements, full native and assurance results and independent archive
+inspection before integration. No passing test or archive evidence is
+claimed by this record.
 No local formatter or full repository checkout is available in this session;
 the development lane is the first qualification dependency.
 

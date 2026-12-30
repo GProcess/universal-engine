@@ -917,6 +917,7 @@ namespace
         std::latch Entered{1};
         std::latch Release{1};
         bool SawCancellation = false;
+        bool IgnoreCancellation = false;
     };
 
     host::EForegroundWork HoldForeground(host::Environment& environment,
@@ -929,8 +930,8 @@ namespace
         probe.SawCancellation = cancelled.load();
         if (!running)
             return host::EForegroundWork::Failed;
-        return probe.SawCancellation ? host::EForegroundWork::Cancelled
-                                     : host::EForegroundWork::Completed;
+        return probe.SawCancellation && !probe.IgnoreCancellation ? host::EForegroundWork::Cancelled
+                                                                 : host::EForegroundWork::Completed;
     }
 
     bool ForegroundTests()
@@ -951,8 +952,7 @@ namespace
                        "Explicit one-time readiness"))
                 return false;
             for (int index = 0; index < 64; ++index)
-                if (!Check(owner.Submit() == EForegroundWork::Completed,
-                           "Fresh repeated assembly"))
+                if (!Check(owner.Submit() == EForegroundWork::Completed, "Fresh repeated assembly"))
                     return false;
             if (!Check(owner.Submit(fail) == EForegroundWork::Failed &&
                            owner.Submit() == EForegroundWork::Completed,
@@ -980,18 +980,55 @@ namespace
                                (stop ? EForegroundState::Stopping : EForegroundState::Draining) &&
                            expired && !refused && refused.error() == EForegroundRefusal::Closed &&
                            probe.SawCancellation == stop &&
-                           result == (stop ? EForegroundWork::Cancelled
-                                           : EForegroundWork::Completed) &&
+                           result ==
+                               (stop ? EForegroundWork::Cancelled : EForegroundWork::Completed) &&
                            owner.WaitUntil(std::chrono::steady_clock::now()) &&
                            owner.Snapshot().State == EForegroundState::Stopped &&
-                           !owner.Snapshot().Active && owner.RequestDrain() && owner.RequestStop() &&
-                           !owner.Start(),
+                           !owner.Snapshot().Active && owner.RequestDrain() &&
+                           owner.RequestStop() && !owner.Start(),
                        "Saturation, close admission, pending observer and confirmed cleanup"))
                 return false;
         }
+        // A stop request cannot relabel a confirmed result from a callback that
+        // does not cooperate. An independent observer waits for actual cleanup.
+        ForegroundHost owner;
+        if (!Check(owner.Start(), "Independent foreground run"))
+            return false;
+        SForegroundProbe probe;
+        probe.IgnoreCancellation = true;
+        TForegroundResult result = std::unexpected(EForegroundRefusal::Closed);
+        std::jthread worker{[&] { result = owner.Submit(HoldForeground, &probe); }};
+        probe.Entered.wait();
+        const bool stopped = owner.RequestStop();
+        bool observed = false;
+        std::jthread observer{
+            [&] { observed = owner.WaitUntil(std::chrono::steady_clock::now() +
+                                             std::chrono::seconds{5}); }};
+        probe.Release.count_down();
+        worker.join();
+        observer.join();
+        if (!Check(stopped && observed && probe.SawCancellation &&
+                       result == EForegroundWork::Completed &&
+                       owner.Snapshot().State == EForegroundState::Stopped,
+                   "Cancellation is not proof of failure or termination"))
+            return false;
+
         ForegroundHost idle;
-        return Check(idle.Start() && idle.RequestStop() &&
-                         idle.WaitUntil(std::chrono::steady_clock::now()) && !idle.Submit(),
+        if (!Check(idle.Start(), "Idle foreground run"))
+            return false;
+        const auto reenter = [](Environment&, const std::atomic_bool&, void* context)
+        {
+            auto& current = *static_cast<ForegroundHost*>(context);
+            const auto inner = current.Submit();
+            return !inner && inner.error() == EForegroundRefusal::Busy
+                       ? EForegroundWork::Completed
+                       : EForegroundWork::Failed;
+        };
+        if (!Check(idle.Submit(reenter, &idle) == EForegroundWork::Completed,
+                   "Reentrant submission is refused without deadlock"))
+            return false;
+        return Check(idle.RequestStop() && idle.WaitUntil(std::chrono::steady_clock::now()) &&
+                         !idle.Submit(),
                      "Idle stop is terminal without accepted work");
     }
 } // namespace

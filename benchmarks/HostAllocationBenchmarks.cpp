@@ -86,10 +86,10 @@ bool ForegroundAllocations()
         if (reference.Allocations != reference.Deallocations ||
             resident.Allocations != resident.Deallocations)
             return false;
-        std::cout << "Foreground checks " << count << ": reference attempts "
-                  << reference.Attempts << ", resident attempts " << resident.Attempts
-                  << ", reference bytes " << reference.RequestedBytes << ", resident bytes "
-                  << resident.RequestedBytes << '\n';
+        std::cout << "Foreground checks " << count << ": reference attempts " << reference.Attempts
+                  << ", resident attempts " << resident.Attempts << ", reference bytes "
+                  << reference.RequestedBytes << ", resident bytes " << resident.RequestedBytes
+                  << '\n';
     }
     return true;
 }

@@ -117,7 +117,8 @@ namespace
         ForegroundHost owner{configuration};
         if (!owner.Start())
             return Fail("Error: host assembly failed.\n");
-        if (std::fputs("Host foreground: ready\n", stdout) == EOF || Finish() != EXIT_SUCCESS)
+        if (std::fputs("Host foreground: ready\n", stdout) == EOF || std::fflush(stdout) != 0 ||
+            std::ferror(stdout) != 0)
         {
             static_cast<void>(owner.RequestDrain());
             return Fail("Error: output failed.\n");
@@ -160,7 +161,8 @@ namespace
                 static_cast<void>(owner.RequestDrain());
                 return Fail("Error: host assembly failed.\n");
             }
-            if (std::fputs("Host check: OK\n", stdout) == EOF || Finish() != EXIT_SUCCESS)
+            if (std::fputs("Host check: OK\n", stdout) == EOF || std::fflush(stdout) != 0 ||
+                std::ferror(stdout) != 0)
             {
                 static_cast<void>(owner.RequestDrain());
                 return Fail("Error: output failed.\n");

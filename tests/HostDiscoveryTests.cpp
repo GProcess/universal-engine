@@ -9,10 +9,68 @@
 #if defined(UE_DISCOVERY_ALLOCATIONS)
 #include "../benchmarks/AllocationTracking.hpp"
 #endif
+#if defined(UE_DISCOVERY_TIMING)
+#include "../app/host/Foreground.hpp"
+
+#include <chrono>
+#endif
 
 namespace
 {
     namespace host = ue::host;
+
+#if defined(UE_DISCOVERY_TIMING)
+    // Paired in-process assembly reference, separate from allocation tracking.
+    // Includes startup and cleanup in the resident total. No timing threshold.
+    void ForegroundTiming()
+    {
+        using Clock = std::chrono::steady_clock;
+        using Duration = std::chrono::nanoseconds;
+        for (const int count : {1, 64, 1024})
+        {
+            for (int sample = 0; sample < 5; ++sample)
+            {
+                Duration reference{};
+                Duration resident{};
+                Duration setup{};
+                Duration operations{};
+                for (const bool foreground : {sample % 2 == 0, sample % 2 != 0})
+                {
+                    const auto begin = Clock::now();
+                    if (foreground)
+                    {
+                        {
+                            host::ForegroundHost owner;
+                            Check(owner.Start());
+                            const auto ready = Clock::now();
+                            setup = std::chrono::duration_cast<Duration>(ready - begin);
+                            for (int index = 0; index < count; ++index)
+                                Check(owner.Submit() == host::EForegroundWork::Completed);
+                            operations = std::chrono::duration_cast<Duration>(Clock::now() - ready);
+                            Check(owner.RequestDrain());
+                        }
+                        resident = std::chrono::duration_cast<Duration>(Clock::now() - begin);
+                    }
+                    else
+                    {
+                        for (int index = 0; index < count; ++index)
+                        {
+                            host::Environment environment;
+                            Check(environment.Start() && environment.CheckContributionCapacity(0) &&
+                                  environment.Stop());
+                        }
+                        reference = std::chrono::duration_cast<Duration>(Clock::now() - begin);
+                    }
+                }
+                std::cout << "Foreground timing checks=" << count << " sample=" << sample
+                          << " reference_ns=" << reference.count()
+                          << " resident_total_ns=" << resident.count()
+                          << " readiness_ns=" << setup.count()
+                          << " resident_operations_ns=" << operations.count() << '\n';
+            }
+        }
+    }
+#endif
 
     // Only the isolated test launcher supplies these paths and digests.
     // The test assumes a trusted build directory, runner and import closure.
@@ -659,6 +717,10 @@ int main(int argc, char** argv)
 {
     Check(argc == 7);
     const std::string_view mode{argv[1]};
+#if defined(UE_DISCOVERY_TIMING)
+    if (mode == "timing")
+        ForegroundTiming();
+#endif
     const std::filesystem::path marker{argv[6]};
     Definitions definitions;
     const std::uint64_t value = 1;
