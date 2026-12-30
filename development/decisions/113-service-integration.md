@@ -118,3 +118,17 @@ same account, demand-start mode, restrictive privileges and independent
 SCM observations. This is a plausible correction to the provisioning
 fixture, not yet evidence that service startup succeeds. No product
 runtime or approved identity change.
+
+## Native SCM success and shell status correction
+
+[Preflight 52814351602, MSVC job](https://github.com/GProcess/universal-engine/actions/runs/52814351602/job/163484049035)
+observed successful native registration, restricted service readiness,
+fresh processes, cooperative stops, invalid-configuration and wrong-identity
+refusals, deletion, and absence of residual registration, processes and
+files. The driver printed its success marker, but the shell step failed.
+The last native command is the required absence check (SCM error 1060).
+GitHub's [PowerShell shell wrapper](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+propagates LASTEXITCODE. Return explicit success only after every trial
+and its cleanup have passed; all unexpected status checks and exceptions
+remain fatal. No runtime source, service identity or Linux driver change.
+The previous job remains a failed gate; qualify the corrected candidate.

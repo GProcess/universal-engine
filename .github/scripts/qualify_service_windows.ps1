@@ -256,4 +256,8 @@ try {
     Require ($failures.Count -eq 0) ("Incomplete cleanup: " + ($failures -join '; '))
     Write-Host 'SCM: test-owned registration, processes and files removed'
 }
+# Every native command has been checked against its exact allowed status.
+# The final absence control intentionally leaves a nonzero native exit code.
+# Only reach this success return after the trial AND its cleanup passed.
 Write-Host 'SV-113 Windows real-manager qualification passed'
+exit 0
