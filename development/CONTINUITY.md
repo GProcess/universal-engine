@@ -108,10 +108,16 @@ on 2026-12-30. [Task 107](decisions/107-installation-migration.md)
 [qualified and closed](https://github.com/GProcess/universal-engine/pull/148#issuecomment-8216313312)
 at `03ef38d1e3fe552c3d23736e3a7b15bc4467d05f`. The maintainer approved
 [IQ-108-01 A](https://github.com/GProcess/universal-engine/pull/148#issuecomment-8216313645) on 2026-12-30.
-[Task 108](decisions/108-interoperability-qualification.md) qualifies
-1.2.0 directly. Check its PR for both full matrices, the independent
-audits and M10-E01–E12. The latest published version remains v1.1.0.
-Future milestone planning gates and official publication remain separate.
+[Task 108](decisions/108-interoperability-qualification.md) and M10
+[qualified and closed](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8218005496)
+at `6e09d5d0479aa3510bc6e4f27f6b97a919a93118`.
+After [branch cleanup](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8218334039)
+and [specific approval](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8218486380),
+[v1.2.0](https://github.com/GProcess/universal-engine/releases/tag/v1.2.0) was published
+as the latest stable release on 2026-12-30. The [publication receipt](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8219008778)
+verifies the tag and all 22 files, including both Applications profiles.
+M11 remains prospective. Follow the [planning gate](WORKFLOW.md#31-milestone-planning-gate)
+before implementation.
 
 ## Next material decision
 

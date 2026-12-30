@@ -18,8 +18,8 @@ the accumulation of domain-specific functionality.
 The approved [Universal Ecosystem vision](docs/universal-vision.md) defines
 long-term universality dimensions and prospective post-1.0 directions.
 The [V1 roadmap](docs/roadmap.md) is complete. The [strategic review](docs/universal-vision.md#83-approved-v1-strategic-review-2026-12-26)
-led to the Operational Software Platform in v1.1.0. The current milestone
-covers [integration and interoperability](docs/roadmap.md#183-m10---integration-and-interoperability).
+led to the Operational Software Platform in v1.1.0. Version 1.2.0 adds
+[integration and interoperability](docs/roadmap.md#183-m10---integration-and-interoperability).
 
 ## Principles
 
@@ -55,7 +55,7 @@ No specific application domain is required by the core.
 
 ## Development Status
 
-The latest stable release is [v1.1.0](https://github.com/GProcess/universal-engine/releases/tag/v1.1.0).
+The latest stable release is [v1.2.0](https://github.com/GProcess/universal-engine/releases/tag/v1.2.0).
 It includes the native C++ foundation, dynamic information and invocation,
 explicit authority, execution and interaction primitives, the native C ABI,
 trusted extension integration, process isolation, local and optional remote
@@ -63,20 +63,20 @@ interaction, and typed recursive composition. The release evidence and limits
 are linked from the [roadmap](docs/roadmap.md).
 
 Choose Runtime for the CLI and passive host, SDK for C++ development,
-or Complete for both and the optional capacity deployment.
-Download the matching SHA-256 file and verify the archive before extraction.
-The [verified inventory](https://github.com/GProcess/universal-engine/pull/133#issuecomment-8148298740)
-lists the nine archives and their checksums. See the
-[v1.1.0 SDK guide](https://github.com/GProcess/universal-engine/blob/v1.1.0/docs/sdk-integration.md#minimal-cmake-project)
-for the published version.
+or Complete for both and the optional capacity deployment. All three are
+available for Windows x64 (MSVC) and Linux x64 (GCC or Clang).
 
-The development build identifies itself as **1.2.0** for
-[integrated qualification](development/decisions/108-interoperability-qualification.md). The optional
-[Applications archive](examples/interop/Installed.md) runs two saved plans
-offline on Linux x64 (GCC) and Windows x64 (MSVC). A native validator and a
-Rust parser feed the same WebAssembly grouping module for tabular measurements
-and structured logs. Approve the complete deployment before use. This
-separate archive is outside the published v1.1.0 inventory.
+The separate [Applications archive](examples/interop/Installed.md) runs
+two saved plans offline on Linux x64 (GCC) and Windows x64 (MSVC). Native
+validation and a Rust parser feed a shared WebAssembly grouping module
+that sums measurements in milliseconds or counts log events by severity.
+The administrator must approve the deployment and its dependencies.
+
+Check the [verified inventory](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8219008778)
+and verify the matching SHA-256 before extraction. The release contains
+eleven archives and eleven checksum files. See the
+[v1.2.0 SDK guide](https://github.com/GProcess/universal-engine/blob/v1.2.0/docs/sdk-integration.md#minimal-cmake-project)
+and [integrated qualification](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8218005496).
 
 The [on-demand host](docs/user-guide.md#optional-operational-host)
 starts with an empty catalog. The [capacity deployment](docs/user-guide.md#prebuilt-capacity-deployment)
