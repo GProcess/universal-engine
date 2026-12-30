@@ -132,7 +132,13 @@ The maintainer [approved LC-111-01–03 A](https://github.com/GProcess/universal
 at `342893b2d17d95f2430af78a2b6d63e2ac8a375e`.
 The maintainer [approved CP-112-01–04 A](https://github.com/GProcess/universal-engine/pull/154#issuecomment-8225202064).
 [Task 112](decisions/112-checkpoint.md) records explicit checkpoint and recovery rules.
-Check its branch and PR for actual qualification and integration evidence.
+[Task 112 qualified and closed](https://github.com/GProcess/universal-engine/pull/156#issuecomment-8227759521)
+at `e447048fac5a3d0d9380790153d3333185c36b6a`.
+The maintainer approved [OPT-A–OPT-D, issue #157](https://github.com/GProcess/universal-engine/issues/157)
+before Task 113. Check the actual optimization candidate and its
+qualification/closure before starting the service integration task.
+No broader changed-candidate evidence transfer is authorized without
+its own qualified proof.
 Supervised and cross-host evidence remains open. Keep 1.2.0 until a separate version decision.
 
 ## Next material decision

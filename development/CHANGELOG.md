@@ -1,5 +1,18 @@
 # Development workflow changelog
 
+## 2026-12-30 — Opt-in development qualification candidate
+
+- [OPT-A–OPT-D, issue #157](https://github.com/GProcess/universal-engine/issues/157):
+  ordinary task branches do not trigger a hosted preflight; opt in on
+  the actual task branch when needed. Suppress duplicate development
+  workers when an exact open integration PR owns the candidate.
+- Add native GCC/MSVC checkpoint diagnostic selection and targeted MSVC
+  host coverage for broad changes. Keep full protected integration,
+  original-byte audits, independent main equivalence and all status names.
+- Retain the conservative full fallback across changed candidate trees.
+  No production cross-candidate proof transfer, cache, release or
+  protection changes. Require actual qualification before closure.
+
 ## 2026-12-30 — Independent Applications artifacts
 
 - [IM-107-01 A](https://github.com/GProcess/universal-engine/pull/147#issuecomment-8203584816)
