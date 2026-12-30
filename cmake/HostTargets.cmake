@@ -44,6 +44,7 @@ add_library(ue_host_support STATIC
     app/host/ConfigurationFile.cpp
     app/host/Environment.cpp
     app/host/Foreground.cpp
+    app/host/LocalControl.cpp
     app/host/Discovery.cpp
     app/host/Invocation.cpp
     app/host/Commands.cpp
@@ -55,7 +56,7 @@ target_include_directories(ue_host_support SYSTEM PRIVATE
 )
 ue_enable_warnings(ue_host_support)
 if(WIN32)
-    target_link_libraries(ue_host_support PRIVATE bcrypt)
+    target_link_libraries(ue_host_support PRIVATE bcrypt advapi32)
 else()
     find_package(OpenSSL REQUIRED COMPONENTS Crypto)
     target_link_libraries(ue_host_support PRIVATE OpenSSL::Crypto ${CMAKE_DL_LIBS})
@@ -74,6 +75,13 @@ if(BUILD_TESTING)
     ue_enable_warnings(ue_host_tests)
     add_test(NAME ue.host COMMAND ue_host_tests "${CMAKE_CURRENT_BINARY_DIR}/host-test-files")
     set_tests_properties(ue.host PROPERTIES TIMEOUT 30)
+
+    add_executable(ue_host_control_tests tests/HostControlTests.cpp)
+    target_link_libraries(ue_host_control_tests PRIVATE ue_host_support)
+    ue_enable_warnings(ue_host_control_tests)
+    add_dependencies(ue_host_control_tests ue_host)
+    add_test(NAME ue.host_control COMMAND ue_host_control_tests "$<TARGET_FILE:ue_host>")
+    set_tests_properties(ue.host_control PROPERTIES TIMEOUT 90)
 
     # Independent host trial. No optional Rust or Wasm runtime is required
     # to build or run the ordinary native-only controls.
