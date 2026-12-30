@@ -27,7 +27,7 @@ explicitly document justified revisions.
 | --- | --- |
 | Current development version | 1.2.0 |
 | Latest published prerelease | [1.0.0-rc.1](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0-rc.1) |
-| Latest stable release | [1.1.0](https://github.com/GProcess/universal-engine/releases/tag/v1.1.0) |
+| Latest stable release | [1.2.0](https://github.com/GProcess/universal-engine/releases/tag/v1.2.0) |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
 | Architecture documentation | Integrated |
@@ -88,6 +88,12 @@ was published on 2026-12-28 at the qualified revision
 The [publication receipt](https://github.com/GProcess/universal-engine/pull/133#issuecomment-8148469937)
 confirms all 18 files.
 
+M10 added bounded interoperability and two optional Applications archives.
+[v1.2.0](https://github.com/GProcess/universal-engine/releases/tag/v1.2.0) was published
+on 2026-12-30 at `6e09d5d0479aa3510bc6e4f27f6b97a919a93118`.
+The [publication receipt](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8219008778)
+verifies eleven archives and eleven SHA-256 sidecars.
+
 ## 3. Milestone Overview
 
 | ID | Milestone | Target version | Status |
@@ -102,7 +108,7 @@ confirms all 18 files.
 | M07 | Composition and Recursive Extension | 0.6.0 | Completed |
 | M08 | Universal Foundation Qualification | 1.0.0 | Completed |
 | M09 | Operational Software Platform | 1.1.0 | Completed |
-| M10 | Integration & Interoperability | 1.2.0 | Integrated qualification in progress |
+| M10 | Integration & Interoperability | 1.2.0 | Completed |
 
 ```mermaid
 flowchart TD
@@ -1176,9 +1182,9 @@ See the [approved planning record (repository)](https://github.com/GProcess/univ
 ### 18.2. Prospective ecosystem trajectory (M10–M15)
 
 Approved as strategic direction on 2026-12-26, not as implementation
-plans, fixed release versions or delivery commitments. M09 is complete.
-The [M10 plan](#183-m10---integration-and-interoperability) now governs
-the next milestone. M11–M15 remain prospective. The remaining order may
+plans, fixed release versions or delivery commitments. M09 and
+[M10](#183-m10---integration-and-interoperability) are complete.
+M11–M15 remain prospective. The remaining order may
 be revised with explicit approval as needs and dependencies emerge.
 
 | Milestone | Strategic objective | Representative scope |
@@ -1212,8 +1218,9 @@ documents the baseline, alternatives and remaining decisions.
 Tasks 099–107 are complete through [installation and migration](https://github.com/GProcess/universal-engine/pull/148#issuecomment-8216313312).
 On 2026-12-30 the maintainer selected [1.2.0](https://github.com/GProcess/universal-engine/pull/148#issuecomment-8216313645)
 for Task 108. The [qualification record (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/108-interoperability-qualification.md)
-maps the twelve exit criteria to the candidate checks. Publication remains
-a separate decision.
+maps the twelve exit criteria to the candidate checks.
+[Task 108 and M10 closed](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8218005496)
+on the exact revision subsequently [published as v1.2.0](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8219008778).
 
 Run a saved workflow combining native, external and optional WebAssembly
 contributions from installed distributions. Exchange bounded UTF-8, opaque
