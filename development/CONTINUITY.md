@@ -104,8 +104,13 @@ at `ce0f35ce47f7cb0ff0b9fb1e4ec00770e8f8d4c9`. The maintainer approved
 [qualified and closed](https://github.com/GProcess/universal-engine/pull/147#issuecomment-8202869493)
 at `b0786946ca95c467fda920ecf331292dde1b95d3`. The maintainer approved
 [IM-107-01 A](https://github.com/GProcess/universal-engine/pull/147#issuecomment-8203584816)
-on 2026-12-30. See [Task 107](decisions/107-installation-migration.md)
-and its branch or PR for installation and migration evidence.
+on 2026-12-30. [Task 107](decisions/107-installation-migration.md)
+[qualified and closed](https://github.com/GProcess/universal-engine/pull/148#issuecomment-8216313312)
+at `03ef38d1e3fe552c3d23736e3a7b15bc4467d05f`. The maintainer approved
+[IQ-108-01 A](https://github.com/GProcess/universal-engine/pull/148#issuecomment-8216313645) on 2026-12-30.
+[Task 108](decisions/108-interoperability-qualification.md) qualifies
+1.2.0 directly. Check its PR for both full matrices, the independent
+audits and M10-E01–E12. The latest published version remains v1.1.0.
 Future milestone planning gates and official publication remain separate.
 
 ## Next material decision

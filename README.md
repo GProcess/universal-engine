@@ -18,7 +18,8 @@ the accumulation of domain-specific functionality.
 The approved [Universal Ecosystem vision](docs/universal-vision.md) defines
 long-term universality dimensions and prospective post-1.0 directions.
 The [V1 roadmap](docs/roadmap.md) is complete. The [strategic review](docs/universal-vision.md#83-approved-v1-strategic-review-2026-12-26)
-selected the Operational Software Platform as the next milestone.
+led to the Operational Software Platform in v1.1.0. The current milestone
+covers [integration and interoperability](docs/roadmap.md#183-m10---integration-and-interoperability).
 
 ## Principles
 
@@ -68,6 +69,14 @@ The [verified inventory](https://github.com/GProcess/universal-engine/pull/133#i
 lists the nine archives and their checksums. See the
 [v1.1.0 SDK guide](https://github.com/GProcess/universal-engine/blob/v1.1.0/docs/sdk-integration.md#minimal-cmake-project)
 for the published version.
+
+The development build identifies itself as **1.2.0** for
+[integrated qualification](development/decisions/108-interoperability-qualification.md). The optional
+[Applications archive](examples/interop/Installed.md) runs two saved plans
+offline on Linux x64 (GCC) and Windows x64 (MSVC). A native validator and a
+Rust parser feed the same WebAssembly grouping module for tabular measurements
+and structured logs. Approve the complete deployment before use. This
+separate archive is outside the published v1.1.0 inventory.
 
 The [on-demand host](docs/user-guide.md#optional-operational-host)
 starts with an empty catalog. The [capacity deployment](docs/user-guide.md#prebuilt-capacity-deployment)
