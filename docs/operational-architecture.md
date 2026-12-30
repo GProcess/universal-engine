@@ -1374,6 +1374,22 @@ network partitions, uncertain outcomes and consistency limits.
 A complete consensus mechanism is not a mandatory foundational
 subsystem.
 
+The optional Windows/Linux host supports an explicit foreground assembly
+demonstration: `universal-engine-host foreground [--config PATH]`.
+Its standard input accepts only short `check`, `drain` and `stop` lines.
+Each successful check uses a fresh environment; the configuration remains
+fixed for the run. End of input at a complete line boundary drains the host.
+This local adapter does not invoke contributions, install a service, expose
+a listener or grant authority. The ordinary one-shot host remains independent.
+
+The private foreground owner admits at most one synchronous request and
+retains no waiting requests. Admission closes before draining; a stop also
+requests cooperative cancellation. An expired observation is not completion.
+The owner publishes terminal state only after the accepted request's
+environment has been retired and destroyed. Caller-owned threads must
+finish before owner destruction. No hard exit deadline is promised for an
+uncooperative request.
+
 ### 8.4. Observability
 
 Observability mechanisms may include:

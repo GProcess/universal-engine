@@ -1,6 +1,7 @@
 #include "../app/host/CompositionPlan.hpp"
 #include "../app/host/CompositionRequest.hpp"
 #include "../app/host/Configuration.hpp"
+#include "../app/host/Foreground.hpp"
 #include "../app/host/Request.hpp"
 #include "AllocationTracking.hpp"
 
@@ -53,8 +54,50 @@ template <typename Parse> int Probe(std::string_view name, Parse parse, auto mat
     return EXIT_SUCCESS;
 }
 
+bool ForegroundAllocations()
+{
+    using namespace ue::benchmarks;
+    using namespace ue::host;
+    for (const int count : {1, 64, 1024})
+    {
+        SAllocationStats reference;
+        {
+            AllocationScope scope(reference);
+            for (int index = 0; index < count; ++index)
+            {
+                Environment environment;
+                if (!environment.Start() || !environment.CheckContributionCapacity(0) ||
+                    !environment.Stop())
+                    return false;
+            }
+        }
+        SAllocationStats resident;
+        {
+            AllocationScope scope(resident);
+            ForegroundHost owner;
+            if (!owner.Start())
+                return false;
+            for (int index = 0; index < count; ++index)
+                if (owner.Submit() != EForegroundWork::Completed)
+                    return false;
+            if (!owner.RequestDrain())
+                return false;
+        }
+        if (reference.Allocations != reference.Deallocations ||
+            resident.Allocations != resident.Deallocations)
+            return false;
+        std::cout << "Foreground checks " << count << ": reference attempts " << reference.Attempts
+                  << ", resident attempts " << resident.Attempts << ", reference bytes "
+                  << reference.RequestedBytes << ", resident bytes " << resident.RequestedBytes
+                  << '\n';
+    }
+    return true;
+}
+
 int main()
 {
+    if (!ForegroundAllocations())
+        return EXIT_FAILURE;
     if (Probe(
             "Host JSON",
             []

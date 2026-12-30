@@ -124,8 +124,9 @@ The [planning gate](https://github.com/GProcess/universal-engine/pull/151#issuec
 closed at `c3b16569faca03f80402c8c330bbb98636af4adf`.
 [Task 109](decisions/109-operational-preflight.md) maps current boundaries
 and test gaps. Check its PR for qualification and subsequent decisions.
-Task 110 requires the foreground host design decision. Supervised and
-cross-host evidence remains open. Keep 1.2.0 until a separate version decision.
+The maintainer approved [FH-110-01–03 A](https://github.com/GProcess/universal-engine/pull/152#issuecomment-8219872910).
+[Task 110](decisions/110-foreground-host.md) records the candidate and qualification scope.
+Supervised and cross-host evidence remains open. Keep 1.2.0 until a separate version decision.
 
 ## Next material decision
 
