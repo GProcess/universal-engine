@@ -25,7 +25,7 @@ explicitly document justified revisions.
 
 | Property | Value |
 | --- | --- |
-| Current development version | 1.1.0 |
+| Current development version | 1.2.0 |
 | Latest published prerelease | [1.0.0-rc.1](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0-rc.1) |
 | Latest stable release | [1.1.0](https://github.com/GProcess/universal-engine/releases/tag/v1.1.0) |
 | Bootstrap | Completed |
@@ -102,7 +102,7 @@ confirms all 18 files.
 | M07 | Composition and Recursive Extension | 0.6.0 | Completed |
 | M08 | Universal Foundation Qualification | 1.0.0 | Completed |
 | M09 | Operational Software Platform | 1.1.0 | Completed |
-| M10 | Integration & Interoperability | 1.2.0 (conditional) | Plan approved |
+| M10 | Integration & Interoperability | 1.2.0 | Integrated qualification in progress |
 
 ```mermaid
 flowchart TD
@@ -1209,7 +1209,11 @@ Other horizons remain eligible when justified by evidence.
 On 2026-12-28 the maintainer approved M10-P01–P06, the ten tasks below
 and twelve exit criteria. The [planning record (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/m10-task-plan.md)
 documents the baseline, alternatives and remaining decisions.
-The conditional target is 1.2.0. The build remains 1.1.0.
+Tasks 099–107 are complete through [installation and migration](https://github.com/GProcess/universal-engine/pull/148#issuecomment-8216313312).
+On 2026-12-30 the maintainer selected [1.2.0](https://github.com/GProcess/universal-engine/pull/148#issuecomment-8216313645)
+for Task 108. The [qualification record (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/108-interoperability-qualification.md)
+maps the twelve exit criteria to the candidate checks. Publication remains
+a separate decision.
 
 Run a saved workflow combining native, external and optional WebAssembly
 contributions from installed distributions. Exchange bounded UTF-8, opaque
