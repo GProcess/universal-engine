@@ -103,3 +103,18 @@ host's readiness-time token check. The Windows wrong-identity control uses
 LocalService, not a privileged account. Linux uses nobody only for refusal.
 These are idle observations, not controlled resource-budget benchmarks. The current
 scope changes no package membership or release version. Keep 1.2.0.
+
+## First real Windows diagnostic correction
+
+[Preflight 52812904658, MSVC job](https://github.com/GProcess/universal-engine/actions/runs/52812904658/job/163479166811)
+compiled the service and passed five host and two allocation tests, but
+SCM rejected test registration with error 1057 before any service process
+started. The fixture removed its staging files. The virtual account was
+passed to sc.exe with an empty password argument. Microsoft documents
+that [CreateServiceW](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-createservicew)
+requires a null password pointer for virtual accounts. Use the native API
+in the Windows test driver with an explicit IntPtr.Zero, retaining the
+same account, demand-start mode, restrictive privileges and independent
+SCM observations. This is a plausible correction to the provisioning
+fixture, not yet evidence that service startup succeeds. No product
+runtime or approved identity change.

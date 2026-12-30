@@ -22,6 +22,29 @@ $account = 'NT SERVICE\UniversalEngine'
 $sc = Join-Path $env:SystemRoot 'System32\sc.exe'
 $acl = Join-Path $env:SystemRoot 'System32\icacls.exe'
 
+# A virtual service account requires a null password POINTER, not a pointer
+# to an empty string. Invoke the documented SCM API directly for creation;
+# sc.exe remains the independent observer and control client.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class UeTask113Scm {
+    [DllImport("advapi32.dll", EntryPoint = "OpenSCManagerW",
+        CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    public static extern IntPtr OpenManager(IntPtr machine, IntPtr database,
+        uint access);
+    [DllImport("advapi32.dll", EntryPoint = "CreateServiceW",
+        CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    public static extern IntPtr Create(IntPtr manager, string name, string display,
+        uint access, uint type, uint start, uint error, string binary,
+        IntPtr group, IntPtr tag, IntPtr dependencies, string account, IntPtr password);
+    [DllImport("advapi32.dll", EntryPoint = "CloseServiceHandle",
+        ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool Close(IntPtr handle);
+}
+'@
+
 function Invoke-Sc([string[]]$Arguments, [int[]]$Allowed = @(0)) {
     $output = & $sc @Arguments 2>&1
     $code = $LASTEXITCODE
@@ -124,9 +147,27 @@ try {
     Set-Content -LiteralPath $valid -Value '{"schema":1}' -Encoding utf8NoBOM -NoNewline
     Set-Content -LiteralPath $invalid -Value '{"schema":1,"unknown":true}' -Encoding utf8NoBOM -NoNewline
     $command = '"{0}" service --config "{1}"' -f $staged, $valid
-    [void](Invoke-Sc @('create', $name, 'binPath=', $command, 'type=', 'own',
-        'start=', 'demand', 'obj=', $account, 'password=', ''))
-    $created = $true
+    $zero = [IntPtr]::Zero
+    # SC_MANAGER_CREATE_SERVICE, SERVICE_QUERY_STATUS, SERVICE_WIN32_OWN_PROCESS,
+    # SERVICE_DEMAND_START, SERVICE_ERROR_NORMAL. No password buffer is supplied.
+    $manager = [UeTask113Scm]::OpenManager($zero, $zero, 2)
+    if ($manager -eq $zero) {
+        throw [ComponentModel.Win32Exception]::new(
+            [Runtime.InteropServices.Marshal]::GetLastWin32Error())
+    }
+    try {
+        $serviceHandle = [UeTask113Scm]::Create($manager, $name, $name, 4, 16, 3, 1,
+            $command, $zero, $zero, $zero, $account, $zero)
+        if ($serviceHandle -eq $zero) {
+            throw [ComponentModel.Win32Exception]::new(
+                [Runtime.InteropServices.Marshal]::GetLastWin32Error())
+        }
+        $created = $true
+        Require ([UeTask113Scm]::Close($serviceHandle)) 'Cannot close created service handle'
+    } finally {
+        Require ([UeTask113Scm]::Close($manager)) 'Cannot close SCM manager handle'
+    }
+    Write-Host 'SCM: native virtual account registration created with null password pointer'
     $serviceSid = ([Security.Principal.NTAccount]::new($account)).Translate(
         [Security.Principal.SecurityIdentifier]).Value
     & $acl $root '/grant:r' ("*" + $serviceSid + ':(OI)(CI)RX') '*S-1-5-19:(OI)(CI)RX'
