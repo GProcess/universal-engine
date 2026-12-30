@@ -1,6 +1,7 @@
 #include "Commands.hpp"
 
 #include "BoundedRun.hpp"
+#include "Checkpoint.hpp"
 #include "CompositionNative.hpp"
 #include "Foreground.hpp"
 #include "LocalControl.hpp"
@@ -31,6 +32,9 @@ namespace
     constexpr NativeStringView Help = L"--help";
     constexpr NativeStringView Version = L"--version";
     constexpr NativeStringView Check = L"check";
+    constexpr NativeStringView Checkpoint = L"checkpoint";
+    constexpr NativeStringView Initialize = L"initialize";
+    constexpr NativeStringView Resume = L"resume";
     constexpr NativeStringView Foreground = L"foreground";
     constexpr NativeStringView LocalServer = L"local-control";
     constexpr NativeStringView LocalClient = L"local-request";
@@ -52,6 +56,9 @@ namespace
     constexpr NativeStringView Help = "--help";
     constexpr NativeStringView Version = "--version";
     constexpr NativeStringView Check = "check";
+    constexpr NativeStringView Checkpoint = "checkpoint";
+    constexpr NativeStringView Initialize = "initialize";
+    constexpr NativeStringView Resume = "resume";
     constexpr NativeStringView Foreground = "foreground";
     constexpr NativeStringView LocalServer = "local-control";
     constexpr NativeStringView LocalClient = "local-request";
@@ -87,6 +94,49 @@ namespace
         return EXIT_SUCCESS;
     }
 
+    int CheckpointCommand(int argc, NativeChar* argv[])
+    {
+        using namespace ue::host;
+        constexpr auto invalid = "Error: invalid arguments.\n";
+        if (argc != 4 && argc != 5)
+            return Fail(invalid);
+        const NativeStringView operation{argv[2]};
+        ECheckpointAction action{};
+        std::uint32_t expected = 0;
+        if (operation == Resume && argc == 5)
+        {
+            action = ECheckpointAction::Resume;
+            const NativeStringView number{argv[4]};
+            if (number.empty() || number.front() == '0')
+                return Fail(invalid);
+            for (const auto digit : number)
+            {
+                if (digit < '0' || digit > '9')
+                    return Fail(invalid);
+                expected = expected * 10 + static_cast<std::uint32_t>(digit - '0');
+                if (expected > CheckCount + 1)
+                    return Fail(invalid);
+            }
+        }
+        else if (argc == 4 && (operation == Initialize || operation == Inspect))
+            action = operation == Initialize ? ECheckpointAction::Initialize
+                                             : ECheckpointAction::Inspect;
+        else
+            return Fail(invalid);
+
+        const auto result = RunCheckpoint(action, argv[3], expected);
+        if (!result)
+            return Fail(
+                result.error() == ECheckpointError::Unconfirmed
+                    ? "Error: checkpoint replacement unconfirmed. Inspect before resuming.\n"
+                    : "Error: checkpoint refused.\n");
+        if (std::printf("Checkpoint schema=%" PRIu32 " next=%" PRIu32 " total=%" PRIu32
+                        " generation=%" PRIu32 "\n",
+                        result->Schema, result->Next, CheckCount, result->Generation) < 0)
+            return Fail("Error: output failed.\n");
+        return Finish();
+    }
+
     int PrintHelp()
     {
         if (std::fputs("Usage:\n"
@@ -94,6 +144,8 @@ namespace
                        "  universal-engine-host --version\n"
                        "  universal-engine-host check [--config PATH]\n"
                        "  universal-engine-host foreground [--config PATH]\n"
+                       "  universal-engine-host checkpoint initialize|inspect DIR\n"
+                       "  universal-engine-host checkpoint resume DIR GENERATION\n"
                        "  universal-engine-host local-control ENDPOINT\n"
                        "  universal-engine-host local-request ENDPOINT\n"
                        "  universal-engine-host inspect --metadata PATH\n"
@@ -916,6 +968,8 @@ namespace ue::host
             if (argc <= 1)
                 return PrintHelp();
             const NativeStringView command{argv[1]};
+            if (command == Checkpoint)
+                return CheckpointCommand(argc, argv);
             if (command == LocalServer || command == LocalClient)
             {
                 if (argc != 3 || !RunLocalControl(command == LocalServer, argv[2]))

@@ -128,7 +128,7 @@ if(UE_EXPECT_HOST AND UE_QUALIFICATION STREQUAL "library-only")
 endif()
 ue_require_cache(UE_BUILD_HOST "${UE_EXPECT_HOST}")
 if(UE_EXPECT_HOST AND testing)
-    list(APPEND native_names ue.host ue.host_cli ue.host_control ue.host_discovery ue.capacity_producers ue.capacity_mixed ue.bounded_host
+    list(APPEND native_names ue.host ue.host_cli ue.host_checkpoint ue.host_control ue.host_discovery ue.capacity_producers ue.capacity_mixed ue.bounded_host
         ue.application_validator)
 endif()
 ue_require_cache(UE_BUILD_APP "${app}")
