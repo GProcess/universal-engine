@@ -55,6 +55,13 @@ No specific application domain is required by the core.
 
 ## Development Status
 
+The [1.3.0 qualification candidate](docs/roadmap.md#184-m11---persistent-and-distributed-operation)
+adds opt-in foreground operation, private local control, OS supervision
+and an explicit checkpoint for one example workload. The remote SDK example
+demonstrates how to distinguish refusal, confirmation and an uncertain
+outcome after a disconnect. Never replay an uncertain effect automatically.
+See [upgrade and rollback](docs/user-guide.md#explicit-upgrade-and-rollback).
+
 The latest stable release is [v1.2.0](https://github.com/GProcess/universal-engine/releases/tag/v1.2.0).
 It includes the native C++ foundation, dynamic information and invocation,
 explicit authority, execution and interaction primitives, the native C ABI,

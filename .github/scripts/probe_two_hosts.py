@@ -1,4 +1,4 @@
-"""Task 116 hosted qualification of the optional two-host SDK example."""
+"""Task 118 hosted qualification of the optional two-host SDK example."""
 import base64
 from contextlib import ExitStack, contextmanager
 import hashlib
@@ -20,7 +20,7 @@ import traceback
 import uuid
 import zlib
 
-BRANCH = "dev/task-116-security-resources"
+BRANCH = "dev/task-118-integrated-qualification"
 IMAGE = "https://releases.ubuntu.com/24.04.5/ubuntu-24.04.5-wsl-amd64.wsl"
 # Ubuntu 24.04.5 SHA256SUMS and Microsoft's WSL DistributionInfo.json agree.
 DIGEST = "bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e"
@@ -37,7 +37,7 @@ def require(condition, reason):
 
 
 def receipt(message):
-    print("SR-116 " + message, flush=True)
+    print("IQ-118 timing " + message, flush=True)
 
 
 def validate_link(host, guest, prefix):
@@ -62,7 +62,7 @@ PUBLIC_LIMIT = 98 + 16384
 
 
 def guest_path():
-    return Path(os.environ["RUNNER_TEMP"]) / "ue116-linux"
+    return Path(os.environ["RUNNER_TEMP"]) / "ue118-timing-linux"
 
 
 def fetch():
@@ -108,7 +108,7 @@ def check_public(raw, role):
 
 @contextmanager
 def participant(binary, role, case, address):
-    with tempfile.TemporaryDirectory(prefix="ue116-peer-") as directory:
+    with tempfile.TemporaryDirectory(prefix="ue118-timing-peer-") as directory:
         root = Path(directory)
         with subprocess.Popen([binary, "--two-host", role, root, "measure-" + case, address],
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -180,7 +180,7 @@ def linux_sessions(host, guest):
     import resource
 
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    with tempfile.TemporaryDirectory(prefix="ue116-linux-") as directory:
+    with tempfile.TemporaryDirectory(prefix="ue118-timing-linux-") as directory:
         binary = Path(directory) / "peer"
         size, digest = input().split()
         require(0 < int(size) <= GUEST_LIMIT, "Invalid guest binary size")
@@ -324,7 +324,7 @@ def read_line(peer, stage, limit=512):
         status = peer.wait(timeout=10)
         raise Refusal(f"{stage} missing, guest exit {status}")
     require(data.endswith(b"\n"), stage + " oversized")
-    if data.startswith(b"SR-116 "):
+    if data.startswith(b"IQ-118 timing "):
         # The guest diagnostic is generated here and never echoes SDK stderr.
         raise Refusal("Guest reported " + data.decode("ascii").strip())
     return data.decode("ascii").strip()
@@ -442,7 +442,7 @@ def main():
                 "Untrusted PR")
     else:
         require(env.get("GITHUB_EVENT_NAME") == "push" and env.get("GITHUB_REF") == "refs/heads/main"
-                and event["head_commit"]["message"].startswith("Task 116 — Security and resources")
+                and event["head_commit"]["message"].startswith("Task 118 — Integrated qualification")
                 and not event["forced"], "Unexpected push")
     revision = run("Git revision", "git", "rev-parse", "HEAD").decode("ascii")
     require(revision == env["GITHUB_SHA"], "Unexpected checkout")
@@ -454,7 +454,7 @@ def main():
         cleanup.callback(guest_path().unlink)
         trial(revision)
     require(not guest_path().exists(), "Residual guest executable")
-    receipt("Task 116 SDK qualification passed")
+    receipt("Task 118 SDK qualification passed")
 
 
 def trial(revision):
@@ -465,9 +465,9 @@ def trial(revision):
     run("WSL runtime", "wsl.exe", "--version")
     config = Path.home() / ".wslconfig"
     require(not distributions() and not os.path.lexists(config), "Existing WSL state")
-    name = "ue116-" + uuid.uuid4().hex
+    name = "ue118-timing-" + uuid.uuid4().hex
     with ExitStack() as cleanup:
-        temporary = tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="ue116-")
+        temporary = tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="ue118-timing-")
         root = Path(temporary.name)
 
         def remove_files():

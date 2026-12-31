@@ -1,4 +1,4 @@
-"""Task 117 installed SDK qualification; reviewed Task 115 recovery driver."""
+"""Task 118 installed SDK qualification with identity and recovery controls."""
 import base64
 from contextlib import ExitStack, contextmanager
 import hashlib
@@ -35,7 +35,7 @@ def require(condition, reason):
 
 
 def receipt(message):
-    print("IM-117 " + message, flush=True)
+    print("IQ-118 " + message, flush=True)
 
 
 def validate_link(host, guest, prefix):
@@ -52,14 +52,15 @@ def validate_link(host, guest, prefix):
 
 # Only the trusted orchestration channel carries public descriptors.
 # Each SDK process generates its own credentials and owns its private key.
-CASES = ("invocation-denial", "good", "disconnect", "restart", "idle", "good",
+CASES = ("good", "wrong-pin", "wrong-trust", "stale", "version", "no-grant",
+         "revoked", "quota", "invocation-denial", "good", "disconnect", "restart", "idle", "good",
          "cancel", "partition", "idle", "good")
 GUEST_LIMIT = 16 * 1024 * 1024
 PUBLIC_LIMIT = 98 + 16384
 
 
 def guest_path():
-    return Path(os.environ["RUNNER_TEMP"]) / "ue117-linux"
+    return Path(os.environ["RUNNER_TEMP"]) / "ue118-linux"
 
 
 def consumer_binary(compiler):
@@ -72,6 +73,7 @@ def consumer_binary(compiler):
 def stage():
     from windows_distribution import DIGEST, META, json_bytes
     from linux_distribution import metadata
+    from qualify_installed_migration import VERSION
 
     require(sys.platform == "linux" and "GH_TOKEN" not in os.environ,
             "Invalid installed Linux staging context")
@@ -80,7 +82,7 @@ def stage():
     stage_digest = os.environ["STAGE_DIGEST"].removeprefix("sha256:")
     require(stage_id.isdecimal() and DIGEST.fullmatch(stage_digest), "Missing SDK stage identity")
     prefix = Path("build/linux-sdk-consumer/original-installation")
-    require(metadata((prefix / META).read_bytes(), revision, "gcc")["version"] == "1.2.0",
+    require(metadata((prefix / META).read_bytes(), revision, "gcc")["version"] == VERSION,
             "Wrong installed Linux SDK version")
     binary = consumer_binary("gcc").read_bytes()
     require(binary.startswith(b"\x7fELF") and 0 < len(binary) <= GUEST_LIMIT,
@@ -88,7 +90,7 @@ def stage():
     proof = dict(revision=revision, run=os.environ["GITHUB_RUN_ID"],
                  attempt=os.environ["GITHUB_RUN_ATTEMPT"], stage=int(stage_id),
                  stage_sha256=stage_digest, binary_sha256=hashlib.sha256(binary).hexdigest())
-    destination = Path("build/task117-installed-linux-sdk")
+    destination = Path("build/task118-installed-linux-sdk")
     destination.mkdir(exist_ok=False)
     (destination / "ue-remote-instance-consumer").write_bytes(binary)
     (destination / "receipt.json").write_bytes(json_bytes(proof))
@@ -108,7 +110,7 @@ def fetch():
     require(stage_id.isdecimal() and DIGEST.fullmatch(stage_digest), "Missing SDK stage identity")
     prefix = "/repos/GProcess/universal-engine/actions"
     rows = complete_list(data(f"{prefix}/runs/{run_id}/artifacts?per_page=100"), "artifacts")
-    selected = [a for a in rows if a["name"] == "task117-installed-linux-sdk-" + attempt]
+    selected = [a for a in rows if a["name"] == "task118-installed-linux-sdk-" + attempt]
     require(len(selected) == 1, "Missing or duplicate installed Linux artifact")
     record = selected[0]
     artifact = str(record["id"])
@@ -144,7 +146,7 @@ def fetch():
                 ("Qualify staged SDK", "Stage installed Linux SDK peer", "Upload installed Linux SDK peer")),
             "Incomplete installed SDK producer")
     log = logs(f"{prefix}/jobs/{selected[0]['id']}/logs")
-    expected = "IM-117 installed guest receipt: " + json_bytes(proof).decode().strip()
+    expected = "IQ-118 installed guest receipt: " + json_bytes(proof).decode().strip()
     require(sum(line.endswith(expected) for line in log.splitlines()) == 1,
             "Missing exact installed Linux job receipt")
     with guest_path().open("xb") as output:
@@ -164,7 +166,7 @@ def check_public(raw, role):
 
 @contextmanager
 def participant(binary, role, case, address):
-    with tempfile.TemporaryDirectory(prefix="ue117-peer-") as directory:
+    with tempfile.TemporaryDirectory(prefix="ue118-peer-") as directory:
         root = Path(directory)
         with subprocess.Popen([binary, "--two-host", role, root, case, address],
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -224,7 +226,12 @@ def complete(child, root, role, case):
 
 
 def check_result(role, case, result):
+    # TLS may finish on the server before it observes the client refusal.
+    tls = ("tls-refused", "session-refused") if role == "server" else ("tls-refused",)
     outcomes = {
+        "wrong-pin": tls, "wrong-trust": tls, "stale": ("session-refused",),
+        "version": ("session-refused",), "no-grant": ("not-dispatched",),
+        "revoked": ("indeterminate",), "quota": ("confirmed-42-twice-then-refused",),
         "good": ("confirmed-42",), "invocation-denial": ("not-dispatched",),
         "disconnect": ("indeterminate",), "cancel": ("not-dispatched",),
         "idle": ("idle-no-request",),
@@ -232,7 +239,8 @@ def check_result(role, case, result):
         "partition": ("not-dispatched",) if role == "server" else
                      ("not-dispatched", "indeterminate"),
     }[case]
-    effects = int(role == "server" and case in ("good", "disconnect", "restart"))
+    expected = {"good": 1, "disconnect": 1, "restart": 1, "quota": 2}
+    effects = expected.get(case, 0) if role == "server" else 0
     require(result in [f"{role} {case} {value} effects={effects}" for value in outcomes],
             "Unexpected SDK outcome or effect count")
 
@@ -241,7 +249,7 @@ def linux_sessions(host, guest):
     import resource
 
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    with tempfile.TemporaryDirectory(prefix="ue117-linux-") as directory:
+    with tempfile.TemporaryDirectory(prefix="ue118-linux-") as directory:
         binary = Path(directory) / "peer"
         size, digest = input().split()
         require(0 < int(size) <= GUEST_LIMIT, "Invalid guest binary size")
@@ -416,7 +424,7 @@ def read_line(peer, stage, limit=512):
         status = peer.wait(timeout=10)
         raise Refusal(f"{stage} missing, guest exit {status}")
     require(data.endswith(b"\n"), stage + " oversized")
-    if data.startswith(b"IM-117 "):
+    if data.startswith(b"IQ-118 "):
         # The guest diagnostic is generated here and never echoes SDK stderr.
         raise Refusal("Guest reported " + data.decode("ascii").strip())
     return data.decode("ascii").strip()
@@ -507,10 +515,11 @@ def partition_rule(stack, name, role, host, guest, port):
 
 def windows_sessions(peer, name, host, guest, prefix):
     from windows_distribution import DIGEST, META, metadata
+    from qualify_installed_migration import VERSION
     require(type(prefix) is int and 1 <= prefix <= 32, "Invalid network prefix length")
     windows = consumer_binary("msvc")
     installed_prefix = Path("build/windows-sdk-consumer/original-installation")
-    require(metadata((installed_prefix / META).read_bytes(), os.environ["GITHUB_SHA"])["version"] == "1.2.0",
+    require(metadata((installed_prefix / META).read_bytes(), os.environ["GITHUB_SHA"])["version"] == VERSION,
             "Wrong installed Windows SDK version")
     stage_id = os.environ["STAGE_ID"]
     stage_digest = os.environ["STAGE_DIGEST"].removeprefix("sha256:")
@@ -565,14 +574,16 @@ def windows_sessions(peer, name, host, guest, prefix):
                     observed()
                 server_result = result if role == "server" else response
                 effects += int(server_result.rsplit("=", 1)[1])
-                requests = "none" if case == "idle" else "1"
+                requests = "1,2,3" if case == "quota" else (
+                    "none" if case in ("idle", "wrong-pin", "wrong-trust", "stale", "version") else "1")
                 receipt(f"session={label} case={index+1} attempts={requests} "
                         f"Windows={result} Linux={response} cumulative_server_effects={effects}")
-        require(effects == 5, "Unexpected cumulative effect count after fresh processes")
+        require(effects == 8, "Unexpected cumulative effect count after fresh processes")
     require(read_line(peer, "Guest result") == "complete" and peer.wait(timeout=15) == 0,
             "Incomplete guest exchange")
     require(len(seen) == 4 * len(CASES) * 2, "Incomplete fresh identity inventory")
-    receipt("20 trials, 40 distinct incarnations and pins, both role assignments verified")
+    receipt(f"{2 * len(CASES)} trials, {4 * len(CASES)} distinct incarnations and pins, "
+            "both role assignments verified")
 
 
 def probe(name):
@@ -626,7 +637,7 @@ def main():
         trial(revision)
     require(not guest_path().exists(), "Residual guest executable")
     clean_checkout(revision)
-    receipt("Task 117 extracted SDK qualification passed")
+    receipt("Task 118 extracted SDK qualification passed")
 
 
 def trial(revision):
@@ -637,9 +648,9 @@ def trial(revision):
     run("WSL runtime", "wsl.exe", "--version")
     config = Path.home() / ".wslconfig"
     require(not distributions() and not os.path.lexists(config), "Existing WSL state")
-    name = "ue117-" + uuid.uuid4().hex
+    name = "ue118-" + uuid.uuid4().hex
     with ExitStack() as cleanup:
-        temporary = tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="ue117-")
+        temporary = tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="ue118-")
         root = Path(temporary.name)
 
         def remove_files():

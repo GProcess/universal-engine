@@ -101,9 +101,9 @@ jobs:
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/task-117-installation-migration') ||
+            github.head_ref == 'dev/task-118-integrated-qualification') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
+            startsWith(github.event.head_commit.message, 'Task 118 — Integrated qualification')))
         timeout-minutes: 10
         run: python3 -B .github/scripts/qualify_installed_migration.py gcc build/ci-distribution/ue-distribution-staged/Release
       - name: Upload unqualified same-run stage
@@ -167,9 +167,9 @@ jobs:
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/task-117-installation-migration') ||
+            github.head_ref == 'dev/task-118-integrated-qualification') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
+            startsWith(github.event.head_commit.message, 'Task 118 — Integrated qualification')))
         env:
           STAGE_ID: ${{ needs.linux-gcc-producer.outputs.artifact-id }}
           STAGE_DIGEST: ${{ needs.linux-gcc-producer.outputs.artifact-digest }}
@@ -181,13 +181,13 @@ jobs:
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/task-117-installation-migration') ||
+            github.head_ref == 'dev/task-118-integrated-qualification') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
+            startsWith(github.event.head_commit.message, 'Task 118 — Integrated qualification')))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: task117-installed-linux-sdk-${{ github.run_attempt }}
-          path: build/task117-installed-linux-sdk/
+          name: task118-installed-linux-sdk-${{ github.run_attempt }}
+          path: build/task118-installed-linux-sdk/
           if-no-files-found: error
           retention-days: 1
 
@@ -430,9 +430,9 @@ jobs:
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/task-117-installation-migration') ||
+            github.head_ref == 'dev/task-118-integrated-qualification') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
+            startsWith(github.event.head_commit.message, 'Task 118 — Integrated qualification')))
         timeout-minutes: 10
         shell: pwsh
         run: |
@@ -453,7 +453,7 @@ jobs:
     if: ${{ always() && needs.impact.result == 'success' && needs.impact.outputs.full != 'false' && needs.openssl.result == 'success' && needs.windows-producer.result == 'success' }}
     name: Distribution work / Windows / MSVC / ${{ matrix.role }}
     runs-on: windows-2025
-    timeout-minutes: ${{ matrix.role == 'sdk' && ((github.event_name == 'pull_request' && github.head_ref == 'dev/task-117-installation-migration') || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration'))) && 30 || 15 }}
+    timeout-minutes: ${{ matrix.role == 'sdk' && ((github.event_name == 'pull_request' && github.head_ref == 'dev/task-118-integrated-qualification') || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Task 118 — Integrated qualification'))) && 30 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -489,9 +489,9 @@ jobs:
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/task-117-installation-migration') ||
+            github.head_ref == 'dev/task-118-integrated-qualification') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
+            startsWith(github.event.head_commit.message, 'Task 118 — Integrated qualification')))
         env:
           GH_TOKEN: ${{ github.token }}
           UE_LINUX_CONSUMERS_RESULT: ${{ needs.linux-gcc-consumers.result }}
@@ -505,9 +505,9 @@ jobs:
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/task-117-installation-migration') ||
+            github.head_ref == 'dev/task-118-integrated-qualification') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
+            startsWith(github.event.head_commit.message, 'Task 118 — Integrated qualification')))
         timeout-minutes: 14
         env:
           STAGE_ID: ${{ needs.windows-producer.outputs.artifact-id }}
