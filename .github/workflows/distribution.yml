@@ -161,6 +161,36 @@ jobs:
           SDK_ROLE: ${{ matrix.role }}
         run: python3 -B .github/scripts/linux_distribution.py gcc consume "$SDK_ROLE" "$STAGE_ID" "$STAGE_DIGEST" build/linux-sdk-consumer
 
+      - name: Stage installed Linux SDK peer
+        if: >-
+          matrix.role == 'sdk' &&
+          github.repository == 'GProcess/universal-engine' &&
+          ((github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.head_ref == 'dev/task-117-installation-migration') ||
+           (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+            startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
+        env:
+          STAGE_ID: ${{ needs.linux-gcc-producer.outputs.artifact-id }}
+          STAGE_DIGEST: ${{ needs.linux-gcc-producer.outputs.artifact-digest }}
+        run: python3 -B .github/scripts/probe_installed_hosts.py stage
+
+      - name: Upload installed Linux SDK peer
+        if: >-
+          matrix.role == 'sdk' &&
+          github.repository == 'GProcess/universal-engine' &&
+          ((github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.head_ref == 'dev/task-117-installation-migration') ||
+           (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+            startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task117-installed-linux-sdk-${{ github.run_attempt }}
+          path: build/task117-installed-linux-sdk/
+          if-no-files-found: error
+          retention-days: 1
+
   linux-gcc-package:
     needs: [impact, linux-gcc-producer, linux-gcc-consumers]
     if: ${{ always() && needs.impact.outputs.full != 'false' }}
@@ -419,11 +449,11 @@ jobs:
           retention-days: 14
 
   windows-consumers:
-    needs: [impact, openssl, windows-producer]
-    if: ${{ needs.impact.outputs.full != 'false' }}
+    needs: [impact, openssl, windows-producer, linux-gcc-producer, linux-gcc-consumers]
+    if: ${{ always() && needs.impact.result == 'success' && needs.impact.outputs.full != 'false' && needs.openssl.result == 'success' && needs.windows-producer.result == 'success' }}
     name: Distribution work / Windows / MSVC / ${{ matrix.role }}
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.role == 'sdk' && ((github.event_name == 'pull_request' && github.head_ref == 'dev/task-117-installation-migration') || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration'))) && 30 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -452,6 +482,37 @@ jobs:
         run: |
           . .github/scripts/setup_msvc.ps1
           python -B .github/scripts/windows_distribution.py consume $env:SDK_ROLE $env:STAGE_ID $env:STAGE_DIGEST build/windows-sdk-consumer
+
+      - name: Verify installed Linux SDK peer
+        if: >-
+          matrix.role == 'sdk' &&
+          github.repository == 'GProcess/universal-engine' &&
+          ((github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.head_ref == 'dev/task-117-installation-migration') ||
+           (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+            startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UE_LINUX_CONSUMERS_RESULT: ${{ needs.linux-gcc-consumers.result }}
+          UE_LINUX_STAGE_ID: ${{ needs.linux-gcc-producer.outputs.artifact-id }}
+          UE_LINUX_STAGE_DIGEST: ${{ needs.linux-gcc-producer.outputs.artifact-digest }}
+        run: python -B .github/scripts/probe_installed_hosts.py fetch
+
+      - name: Qualify installed private two-host interruption and recovery
+        if: >-
+          matrix.role == 'sdk' &&
+          github.repository == 'GProcess/universal-engine' &&
+          ((github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.head_ref == 'dev/task-117-installation-migration') ||
+           (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+            startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
+        timeout-minutes: 14
+        env:
+          STAGE_ID: ${{ needs.windows-producer.outputs.artifact-id }}
+          STAGE_DIGEST: ${{ needs.windows-producer.outputs.artifact-digest }}
+        run: python -B .github/scripts/probe_installed_hosts.py trial
 
   windows-package:
     needs: [impact, windows-producer, windows-consumers]

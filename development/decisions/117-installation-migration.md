@@ -42,5 +42,14 @@ existing durability and trust limitations remain unchanged.
   PR; missing environment, cleanup or provenance fails the applicable
   gate. No fresh hardware readiness campaign is needed.
 
+The installed recovery driver reuses the reviewed Task 115 bounded scenarios
+from the exact previous implementation. Both peer executables come from the
+existing SDK archive consumers, not the native build tree. Stage only the
+Linux SDK consumer executable and its exact producing-run receipt; the
+Windows SDK consumer verifies that artifact and receipt before the private
+trial. Use the existing Distribution matrix and aggregate gates, with a
+GCC consumer dependency before Windows consumers and a task-scoped watchdog
+for the Windows SDK trial. No new native build or readiness campaign.
+
 This decision record is not a qualification receipt. Task 118 retains
 the separate version and integrated qualification decisions.
