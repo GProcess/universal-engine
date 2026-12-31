@@ -64,19 +64,43 @@ class MigrationTests(unittest.TestCase):
 
     def test_windows_preflight_diagnostics_are_closed(self):
         args = ("192.168.10.1", 24, 45000, "fixture", 123)
-        with patch.object(probe_installed_hosts, "powershell", return_value=b"ok"):
+        with patch.object(probe_installed_hosts, "observe_windows_listener", return_value=b"ok"):
             probe_installed_hosts.verify_windows_listener(*args)
         for status in (b"interface-count", b"interface-prefix", b"interface-kind",
                        b"rule-conflict", b"firewall-query-failed", b"listener-count",
                        b"listener-address", b"listener-port", b"listener-query-failed",
                        b"interface-query-failed"):
-            with patch.object(probe_installed_hosts, "powershell", return_value=status):
+            with patch.object(probe_installed_hosts, "observe_windows_listener", return_value=status):
                 with self.assertRaisesRegex(probe_installed_hosts.Refusal, status.decode()):
                     probe_installed_hosts.verify_windows_listener(*args)
-        with patch.object(probe_installed_hosts, "powershell", return_value=b"raw private value"):
+        with patch.object(probe_installed_hosts, "observe_windows_listener", return_value=b"raw private value"):
             with self.assertRaisesRegex(probe_installed_hosts.Refusal, "unexpected-observation") as refusal:
                 probe_installed_hosts.verify_windows_listener(*args)
             self.assertNotIn("raw private value", str(refusal.exception))
+
+    def test_windows_preflight_script_transport(self):
+        import subprocess
+        args = ("192.168.10.1", 24, 45000, "ue117-" + "a" * 32, 123)
+        with patch.object(probe_installed_hosts.subprocess, "run",
+                          return_value=subprocess.CompletedProcess([], 0, b"ok\r\n", b"")) as call:
+            self.assertEqual(probe_installed_hosts.observe_windows_listener(*args), b"ok")
+            command = call.call_args.args[0]
+            self.assertEqual(command[:4], ["powershell.exe", "-NoProfile", "-NonInteractive", "-File"])
+            self.assertTrue(command[4].endswith("installed_private_listener.ps1"))
+            self.assertEqual(command[5:], ["-HostAddress", args[0], "-PrefixLength", "24",
+                                          "-ListenerPort", "45000", "-RuleName", args[3],
+                                          "-PeerProcessId", "123"])
+        for code, output, error, category in (
+            (1, b"", b"ParserError private-value", "shell-parser"),
+            (1, b"", b"ParameterBindingException private-value", "shell-parameter-binding"),
+            (1, b"", b"private-value", "shell-exit"),
+            (0, b"ok", b"private-value", "shell-exit"),
+        ):
+            with patch.object(probe_installed_hosts.subprocess, "run",
+                              return_value=subprocess.CompletedProcess([], code, output, error)):
+                with self.assertRaisesRegex(probe_installed_hosts.Refusal, category) as refusal:
+                    probe_installed_hosts.observe_windows_listener(*args)
+                self.assertNotIn("private-value", str(refusal.exception))
 
     def test_exact_release_bytes_and_sidecar(self):
         name, blob = "fixture.zip", b"verified"
