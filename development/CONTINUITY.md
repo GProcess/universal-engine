@@ -12,6 +12,13 @@ Product main at migration start: 6eb5a7f0351aef6bc45a0fb712cf1af5e7bd2037. [PR 2
 
 ## Strategic direction
 
+[SEC-STRATEGY, option C](../docs/universal-vision.md#6-security-and-governance-across-all-horizons)
+was approved on 2026-12-31. Apply Maximum Modular and Configurable Security
+to the engine and to security capabilities for external applications.
+Preserve the mandatory baseline. If a required guarantee is unavailable,
+refuse the affected operation. Specific mechanisms remain subject to the
+applicable decisions and qualification.
+
 The approved [Universal Ecosystem vision](../docs/universal-vision.md)
 consolidates the long-term scope, naming, twelve dimensions and prospective
 post-V1 horizons. The pre-V1 conceptual review is recorded in section 8.1
