@@ -1066,7 +1066,14 @@ namespace
             std::jthread worker{[&] { result = owner.Submit(HoldForeground, &probe); }};
             probe.Entered.wait();
             const auto occupied = owner.Snapshot();
-            const auto busy = owner.Submit();
+            // Keep the accepted operation at its barrier throughout the burst.
+            int busy = 0;
+            for (int attempt = 0; attempt < 1024; ++attempt)
+            {
+                const auto excess = owner.Submit();
+                if (!excess && excess.error() == EForegroundRefusal::Busy)
+                    ++busy;
+            }
             const bool drained = owner.RequestDrain();
             const bool stopped = !stop || owner.RequestStop();
             const auto pending = owner.Snapshot();
@@ -1075,9 +1082,8 @@ namespace
             probe.Release.count_down();
             worker.join();
 
-            if (!Check(occupied.State == EForegroundState::Ready && occupied.Active && !busy &&
-                           busy.error() == EForegroundRefusal::Busy && drained && stopped &&
-                           pending.Active &&
+            if (!Check(occupied.State == EForegroundState::Ready && occupied.Active &&
+                           busy == 1024 && drained && stopped && pending.Active &&
                            pending.State ==
                                (stop ? EForegroundState::Stopping : EForegroundState::Draining) &&
                            expired && !refused && refused.error() == EForegroundRefusal::Closed &&

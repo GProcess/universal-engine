@@ -150,7 +150,11 @@ in Task 117. [Task 114 closed](https://github.com/GProcess/universal-engine/pull
 at `eff496912618606c1fdc119dd8967ef1dcbbe29a`.
 The maintainer approved [IR-115-Q01 A](https://github.com/GProcess/universal-engine/issues/163#issuecomment-8236884635)
 for Task 115. See the [interruption and recovery scope](decisions/115-interruption-recovery.md)
-and actual PR for qualification. Keep 1.2.0 until a separate version decision.
+and [Task 115 closure](https://github.com/GProcess/universal-engine/pull/164#issuecomment-8250799202)
+at `64a7446fb097a86ecadba4394261782b193f25c7`.
+The maintainer approved [SR-116-Q01 A](https://github.com/GProcess/universal-engine/issues/165#issuecomment-8251196000)
+for [Task 116](decisions/116-security-resources.md) measurements only.
+Check the actual PR and receipts. Keep 1.2.0 until a separate version decision.
 
 ## Next material decision
 
