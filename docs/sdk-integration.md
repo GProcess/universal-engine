@@ -203,10 +203,10 @@ int main()
 
 Use a compatible toolchain and Ninja. On Windows, initialize the
 matching MSVC developer environment first. From the directory containing
-the two files, configure a Release consumer for the 1.2.0 SDK.
+the two files, configure a Release consumer for the 1.3.0 SDK.
 
 ```shell
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUE_REQUIRED_VERSION=1.2.0 -DUE_SDK_CONFIG_DIR="/path/to/sdk/lib/cmake/UniversalEngine"
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUE_REQUIRED_VERSION=1.3.0 -DUE_SDK_CONFIG_DIR="/path/to/sdk/lib/cmake/UniversalEngine"
 cmake --build build
 ```
 
@@ -218,7 +218,7 @@ cross-toolchain binary compatibility.
 
 Run `./build/external_app` on Linux or `.\build\external_app.exe` in
 PowerShell on Windows. The program prints the linked engine's complete
-release identity (for example `Universal Engine 1.2.0`).
+release identity (for example `Universal Engine 1.3.0`).
 Compare it with the selected package version. An incompatible exact
 package version must be rejected during configuration.
 
@@ -391,7 +391,7 @@ For example:
 ```shell
 cmake -S consumer-source -B consumer-build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DUE_REQUIRED_VERSION=1.2.0 \
+    -DUE_REQUIRED_VERSION=1.3.0 \
     -DUE_SDK_CONFIG_DIR=/path/to/sdk/lib/cmake/UniversalEngine
 
 cmake --build consumer-build
@@ -766,11 +766,11 @@ requested identity. UniversalEngine_RELEASE_VERSION reports the
 complete identity of the selected SDK. CMake does not accept a
 SemVer suffix directly in its numeric version argument.
 
-To migrate from 1.1.0, extract 1.2.0 into a separate prefix. Point
-`UE_SDK_CONFIG_DIR` at that installation, set `UE_REQUIRED_VERSION=1.2.0`
+To migrate from 1.2.0, extract 1.3.0 into a separate prefix. Point
+`UE_SDK_CONFIG_DIR` at that installation, set `UE_REQUIRED_VERSION=1.3.0`
 and rebuild in a fresh consumer build directory. For direct CMake use,
-request `find_package(UniversalEngine 1.2.0 EXACT CONFIG REQUIRED)`.
-A request for 1.1.0 or 1.2.0-rc.1 must fail against this SDK alone.
+request `find_package(UniversalEngine 1.3.0 EXACT CONFIG REQUIRED)`.
+A request for 1.2.0 or 1.3.0-rc.1 must fail against this SDK alone.
 
 The V1 public source contract still applies. Private C++ layouts may
 change, so rebuild all dependent objects with matching headers and

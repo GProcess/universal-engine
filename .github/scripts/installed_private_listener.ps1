@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory = $true)][string]$HostAddress,
     [Parameter(Mandatory = $true)][ValidateRange(1, 32)][int]$PrefixLength,
     [Parameter(Mandatory = $true)][ValidateRange(1024, 65535)][int]$ListenerPort,
-    [Parameter(Mandatory = $true)][ValidatePattern('^ue117-[0-9a-f]{32}$')][string]$RuleName,
+    [Parameter(Mandatory = $true)][ValidatePattern('^ue118-[0-9a-f]{32}$')][string]$RuleName,
     [Parameter(Mandatory = $true)][ValidateRange(1, 2147483647)][int]$PeerProcessId
 )
 $ErrorActionPreference = 'Stop'

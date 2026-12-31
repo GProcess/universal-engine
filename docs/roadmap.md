@@ -25,7 +25,7 @@ explicitly document justified revisions.
 
 | Property | Value |
 | --- | --- |
-| Current development version | 1.2.0 |
+| Current development version | 1.3.0 |
 | Latest published prerelease | [1.0.0-rc.1](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0-rc.1) |
 | Latest stable release | [1.2.0](https://github.com/GProcess/universal-engine/releases/tag/v1.2.0) |
 | Bootstrap | Completed |
@@ -109,7 +109,7 @@ verifies eleven archives and eleven SHA-256 sidecars.
 | M08 | Universal Foundation Qualification | 1.0.0 | Completed |
 | M09 | Operational Software Platform | 1.1.0 | Completed |
 | M10 | Integration & Interoperability | 1.2.0 | Completed |
-| M11 | Persistent & Distributed Operation | Separate decision | Plan approved |
+| M11 | Persistent & Distributed Operation | 1.3.0 | Integrated qualification |
 
 ```mermaid
 flowchart TD
@@ -1299,10 +1299,13 @@ On 2026-12-30 the maintainer [approved Plan A](https://github.com/GProcess/unive
 for Windows and Linux. The [planning record (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/m11-task-plan.md)
 covers M11-P01–P06, alternatives and decisions reserved for each task.
 The [operational preflight (repository)](https://github.com/GProcess/universal-engine/blob/main/development/decisions/109-operational-preflight.md)
-maps reuse, failure tests and costs. Supervised operation and two-host
-interaction still require direct evidence.
-Keep 1.2.0 during development. A compatible 1.3.0 remains subject
-to a separate version decision.
+maps reuse, failure tests and costs. [Task 117](https://github.com/GProcess/universal-engine/pull/169#issuecomment-8258484701)
+completed the installed migration and recovery baseline. On 2026-12-31
+the maintainer [selected 1.3.0](https://github.com/GProcess/universal-engine/issues/170#issuecomment-8259342414)
+for Task 118 and approved the bounded hosted trials. The
+[qualification record](https://github.com/GProcess/universal-engine/blob/main/development/decisions/118-integrated-qualification.md)
+maps the twelve exits to candidate evidence. Publication requires a
+separate decision after qualification.
 
 An operator should be able to start a long-lived host, inspect it locally, restart it with one explicitly saved non-secret checkpoint, then run a protected operation between two machines and tell what is known after a disconnect. Existing on-demand applications and library-only consumers must keep working independently.
 

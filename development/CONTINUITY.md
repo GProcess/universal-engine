@@ -166,9 +166,15 @@ at `eedff1470ee8ceaa47ab8022704a06b676a32c70`.
 [SEC-STRATEGY C qualification and closure](https://github.com/GProcess/universal-engine/pull/167#issuecomment-8254154335)
 followed at `950cd910ca3f3fc64a8f84012f0a6b9e0545fca6`.
 The maintainer approved [IM-117-01 A and IM-117-Q01 A](https://github.com/GProcess/universal-engine/issues/168#issuecomment-8254249883)
-for [Task 117](decisions/117-installation-migration.md). Check its actual PR
-and qualification receipts before closing. Keep 1.2.0 until a separate
-version decision.
+for [Task 117](decisions/117-installation-migration.md).
+[Task 117 closed](https://github.com/GProcess/universal-engine/pull/169#issuecomment-8258484701)
+at `c94a46485ecda0b251b2b37b73c54598759878e7`.
+
+The maintainer approved [IQ-118-01 A and IQ-118-Q01 A](https://github.com/GProcess/universal-engine/issues/170#issuecomment-8259342414).
+For [Task 118](decisions/118-integrated-qualification.md), verify the actual
+PR and integrated 1.3.0 receipts, including both independent archive audits.
+Prepare the release dossier from the qualified main artifacts only.
+Keep publication separate. The published baseline is v1.2.0.
 
 ## Next material decision
 

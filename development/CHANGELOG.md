@@ -1,5 +1,14 @@
 # Development workflow changelog
 
+## 2026-12-31 — M11 integrated qualification
+
+- [Task 118](https://github.com/GProcess/universal-engine/issues/170#issuecomment-8259342414)
+  selects the 1.3.0 candidate separately from the pinned 1.2.0 fixtures.
+  Restrict the hosted timing and installed trials to the approved branch
+  and integration title. Combine the reviewed identity, authority, quota
+  and recovery cases in the installed SDK trial. Preserve the existing
+  job matrix, full pre/post checks and publication gate.
+
 ## 2026-12-31 — Installed operational migration qualification
 
 - [IM-117-01 A and IM-117-Q01 A](https://github.com/GProcess/universal-engine/issues/168#issuecomment-8254249883):

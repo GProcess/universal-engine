@@ -1,4 +1,4 @@
-"""Task 117: migration and rollback of verified Applications deployments."""
+"""Task 118: migration and rollback of verified Applications deployments."""
 import json
 import os
 from pathlib import Path
@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 from audit_applications import unpack
-from qualify_installed_migration import (PREVIOUS, VERSION, authorized, digest,
+from qualify_installed_migration import (PREVIOUS, PUBLISHED_VERSION, VERSION, authorized, digest,
     download_exact, private_root, require, snapshot)
 import linux_distribution as linux
 import windows_distribution as windows
@@ -23,7 +23,12 @@ def identity(compiler):
             else ("linux-x64-gcc", "tar.gz", ""))
 
 
-def verify(blob, compiler, revision):
+def archive_name(compiler, version):
+    target, fmt, _ = identity(compiler)
+    return f"universal-engine-{version}-{target}-release-applications.{fmt}"
+
+
+def verify(blob, compiler, revision, version):
     _, fmt, suffix = identity(compiler)
     files = unpack(blob, fmt)
     require(len(files) == 31, "Unexpected Applications inventory")
@@ -32,7 +37,7 @@ def verify(blob, compiler, revision):
     require(files["SHA256SUMS"] == sums.encode(), "Applications payload digest mismatch")
     info = (windows.metadata(files["build-info.txt"], revision) if compiler == "msvc"
             else linux.metadata(files["build-info.txt"], revision, compiler))
-    require(info["version"] == VERSION, "Wrong Applications version")
+    require(info["version"] == version, "Wrong Applications version")
     pins = json.loads(files["deployment.json"])
     require(set(pins) == {"rust", "target", "parser", "worker", "guest"}
             and all(isinstance(pins[name], str) and windows.DIGEST.fullmatch(pins[name])
@@ -67,21 +72,22 @@ def main():
             "Outside authorized Applications qualification")
     revision, run, attempt = windows.context()
     windows.clean_checkout(revision)
-    target, fmt, suffix = identity(compiler)
-    name = f"universal-engine-{VERSION}-{target}-release-applications.{fmt}"
+    _, _, suffix = identity(compiler)
+    name = archive_name(compiler, VERSION)
     path = Path(directory).resolve(strict=True)
     require({p.name for p in path.iterdir()} == {name, name + ".sha256"},
             "Unexpected candidate Applications archives")
     blob = (path / name).read_bytes()
     require((path / (name + ".sha256")).read_bytes() == f"{digest(blob)}  {name}\n".encode(),
             "Candidate Applications sidecar mismatch")
-    current = verify(blob, compiler, revision)
+    current = verify(blob, compiler, revision, VERSION)
     old_hash, old_size = BASELINE[compiler]
-    previous = verify(download_exact(name, old_size, old_hash), compiler, PREVIOUS)
-    print(f"IM-117 Applications: {compiler} previous={PREVIOUS} sha256={old_hash}"
+    old_name = archive_name(compiler, PUBLISHED_VERSION)
+    previous = verify(download_exact(old_name, old_size, old_hash), compiler, PREVIOUS, PUBLISHED_VERSION)
+    print(f"IQ-118 Applications: {compiler} previous={PREVIOUS} sha256={old_hash}"
           f" current={revision} sha256={digest(blob)} run={run} attempt={attempt}", flush=True)
     observer = Path("tests/interop/applications.py").resolve(strict=True)
-    with tempfile.TemporaryDirectory(prefix="ue-im117-apps-", dir=os.environ["RUNNER_TEMP"]) as path:
+    with tempfile.TemporaryDirectory(prefix="ue-iq118-apps-", dir=os.environ["RUNNER_TEMP"]) as path:
         root = Path(path).resolve(strict=True)
         private_root(root)
         old, active, inactive = root / "previous", root / "current", root / "inactive"
@@ -97,7 +103,7 @@ def main():
                 "Applications trial modified a deployment")
     require(not root.exists(), "Test-owned Applications installation remains")
     windows.clean_checkout(revision)
-    print("IM-117 Applications upgrade, relocation, rollback and cleanup passed", flush=True)
+    print("IQ-118 Applications upgrade, relocation, rollback and cleanup passed", flush=True)
 
 
 if __name__ == "__main__":

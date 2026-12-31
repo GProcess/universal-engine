@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Task 117: verified side-by-side Runtime migration on disposable runners."""
+"""Task 118: verified side-by-side Runtime migration on disposable runners."""
 import json
 import os
 from pathlib import Path
@@ -14,11 +14,12 @@ import linux_distribution as linux
 import windows_distribution as windows
 
 REPOSITORY = "GProcess/universal-engine"
-BRANCH = "dev/task-117-installation-migration"
-TITLE = "Task 117 — Installation and migration"
+BRANCH = "dev/task-118-integrated-qualification"
+TITLE = "Task 118 — Integrated qualification"
 PREVIOUS = "6e09d5d0479aa3510bc6e4f27f6b97a919a93118"
-VERSION = "1.2.0"
-RELEASE = "https://github.com/" + REPOSITORY + "/releases/download/v" + VERSION + "/"
+PUBLISHED_VERSION = "1.2.0"
+VERSION = "1.3.0"
+RELEASE = "https://github.com/" + REPOSITORY + "/releases/download/v" + PUBLISHED_VERSION + "/"
 BASELINE = {
     "gcc": ("e7842f3acb8e2282a910d6cc9afa6a1fb1a1c0e527df0216b934b9a319992a40", 380185),
     "msvc": ("653320ddd8b896c93bd1b2880b18f9c41863498feb9869636af69484c44a09c2", 335476),
@@ -65,13 +66,13 @@ def download_exact(name, size, expected):
     return blob
 
 
-def archive_name(compiler, profile="runtime"):
-    return (windows.archive_name(VERSION, profile) if compiler == "msvc"
-            else linux.archive_name(VERSION, compiler, profile))
+def archive_name(compiler, profile, version):
+    return (windows.archive_name(version, profile) if compiler == "msvc"
+            else linux.archive_name(version, compiler, profile))
 
 
 def previous_profile(compiler, profile, pins):
-    name = archive_name(compiler, profile)
+    name = archive_name(compiler, profile, PUBLISHED_VERSION)
     expected, size = pins[compiler]
     blob = download_exact(name, size, expected)
     if compiler == "msvc":
@@ -80,8 +81,8 @@ def previous_profile(compiler, profile, pins):
     else:
         files = linux.read_tar(blob)
         info = linux.metadata(files[windows.META][0], PREVIOUS, compiler)
-    require(info["version"] == VERSION, "Wrong published profile identity")
-    print(f"IM-117 published {profile}: {compiler} revision={PREVIOUS} sha256={expected}", flush=True)
+    require(info["version"] == PUBLISHED_VERSION, "Wrong published profile identity")
+    print(f"IQ-118 published {profile}: {compiler} revision={PREVIOUS} sha256={expected}", flush=True)
     return files
 
 
@@ -160,7 +161,7 @@ def local_walkthrough(root, host, driver, prefix):
     # extracted host with fresh private channels, refusal and lost-reply
     # controls. It is not a second installed authority mechanism.
     subprocess.run([driver, host], cwd=root, check=True, timeout=120)
-    print("IM-117 extracted host foreground and local control passed", flush=True)
+    print("IQ-118 extracted host foreground and local control passed", flush=True)
 
 
 def migration(root, compiler, prior, candidate, control_driver):
@@ -173,7 +174,7 @@ def migration(root, compiler, prior, candidate, control_driver):
     extract(old, prior, compiler)
     extract(active, candidate, compiler)
     old_before, current_before = snapshot(old), snapshot(active)
-    run(root, old / app, ["--version"], f"Universal Engine {VERSION}\n")
+    run(root, old / app, ["--version"], f"Universal Engine {PUBLISHED_VERSION}\n")
     run(root, active / app, ["--version"], f"Universal Engine {VERSION}\n")
     local_walkthrough(root, active / host, control_driver, active)
     progress(root, active / host, state, 0, "initialize")
@@ -183,7 +184,7 @@ def migration(root, compiler, prior, candidate, control_driver):
     # All commands have exited. Select the old executable without passing it
     # state from a feature that it did not provide. Relocation is explicit.
     active.rename(inactive)
-    run(root, old / app, ["--version"], f"Universal Engine {VERSION}\n")
+    run(root, old / app, ["--version"], f"Universal Engine {PUBLISHED_VERSION}\n")
     require(snapshot(old) == old_before and snapshot(state) == retained,
             "Rollback modified the previous deployment or retained state")
     progress(root, inactive / host, state, 1, "inspect")
@@ -223,7 +224,7 @@ def migration(root, compiler, prior, candidate, control_driver):
     installed_service(active / host)
     require(snapshot(state) == good and snapshot(old) == old_before
             and snapshot(active) == current_before, "Installed trial modified protected files")
-    print("IM-117 extracted Runtime: relocation, rollback, state retention, explicit resume,"
+    print("IQ-118 extracted Runtime: relocation, rollback, state retention, explicit resume,"
           " invalid/stale/ambiguous refusal and native service trial passed", flush=True)
 
 
@@ -250,7 +251,7 @@ def sdk_compatibility(root, compiler, previous, candidate):
     run(build, build / ("ue-sdk-consumer" + suffix), [], f"Universal Engine {VERSION}\n")
     require(snapshot(old) == old_before and snapshot(active) == current_before,
             "Compatibility test modified an SDK prefix")
-    print("IM-117 published SDK consumer linked to extracted candidate SDK and passed", flush=True)
+    print("IQ-118 published SDK consumer linked to extracted candidate SDK and passed", flush=True)
 
 
 def main():
@@ -271,18 +272,19 @@ def main():
     payload = windows.read_tree(staged)
     profiles = (windows.archive_profiles(payload, VERSION, revision) if compiler == "msvc"
                 else linux.archive_profiles(payload, VERSION, revision, compiler))
-    print(f"IM-117 candidate Runtime: {compiler} revision={revision} run={run_id}"
-          f" attempt={attempt} sha256={digest(payload[archive_name(compiler)])}", flush=True)
+    runtime = archive_name(compiler, "runtime", VERSION)
+    print(f"IQ-118 candidate Runtime: {compiler} revision={revision} run={run_id}"
+          f" attempt={attempt} sha256={digest(payload[runtime])}", flush=True)
     prior = previous_profile(compiler, "runtime", BASELINE)
     old_sdk = previous_profile(compiler, "sdk", SDK_BASELINE)
-    with tempfile.TemporaryDirectory(prefix="ue-im117-", dir=os.environ["RUNNER_TEMP"]) as path:
+    with tempfile.TemporaryDirectory(prefix="ue-iq118-", dir=os.environ["RUNNER_TEMP"]) as path:
         root = Path(path).resolve(strict=True)
         private_root(root)
         migration(root, compiler, prior, profiles["runtime"], control_driver)
         sdk_compatibility(root, compiler, old_sdk, profiles["sdk"])
     require(not root.exists(), "Test-owned installation remains")
     windows.clean_checkout(revision)
-    print("IM-117 Runtime trial and test-owned cleanup passed", flush=True)
+    print("IQ-118 Runtime trial and test-owned cleanup passed", flush=True)
 
 
 if __name__ == "__main__":

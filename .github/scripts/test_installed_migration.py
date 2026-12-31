@@ -1,4 +1,4 @@
-"""Controls for the Task 117 release pin and provisioning boundary."""
+"""Controls for the Task 118 release pin and provisioning boundary."""
 import io
 import unittest
 from unittest.mock import patch
@@ -48,6 +48,71 @@ class MigrationTests(unittest.TestCase):
         self.assertFalse(migration.authorized(self.env, self.event))
         self.assertFalse(migration.authorized(dict(self.env, GITHUB_EVENT_NAME="workflow_dispatch"), {}))
 
+    def test_published_and_candidate_names(self):
+        self.assertEqual(migration.PUBLISHED_VERSION, "1.2.0")
+        self.assertEqual(migration.VERSION, "1.3.0")
+        self.assertTrue(migration.RELEASE.endswith("/download/v1.2.0/"))
+        for compiler, system, extension in (("gcc", "linux", "tar.gz"), ("msvc", "windows", "zip")):
+            for version in (migration.PUBLISHED_VERSION, migration.VERSION):
+                prefix = f"universal-engine-{version}-{system}-x64-{compiler}-release-"
+                for profile in ("runtime", "sdk"):
+                    self.assertEqual(migration.archive_name(compiler, profile, version),
+                                     prefix + profile + "." + extension)
+                self.assertEqual(qualify_installed_applications.archive_name(compiler, version),
+                                 prefix + "applications." + extension)
+
+    def test_previous_profile_refuses_candidate_metadata(self):
+        import windows_distribution as windows
+        with (patch.object(migration, "download_exact", return_value=b"fixture") as download,
+              patch.object(windows, "read_zip", return_value={windows.META: b"metadata"}),
+              patch.object(windows, "metadata", return_value={"version": migration.VERSION}) as info):
+            with self.assertRaisesRegex(ValueError, "Wrong published profile identity"):
+                migration.previous_profile("msvc", "sdk", migration.SDK_BASELINE)
+            digest, size = migration.SDK_BASELINE["msvc"]
+            download.assert_called_once_with("universal-engine-1.2.0-windows-x64-msvc-release-sdk.zip",
+                                             size, digest)
+            info.assert_called_once_with(b"metadata", migration.PREVIOUS)
+
+    def test_previous_tasks_cannot_provision(self):
+        env = dict(self.env, GITHUB_EVENT_NAME="push", GITHUB_REF="refs/heads/main")
+        for branch, title in (("dev/task-117-installation-migration", "Task 117 — Installation and migration"),
+                              ("dev/task-116-security-resources", "Task 116 — Security and resources")):
+            self.event["pull_request"]["head"]["ref"] = branch
+            self.assertFalse(migration.authorized(self.env, self.event))
+            event = {"forced": False, "head_commit": {"message": title}}
+            self.assertFalse(migration.authorized(env, event))
+
+    def test_installed_peer_outcomes_and_effect_limits(self):
+        probe = probe_installed_hosts
+        outcomes = {
+            "wrong-pin": "tls-refused", "wrong-trust": "tls-refused", "version": "session-refused",
+            "stale": "session-refused", "no-grant": "not-dispatched", "revoked": "indeterminate",
+            "quota": "confirmed-42-twice-then-refused", "good": "confirmed-42",
+            "invocation-denial": "not-dispatched", "disconnect": "indeterminate",
+            "restart": "indeterminate", "idle": "idle-no-request", "cancel": "not-dispatched",
+            "partition": "not-dispatched",
+        }
+        self.assertEqual(set(probe.CASES), set(outcomes))
+        self.assertEqual(len(probe.CASES), 18)
+        for role in ("server", "client"):
+            total = 0
+            for case in probe.CASES:
+                value = outcomes[case]
+                effects = 0
+                if role == "server":
+                    if case == "restart":
+                        value = "terminated-after-effect"
+                    effects = 2 if case == "quota" else int(case in ("good", "disconnect", "restart"))
+                total += effects
+                prefix = f"{role} {case} {value} effects="
+                probe.check_result(role, case, prefix + str(effects))
+                with self.assertRaises(probe.Refusal):
+                    probe.check_result(role, case, prefix + str(effects + 1))
+            self.assertEqual(total, 8 if role == "server" else 0)
+        probe.check_result("server", "wrong-pin", "server wrong-pin session-refused effects=0")
+        with self.assertRaises(probe.Refusal):
+            probe.check_result("client", "wrong-pin", "client wrong-pin session-refused effects=0")
+
     def test_release_identity_refusal_before_io(self):
         with patch.object(migration, "urlopen") as request:
             for name in ("../fixture.zip", "sub/fixture.zip", ""):
@@ -80,7 +145,7 @@ class MigrationTests(unittest.TestCase):
 
     def test_windows_preflight_script_transport(self):
         import subprocess
-        args = ("192.168.10.1", 24, 45000, "ue117-" + "a" * 32, 123)
+        args = ("192.168.10.1", 24, 45000, "ue118-" + "a" * 32, 123)
         with patch.object(probe_installed_hosts.subprocess, "run",
                           return_value=subprocess.CompletedProcess([], 0, b"ok\r\n", b"")) as call:
             self.assertEqual(probe_installed_hosts.observe_windows_listener(*args), b"ok")
@@ -120,12 +185,12 @@ class MigrationTests(unittest.TestCase):
         remote = bytes(32) + bytes([3]) * 32 + bytes([4]) * 32 + bytes(2) + certificate
         linux = b"\x7fELF fixture"
         peer = SimpleNamespace(stdin=io.BytesIO())
-        name = "ue117-" + "a" * 32
+        name = "ue118-" + "a" * 32
         reads = ["ready", hashlib.sha256(linux).hexdigest(),
                  base64.b64encode(remote).decode("ascii")]
         env = {"GITHUB_SHA": "a" * 40, "STAGE_ID": "1234", "STAGE_DIGEST": "b" * 64}
         with (patch.dict(os.environ, env),
-              patch.object(windows_distribution, "metadata", return_value={"version": "1.2.0"}),
+              patch.object(windows_distribution, "metadata", return_value={"version": migration.VERSION}),
               patch.object(Path, "read_bytes", side_effect=[b"metadata", b"MZ fixture", linux, b"MZ fixture"]),
               patch.object(probe, "consumer_binary", return_value=Path("fixture.exe")),
               patch.object(probe, "guest_path", return_value=Path("fixture-linux")),
