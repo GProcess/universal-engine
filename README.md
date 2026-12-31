@@ -55,14 +55,14 @@ No specific application domain is required by the core.
 
 ## Development Status
 
-The [1.3.0 qualification candidate](docs/roadmap.md#184-m11---persistent-and-distributed-operation)
+The [v1.3.0 release](docs/roadmap.md#184-m11---persistent-and-distributed-operation)
 adds opt-in foreground operation, private local control, OS supervision
 and an explicit checkpoint for one example workload. The remote SDK example
 demonstrates how to distinguish refusal, confirmation and an uncertain
 outcome after a disconnect. Never replay an uncertain effect automatically.
 See [upgrade and rollback](docs/user-guide.md#explicit-upgrade-and-rollback).
 
-The latest stable release is [v1.2.0](https://github.com/GProcess/universal-engine/releases/tag/v1.2.0).
+The latest stable release is [v1.3.0](https://github.com/GProcess/universal-engine/releases/tag/v1.3.0).
 It includes the native C++ foundation, dynamic information and invocation,
 explicit authority, execution and interaction primitives, the native C ABI,
 trusted extension integration, process isolation, local and optional remote
@@ -79,11 +79,11 @@ validation and a Rust parser feed a shared WebAssembly grouping module
 that sums measurements in milliseconds or counts log events by severity.
 The administrator must approve the deployment and its dependencies.
 
-Check the [verified inventory](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8219008778)
+Check the [verified inventory](https://github.com/GProcess/universal-engine/pull/171#issuecomment-8262505110)
 and verify the matching SHA-256 before extraction. The release contains
 eleven archives and eleven checksum files. See the
-[v1.2.0 SDK guide](https://github.com/GProcess/universal-engine/blob/v1.2.0/docs/sdk-integration.md#minimal-cmake-project)
-and [integrated qualification](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8218005496).
+[v1.3.0 SDK guide](https://github.com/GProcess/universal-engine/blob/v1.3.0/docs/sdk-integration.md#minimal-cmake-project)
+and [integrated qualification](https://github.com/GProcess/universal-engine/pull/171#issuecomment-8260824639).
 
 The [on-demand host](docs/user-guide.md#optional-operational-host)
 starts with an empty catalog. The [capacity deployment](docs/user-guide.md#prebuilt-capacity-deployment)

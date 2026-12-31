@@ -171,10 +171,15 @@ for [Task 117](decisions/117-installation-migration.md).
 at `c94a46485ecda0b251b2b37b73c54598759878e7`.
 
 The maintainer approved [IQ-118-01 A and IQ-118-Q01 A](https://github.com/GProcess/universal-engine/issues/170#issuecomment-8259342414).
-For [Task 118](decisions/118-integrated-qualification.md), verify the actual
-PR and integrated 1.3.0 receipts, including both independent archive audits.
-Prepare the release dossier from the qualified main artifacts only.
-Keep publication separate. The published baseline is v1.2.0.
+[Task 118 and M11 qualification](https://github.com/GProcess/universal-engine/pull/171#issuecomment-8260824639)
+closed at `308f23c914575cd5c7b2c8182dffab4d6b05d4a4`.
+Following specific maintainer approval, [v1.3.0](https://github.com/GProcess/universal-engine/releases/tag/v1.3.0)
+was published as the latest stable release on 2026-12-31.
+The [publication receipt](https://github.com/GProcess/universal-engine/pull/171#issuecomment-8262505110)
+verifies the exact tag and all 22 uploaded assets against the approved manifest.
+Preserve the four audit refs with unique history. The next material decision
+is the complete M12 planning gate; M12–M15 remain prospective.
+No M12 implementation or future publication is authorized.
 
 ## Next material decision
 

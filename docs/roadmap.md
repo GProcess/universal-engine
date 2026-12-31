@@ -27,7 +27,7 @@ explicitly document justified revisions.
 | --- | --- |
 | Current development version | 1.3.0 |
 | Latest published prerelease | [1.0.0-rc.1](https://github.com/GProcess/universal-engine/releases/tag/v1.0.0-rc.1) |
-| Latest stable release | [1.2.0](https://github.com/GProcess/universal-engine/releases/tag/v1.2.0) |
+| Latest stable release | [1.3.0](https://github.com/GProcess/universal-engine/releases/tag/v1.3.0) |
 | Bootstrap | Completed |
 | Fundamental architecture | Completed |
 | Architecture documentation | Integrated |
@@ -94,6 +94,12 @@ on 2026-12-30 at `6e09d5d0479aa3510bc6e4f27f6b97a919a93118`.
 The [publication receipt](https://github.com/GProcess/universal-engine/pull/149#issuecomment-8219008778)
 verifies eleven archives and eleven SHA-256 sidecars.
 
+M11 added optional persistent and distributed operation.
+[v1.3.0](https://github.com/GProcess/universal-engine/releases/tag/v1.3.0) was published
+on 2026-12-31 at `308f23c914575cd5c7b2c8182dffab4d6b05d4a4`.
+The [publication receipt](https://github.com/GProcess/universal-engine/pull/171#issuecomment-8262505110)
+verifies eleven archives and eleven SHA-256 sidecars.
+
 ## 3. Milestone Overview
 
 | ID | Milestone | Target version | Status |
@@ -109,7 +115,7 @@ verifies eleven archives and eleven SHA-256 sidecars.
 | M08 | Universal Foundation Qualification | 1.0.0 | Completed |
 | M09 | Operational Software Platform | 1.1.0 | Completed |
 | M10 | Integration & Interoperability | 1.2.0 | Completed |
-| M11 | Persistent & Distributed Operation | 1.3.0 | Integrated qualification |
+| M11 | Persistent & Distributed Operation | 1.3.0 | Completed |
 
 ```mermaid
 flowchart TD
@@ -1187,7 +1193,7 @@ See the [approved planning record (repository)](https://github.com/GProcess/univ
 Approved as strategic direction on 2026-12-26, not as implementation
 plans, fixed release versions or delivery commitments. M09 and
 [M10](#183-m10---integration-and-interoperability) are complete.
-The [M11 task plan](#184-m11---persistent-and-distributed-operation) is approved.
+[M11](#184-m11---persistent-and-distributed-operation) is complete.
 M12–M15 remain prospective. The remaining order may
 be revised with explicit approval as needs and dependencies emerge.
 
@@ -1304,8 +1310,9 @@ completed the installed migration and recovery baseline. On 2026-12-31
 the maintainer [selected 1.3.0](https://github.com/GProcess/universal-engine/issues/170#issuecomment-8259342414)
 for Task 118 and approved the bounded hosted trials. The
 [qualification record](https://github.com/GProcess/universal-engine/blob/main/development/decisions/118-integrated-qualification.md)
-maps the twelve exits to candidate evidence. Publication requires a
-separate decision after qualification.
+maps the twelve exits to candidate evidence.
+[Task 118 and M11 qualified and closed](https://github.com/GProcess/universal-engine/pull/171#issuecomment-8260824639)
+at the exact revision subsequently [published as v1.3.0](https://github.com/GProcess/universal-engine/pull/171#issuecomment-8262505110).
 
 An operator should be able to start a long-lived host, inspect it locally, restart it with one explicitly saved non-secret checkpoint, then run a protected operation between two machines and tell what is known after a disconnect. Existing on-demand applications and library-only consumers must keep working independently.
 
