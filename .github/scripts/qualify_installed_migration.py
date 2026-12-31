@@ -23,6 +23,10 @@ BASELINE = {
     "gcc": ("e7842f3acb8e2282a910d6cc9afa6a1fb1a1c0e527df0216b934b9a319992a40", 380185),
     "msvc": ("653320ddd8b896c93bd1b2880b18f9c41863498feb9869636af69484c44a09c2", 335476),
 }
+SDK_BASELINE = {
+    "gcc": ("0806871ea6173e1a56e557728d8371df2bba95411f327bc3d43a8f8bb2a117cd", 737678),
+    "msvc": ("c384dbd072171d48963149a59b9498919bcf3b39339ef89d764d73cb9ae63a4e", 987092),
+}
 require = windows.require
 digest = windows.digest
 
@@ -59,14 +63,14 @@ def download_exact(name, size, expected):
     return blob
 
 
-def archive_name(compiler):
-    return (windows.archive_name(VERSION, "runtime") if compiler == "msvc"
-            else linux.archive_name(VERSION, compiler, "runtime"))
+def archive_name(compiler, profile="runtime"):
+    return (windows.archive_name(VERSION, profile) if compiler == "msvc"
+            else linux.archive_name(VERSION, compiler, profile))
 
 
-def previous_runtime(compiler):
-    name = archive_name(compiler)
-    expected, size = BASELINE[compiler]
+def previous_profile(compiler, profile, pins):
+    name = archive_name(compiler, profile)
+    expected, size = pins[compiler]
     blob = download_exact(name, size, expected)
     if compiler == "msvc":
         files = windows.read_zip(blob)
@@ -74,8 +78,8 @@ def previous_runtime(compiler):
     else:
         files = linux.read_tar(blob)
         info = linux.metadata(files[windows.META][0], PREVIOUS, compiler)
-    require(info["version"] == VERSION, "Wrong published Runtime identity")
-    print(f"IM-117 published Runtime: {compiler} revision={PREVIOUS} sha256={expected}", flush=True)
+    require(info["version"] == VERSION, "Wrong published profile identity")
+    print(f"IM-117 published {profile}: {compiler} revision={PREVIOUS} sha256={expected}", flush=True)
     return files
 
 
@@ -203,6 +207,32 @@ def migration(root, compiler, prior, candidate):
           " invalid/stale/ambiguous refusal and native service trial passed", flush=True)
 
 
+def sdk_compatibility(root, compiler, previous, candidate):
+    old, active = root / "previous-sdk", root / "current-sdk"
+    extract(old, previous, compiler)
+    extract(active, candidate, compiler)
+    old_before, current_before = snapshot(old), snapshot(active)
+    source = old / "share/UniversalEngine/examples/sdk-consumer"
+    config = active / "lib/cmake/UniversalEngine"
+    build = root / "old-consumer"
+    cxx = "cl" if compiler == "msvc" else linux.COMPILERS[compiler][2]
+    # The source comes from the immutable published SDK. Only the extracted
+    # candidate SDK supplies headers, package configuration and libraries.
+    subprocess.run(["cmake", "-S", source, "-B", build, "-G", "Ninja",
+                    "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_CXX_COMPILER={cxx}",
+                    f"-DUE_REQUIRED_VERSION={VERSION}", f"-DUE_SDK_CONFIG_DIR={config}",
+                    "-DUE_BUILD_ABI_EXAMPLE=OFF", "-DUE_BUILD_NATIVE_LOADER_EXAMPLE=OFF",
+                    "-DUE_BUILD_EXTERNAL_PROCESS_EXAMPLE=OFF", "-DUE_BUILD_REMOTE_EXAMPLE=OFF"],
+                   check=True, timeout=90)
+    subprocess.run(["cmake", "--build", build, "--target", "ue-sdk-consumer"],
+                   check=True, timeout=180)
+    suffix = ".exe" if compiler == "msvc" else ""
+    run(build, build / ("ue-sdk-consumer" + suffix), [], f"Universal Engine {VERSION}\n")
+    require(snapshot(old) == old_before and snapshot(active) == current_before,
+            "Compatibility test modified an SDK prefix")
+    print("IM-117 published SDK consumer linked to extracted candidate SDK and passed", flush=True)
+
+
 def main():
     compiler, directory = sys.argv[1:]
     require(compiler == ("msvc" if sys.platform == "win32" else "gcc")
@@ -217,11 +247,13 @@ def main():
                 else linux.archive_profiles(payload, VERSION, revision, compiler))
     print(f"IM-117 candidate Runtime: {compiler} revision={revision} run={run_id}"
           f" attempt={attempt} sha256={digest(payload[archive_name(compiler)])}", flush=True)
-    prior = previous_runtime(compiler)
+    prior = previous_profile(compiler, "runtime", BASELINE)
+    old_sdk = previous_profile(compiler, "sdk", SDK_BASELINE)
     with tempfile.TemporaryDirectory(prefix="ue-im117-", dir=os.environ["RUNNER_TEMP"]) as path:
         root = Path(path).resolve(strict=True)
         private_root(root)
         migration(root, compiler, prior, profiles["runtime"])
+        sdk_compatibility(root, compiler, old_sdk, profiles["sdk"])
     require(not root.exists(), "Test-owned installation remains")
     windows.clean_checkout(revision)
     print("IM-117 Runtime trial and test-owned cleanup passed", flush=True)

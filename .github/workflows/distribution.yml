@@ -96,7 +96,7 @@ jobs:
           python3 -B .github/scripts/capacity_package.py gcc build/ci-distribution
           python3 -B .github/scripts/capacity_linux.py build/ci-distribution/ue-package-work/Release/complete/extracted/share/UniversalEngine build/ci-distribution/ue_installed_probe
           python3 -B .github/scripts/linux_distribution.py gcc prepare build/ci-distribution build/linux-distribution-stage
-      - name: Qualify extracted Runtime migration and supervision
+      - name: Qualify extracted Runtime migration, supervision and old SDK
         if: >-
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
@@ -395,7 +395,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Prebuilt capacity verification failed' }
           .github/scripts/capacity_windows.ps1 -Data build/ci-distribution/ue-package-work/Release/complete/extracted/share/UniversalEngine -Probe build/ci-distribution/ue_installed_probe.exe
           python -B .github/scripts/windows_distribution.py prepare build/ci-distribution build/windows-distribution-stage
-      - name: Qualify extracted Runtime migration and supervision
+      - name: Qualify extracted Runtime migration, supervision and old SDK
         if: >-
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
@@ -404,7 +404,10 @@ jobs:
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
             startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
         timeout-minutes: 7
-        run: python -B .github/scripts/qualify_installed_migration.py msvc build/ci-distribution/ue-distribution-staged/Release
+        shell: pwsh
+        run: |
+          . .github/scripts/setup_msvc.ps1
+          python -B .github/scripts/qualify_installed_migration.py msvc build/ci-distribution/ue-distribution-staged/Release
       - name: Upload unqualified same-run stage
         id: stage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
