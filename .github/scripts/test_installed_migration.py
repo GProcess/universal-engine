@@ -3,6 +3,8 @@ import io
 import unittest
 from unittest.mock import patch
 
+import qualify_installed_applications
+import probe_installed_hosts
 import qualify_installed_migration as migration
 
 
@@ -36,6 +38,29 @@ class MigrationTests(unittest.TestCase):
             self.assertFalse(migration.authorized(dict(self.env, **{key: "wrong"}), self.event))
         self.event["pull_request"]["head"]["repo"]["full_name"] = "other/repo"
         self.assertFalse(migration.authorized(self.env, self.event))
+
+    def test_branch_and_base_refusal(self):
+        head = self.event["pull_request"]["head"]
+        head["ref"] = "dev/unrelated"
+        self.assertFalse(migration.authorized(self.env, self.event))
+        head["ref"] = migration.BRANCH
+        self.event["pull_request"]["base"]["ref"] = "other"
+        self.assertFalse(migration.authorized(self.env, self.event))
+        self.assertFalse(migration.authorized(dict(self.env, GITHUB_EVENT_NAME="workflow_dispatch"), {}))
+
+    def test_release_identity_refusal_before_io(self):
+        with patch.object(migration, "urlopen") as request:
+            for name in ("../fixture.zip", "sub/fixture.zip", ""):
+                with self.assertRaises(ValueError):
+                    migration.download_exact(name, 1, "a" * 64)
+            with self.assertRaises(ValueError):
+                migration.download_exact("fixture.zip", 1, "not-a-digest")
+            request.assert_not_called()
+
+    def test_installed_trial_imports_are_passive(self):
+        self.assertEqual(qualify_installed_applications.VERSION, migration.VERSION)
+        self.assertIn("partition", probe_installed_hosts.CASES)
+        self.assertIn("restart", probe_installed_hosts.CASES)
 
     def test_exact_release_bytes_and_sidecar(self):
         name, blob = "fixture.zip", b"verified"

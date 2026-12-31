@@ -275,7 +275,19 @@ build or matching product major version is not a binary-compatibility
 receipt.
 
 For rollback, retain the previous compatible prefix and the matching
-consumer build until the new selection is verified. For removal, stop
+consumer build until the new selection is verified. Keep separately owned
+private operator state outside the installation. Stop and observe actual
+owner termination before switching; an acknowledgement alone is not
+termination. Explicitly registered services require separate supervisor
+stop and removal of the owned registration. Renew deployment approval for
+the selected executable and its dependencies. Checkpoint support is a
+feature and format compatibility question, not a consequence of matching
+version strings. Do not pass an unsupported record to an older executable.
+Inspect retained state with a compatible host and resume only a separately
+confirmed generation; no grants, sessions or uncertain remote effects are
+restored.
+
+For removal, stop
 programs using the selected installation and remove only the files
 owned by that installation. A dedicated archive extraction directory
 may be removed after preserving any user files placed there. For an

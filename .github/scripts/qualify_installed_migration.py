@@ -50,7 +50,9 @@ def authorized(env, event):
 
 
 def download_exact(name, size, expected):
-    require(0 < size <= windows.MAX_BYTES, "Invalid release asset size")
+    require(bool(name) and windows.safe_path(name) == name and "/" not in name
+            and windows.DIGEST.fullmatch(expected) and 0 < size <= windows.MAX_BYTES,
+            "Invalid release asset identity")
     with urlopen(RELEASE + name, timeout=60) as response:
         require(response.geturl().startswith("https://"), "Non-HTTPS release response")
         blob = response.read(size + 1)
@@ -144,7 +146,24 @@ def installed_service(host):
     subprocess.run(args, check=True, timeout=240)
 
 
-def migration(root, compiler, prior, candidate):
+def local_walkthrough(root, host, driver, prefix):
+    config = prefix / "share/UniversalEngine/examples/host/config.json"
+    run(root, host, ["--version"], f"Universal Engine Host {VERSION}\n")
+    run(root, host, ["check", "--config", config], "Host check: OK\n")
+    result = subprocess.run([host, "foreground", "--config", config],
+                            input="check\ncheck\ndrain\n", cwd=root, text=True,
+                            capture_output=True, timeout=15)
+    require((result.returncode, result.stdout, result.stderr) ==
+            (0, "Host foreground: ready\nHost check: OK\nHost check: OK\n"
+                "Host foreground: stopped\n", ""), "Unexpected installed foreground result")
+    # The previously built, noninstalled launcher exercises the actual
+    # extracted host with fresh private channels, refusal and lost-reply
+    # controls. It is not a second installed authority mechanism.
+    subprocess.run([driver, host], cwd=root, check=True, timeout=120)
+    print("IM-117 extracted host foreground and local control passed", flush=True)
+
+
+def migration(root, compiler, prior, candidate, control_driver):
     old, active, inactive = root / "previous", root / "current", root / "inactive"
     state = root / "state"
     state.mkdir(mode=0o700)
@@ -156,6 +175,7 @@ def migration(root, compiler, prior, candidate):
     old_before, current_before = snapshot(old), snapshot(active)
     run(root, old / app, ["--version"], f"Universal Engine {VERSION}\n")
     run(root, active / app, ["--version"], f"Universal Engine {VERSION}\n")
+    local_walkthrough(root, active / host, control_driver, active)
     progress(root, active / host, state, 0, "initialize")
     progress(root, active / host, state, 1, "resume", "1")
     retained = snapshot(state)
@@ -242,7 +262,13 @@ def main():
             "Outside authorized installed qualification")
     revision, run_id, attempt = windows.context()
     windows.clean_checkout(revision)
-    payload = windows.read_tree(Path(directory).resolve(strict=True))
+    staged = Path(directory).resolve(strict=True)
+    require(staged.name == "Release" and staged.parent.name == "ue-distribution-staged",
+            "Unexpected staged distribution location")
+    suffix = ".exe" if compiler == "msvc" else ""
+    control_driver = (staged.parents[1] / ("ue_host_control_tests" + suffix)).resolve(strict=True)
+    require(control_driver.is_file(), "Missing qualified local-control launcher")
+    payload = windows.read_tree(staged)
     profiles = (windows.archive_profiles(payload, VERSION, revision) if compiler == "msvc"
                 else linux.archive_profiles(payload, VERSION, revision, compiler))
     print(f"IM-117 candidate Runtime: {compiler} revision={revision} run={run_id}"
@@ -252,7 +278,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="ue-im117-", dir=os.environ["RUNNER_TEMP"]) as path:
         root = Path(path).resolve(strict=True)
         private_root(root)
-        migration(root, compiler, prior, profiles["runtime"])
+        migration(root, compiler, prior, profiles["runtime"], control_driver)
         sdk_compatibility(root, compiler, old_sdk, profiles["sdk"])
     require(not root.exists(), "Test-owned installation remains")
     windows.clean_checkout(revision)

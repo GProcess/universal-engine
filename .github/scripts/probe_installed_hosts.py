@@ -19,7 +19,6 @@ import traceback
 import uuid
 import zlib
 
-BRANCH = "dev/task-117-installation-migration"
 IMAGE = "https://releases.ubuntu.com/24.04.5/ubuntu-24.04.5-wsl-amd64.wsl"
 # Ubuntu 24.04.5 SHA256SUMS and Microsoft's WSL DistributionInfo.json agree.
 DIGEST = "bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e"
@@ -81,7 +80,8 @@ def stage():
     stage_digest = os.environ["STAGE_DIGEST"].removeprefix("sha256:")
     require(stage_id.isdecimal() and DIGEST.fullmatch(stage_digest), "Missing SDK stage identity")
     prefix = Path("build/linux-sdk-consumer/original-installation")
-    metadata((prefix / META).read_bytes(), revision, "gcc")
+    require(metadata((prefix / META).read_bytes(), revision, "gcc")["version"] == "1.2.0",
+            "Wrong installed Linux SDK version")
     binary = consumer_binary("gcc").read_bytes()
     require(binary.startswith(b"\x7fELF") and 0 < len(binary) <= GUEST_LIMIT,
             "Invalid independently built Linux SDK consumer")
@@ -116,7 +116,9 @@ def fetch():
     require(artifact.isdecimal() and DIGEST.fullmatch(digest)
             and not record["expired"], "Invalid Linux artifact identity")
     exact = data(f"{prefix}/artifacts/{artifact}")
-    require(exact["name"] == record["name"] and exact["digest"] == record["digest"]
+    require(str(exact["id"]) == artifact and exact["name"] == record["name"]
+            and exact["digest"] == record["digest"] and not exact["expired"]
+            and exact["size_in_bytes"] == record["size_in_bytes"]
             and str(exact["workflow_run"]["id"]) == run_id
             and exact["workflow_run"]["head_repository_id"] == exact["workflow_run"]["repository_id"],
             "Wrong installed Linux producer")
@@ -481,7 +483,8 @@ def windows_sessions(peer, name, host, guest, prefix):
     from windows_distribution import DIGEST, META, metadata
     windows = consumer_binary("msvc")
     prefix = Path("build/windows-sdk-consumer/original-installation")
-    metadata((prefix / META).read_bytes(), os.environ["GITHUB_SHA"])
+    require(metadata((prefix / META).read_bytes(), os.environ["GITHUB_SHA"])["version"] == "1.2.0",
+            "Wrong installed Windows SDK version")
     stage_id = os.environ["STAGE_ID"]
     stage_digest = os.environ["STAGE_DIGEST"].removeprefix("sha256:")
     require(stage_id.isdecimal() and DIGEST.fullmatch(stage_digest), "Missing Windows SDK stage")

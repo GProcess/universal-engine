@@ -29,9 +29,11 @@ existing durability and trust limitations remain unchanged.
   at the same development version.
 - Qualify actual extracted candidate archives, not build-tree executables.
   Check side-by-side selection, relocation, rollback, retention, explicit
-  resume and removal of only test-owned files. Repeat restricted native
-  supervisor trials and the installed SDK operator walkthrough, including
-  the bounded previously reviewed private two-host recovery controls.
+  resume and removal of only test-owned files. Exercise foreground and
+  local control from the extracted Runtime with the existing private
+  launcher. Repeat restricted native supervisor trials and the installed
+  SDK operator walkthrough, including the bounded previously reviewed
+  private two-host recovery controls.
 - Preserve the existing independently qualified distribution/optional
   configuration matrix, prior application and SDK compatibility, and the
   original artifact audit. Use the existing hosted jobs where feasible.

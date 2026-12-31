@@ -104,7 +104,7 @@ jobs:
             github.head_ref == 'dev/task-117-installation-migration') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
             startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
-        timeout-minutes: 7
+        timeout-minutes: 10
         run: python3 -B .github/scripts/qualify_installed_migration.py gcc build/ci-distribution/ue-distribution-staged/Release
       - name: Upload unqualified same-run stage
         id: stage
@@ -433,7 +433,7 @@ jobs:
             github.head_ref == 'dev/task-117-installation-migration') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
             startsWith(github.event.head_commit.message, 'Task 117 — Installation and migration')))
-        timeout-minutes: 7
+        timeout-minutes: 10
         shell: pwsh
         run: |
           . .github/scripts/setup_msvc.ps1
