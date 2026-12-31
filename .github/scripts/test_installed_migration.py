@@ -62,6 +62,22 @@ class MigrationTests(unittest.TestCase):
         self.assertIn("partition", probe_installed_hosts.CASES)
         self.assertIn("restart", probe_installed_hosts.CASES)
 
+    def test_windows_preflight_diagnostics_are_closed(self):
+        args = ("192.168.10.1", 24, 45000, "fixture", 123)
+        with patch.object(probe_installed_hosts, "powershell", return_value=b"ok"):
+            probe_installed_hosts.verify_windows_listener(*args)
+        for status in (b"interface-count", b"interface-prefix", b"interface-kind",
+                       b"rule-conflict", b"firewall-query-failed", b"listener-count",
+                       b"listener-address", b"listener-port", b"listener-query-failed",
+                       b"interface-query-failed"):
+            with patch.object(probe_installed_hosts, "powershell", return_value=status):
+                with self.assertRaisesRegex(probe_installed_hosts.Refusal, status.decode()):
+                    probe_installed_hosts.verify_windows_listener(*args)
+        with patch.object(probe_installed_hosts, "powershell", return_value=b"raw private value"):
+            with self.assertRaisesRegex(probe_installed_hosts.Refusal, "unexpected-observation") as refusal:
+                probe_installed_hosts.verify_windows_listener(*args)
+            self.assertNotIn("raw private value", str(refusal.exception))
+
     def test_exact_release_bytes_and_sidecar(self):
         name, blob = "fixture.zip", b"verified"
         digest = migration.digest(blob)

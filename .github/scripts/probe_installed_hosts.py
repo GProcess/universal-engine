@@ -355,18 +355,48 @@ def remove_rule(name):
     receipt("test firewall rule absent")
 
 
+def verify_windows_listener(host, prefix, port, name, pid):
+    # Read-only observations. Enumerating and filtering avoids the CIM
+    # no-match exception when a just-published listener is not visible yet.
+    # No retry of a session, effect, rule creation, or mismatching identity.
+    status = powershell("Private WSL interface and rule preflight", f"""
+        try {{
+            $ip = @(Get-NetIPAddress -AddressFamily IPv4 |
+                Where-Object IPAddress -eq '{host}')
+        }} catch {{ Write-Output 'interface-query-failed'; return }}
+        if ($ip.Count -ne 1) {{ Write-Output 'interface-count'; return }}
+        if ($ip[0].PrefixLength -ne {prefix}) {{ Write-Output 'interface-prefix'; return }}
+        if ($ip[0].InterfaceAlias -notlike 'vEthernet (WSL*') {{
+            Write-Output 'interface-kind'; return
+        }}
+        try {{
+            $existing = @(Get-NetFirewallRule | Where-Object Name -eq '{name}')
+        }} catch {{ Write-Output 'firewall-query-failed'; return }}
+        if ($existing.Count -ne 0) {{ Write-Output 'rule-conflict'; return }}
+        for ($i = 0; $i -lt 3; $i++) {{
+            try {{
+                $listener = @(Get-NetTCPConnection -State Listen |
+                    Where-Object OwningProcess -eq {pid})
+            }} catch {{ Write-Output 'listener-query-failed'; return }}
+            if ($listener.Count -ne 0) {{ break }}
+            if ($i -lt 2) {{ Start-Sleep -Milliseconds 150 }}
+        }}
+        if ($listener.Count -ne 1) {{ Write-Output 'listener-count'; return }}
+        if ($listener[0].LocalAddress -ne '{host}') {{ Write-Output 'listener-address'; return }}
+        if ($listener[0].LocalPort -ne {port}) {{ Write-Output 'listener-port'; return }}
+        Write-Output 'ok'
+    """)
+    # Never include raw provider output or addresses in shared diagnostics.
+    allowed = (b"interface-query-failed", b"interface-count", b"interface-prefix",
+               b"interface-kind", b"firewall-query-failed", b"rule-conflict",
+               b"listener-query-failed", b"listener-count", b"listener-address", b"listener-port")
+    require(status == b"ok", "Private WSL preflight refused: " +
+            (status.decode("ascii") if status in allowed else "unexpected-observation"))
+
+
 def firewall(stack, host, guest, prefix, port, name, pid):
     # All interpolated values have already been validated or were generated here.
-    powershell("Private WSL interface and rule preflight", f"""
-        $ip = @(Get-NetIPAddress -AddressFamily IPv4 -IPAddress '{host}')
-        $listener = @(Get-NetTCPConnection -OwningProcess {pid} -State Listen)
-        if ($listener.Count -ne 1 -or $listener[0].LocalAddress -ne '{host}' -or
-            $listener[0].LocalPort -ne {port} -or $ip.Count -ne 1 -or $ip[0].PrefixLength -ne {prefix} -or
-            $ip[0].InterfaceAlias -notlike 'vEthernet (WSL*' -or
-            (Get-NetFirewallRule -Name '{name}' -ErrorAction SilentlyContinue)) {{
-            throw 'Unexpected network or rule conflict'
-        }}
-    """)
+    verify_windows_listener(host, prefix, port, name, pid)
     stack.callback(remove_rule, name)
     powershell("Scoped Windows rule", f"""
         $nic = (Get-NetIPAddress -AddressFamily IPv4 -IPAddress '{host}').InterfaceAlias
