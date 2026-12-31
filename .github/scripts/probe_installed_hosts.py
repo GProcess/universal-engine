@@ -507,9 +507,10 @@ def partition_rule(stack, name, role, host, guest, port):
 
 def windows_sessions(peer, name, host, guest, prefix):
     from windows_distribution import DIGEST, META, metadata
+    require(type(prefix) is int and 1 <= prefix <= 32, "Invalid network prefix length")
     windows = consumer_binary("msvc")
-    prefix = Path("build/windows-sdk-consumer/original-installation")
-    require(metadata((prefix / META).read_bytes(), os.environ["GITHUB_SHA"])["version"] == "1.2.0",
+    installed_prefix = Path("build/windows-sdk-consumer/original-installation")
+    require(metadata((installed_prefix / META).read_bytes(), os.environ["GITHUB_SHA"])["version"] == "1.2.0",
             "Wrong installed Windows SDK version")
     stage_id = os.environ["STAGE_ID"]
     stage_digest = os.environ["STAGE_DIGEST"].removeprefix("sha256:")

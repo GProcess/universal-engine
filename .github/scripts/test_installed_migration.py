@@ -102,6 +102,54 @@ class MigrationTests(unittest.TestCase):
                     probe_installed_hosts.observe_windows_listener(*args)
                 self.assertNotIn("private-value", str(refusal.exception))
 
+    def test_windows_sessions_preserves_network_prefix(self):
+        import base64
+        from contextlib import nullcontext
+        import hashlib
+        import os
+        from pathlib import Path
+        from types import SimpleNamespace
+        import windows_distribution
+
+        class BoundaryReached(Exception):
+            pass
+
+        probe = probe_installed_hosts
+        certificate = b"-----BEGIN CERTIFICATE-----\nQQ==\n-----END CERTIFICATE-----\n"
+        raw = bytes(32) + bytes([1]) * 32 + bytes([2]) * 32 + (45000).to_bytes(2, "big") + certificate
+        remote = bytes(32) + bytes([3]) * 32 + bytes([4]) * 32 + bytes(2) + certificate
+        linux = b"\x7fELF fixture"
+        peer = SimpleNamespace(stdin=io.BytesIO())
+        name = "ue117-" + "a" * 32
+        reads = ["ready", hashlib.sha256(linux).hexdigest(),
+                 base64.b64encode(remote).decode("ascii")]
+        env = {"GITHUB_SHA": "a" * 40, "STAGE_ID": "1234", "STAGE_DIGEST": "b" * 64}
+        with (patch.dict(os.environ, env),
+              patch.object(windows_distribution, "metadata", return_value={"version": "1.2.0"}),
+              patch.object(Path, "read_bytes", side_effect=[b"metadata", b"MZ fixture", linux, b"MZ fixture"]),
+              patch.object(probe, "consumer_binary", return_value=Path("fixture.exe")),
+              patch.object(probe, "guest_path", return_value=Path("fixture-linux")),
+              patch.object(probe, "receipt"),
+              patch.object(probe, "send_line"),
+              patch.object(probe, "read_line", side_effect=reads),
+              patch.object(probe, "participant", return_value=nullcontext(
+                  (SimpleNamespace(pid=123), Path("fixture"), raw))),
+              patch.object(probe, "firewall", side_effect=BoundaryReached) as firewall):
+            with self.assertRaises(BoundaryReached):
+                probe.windows_sessions(peer, name, "192.168.10.1", "192.168.10.2", 24)
+            firewall.assert_called_once()
+            self.assertEqual(firewall.call_args.args[1:],
+                             ("192.168.10.1", "192.168.10.2", 24, 45000, name, 123))
+            self.assertIs(type(firewall.call_args.args[3]), int)
+
+    def test_windows_sessions_rejects_noninteger_prefix_before_io(self):
+        probe = probe_installed_hosts
+        for prefix in ("24", True, 0, 33):
+            with patch.object(probe, "consumer_binary") as binary:
+                with self.assertRaisesRegex(probe.Refusal, "Invalid network prefix length"):
+                    probe.windows_sessions(None, "", "", "", prefix)
+                binary.assert_not_called()
+
     def test_exact_release_bytes_and_sidecar(self):
         name, blob = "fixture.zip", b"verified"
         digest = migration.digest(blob)
