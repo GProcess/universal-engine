@@ -360,41 +360,13 @@ def isolate_guest(name, host, guest, prefix):
     receipt("guest IPv4 main table restricted to Windows peer")
 
 
-def partition_command(name, backend, *args):
-    return run(f"Guest partition {backend} {args[0]}", "wsl.exe", "-d", name,
-               "-u", "root", "--cd", "/tmp", "--exec", backend, "-w", "2",
-               "-t", "filter", *args)
-
-
-def select_partition_backend(name):
-    # The disposable WSL kernel may support a different xtables backend
-    # from the guest's default alternative. Probe both chains without
-    # changing any rule, and retain one backend for the complete trial.
-    for backend in ("iptables", "iptables-legacy", "iptables-nft"):
-        try:
-            for chain in ("INPUT", "OUTPUT"):
-                rows = partition_command(name, backend, "-S", chain).decode("ascii").splitlines()
-                require(any(row.startswith(f"-P {chain} ") for row in rows),
-                        f"Guest partition {backend} missing chain policy")
-                partition_command(name, backend, "-L", chain, "-v", "-x", "-n")
-        except Refusal as error:
-            receipt(str(error))
-            continue
-        receipt(f"guest partition backend={backend}")
-        return backend
-    # iproute2 is already used by the private-link isolation. Traffic
-    # control can enforce the same endpoint cut without xtables.
-    tc(name, "qdisc", "show", "dev", "eth0")
-    receipt("guest partition backend=tc-flower (read-only probe)")
-    return "tc-flower"
-
-
 def tc(name, *args):
+    # WSL --exec does not resolve bare tc on the pinned Ubuntu image.
     return run("Guest traffic control " + " ".join(args[:2]), "wsl.exe",
-               "-d", name, "-u", "root", "--cd", "/tmp", "--exec", "tc", *args)
+               "-d", name, "-u", "root", "--cd", "/tmp", "--exec", "/usr/sbin/tc", *args)
 
 
-def tc_partition(stack, name, role, host, guest, port):
+def partition_rule(stack, name, role, host, guest, port):
     # Own a fresh classifier attachment on the isolated guest link.
     # Never replace an existing ingress/clsact qdisc or change its rules.
     direction = "egress" if role == "server" else "ingress"
@@ -449,52 +421,7 @@ def tc_partition(stack, name, role, host, guest, port):
     return observed
 
 
-def partition_rule(stack, name, backend, label, role, host, guest, port):
-    if backend == "tc-flower":
-        return tc_partition(stack, name, role, host, guest, port)
-    # Cut only client-to-server TCP traffic in the test-owned guest.
-    chain = "OUTPUT" if role == "server" else "INPUT"
-    source, destination = (guest, host) if role == "server" else (host, guest)
-    tag = "ue115-" + label
-    spec = ("-p", "tcp", "-s", source, "-d", destination, "--dport", str(port),
-            "-m", "comment", "--comment", tag, "-j", "DROP")
-
-    def rule(*args):
-        return partition_command(name, backend, *args)
-
-    def matching():
-        return [row for row in rule("-S", chain).decode("ascii").splitlines() if tag in row]
-
-    def packets():
-        rows = [row for row in rule("-L", chain, "-v", "-x", "-n").decode("ascii").splitlines()
-                if tag in row]
-        require(len(rows) == 1 and rows[0].split()[0].isdigit(), "Missing partition counter")
-        return int(rows[0].split()[0])
-
-    def remove():
-        rows = matching()
-        require(len(rows) <= 1, "Ambiguous test rule")
-        if rows:
-            rule("-D", chain, *spec)
-        require(not matching(), "Residual partition rule")
-        receipt("test partition rule absent")
-
-    require(not matching(), "Partition rule collision")
-    stack.callback(remove)
-    rule("-I", chain, "1", *spec)
-    rule("-C", chain, *spec)
-    baseline = packets()
-    receipt("exact guest TCP endpoint partition installed")
-
-    def observed():
-        dropped = packets() - baseline
-        require(dropped > 0, "No packet drop observed after partition barrier")
-        receipt(f"test endpoint dropped packets={dropped}")
-
-    return observed
-
-
-def windows_sessions(peer, name, host, guest, prefix, backend):
+def windows_sessions(peer, name, host, guest, prefix):
     windows = (Path("build/Windows/release") / "ue_remote_instance_tests.exe").resolve(strict=True)
     linux = guest_path().read_bytes()
     digest = hashlib.sha256(linux).hexdigest()
@@ -532,7 +459,7 @@ def windows_sessions(peer, name, host, guest, prefix, backend):
                     require(read_line(peer, "Guest fault barrier") == "ready " + label,
                             "Uncorrelated guest fault barrier")
                     port = check_public(raw if role == "server" else remote, "server")
-                    observed = partition_rule(rules, name, backend, label, role, host, guest, port)
+                    observed = partition_rule(rules, name, role, host, guest, port)
                     send_line(peer, "go " + label)
                     release(root)
                 result = complete(child, root, role, case)
@@ -576,8 +503,10 @@ def probe(name):
         fingerprint = hashlib.sha256(uuid.UUID(boot).bytes).hexdigest()[:16]
         receipt(f"Linux kernel={kernel} boot_label={fingerprint} pid={pid} distinct_private_link=true")
         isolate_guest(name, host, guest, prefix)
-        backend = select_partition_backend(name)
-        windows_sessions(peer, name, host, guest, prefix, backend)
+        # Check the guest facility before exchanging any SDK descriptors.
+        tc(name, "qdisc", "show", "dev", "eth0")
+        receipt("guest partition backend=tc-flower (read-only probe)")
+        windows_sessions(peer, name, host, guest, prefix)
 
 
 def main():
