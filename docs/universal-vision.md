@@ -180,24 +180,62 @@ new hard-coded core feature for each domain.
 
 ## 6. Security and governance across all horizons
 
-Security is a cross-cutting responsibility, not a future optional
-foundation. Preserve least privilege, explicit authority, isolation,
-integrity, privacy, portability, transparent resource ownership and
-secure-by-default behavior.
+On 2026-12-31 the maintainer approved **SEC-STRATEGY, option C —
+Maximum Modular and Configurable Security** as a permanent strategic
+direction. Pursue the highest level of security technically achievable
+for each threat model and deployment. Keep the scope of candidate
+protections open across all computing layers and future technologies.
 
-Prospective specialized domains include code signing, integrity and
-provenance, anti-tampering, anti-cheat, anti-debugging and obfuscation
-where appropriate, cryptography, sandboxing, execution protection,
-secure boot, attestation, hardware roots of trust, network protection
-and system policies. These are categories for future design, not
-current security guarantees or permission to monitor arbitrary users.
-Choose providers, extensions, helpers or services with explicit trust
-boundaries; privileged OS/kernel mechanisms require separate
-justification, review, platform compatibility and qualification.
-Do not require intrusive monitoring, kernel privileges or protected-code
-mechanisms of every consumer. Respect accessibility, privacy, legal
-constraints and authorized use. Critical and regulated physical systems
-may require independent safety assurance or certification.
+This applies both to protecting Universal Engine itself, including its
+build and delivery chain, and to security capabilities it may provide to
+external applications. Each application needs explicit authority for
+its own protected operations. Protecting the engine grants no authority
+over another application or its users.
+
+### Protection profiles
+
+| Profile | Required behavior |
+| --- | --- |
+| Mandatory baseline | Enforce the [security architecture](operational-architecture.md#5-security-architecture) in every profile. Deny protected effects by default. Require explicit authority, least privilege, effective trust boundaries, integrity, privacy and transparent resource ownership. Configuration cannot disable this baseline. |
+| Hardened | Add configurable protections for the threats, assets and operating environment of a deployment. Enforce every selected requirement in addition to the baseline. |
+| Maximum | Configure the strongest compatible set of protections technically achievable for the target. Account for interactions between controls and justify limits with evidence. Preserve the baseline and every required guarantee. |
+
+A protection can be optional to install and mandatory for a particular
+operation. If a required guarantee cannot be established or maintained,
+refuse the affected operation or prevent further protected effects.
+Report the unmet requirement without disclosing sensitive details.
+Never silently fall back to a weaker profile. For example, an operation
+that requires hardware attestation must remain unavailable on a machine
+that cannot supply the required evidence.
+
+### Scope and design constraints
+
+Consider, among other protections, obfuscation, anti-debugging,
+anti-tampering, resistance to reverse engineering, binary hardening,
+memory and execution protection, isolation, sandboxing, cryptography,
+network security, kernel protection, secure drivers, virtualization,
+hardware and firmware security, secure boot, hardware roots of trust,
+attestation, code signing, provenance, supply-chain security, anti-cheat
+and system policies. This list is illustrative and remains open to new
+security technologies.
+
+Keep the portable core minimal. This strategy imposes no kernel component,
+driver or additional dependency on it. Put specialized mechanisms behind
+explicit trust boundaries in appropriate modules, providers, extensions,
+helpers or services. Preserve source code auditability even when protecting
+distributed binaries. Evaluate portability, performance, resource costs
+and residual risks alongside protection effectiveness. An optimization
+must preserve all required guarantees.
+
+The profiles express design objectives. They do not establish current
+product features, configuration syntax or qualified guarantees. Specific
+mechanisms, privileges and platform integrations remain subject to the
+applicable design decisions, review and qualification. Privileged OS and
+kernel mechanisms require separate justification. Do not impose intrusive
+monitoring or binary protection on every consumer. No general permission
+to monitor users follows from this strategy. Respect authorized use,
+privacy, accessibility and legal constraints. Critical and regulated
+physical systems may require independent safety assurance or certification.
 
 ## 7. Roadmap: current commitment and prospective horizons
 
@@ -412,6 +450,10 @@ M10 closed with [v1.2.0](https://github.com/GProcess/universal-engine/releases/t
 on 2026-12-30. The maintainer then approved the
 [M11 task plan](roadmap.md#184-m11---persistent-and-distributed-operation).
 M12–M15 retain their prospective status.
+On 2026-12-31 the maintainer approved [SEC-STRATEGY, option C](#6-security-and-governance-across-all-horizons)
+as a permanent direction across all horizons. Existing milestone plans
+and technical decisions remain in force.
+
 This document consolidates the useful strategic substance recovered from
 earlier discussions, not a verbatim transcript or a claim that every
 historical detail was retrieved. It is the approved reference going
