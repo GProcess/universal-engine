@@ -143,9 +143,9 @@ jobs:
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/preflight/task-114-two-host-operation') ||
+            github.head_ref == 'dev/task-115-interruption-recovery') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 114 — Two-host operation')))
+            startsWith(github.event.head_commit.message, 'Task 115 — Interruption and recovery')))
         env:
           GH_TOKEN: ${{ github.token }}
           UE_GUEST_ID: ${{ needs.gcc-release.outputs.guest_id }}
@@ -158,9 +158,9 @@ jobs:
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/preflight/task-114-two-host-operation') ||
+            github.head_ref == 'dev/task-115-interruption-recovery') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 114 — Two-host operation')))
+            startsWith(github.event.head_commit.message, 'Task 115 — Interruption and recovery')))
         timeout-minutes: 14
         run: python -I -B .github/scripts/probe_two_hosts.py trial
 
@@ -274,9 +274,9 @@ jobs:
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/preflight/task-114-two-host-operation') ||
+            github.head_ref == 'dev/task-115-interruption-recovery') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 114 — Two-host operation')))
+            startsWith(github.event.head_commit.message, 'Task 115 — Interruption and recovery')))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: two-host-linux-${{ github.run_attempt }}

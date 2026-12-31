@@ -47,7 +47,7 @@ if(UE_MODE STREQUAL "test")
     endif()
     foreach(scenario IN ITEMS good ipv6 wrong-pin wrong-trust stale version initial-denial final-denial
                               no-grant invocation-denial revoked disconnect replay malformed
-                              quota concurrent expiry integrated-good integrated-no-grant
+                              quota concurrent expiry cancel idle integrated-good integrated-no-grant
                               integrated-revoked integrated-replay integrated-disconnect)
         ue_instance_pair("${scenario}")
     endforeach()

@@ -1,4 +1,4 @@
-"""Task 114 hosted qualification of the optional two-host SDK example."""
+"""Task 115 hosted qualification of the optional two-host SDK example."""
 import base64
 from contextlib import ExitStack, contextmanager
 import hashlib
@@ -19,7 +19,7 @@ import traceback
 import uuid
 import zlib
 
-BRANCH = "dev/preflight/task-114-two-host-operation"
+BRANCH = "dev/task-115-interruption-recovery"
 IMAGE = "https://releases.ubuntu.com/24.04.5/ubuntu-24.04.5-wsl-amd64.wsl"
 # Ubuntu 24.04.5 SHA256SUMS and Microsoft's WSL DistributionInfo.json agree.
 DIGEST = "bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e"
@@ -36,7 +36,7 @@ def require(condition, reason):
 
 
 def receipt(message):
-    print("TH-114 " + message, flush=True)
+    print("IR-115 " + message, flush=True)
 
 
 def validate_link(host, guest, prefix):
@@ -53,14 +53,14 @@ def validate_link(host, guest, prefix):
 
 # Only the trusted orchestration channel carries public descriptors.
 # Each SDK process generates its own credentials and owns its private key.
-CASES = ("good", "wrong-pin", "wrong-trust", "stale", "version", "no-grant",
-         "revoked", "quota", "good")
+CASES = ("invocation-denial", "good", "disconnect", "restart", "idle", "good",
+         "cancel", "partition", "idle", "good")
 GUEST_LIMIT = 16 * 1024 * 1024
 PUBLIC_LIMIT = 98 + 16384
 
 
 def guest_path():
-    return Path(os.environ["RUNNER_TEMP"]) / "ue114-linux"
+    return Path(os.environ["RUNNER_TEMP"]) / "ue115-linux"
 
 
 def fetch():
@@ -106,7 +106,7 @@ def check_public(raw, role):
 
 @contextmanager
 def participant(binary, role, case, address):
-    with tempfile.TemporaryDirectory(prefix="ue114-peer-") as directory:
+    with tempfile.TemporaryDirectory(prefix="ue115-peer-") as directory:
         root = Path(directory)
         with subprocess.Popen([binary, "--two-host", role, root, case, address],
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -128,29 +128,54 @@ def participant(binary, role, case, address):
                 child.wait(timeout=10)
 
 
-def complete(child, root, raw, role, case):
+def exchange(root, raw, role):
     other = "server" if role == "client" else "client"
     check_public(raw, other)
     temporary = root / "incoming"
     temporary.write_bytes(raw)
     temporary.rename(root / other)
-    out, err = child.communicate(timeout=25)
+
+
+def wait_marker(child, path, expected):
+    limit = time.monotonic() + 15
+    while not path.exists():
+        require(child.poll() is None and time.monotonic() < limit, "Missing fault barrier")
+        time.sleep(0.02)
+    require(path.read_bytes() == expected and child.poll() is None, "Invalid fault barrier")
+
+
+def release(root):
+    with (root / "release.tmp").open("xb") as output:
+        output.write(b"go\n")
+    (root / "release.tmp").rename(root / "release")
+
+
+def complete(child, root, role, case):
+    if case == "restart" and role == "server":
+        wait_marker(child, root / "effect", b"effect=1\n")
+        child.kill()
+        out, err = child.communicate(timeout=10)
+        require(child.returncode != 0 and not out and not err
+                and (root / "effect").read_bytes() == b"effect=1\n",
+                "Server termination or independent effect observation failed")
+        return "server restart terminated-after-effect effects=1"
+    out, err = child.communicate(timeout=40)
     require(child.returncode == 0 and not err and len(out) <= 128,
             f"SDK {role} {case} failed, exit {child.returncode}")
     return out.decode("ascii").strip()
 
 
 def check_result(role, case, result):
-    outcome = {"good": "confirmed-42", "quota": "confirmed-42-twice-then-refused",
-               "revoked": "indeterminate", "no-grant": "not-dispatched",
-               "stale": "session-refused", "version": "session-refused",
-               "wrong-pin": "tls-refused", "wrong-trust": "tls-refused"}[case]
-    effects = {"good": 1, "quota": 2}.get(case, 0) if role == "server" else 0
-    allowed = [outcome]
-    if role == "server" and case in ("wrong-trust", "wrong-pin"):
-        # TLS 1.3 may deliver the client's refusal during session negotiation.
-        allowed.append("session-refused")
-    require(result in [f"{role} {case} {value} effects={effects}" for value in allowed],
+    outcomes = {
+        "good": ("confirmed-42",), "invocation-denial": ("not-dispatched",),
+        "disconnect": ("indeterminate",), "cancel": ("not-dispatched",),
+        "idle": ("idle-no-request",),
+        "restart": ("terminated-after-effect",) if role == "server" else ("indeterminate",),
+        "partition": ("not-dispatched",) if role == "server" else
+                     ("not-dispatched", "indeterminate"),
+    }[case]
+    effects = int(role == "server" and case in ("good", "disconnect", "restart"))
+    require(result in [f"{role} {case} {value} effects={effects}" for value in outcomes],
             "Unexpected SDK outcome or effect count")
 
 
@@ -158,7 +183,7 @@ def linux_sessions(host, guest):
     import resource
 
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    with tempfile.TemporaryDirectory(prefix="ue114-linux-") as directory:
+    with tempfile.TemporaryDirectory(prefix="ue115-linux-") as directory:
         binary = Path(directory) / "peer"
         size, digest = input().split()
         require(0 < int(size) <= GUEST_LIMIT, "Invalid guest binary size")
@@ -179,7 +204,13 @@ def linux_sessions(host, guest):
                         check_linux_listener(child.pid, guest, check_public(raw, role))
                     print(base64.b64encode(raw).decode(), flush=True)
                     remote = base64.b64decode(input(), validate=True)
-                    result = complete(child, root, remote, role, case)
+                    exchange(root, remote, role)
+                    if case == "partition":
+                        wait_marker(child, root / "ready", b"ready\n")
+                        print("ready " + label, flush=True)
+                        require(input() == "go " + label, "Wrong release label")
+                        release(root)
+                    result = complete(child, root, role, case)
                     check_result(role, case, result)
                     print(label, result, flush=True)
     print("complete", flush=True)
@@ -301,7 +332,7 @@ def read_line(peer, stage, limit=512):
         status = peer.wait(timeout=10)
         raise Refusal(f"{stage} missing, guest exit {status}")
     require(data.endswith(b"\n"), stage + " oversized")
-    if data.startswith(b"TH-114 "):
+    if data.startswith(b"IR-115 "):
         # The guest diagnostic is generated here and never echoes SDK stderr.
         raise Refusal("Guest reported " + data.decode("ascii").strip())
     return data.decode("ascii").strip()
@@ -329,6 +360,67 @@ def isolate_guest(name, host, guest, prefix):
     receipt("guest IPv4 main table restricted to Windows peer")
 
 
+def tc(name, *args):
+    # WSL --exec does not resolve bare tc on the pinned Ubuntu image.
+    return run("Guest traffic control " + " ".join(args[:2]), "wsl.exe",
+               "-d", name, "-u", "root", "--cd", "/tmp", "--exec", "/usr/sbin/tc", *args)
+
+
+def partition_rule(stack, name, role, host, guest, port):
+    # Own a fresh classifier attachment on the isolated guest link.
+    # Never replace an existing ingress/clsact qdisc or change its rules.
+    direction = "egress" if role == "server" else "ingress"
+    source, destination = (guest, host) if role == "server" else (host, guest)
+
+    def qdiscs():
+        return tc(name, "qdisc", "show", "dev", "eth0").decode("ascii").splitlines()
+
+    def attached(rows):
+        return [row for row in rows if re.match(r"qdisc (?:clsact|ingress) ", row)]
+
+    original = qdiscs()
+    require(not attached(original), "Existing guest classifier attachment")
+
+    def remove():
+        current = attached(qdiscs())
+        require(len(current) <= 1 and all(row.startswith("qdisc clsact ") for row in current),
+                "Unexpected guest classifier attachment")
+        if current:
+            tc(name, "qdisc", "del", "dev", "eth0", "clsact")
+        require(qdiscs() == original, "Guest qdisc inventory changed")
+        receipt("test traffic-control attachment and filter absent")
+
+    stack.callback(remove)
+    tc(name, "qdisc", "add", "dev", "eth0", "clsact")
+    require(len(attached(qdiscs())) == 1, "Missing guest classifier attachment")
+    tc(name, "filter", "add", "dev", "eth0", direction, "protocol", "ip",
+       "pref", "115", "flower", "skip_hw", "src_ip", source + "/32",
+       "dst_ip", destination + "/32", "ip_proto", "tcp", "dst_port", str(port),
+       "action", "drop")
+
+    def packets():
+        report = tc(name, "-s", "filter", "show", "dev", "eth0", direction,
+                    "pref", "115").decode("ascii")
+        require("flower" in report and re.search(r"gact action drop\b", report),
+                "Missing traffic-control drop action")
+        counts = re.findall(r"Sent\s+\d+\s+bytes\s+(\d+)\s+pkt\s+\(dropped\s+(\d+),",
+                            report)
+        require(len(counts) == 1, "Missing or ambiguous traffic-control drop counter")
+        sent, dropped = map(int, counts[0])
+        require(dropped <= sent, "Invalid traffic-control drop counter")
+        return dropped
+
+    baseline = packets()
+    receipt("exact guest TCP endpoint traffic-control partition installed")
+
+    def observed():
+        dropped = packets() - baseline
+        require(dropped > 0, "No packet drop observed after partition barrier")
+        receipt(f"test endpoint dropped packets={dropped}")
+
+    return observed
+
+
 def windows_sessions(peer, name, host, guest, prefix):
     windows = (Path("build/Windows/release") / "ue_remote_instance_tests.exe").resolve(strict=True)
     linux = guest_path().read_bytes()
@@ -344,6 +436,7 @@ def windows_sessions(peer, name, host, guest, prefix):
     seen = set()
     for role in ("server", "client"):
         other = "server" if role == "client" else "client"
+        effects = 0
         for index, case in enumerate(CASES):
             label = secrets.token_hex(16)
             send_line(peer, label)
@@ -359,18 +452,33 @@ def windows_sessions(peer, name, host, guest, prefix):
                     port = check_public(raw, role)
                     firewall(rules, host, guest, prefix, port, name, child.pid)
                 send_line(peer, base64.b64encode(raw).decode())
-                result = complete(child, root, remote, role, case)
+                exchange(root, remote, role)
+                observed = None
+                if case == "partition":
+                    wait_marker(child, root / "ready", b"ready\n")
+                    require(read_line(peer, "Guest fault barrier") == "ready " + label,
+                            "Uncorrelated guest fault barrier")
+                    port = check_public(raw if role == "server" else remote, "server")
+                    observed = partition_rule(rules, name, role, host, guest, port)
+                    send_line(peer, "go " + label)
+                    release(root)
+                result = complete(child, root, role, case)
                 check_result(role, case, result)
                 session, response = read_line(peer, "Guest result").split(" ", 1)
                 require(session == label, "Uncorrelated guest result")
                 check_result(other, case, response)
-                requests = "1,2,3" if case == "quota" else (
-                    "none" if case in ("wrong-pin", "wrong-trust", "stale", "version") else "1")
+                if observed:
+                    observed()
+                server_result = result if role == "server" else response
+                effects += int(server_result.rsplit("=", 1)[1])
+                requests = "none" if case == "idle" else "1"
                 receipt(f"session={label} case={index+1} attempts={requests} "
-                        f"Windows={result} Linux={response}")
+                        f"Windows={result} Linux={response} cumulative_server_effects={effects}")
+        require(effects == 5, "Unexpected cumulative effect count after fresh processes")
     require(read_line(peer, "Guest result") == "complete" and peer.wait(timeout=15) == 0,
             "Incomplete guest exchange")
-    receipt("18 trials, 36 distinct incarnations and pins, both role assignments verified")
+    require(len(seen) == 4 * len(CASES) * 2, "Incomplete fresh identity inventory")
+    receipt("20 trials, 40 distinct incarnations and pins, both role assignments verified")
 
 
 def probe(name):
@@ -395,6 +503,9 @@ def probe(name):
         fingerprint = hashlib.sha256(uuid.UUID(boot).bytes).hexdigest()[:16]
         receipt(f"Linux kernel={kernel} boot_label={fingerprint} pid={pid} distinct_private_link=true")
         isolate_guest(name, host, guest, prefix)
+        # Check the guest facility before exchanging any SDK descriptors.
+        tc(name, "qdisc", "show", "dev", "eth0")
+        receipt("guest partition backend=tc-flower (read-only probe)")
         windows_sessions(peer, name, host, guest, prefix)
 
 
@@ -411,7 +522,7 @@ def main():
                 "Untrusted PR")
     else:
         require(env.get("GITHUB_EVENT_NAME") == "push" and env.get("GITHUB_REF") == "refs/heads/main"
-                and event["head_commit"]["message"].startswith("Task 114 — Two-host operation")
+                and event["head_commit"]["message"].startswith("Task 115 — Interruption and recovery")
                 and not event["forced"], "Unexpected push")
     revision = run("Git revision", "git", "rev-parse", "HEAD").decode("ascii")
     require(revision == env["GITHUB_SHA"], "Unexpected checkout")
@@ -423,7 +534,7 @@ def main():
         cleanup.callback(guest_path().unlink)
         trial(revision)
     require(not guest_path().exists(), "Residual guest executable")
-    receipt("Task 114 SDK qualification passed")
+    receipt("Task 115 SDK qualification passed")
 
 
 def trial(revision):
@@ -434,9 +545,9 @@ def trial(revision):
     run("WSL runtime", "wsl.exe", "--version")
     config = Path.home() / ".wslconfig"
     require(not distributions() and not os.path.lexists(config), "Existing WSL state")
-    name = "ue114-" + uuid.uuid4().hex
+    name = "ue115-" + uuid.uuid4().hex
     with ExitStack() as cleanup:
-        temporary = tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="ue114-")
+        temporary = tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="ue115-")
         root = Path(temporary.name)
 
         def remove_files():

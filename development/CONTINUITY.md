@@ -146,7 +146,11 @@ The [Task 114 decisions](decisions/114-two-host-operation.md) cover
 the optional SDK example, in-memory credentials and the hosted test pair.
 Check [issue 161](https://github.com/GProcess/universal-engine/issues/161)
 and the actual PR for current evidence. Installed repetitions remain
-in Task 117. Keep 1.2.0 until a separate version decision.
+in Task 117. [Task 114 closed](https://github.com/GProcess/universal-engine/pull/162#issuecomment-8236437329)
+at `eff496912618606c1fdc119dd8967ef1dcbbe29a`.
+The maintainer approved [IR-115-Q01 A](https://github.com/GProcess/universal-engine/issues/163#issuecomment-8236884635)
+for Task 115. See the [interruption and recovery scope](decisions/115-interruption-recovery.md)
+and actual PR for qualification. Keep 1.2.0 until a separate version decision.
 
 ## Next material decision
 

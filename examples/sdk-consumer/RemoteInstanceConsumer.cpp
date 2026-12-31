@@ -143,7 +143,9 @@ namespace
     bool LabScenario(std::string_view name)
     {
         return name == "good" || name == "wrong-pin" || name == "wrong-trust" || name == "stale" ||
-               name == "version" || name == "no-grant" || name == "revoked" || name == "quota";
+               name == "version" || name == "no-grant" || name == "revoked" || name == "quota" ||
+               name == "invocation-denial" || name == "disconnect" || name == "cancel" ||
+               name == "partition" || name == "restart" || name == "idle";
     }
 
     // Only the qualification harness establishes trust through an isolated,
@@ -307,11 +309,46 @@ namespace
                                                  EInformationPresence::Required))}));
     }
 
+    // Test-owned markers cross the controller boundary, never the remote data path.
+    void PublishMarker(const fs::path& path, std::string_view value)
+    {
+        auto temporary = path;
+        temporary += ".tmp";
+        Check(!fs::exists(path) && !fs::exists(temporary));
+        std::ofstream output{temporary, std::ios::binary};
+        output << value;
+        output.close();
+        Check(output);
+        fs::rename(temporary, path);
+    }
+
+    void WaitForRelease(const fs::path& directory, execution::Deadline deadline)
+    {
+        PublishMarker(directory / "ready", "ready\n");
+        const auto release = directory / "release";
+        while (!fs::exists(release))
+        {
+            Check(execution::MonotonicClock::now() < deadline);
+            std::this_thread::sleep_for(std::chrono::milliseconds{2});
+        }
+        std::ifstream input{release, std::ios::binary};
+        const std::string value{std::istreambuf_iterator<char>{input},
+                                std::istreambuf_iterator<char>{}};
+        Check(value == "go\n" && execution::MonotonicClock::now() < deadline);
+    }
+
+    struct SRestartEffect
+    {
+        fs::path Marker;
+        execution::Deadline Deadline;
+    };
+
     struct STarget
     {
         std::size_t* Calls;
         std::stop_source* Stop = nullptr;
         const SIntegratedEffect* Integrated = nullptr;
+        const SRestartEffect* Restart = nullptr;
     };
 
     TResult<void> CheckTarget(const STarget& target)
@@ -330,6 +367,14 @@ namespace
         else
 #endif
             output = input + 1;
+        if (target.Restart)
+        {
+            Check(*target.Calls == 1 && output == 42);
+            PublishMarker(target.Restart->Marker, "effect=1\n");
+            // The controller must terminate this test process before a reply.
+            std::this_thread::sleep_until(target.Restart->Deadline);
+            Check(false);
+        }
         if (target.Stop)
             target.Stop->request_stop();
         return {};
@@ -399,12 +444,13 @@ namespace
         std::array<SEffectBinding, 1> Mappings;
         EffectBindings Effects;
 
-        explicit SFixture(bool disconnect, const SIntegratedEffect* integrated = nullptr)
+        explicit SFixture(bool disconnect, const SIntegratedEffect* integrated = nullptr,
+                          const SRestartEffect* restart = nullptr)
             : Operation(Take(ProtectedOperation::Create<STarget, std::uint64_t, std::uint64_t,
                                                         &CheckTarget, &Execute>(
                   Declarations, Declarations.Properties()[0],
                   Value::Make<STarget>(
-                      STarget{&Calls, disconnect ? &Stop : nullptr, integrated})))),
+                      STarget{&Calls, disconnect ? &Stop : nullptr, integrated, restart})))),
               Requirements{std::cref(Declarations.Properties()[1])},
               Mappings{SEffectBinding{std::ref(Operation), Requirements}},
               Effects(Take(EffectBindings::Create(Contribution, Mappings)))
@@ -515,7 +561,9 @@ namespace
         if (lab)
         {
             Check(server ? publication.Port == 0 : publication.Port >= 1024);
-            deadline = Deadline();
+            deadline = scenario == "partition" || scenario == "restart"
+                           ? execution::MonotonicClock::now() + std::chrono::seconds{30}
+                           : Deadline();
         }
         address.Port = publication.Port;
         auto peer = publication.Identity;
@@ -543,7 +591,9 @@ namespace
             scenario == "expiry"
                 ? std::min(deadline, execution::MonotonicClock::now() + std::chrono::seconds{2})
                 : deadline};
-        SFixture fixture{scenario == "disconnect", integrated && server ? &effect : nullptr};
+        const SRestartEffect restart{directory / "effect", deadline};
+        SFixture fixture{scenario == "disconnect", integrated && server ? &effect : nullptr,
+                         server && scenario == "restart" ? &restart : nullptr};
 
         const auto report = [&](std::string_view outcome)
         {
@@ -624,6 +674,12 @@ namespace
         }
         auto session = Take(std::move(opened));
         Check(session->IsActive());
+        if (scenario == "partition")
+        {
+            Check(lab);
+            WaitForRelease(directory, deadline);
+        }
+        std::string_view partitionOutcome;
         if (server)
         {
             auto authority =
@@ -650,6 +706,18 @@ namespace
             else if (scenario == "disconnect")
                 Check(!first && first.error().Outcome == EOutcome::Indeterminate &&
                       fixture.Calls == 1);
+            else if (scenario == "cancel" || scenario == "idle" || scenario == "partition")
+            {
+                Check(!first && first.error().Outcome == EOutcome::NotDispatched &&
+                      fixture.Calls == 0);
+                if (scenario == "partition")
+                {
+                    Check(first.error().Error == std::errc::timed_out);
+                    partitionOutcome = "not-dispatched";
+                }
+            }
+            else if (scenario == "restart")
+                Check(false); // The controller must have terminated the server.
             else if (scenario == "malformed" || scenario == "expiry")
                 Check(!first && first.error().Outcome == EOutcome::NotDispatched &&
                       fixture.Calls == 0);
@@ -690,14 +758,33 @@ namespace
                 gate.Entered = nullptr;
                 gate.Proceed = nullptr;
             }
+            else if (scenario == "idle")
+            {
+                // Fresh authentication is not an implicit request or a replay.
+            }
             else
             {
-                const auto result = session->Invoke(fixture.Binding, 41, policy);
+                std::stop_source cancellation;
+                if (scenario == "cancel")
+                    cancellation.request_stop();
+                const auto result =
+                    session->Invoke(fixture.Binding, 41, policy, cancellation.get_token());
                 if (scenario == "no-grant" || scenario == "invocation-denial" ||
                     scenario == "expiry")
                     Check(!result && result.error().Outcome == EOutcome::NotDispatched);
-                else if (scenario == "revoked" || scenario == "disconnect")
+                else if (scenario == "revoked" || scenario == "disconnect" || scenario == "restart")
                     Check(!result && result.error().Outcome == EOutcome::Indeterminate);
+                else if (scenario == "cancel")
+                    Check(!result && result.error().Outcome == EOutcome::NotDispatched &&
+                          result.error().Error == std::errc::operation_canceled);
+                else if (scenario == "partition")
+                {
+                    Check(!result && (result.error().Outcome == EOutcome::NotDispatched ||
+                                      result.error().Outcome == EOutcome::Indeterminate));
+                    partitionOutcome = result.error().Outcome == EOutcome::NotDispatched
+                                           ? "not-dispatched"
+                                           : "indeterminate";
+                }
                 else
                 {
                     Check(result && *result == 42);
@@ -712,14 +799,23 @@ namespace
         }
         Check(session->Close());
         Check(!session->IsActive());
-        if (scenario == "revoked")
+        if (scenario == "revoked" || scenario == "disconnect" || scenario == "restart")
             report("indeterminate");
-        else if (scenario == "no-grant")
+        else if (scenario == "no-grant" || scenario == "invocation-denial" || scenario == "cancel")
             report("not-dispatched");
+        else if (scenario == "idle")
+            report("idle-no-request");
+        else if (scenario == "partition")
+        {
+            Check(!partitionOutcome.empty());
+            report(partitionOutcome);
+        }
         else if (scenario == "quota")
             report("confirmed-42-twice-then-refused");
-        else
+        else if (scenario == "good")
             report("confirmed-42");
+        else
+            Check(!lab);
         if (integrated && server)
         {
             if (fixture.Calls == 0)
