@@ -145,7 +145,8 @@ namespace
         return name == "good" || name == "wrong-pin" || name == "wrong-trust" || name == "stale" ||
                name == "version" || name == "no-grant" || name == "revoked" || name == "quota" ||
                name == "invocation-denial" || name == "disconnect" || name == "cancel" ||
-               name == "partition" || name == "restart" || name == "idle";
+               name == "partition" || name == "restart" || name == "idle" ||
+               name == "measure-good" || name == "measure-idle";
     }
 
     // Only the qualification harness establishes trust through an isolated,
@@ -532,6 +533,9 @@ namespace
               const fs::path& producer, std::optional<SAddress> lab = {})
     {
         auto deadline = Deadline();
+        const bool measured = scenario == "measure-good" || scenario == "measure-idle";
+        if (measured)
+            scenario.remove_prefix(std::string_view{"measure-"}.size());
         const bool integrated = scenario.starts_with("integrated-");
         Check(integrated == !producer.empty());
         if (integrated)
@@ -597,7 +601,7 @@ namespace
 
         const auto report = [&](std::string_view outcome)
         {
-            if (lab)
+            if (lab || measured)
                 std::cout << (server ? "server " : "client ") << scenario << ' ' << outcome
                           << " effects=" << fixture.Calls << '\n';
         };
@@ -623,6 +627,9 @@ namespace
                         });
             return;
         }
+        // Only the client measures elapsed time. Never subtract clocks on different peers.
+        using Clock = execution::MonotonicClock;
+        const auto start = measured ? Clock::now() : Clock::time_point{};
         auto connected = server ? listener->Accept(credentials, deadline) : connect();
         if (!connected && (scenario == "wrong-pin" || scenario == "wrong-trust"))
         {
@@ -633,6 +640,7 @@ namespace
             report("tls-refused");
             return;
         }
+        const auto transport = measured ? Clock::now() : Clock::time_point{};
         auto endpoint = Take(std::move(connected));
         if (server)
         {
@@ -674,6 +682,7 @@ namespace
         }
         auto session = Take(std::move(opened));
         Check(session->IsActive());
+        const auto negotiated = measured ? Clock::now() : Clock::time_point{};
         if (scenario == "partition")
         {
             Check(lab);
@@ -797,8 +806,17 @@ namespace
             }
             Check(fixture.Calls == 0); // All effects execute in the other instance.
         }
+        const auto finished = measured ? Clock::now() : Clock::time_point{};
         Check(session->Close());
         Check(!session->IsActive());
+        if (measured && !server)
+        {
+            const auto closed = Clock::now();
+            const auto ns = [](Clock::duration value)
+            { return std::chrono::duration_cast<std::chrono::nanoseconds>(value).count(); };
+            std::cout << ns(transport - start) << ' ' << ns(negotiated - transport) << ' '
+                      << ns(finished - negotiated) << ' ' << ns(closed - finished) << ' ';
+        }
         if (scenario == "revoked" || scenario == "disconnect" || scenario == "restart")
             report("indeterminate");
         else if (scenario == "no-grant" || scenario == "invocation-denial" || scenario == "cancel")

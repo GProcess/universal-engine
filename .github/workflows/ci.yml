@@ -128,7 +128,7 @@ jobs:
 
           cmake --preset "${{ env.UE_PRESET }}" `
             -DCMAKE_CXX_COMPILER=cl `
-            -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -DUE_BUILD_REMOTE_INTERACTION=ON `
+            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION:BOOL=OFF -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -DUE_BUILD_REMOTE_INTERACTION=ON `
             -DUE_WARNINGS_AS_ERRORS=ON
 
           cmake --build --preset "${{ env.UE_PRESET }}"
@@ -143,24 +143,24 @@ jobs:
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/task-115-interruption-recovery') ||
+            github.head_ref == 'dev/task-116-security-resources') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 115 — Interruption and recovery')))
+            startsWith(github.event.head_commit.message, 'Task 116 — Security and resources')))
         env:
           GH_TOKEN: ${{ github.token }}
           UE_GUEST_ID: ${{ needs.gcc-release.outputs.guest_id }}
           UE_GUEST_DIGEST: ${{ needs.gcc-release.outputs.guest_digest }}
         run: python -B .github/scripts/probe_two_hosts.py fetch
 
-      - name: Qualify protected Windows and Linux SDK sessions
+      - name: Measure protected Windows and Linux SDK sessions
         if: >-
           env.UE_PRESET == 'release' &&
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/task-115-interruption-recovery') ||
+            github.head_ref == 'dev/task-116-security-resources') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 115 — Interruption and recovery')))
+            startsWith(github.event.head_commit.message, 'Task 116 — Security and resources')))
         timeout-minutes: 14
         run: python -I -B .github/scripts/probe_two_hosts.py trial
 
@@ -183,8 +183,12 @@ jobs:
           if-no-files-found: error
 
       - name: Measure host process costs
+        timeout-minutes: 6
         if: env.UE_PRESET == 'release'
-        run: python .github/scripts/host_process_probe.py build/Windows/release
+        run: |
+          python .github/scripts/host_process_probe.py build/Windows/release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B .github/scripts/measure_residency.py build/Windows/release
 
   msvc-release:
     name: Windows / MSVC / release
@@ -242,7 +246,7 @@ jobs:
 
           cmake --preset "${{ env.UE_PRESET }}" \
             -DCMAKE_CXX_COMPILER="$cxx" \
-            -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -DUE_BUILD_REMOTE_INTERACTION=ON \
+            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION:BOOL=OFF -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" -DUE_BUILD_REMOTE_INTERACTION=ON \
             -DUE_WARNINGS_AS_ERRORS=ON
 
       - name: Build
@@ -274,9 +278,9 @@ jobs:
           github.repository == 'GProcess/universal-engine' &&
           ((github.event_name == 'pull_request' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.head_ref == 'dev/task-115-interruption-recovery') ||
+            github.head_ref == 'dev/task-116-security-resources') ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-            startsWith(github.event.head_commit.message, 'Task 115 — Interruption and recovery')))
+            startsWith(github.event.head_commit.message, 'Task 116 — Security and resources')))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: two-host-linux-${{ github.run_attempt }}
@@ -307,8 +311,11 @@ jobs:
           if-no-files-found: error
 
       - name: Measure host process costs
+        timeout-minutes: 6
         if: env.UE_PRESET == 'release'
-        run: python3 .github/scripts/host_process_probe.py build/Linux/release
+        run: |
+          python3 .github/scripts/host_process_probe.py build/Linux/release
+          python3 -B .github/scripts/measure_residency.py build/Linux/release
 
   gcc-release:
     name: Linux / gcc / release

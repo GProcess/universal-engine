@@ -1,8 +1,10 @@
 #include "../app/host/CheckpointRecord.hpp"
 
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iostream>
 #include <source_location>
 #include <string_view>
 
@@ -71,6 +73,47 @@ namespace
         in.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         Check(in.good() && in.peek() == std::char_traits<char>::eof());
         return bytes;
+    }
+
+    // One observer, one synchronous operation, no logging inside the measured intervals.
+    using Clock = std::chrono::steady_clock;
+    std::array<Clock::time_point, 9> Marks{};
+    std::size_t Seen = 0;
+
+    bool Observe(Boundary point)
+    {
+        if (Seen >= Marks.size() || static_cast<std::size_t>(point) != Seen)
+            return false;
+        Marks[Seen++] = Clock::now();
+        return true;
+    }
+
+    void MeasureProgress()
+    {
+        Check(fs::is_empty(Directory));
+        Check(RunCheckpoint(Action::Initialize, Directory).has_value());
+        const auto ns = [](Clock::duration value)
+        { return std::chrono::duration_cast<std::chrono::nanoseconds>(value).count(); };
+        for (std::uint32_t generation = 1; generation <= CheckCount; ++generation)
+        {
+            Seen = 0;
+            const auto start = Clock::now();
+            const auto result = RunCheckpoint(Action::Resume, Directory, generation, Observe);
+            const auto saved = Clock::now();
+            Check(result && result->Next == generation && Seen == Marks.size());
+            const auto begin = Clock::now();
+            const auto bytes = Encode(*result);
+            const auto encoded = Clock::now();
+            Check(bytes == Load());
+            const auto recover = Clock::now();
+            const auto restored = RunCheckpoint(Action::Inspect, Directory);
+            const auto end = Clock::now();
+            Check(restored && restored->Generation == generation + 1 && Encode(*restored) == bytes);
+            std::cout << ns(saved - start) << ' ' << ns(encoded - begin);
+            for (std::size_t i = 1; i < Seen; ++i)
+                std::cout << ' ' << ns(Marks[i] - Marks[i - 1]);
+            std::cout << ' ' << ns(end - recover) << '\n';
+        }
     }
 
     void RefuseAll()
@@ -192,6 +235,11 @@ int main(int argc, char* argv[])
     if (argc == 3)
     {
         const std::string_view index{argv[2]};
+        if (index == "measure")
+        {
+            MeasureProgress();
+            return 0;
+        }
         Check(index.size() == 1 && index[0] >= '0' && index[0] <= '8');
         Fault = static_cast<Boundary>(index[0] - '0');
         Crash = true;
