@@ -1,5 +1,20 @@
 # Development workflow changelog
 
+## 2026-12-31 — Installed operational migration qualification
+
+- [IM-117-01 A and IM-117-Q01 A](https://github.com/GProcess/universal-engine/issues/168#issuecomment-8254249883):
+  add published v1.2.0 migration and compatibility checks, actual
+  extracted Runtime supervision and local control, and the private
+  two-host recovery scenario using existing extracted SDK consumers.
+- The Windows Distribution consumers depend on the GCC consumer group
+  so the installed SDK trial can verify the exact same-attempt Linux
+  executable and producer receipt. Keep the existing job identities
+  and aggregate qualification gates. Scope the additional trial and
+  longer SDK watchdog to Task 117; the scheduling dependency applies
+  to the existing matrix. No repeated native compilation for that trial.
+- Keep the existing full coverage and original package audit; no
+  protection, release or evidence-reuse policy change.
+
 ## 2026-12-30 — Opt-in development qualification candidate
 
 - [OPT-A–OPT-D, issue #157](https://github.com/GProcess/universal-engine/issues/157):

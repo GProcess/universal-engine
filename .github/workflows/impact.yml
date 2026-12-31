@@ -33,6 +33,7 @@ jobs:
           python3 -B .github/scripts/test_windows_distribution.py
           python3 -B .github/scripts/test_benchmark_shards.py
           python3 -B .github/scripts/test_linux_distribution.py
+          python3 -B .github/scripts/test_installed_migration.py
           python3 -B .github/scripts/test_development_preflight.py
           python3 -B .github/scripts/test_openssl_shared.py
           python3 -B .github/scripts/test_development_cache.py

@@ -161,7 +161,14 @@ and [Task 115 closure](https://github.com/GProcess/universal-engine/pull/164#iss
 at `64a7446fb097a86ecadba4394261782b193f25c7`.
 The maintainer approved [SR-116-Q01 A](https://github.com/GProcess/universal-engine/issues/165#issuecomment-8251196000)
 for [Task 116](decisions/116-security-resources.md) measurements only.
-Check the actual PR and receipts. Keep 1.2.0 until a separate version decision.
+[Task 116 qualified and closed](https://github.com/GProcess/universal-engine/pull/166#issuecomment-8254099178)
+at `eedff1470ee8ceaa47ab8022704a06b676a32c70`.
+[SEC-STRATEGY C qualification and closure](https://github.com/GProcess/universal-engine/pull/167#issuecomment-8254154335)
+followed at `950cd910ca3f3fc64a8f84012f0a6b9e0545fca6`.
+The maintainer approved [IM-117-01 A and IM-117-Q01 A](https://github.com/GProcess/universal-engine/issues/168#issuecomment-8254249883)
+for [Task 117](decisions/117-installation-migration.md). Check its actual PR
+and qualification receipts before closing. Keep 1.2.0 until a separate
+version decision.
 
 ## Next material decision
 

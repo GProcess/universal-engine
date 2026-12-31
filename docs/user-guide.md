@@ -126,6 +126,35 @@ artifacts or trust conditions, including on rollback. Follow the
 [removal instructions](distribution-compatibility.md#10-upgrade-removal-and-support)
 to preserve user data.
 
+### Explicit upgrade and rollback
+
+1. Stop the foreground owner and observe its termination, not merely a
+   drain or stop acknowledgement. If a service was explicitly registered,
+   stop it through its supervisor and remove only that registration before
+   selecting a different protected executable.
+2. Keep the old prefix unchanged. Verify and extract the new archive
+   beside it. Check the build revision as well as the version, because
+   development revisions can share a version. Run the first-run and
+   optional host checks from the selected prefix.
+3. Keep the private checkpoint directory outside both installations.
+   Inspect its confirmed generation without advancing it. Select the
+   compatible host explicitly and resume only the expected generation.
+   Do not send checkpoint commands or state to an older host that does not
+   support the checkpoint feature.
+4. To roll back, stop the selected owner, verify the previous executable
+   and explicitly select it. Keep retained state untouched. A later
+   compatible host may inspect it and resume after independent confirmation
+   of the expected generation. Never restore grants, live sessions or
+   an uncertain remote invocation from that state.
+5. Remove only the stopped installation's files. Keep the checkpoint
+   directory and reviewed operator configuration unless their removal is
+   separately intended.
+
+The originally published v1.2.0 predates the M11 checkpoint feature.
+A successful rollback to that executable does not imply checkpoint
+compatibility. Never promote an abandoned stage or repair invalid state
+automatically.
+
 ## Prebuilt capacity deployment
 
 Only a capacity-enabled Complete archive contains this optional feature.
