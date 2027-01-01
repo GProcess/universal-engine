@@ -4,19 +4,12 @@
 #include "ToolNativeAdmission.hpp"
 #include "ToolRecoverySlot.hpp"
 #include "ToolCompletion.hpp"
+#include <ue/development/ToolResult.hpp>
 
 #if defined(__linux__)
 namespace ue::development::detail
 {
-    enum class ELinuxToolStop
-    {
-        None,
-        Requested,
-        Deadline,
-        OutputLimit,
-        Failure,
-        Abandoned
-    };
+    using ELinuxToolStop = EToolStopCause;
 
     namespace linux_tool
     {

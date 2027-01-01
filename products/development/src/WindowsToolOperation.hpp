@@ -3,20 +3,13 @@
 #include "ToolNativeAdmission.hpp"
 #include "ToolRecoverySlot.hpp"
 #include "ToolCompletion.hpp"
+#include <ue/development/ToolResult.hpp>
 #include "WindowsToolJob.hpp"
 
 #if defined(_WIN32)
 namespace ue::development::detail
 {
-    enum class EWindowsToolStop
-    {
-        None,
-        Requested,
-        Deadline,
-        OutputLimit,
-        Failure,
-        Abandoned
-    };
+    using EWindowsToolStop = EToolStopCause;
 
     // Internal native resources. No handle export outside the supervisor.
     class WindowsToolHandle final

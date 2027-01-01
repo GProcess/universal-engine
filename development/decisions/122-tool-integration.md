@@ -602,3 +602,40 @@ inventory. Windows changes are uncompiled here. Positive native
 Linux supervision, Windows qualification, explicit host servicing
 and shutdown, typed public API, resource evidence and full integration
 remain open. M12-E04 remains open.
+
+### Portable collected result
+
+Added the first installed tool-result types in ToolResult.hpp: common
+stop cause, owned binary stream prefixes, observed counts, truncation,
+incomplete capture, native exit code or signal, error categories,
+possible effects and cleanup expiry. A collected result does not imply
+successful execution. Linux EOF on the setup-status pipe is not proof
+of successful exec. No native handle or vendor type is exposed.
+
+The internal CollectToolResult adapter refuses missing or unfinished
+operations, copies both streams and the receipt before releasing native
+ownership, and translates allocation/length failures without consuming
+the lease. Both platform stop enums use the same result enum. This is
+the result contract only: no installed public launch/operation facade
+has been connected. A full allocation-failure control and native
+collection integration are still required.
+
+ToolCollectionTests passed standalone GCC 14.2 C++23 Release
+(-O2 -DNDEBUG) and ASan/UBSan (-O1 -g, no recovery), with all previous
+strict warning flags. The simulated operation checks premature refusal,
+owned binary prefix, separate truncation/incompleteness, signal, errors,
+possible effects, cleanup expiry, and one-time collection. The Linux
+operation source also compiled as a Release object with the shared enum.
+Exact tested blobs:
+
+- ToolResult.hpp: `9ec6b99c25ae461eef6333e87e17d1f0d32ab13f`
+- ToolCollection.hpp: `c8c758b517000451ed0c74d83f78d8a6aff790bd`
+- ToolCollectionTests.cpp: `464766baf4608387e3ac9817dad0a57c39be6c5b`
+- LinuxToolOperation.hpp: `d90c9eb0731daffde90803f1d9ca00a8a075d171`
+
+Added the header to the explicit Development installation inventory
+and the fixture to the configured test inventory. Installed consumers,
+Windows, positive native Linux execution and full qualification have
+not run. Next: connect the collection adapter to a public move-only
+operation and explicit host recovery/servicing contract, with native
+and installed consumer tests. M12-E04 remains open.
