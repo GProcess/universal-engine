@@ -47,6 +47,10 @@ $developmentTargets = @("ue_development_tests", "ue_workspace_tests", "ue_tool_o
 $developmentNames = @("ue.development.project", "ue.development.workspace",
     "ue.development.tool_output", "ue.development.tool_request", "ue.development.tool_admission",
     "ue.development.workspace_tool", "ue.development.native_tool", "ue.development.tool_evidence")
+if ($IsWindows) {
+    $developmentTargets += "ue_windows_tool_job_tests"
+    $developmentNames += "ue.development.windows_tool_job"
+}
 $allTargets = $toolkitTargets + $developmentTargets
 $allNames = $toolkitNames + $developmentNames
 foreach ($configuration in @("Debug", "Release")) {

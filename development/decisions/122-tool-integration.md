@@ -341,3 +341,34 @@ be applied to changed provider source without review and affected tests.
 The remaining supervisor, recovery, installed public API, installed
 consumer evidence, paired resource measurements and full integration
 gates remain open.
+
+### Windows private job owner
+
+Added the internal WindowsToolJob for the trusted Development profile,
+separate from the existing LPAC job and direct-child ExternalProcess.
+It creates an unnamed, non-inheritable job with the approved positive
+active-process limit and kill-on-last-handle-close; breakaway flags are
+not enabled. It queries actual limits, exposes only internal creation
+attribute binding (PROC_THREAD_ATTRIBUTE_JOB_LIST), verifies the initial
+process handle is a live member of the private job, and distinguishes
+termination requests from observed active-process count. It rejects
+reuse of a job that has previously owned processes. The caller must
+keep the owner stationary while the creation attribute list borrows
+its handle, and must create suspended without breakaway and verify
+membership before resuming. No late-assignment or weaker fallback.
+
+The Windows-only CTest fixture independently creates a suspended copy
+of its own test binary in the private job, checks membership and
+termination/empty accounting, and never resumes that process. The
+fixture is included in the exact Windows optional-product matrix.
+It does not exercise descendants, output pipes, running tool code,
+process limit enforcement under attempted child creation, or host
+recovery. Those remain required. Native Windows compilation and test
+execution have not occurred; the local checkout is unavailable and
+there is no Windows toolchain here.
+
+The next increment must establish preallocated recovery ownership,
+then integrate atomic supervised creation with final native admission,
+explicit arguments/environment and streams. The job owner's destructor
+alone is not the approved recovery contract. No production launch is
+connected, and M12-E04 remains open.
