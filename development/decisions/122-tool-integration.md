@@ -691,3 +691,31 @@ execution or full integration evidence is asserted. Public positive
 operation/recovery, allocation-failure coverage, deadline/cancellation,
 host shutdown and resource measurements remain required. M12-E04
 remains open.
+
+### Public contract reference and collection allocation failures
+
+Added the [tool integration reference](../../docs/tool-integration.md)
+and updated the continuity checkpoint to describe the actual branch.
+The reference distinguishes the candidate from a published or qualified
+release and documents the host's servicing, lifetime and platform
+prerequisites, the separate wait outcomes and untrusted result bytes.
+
+The existing collection fixture now optionally uses the established
+AllocationTracking failure injector. The two actual allocations for
+nonempty retained prefixes are individually failed. Each failure maps
+to not_enough_memory, balances temporary allocation/deallocation and
+preserves the original lease and both stream counts; the subsequent
+collection succeeds. The test uses simulated completed native state,
+not live process cleanup. The failure-injection executable is included
+in the existing Release allocation qualification lane rather than
+overriding allocation in the sanitizer matrix.
+
+Exact local GNU 14.2 C++23 Release (-O2 -DNDEBUG, strict warnings as
+errors) normal and failure-injection runs both passed. The tracker
+blobs matched the unchanged repository:
+`d87b333f48f51f198678ed82d93f793ede8cb35f` (header),
+`829286d752b055b92a787d3136bde77c954a8c79` (source).
+The changed fixture blob is
+`5b01f89ea6f96cf154a01bfa7a80e0083a8cef59`.
+No configured build, native operation allocation coverage or installed
+consumer execution is claimed. M12-E04 remains open.

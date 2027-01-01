@@ -5,6 +5,10 @@
 #include <array>
 #include <cstdlib>
 
+#if defined(UE_ALLOCATION_FAILURE_INJECTION)
+#include "AllocationTracking.hpp"
+#endif
+
 namespace
 {
     using namespace ue::development;
@@ -59,6 +63,28 @@ int main()
     const auto pending = CollectToolResult(*lease);
     bool ok = !pending && pending.error() == std::errc::device_or_resource_busy && slot.Occupied();
     lease->Get()->Complete = true;
+#if defined(UE_ALLOCATION_FAILURE_INJECTION)
+    // The two nonempty retained prefixes each allocate. Fail each actual
+    // allocation and require the original completed lease to survive.
+    const auto* original = lease->Get();
+    for (std::uint64_t attempt = 1; attempt <= 2; ++attempt)
+    {
+        ue::benchmarks::SAllocationStats failure{};
+        failure.FailOnAttempt = attempt;
+        {
+            const ue::benchmarks::AllocationScope scope{failure};
+            const auto failed = CollectToolResult(*lease);
+            ok &= !failed && failed.error() == std::errc::not_enough_memory;
+        }
+        ok &= failure.Attempts == attempt && failure.InjectedFailures == 1 &&
+              failure.Allocations == failure.Deallocations && slot.Occupied() &&
+              lease->Get() == original;
+        if (!lease->Get())
+            return EXIT_FAILURE;
+        ok &= lease->Get()->Out.Capture.Observed() == 3 &&
+              lease->Get()->Err.Capture.Observed() == 1;
+    }
+#endif
     const auto result = CollectToolResult(*lease);
     ok &= result && !slot.Occupied() && !lease->Get() && !result->ExitCode &&
           result->Signal == 9 && result->MayHaveRun && result->CleanupExpired &&
