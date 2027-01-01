@@ -764,3 +764,21 @@ PR, not for integration. Positive Linux supervision and migration
 prevention, native failure/cleanup evidence and full qualification
 remain mandatory and outstanding. No release, merge, or M12-E04
 closure is authorized by opening the qualification PR.
+
+### First integrated qualification correction
+
+Draft PR 178 at `98ab2bb40a40a322f266b140e97985fe4a1dd9ab`, test merge
+`1cda1de27c175efe2a0e78bf89a08822b1279887`, failed the common
+impact-policy job in all six workflows. The
+[Optional products impact log](https://github.com/GProcess/universal-engine/actions/runs/53197284031/job/164736097382)
+shows 47 impact and 40 reuse-policy tests passed, then
+CurrentTreeTests.test_exact_package_manifest rejected the installed
+tool integration guide's relative link to the non-distributed decision
+record. The remaining native jobs did not qualify this candidate.
+
+Changed only that documentation link to the exact public candidate
+revision; development records remain outside installed product
+documentation. No audit exception, impact-policy change or packaging
+expansion. Requalify the corrected candidate before drawing conclusions
+about native compilation, execution or distributions. M12-E04 remains
+open.

@@ -1,6 +1,6 @@
 # Development tool integration
 
-[Roadmap](roadmap.md) · [Approved decisions and in-flight evidence](../development/decisions/122-tool-integration.md)
+[Roadmap](roadmap.md) · [Approved decisions and in-flight evidence](https://github.com/GProcess/universal-engine/blob/98ab2bb40a40a322f266b140e97985fe4a1dd9ab/development/decisions/122-tool-integration.md)
 
 This contract belongs to the optional Universal Development SDK. It
 describes the Task 122 candidate, not an assertion that the currently
