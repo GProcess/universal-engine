@@ -141,6 +141,58 @@ if ($IsWindows) {
 }
 cmake -S . -B $sanitized -G Ninja @common -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON -DUE_BUILD_TOOLKIT=ON -DUE_BUILD_DEVELOPMENT=ON "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto @sanFlags
 cmake --build $sanitized --target @allTargets --parallel 2 --verbose
+if ($IsWindows) {
+    # The supervised child receives no ambient PATH. Keep it instrumented
+    # and provision the exact selected compiler's dynamic ASan runtime
+    # beside the fixture in this disposable, non-installed build only.
+    $compiler = (Get-Command cl.exe -CommandType Application -ErrorAction Stop).Source
+    $compilerBin = Split-Path -Parent $compiler
+    $runtimeName = "clang_rt.asan_dynamic-x86_64.dll"
+    $runtime = Join-Path $compilerBin $runtimeName
+    $fixture = Join-Path $sanitized "ue_windows_tool_operation_tests.exe"
+    $imports = @(& (Join-Path $compilerBin "dumpbin.exe") /DEPENDENTS $fixture)
+    if (@($imports | Where-Object { $_ -match '^\s*clang_rt\.asan_dynamic-x86_64\.dll\s*
+# Negative configuration controls, with exact diagnostic checks.
+function Require-ConfigureRefusal([string]$reason, [string[]]$arguments) {
+    $PSNativeCommandUseErrorActionPreference = $false
+    $output = @(& cmake @arguments 2>&1 | ForEach-Object { $_.ToString() })
+    $status = $LASTEXITCODE
+    $output | Write-Output
+    if ($status -eq 0 -or (($output -join " ") -notmatch $reason)) {
+        throw "Missing expected configuration refusal: $reason"
+    }
+}
+$invalidJson = Join-Path $work "invalid.json.hpp"
+Set-Content -LiteralPath $invalidJson -Value "not the pinned dependency"
+$badJson = @("-S", ".", "-B", (Join-Path $work "bad-json"), "-G", "Ninja") + $common +
+    @("-DBUILD_TESTING=OFF", "-DUE_BUILD_DEVELOPMENT=ON", "-DUE_DEVELOPMENT_JSON_HEADER=$invalidJson")
+Require-ConfigureRefusal "Unapproved Development JSON header" $badJson
+if ($IsLinux) {
+    $badCrypto = @("-S", ".", "-B", (Join-Path $work "bad-crypto"), "-G", "Ninja") + $common +
+        @("-DBUILD_TESTING=OFF", "-DUE_BUILD_TOOLKIT=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE")
+    Require-ConfigureRefusal "CMAKE_DISABLE_FIND_PACKAGE_OpenSSL" $badCrypto
+    $badDevelopmentCrypto = @("-S", ".", "-B", (Join-Path $work "bad-development-crypto"), "-G", "Ninja") + $common +
+        @("-DBUILD_TESTING=OFF", "-DUE_BUILD_DEVELOPMENT=ON", "-DUE_DEVELOPMENT_JSON_HEADER=$json",
+            "-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE")
+    Require-ConfigureRefusal "CMAKE_DISABLE_FIND_PACKAGE_OpenSSL" $badDevelopmentCrypto
+}
+if (git status --porcelain) { throw "Qualification modified the checkout." }
+ }).Count -ne 1 -or
+        -not (Test-Path -LiteralPath $runtime -PathType Leaf)) {
+        throw "Expected the selected MSVC x64 dynamic ASan runtime."
+    }
+    $stagedRuntime = Join-Path $sanitized $runtimeName
+    if (Test-Path -LiteralPath $stagedRuntime) {
+        throw "Unexpected preexisting ASan runtime in fresh build."
+    }
+    Copy-Item -LiteralPath $runtime -Destination $stagedRuntime
+    $expectedDigest = (Get-FileHash -LiteralPath $runtime -Algorithm SHA256).Hash
+    $stagedDigest = (Get-FileHash -LiteralPath $stagedRuntime -Algorithm SHA256).Hash
+    if ($stagedDigest -ne $expectedDigest) {
+        throw "Staged ASan runtime bytes differ from selected compiler runtime."
+    }
+    Write-Output "Supervised ASan fixture runtime $runtimeName SHA256=$stagedDigest"
+}
 Invoke-ExactTests $sanitized $allNames
 # Negative configuration controls, with exact diagnostic checks.
 function Require-ConfigureRefusal([string]$reason, [string[]]$arguments) {

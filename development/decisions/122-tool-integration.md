@@ -827,3 +827,36 @@ This is a platform routing correction, not a diagnostic suppression
 or a native analysis receipt. The corrected candidate must pass all
 four Clang shards, the MSVC analysis build and the exact receipt
 checks. Hosted verification remains outstanding. M12-E04 remains open.
+
+### Windows sanitizer fixture runtime provisioning
+
+Historical candidate `e45911b75b45b7de8d0f56d191f11d8cf2e9ef84`:
+[MSVC optional products job](https://github.com/GProcess/universal-engine/actions/runs/53199269914/job/164743210644)
+completed Debug and Release (16/16 each), separate Toolkit (2/2)
+and Development (14/14) Release configurations, and independently
+relocated installed consumers (8/8). The native Windows timing fixture
+reported eight operations at 31156/31577.7/44817 microseconds
+(min/median/max), with host handles 103 to 103. The paired allocation
+fixture reported 5272 allocations, 653904 requested bytes and 5272
+deallocations, with host handles 109 to 109. These are hosted
+observations, not controlled local timing or universal leak guarantees.
+ASan compiled the products and fixtures; 15/16 tests passed but
+WindowsToolOperationTests failed multiple child-execution cases after
+wait timeouts. No sanitizer memory error or conclusive loader error was
+reported in that log.
+
+A likely fixture prerequisite is the MSVC dynamic ASan runtime.
+The child intentionally receives no ambient PATH; Microsoft documents
+that the runtime DLL normally resides beside the compiler and is
+found through the developer environment PATH:
+https://learn.microsoft.com/en-us/cpp/sanitizers/asan-known-issues
+and https://learn.microsoft.com/en-us/cpp/sanitizers/asan-runtime .
+The hosted Windows sanitizer build now checks the actual fixture import
+table for the x64 dynamic ASan runtime and stages that exact selected
+compiler's DLL beside the instrumented executable, requiring matching
+SHA-256 bytes. This is limited to the disposable test build; no product
+installation, implicit environment inheritance, sanitizer exclusion,
+test expectation or native launch policy change. The loader hypothesis
+is not a proven root cause until the unchanged instrumented fixture
+passes. Requalify all applicable gates, including ASan. M12-E04 remains
+open.
