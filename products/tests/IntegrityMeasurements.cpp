@@ -162,7 +162,8 @@ namespace
 int main()
 {
     const std::string_view small = "abc";
-    std::array<std::byte, 65536> large{};
+    // Keep the fixture off the stack and outside both allocation scopes.
+    static std::array<std::byte, 65536> large{};
     large.fill(std::byte{0x61});
     const bool success =
         Compare("SHA256-small", std::as_bytes(std::span{small}), small.size(),

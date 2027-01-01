@@ -4,6 +4,13 @@
 #include <cstdlib>
 #include <new>
 
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <sal.h>
+#define UE_USE_CRT_ANNOTATIONS _Use_decl_annotations_
+#else
+#define UE_USE_CRT_ANNOTATIONS
+#endif
+
 namespace
 {
     thread_local ue::benchmarks::SAllocationStats* ActiveStats = nullptr;
@@ -84,15 +91,18 @@ namespace ue::benchmarks
     }
 } // namespace ue::benchmarks
 
-void* operator new(std::size_t size)
+// Inherit the CRT contracts for both throwing allocation functions.
+UE_USE_CRT_ANNOTATIONS void* operator new(std::size_t size)
 {
     return Allocate(size);
 }
 
-void* operator new[](std::size_t size)
+UE_USE_CRT_ANNOTATIONS void* operator new[](std::size_t size)
 {
     return Allocate(size);
 }
+
+#undef UE_USE_CRT_ANNOTATIONS
 
 void operator delete(void* memory) noexcept
 {
