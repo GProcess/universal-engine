@@ -241,3 +241,29 @@ native root-chain checks, integrate the approved crypto provider without
 a mandatory core dependency, implement Windows executable evidence and
 native process-tree ownership, cancellation, draining and recovery.
 Do not start a tool or claim M12-E04 until those prerequisites are met.
+
+### Native workspace evidence
+
+Added the internal WorkspaceToolAccess bridge. It reuses the established
+native root-chain verification for all three admitted roots, refuses moved
+or incomplete workspaces and mismatched incarnations, opens the exact
+working directory, checks its ancestry by native identity and exact path
+spelling, and refuses nested volume changes. The host environment is
+rechecked after observation. This is native evidence, not tool execution
+authority; trusted stable namespace and the separate live admission gate
+remain indispensable. No installed public method was added.
+
+Added the standalone WorkspaceToolAccessTests fixture for positive roots,
+nested directories, outside and alias paths, missing paths, moved and
+wrong-incarnation owners, revoked environment, and Linux link/root
+substitution. The test deliberately denies workspace file-effect requests:
+checking directory identity does not authorize an external tool's effects.
+The fixture is prepared but not executed or wired into the configured test
+inventory. The local Git clone failed due to DNS resolution; no native
+compile, formatter, test or hosted qualification is claimed for this
+increment. Review and integrate this fixture into the full task candidate.
+
+The supervisor still needs to call this bridge at both admission stages,
+wire the approved hash provider, implement Windows executable evidence,
+and establish native process-tree ownership, stream draining and recovery.
+M12-E04 remains open. No tool has been launched.

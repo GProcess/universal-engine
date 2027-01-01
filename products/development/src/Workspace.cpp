@@ -1,6 +1,7 @@
 #include <ue/development/Workspace.hpp>
 
 #include "PortablePath.hpp"
+#include "WorkspaceToolAccess.hpp"
 
 #include <algorithm>
 #include <array>
@@ -595,6 +596,66 @@ namespace ue::development
     std::uint64_t Workspace::Incarnation() const noexcept
     {
         return State_ ? State_->Id : 0;
+    }
+
+    TResult<void> detail::WorkspaceToolAccess::Verify(
+        const Workspace& workspace, std::uint64_t incarnation,
+        const std::filesystem::path& workingDirectory) noexcept
+    {
+        const auto* state = workspace.State_.get();
+        if (!state || state->IncompleteWrite || incarnation == 0 || state->Id != incarnation ||
+            !state->Policy.Environment(state->Policy.Context, incarnation, state->Roots))
+            return std::unexpected(Denied());
+        try
+        {
+            // Revalidate all admitted roots, not merely the requested directory.
+            // Compare exact path spellings and native identities at each level.
+            std::array<Chain, 3> freshRoots;
+            for (std::size_t index = 0; index < freshRoots.size(); ++index)
+            {
+                auto fresh = state->VerifyRoot(static_cast<EWorkspaceRole>(index));
+                if (!fresh)
+                    return std::unexpected(fresh.error());
+                freshRoots[index] = std::move(*fresh);
+            }
+            const auto directory = OpenRoot(workingDirectory);
+            if (!directory)
+                return std::unexpected(directory.error());
+            const bool inside = std::any_of(
+                freshRoots.begin(), freshRoots.end(),
+                [&](const Chain& root)
+                {
+                    if (directory->size() < root.size())
+                        return false;
+                    for (std::size_t index = 0; index < root.size(); ++index)
+                    {
+                        if ((*directory)[index].Id != root[index].Id ||
+                            (*directory)[index].Path.native() != root[index].Path.native())
+                            return false;
+                    }
+                    // Reject a nested volume change, as for workspace file access.
+                    for (std::size_t index = root.size(); index < directory->size(); ++index)
+                        if ((*directory)[index].Id[0] != root.back().Id[0])
+                            return false;
+                    return true;
+                });
+            if (!inside ||
+                !state->Policy.Environment(state->Policy.Context, incarnation, state->Roots))
+                return std::unexpected(Denied());
+            return {};
+        }
+        catch (const std::bad_alloc&)
+        {
+            return std::unexpected(std::make_error_code(std::errc::not_enough_memory));
+        }
+        catch (const std::system_error& error)
+        {
+            return std::unexpected(error.code());
+        }
+        catch (const std::length_error&)
+        {
+            return std::unexpected(TooLarge());
+        }
     }
 
     TResult<std::vector<std::byte>> Workspace::Read(EWorkspaceRole role,

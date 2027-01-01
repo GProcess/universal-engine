@@ -13,6 +13,11 @@
 
 namespace ue::development
 {
+    namespace detail
+    {
+        class WorkspaceToolAccess;
+    }
+
     enum class EWorkspaceRole
     {
         Source,
@@ -98,6 +103,7 @@ namespace ue::development
                                             std::size_t byteBudget) noexcept;
 
     private:
+        friend class detail::WorkspaceToolAccess;
         struct SState;
         explicit Workspace(std::unique_ptr<SState> state) noexcept;
         std::unique_ptr<SState> State_;
