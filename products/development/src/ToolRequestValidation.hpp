@@ -2,6 +2,8 @@
 
 #include "PortableText.hpp"
 
+#include <ue/development/ToolRequest.hpp>
+
 #include <cstddef>
 #include <filesystem>
 #include <span>
@@ -13,11 +15,7 @@ namespace ue::development::detail
     inline constexpr std::size_t MaximumToolEntries = 128;
     inline constexpr std::size_t MaximumToolTextBytes = 16384;
 
-    struct SToolEnvironmentEntry
-    {
-        std::string Name;
-        std::string Value;
-    };
+    using ue::development::SToolEnvironmentEntry;
 
     [[nodiscard]] inline char FoldEnvironmentName(char value) noexcept
     {

@@ -3,7 +3,7 @@
 #include "ToolOutput.hpp"
 #include "ToolRequestValidation.hpp"
 
-#include <ue/execution/Temporal.hpp>
+#include <ue/development/ToolRequest.hpp>
 #include <ue/foundation/Result.hpp>
 
 #include <array>
@@ -15,61 +15,17 @@
 
 namespace ue::development::detail
 {
-    struct SExecutableEvidence
-    {
-        std::array<std::uint64_t, 3> Identity{};
-        std::array<std::byte, 32> Digest{};
-        std::uint64_t Size = 0;
-        bool operator==(const SExecutableEvidence&) const = default;
-    };
-
-    struct SToolDescriptor
-    {
-        std::string Id;
-        std::filesystem::path Executable;
-        std::string Version;
-        std::string Provenance;
-        SExecutableEvidence Expected;
-        std::vector<std::string> Permissions;
-    };
-
-    struct SStreamLimits
-    {
-        std::size_t Retain = 0;
-        std::size_t Observe = 0;
-        [[nodiscard]] bool Valid() const noexcept
-        {
-            return Retain <= MaximumRetainedOutput && Retain <= Observe &&
-                   Observe <= MaximumObservedOutput;
-        }
-    };
-
-    struct SToolRequest
-    {
-        SToolDescriptor Tool;
-        std::filesystem::path WorkingDirectory;
-        std::vector<std::string> Arguments;
-        std::vector<SToolEnvironmentEntry> Environment;
-        std::uint64_t WorkspaceIncarnation = 0;
-        std::string Effect;
-        execution::Deadline Deadline{};
-        execution::MonotonicDuration CleanupWait{};
-        std::uint32_t ProcessLimit = 0;
-        SStreamLimits Stdout;
-        SStreamLimits Stderr;
-    };
-
-    enum class EToolAdmissionPhase
-    {
-        Preparation,
-        Launch
-    };
+    using ue::development::EToolAdmissionPhase;
+    using ue::development::SExecutableEvidence;
+    using ue::development::SStreamLimits;
+    using ue::development::SToolDescriptor;
+    using ue::development::SToolRequest;
+    using ue::development::ToolAdmissionCheck;
 
     // Internal wiring only. The supervisor must provide native inspection and
     // workspace verification, not accept an untrusted caller's observations.
     // Host callbacks are synchronous, non-reentrant and must preserve the
     // stable trusted namespace. Neither a digest nor a request grants authority.
-    using ToolAdmissionCheck = bool (*)(void*, const SToolRequest&, EToolAdmissionPhase) noexcept;
     using ExecutableInspection =
         TResult<SExecutableEvidence> (*)(void*, const SToolRequest&) noexcept;
 

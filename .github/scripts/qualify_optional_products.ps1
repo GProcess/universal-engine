@@ -42,11 +42,11 @@ $common = @("-DCMAKE_CXX_COMPILER=$env:UE_COMPILER", "-DUE_BUILD_APP=OFF",
 $toolkitTargets = @("ue_toolkit_tests", "ue_toolkit_failure_tests")
 $toolkitNames = @("ue.toolkit.foundation", "ue.toolkit.provider_failure")
 $developmentTargets = @("ue_development_tests", "ue_workspace_tests", "ue_tool_output_tests",
-    "ue_tool_request_tests", "ue_tool_admission_tests", "ue_tool_recovery_tests", "ue_tool_completion_tests", "ue_tool_collection_tests", "ue_workspace_tool_tests",
+    "ue_tool_request_tests", "ue_tool_admission_tests", "ue_tool_recovery_tests", "ue_tool_completion_tests", "ue_tool_collection_tests", "ue_tool_api_tests", "ue_workspace_tool_tests",
     "ue_native_tool_tests", "ue_tool_evidence_tests")
 $developmentNames = @("ue.development.project", "ue.development.workspace",
     "ue.development.tool_output", "ue.development.tool_request", "ue.development.tool_admission",
-    "ue.development.tool_recovery", "ue.development.tool_completion", "ue.development.tool_collection",
+    "ue.development.tool_recovery", "ue.development.tool_completion", "ue.development.tool_collection", "ue.development.tool_api",
     "ue.development.workspace_tool", "ue.development.native_tool", "ue.development.tool_evidence")
 if ($IsWindows) {
     $developmentTargets += @("ue_windows_tool_job_tests", "ue_windows_tool_operation_tests")
@@ -94,11 +94,12 @@ foreach ($configuration in @("Debug", "Release")) {
     Copy-Item products/tests/ToolkitTests.cpp $consumer
     Copy-Item products/tests/ProjectTests.cpp $consumer
     Copy-Item products/tests/WorkspaceTests.cpp $consumer
+    Copy-Item products/tests/ToolApiTests.cpp $consumer
     foreach ($product in @("TOOLKIT", "DEVELOPMENT")) {
         $consumerBuild = Join-Path $work "consumer-$configuration-$product"
         cmake -S $consumer -B $consumerBuild -G Ninja "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" "-DCMAKE_BUILD_TYPE=$configuration" "-DCMAKE_PREFIX_PATH=$relocated" "-DUE_TEST_$product=ON" @crypto
         cmake --build $consumerBuild --parallel 2 --verbose
-        $names = if ($product -eq "TOOLKIT") { @("installed.toolkit") } else { @("installed.development", "installed.workspace") }
+        $names = if ($product -eq "TOOLKIT") { @("installed.toolkit") } else { @("installed.development", "installed.workspace", "installed.tool_api") }
         Invoke-ExactTests $consumerBuild $names
     }
 }

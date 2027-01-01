@@ -80,7 +80,8 @@ if(UE_BUILD_DEVELOPMENT)
     add_library(ue_development STATIC
         products/development/src/Project.cpp
         products/development/src/Workspace.cpp
-        products/development/src/ToolNativeAdmission.cpp)
+        products/development/src/ToolNativeAdmission.cpp
+        products/development/src/Tool.cpp)
     if(WIN32)
         target_sources(ue_development PRIVATE products/development/src/WindowsToolOperation.cpp)
         target_link_libraries(ue_development PRIVATE bcrypt)
@@ -92,7 +93,7 @@ if(UE_BUILD_DEVELOPMENT)
     target_include_directories(ue_development SYSTEM PRIVATE
         "${CMAKE_CURRENT_BINARY_DIR}/development-json")
     ue_add_optional_product(ue_development development UniversalDevelopment DevelopmentSDK
-        products/development Project.hpp Workspace.hpp ToolResult.hpp)
+        products/development Project.hpp Workspace.hpp ToolRequest.hpp ToolResult.hpp Tool.hpp)
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/nlohmann-json-3.12.0.txt"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/UniversalDevelopment/licenses"
         COMPONENT DevelopmentSDK)
@@ -165,6 +166,7 @@ if(BUILD_TESTING)
         ue_add_development_test(ue_tool_recovery_tests ToolRecoverySlotTests.cpp tool_recovery)
         ue_add_development_test(ue_tool_completion_tests ToolCompletionTests.cpp tool_completion)
         ue_add_development_test(ue_tool_collection_tests ToolCollectionTests.cpp tool_collection)
+        ue_add_development_test(ue_tool_api_tests ToolApiTests.cpp tool_api)
         ue_add_development_test(ue_workspace_tool_tests WorkspaceToolAccessTests.cpp workspace_tool)
         ue_add_development_test(ue_native_tool_tests NativeToolAdmissionTests.cpp native_tool)
         if(WIN32)

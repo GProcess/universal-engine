@@ -8,13 +8,7 @@ namespace ue::development::detail
 {
     // Only host decisions are supplied by the caller. Native evidence is
     // obtained internally from the actual workspace and approved provider.
-    struct SNativeToolPolicy
-    {
-        void* Context = nullptr;
-        ToolAdmissionCheck Trust = nullptr;
-        ToolAdmissionCheck Environment = nullptr;
-        ToolAdmissionCheck Authorize = nullptr;
-    };
+    using SNativeToolPolicy = SToolPolicy;
 
     [[nodiscard]] TResult<PreparedToolRequest>
     PrepareNativeTool(SToolRequest request, const Workspace& workspace,

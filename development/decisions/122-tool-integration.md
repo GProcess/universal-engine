@@ -639,3 +639,55 @@ Windows, positive native Linux execution and full qualification have
 not run. Next: connect the collection adapter to a public move-only
 operation and explicit host recovery/servicing contract, with native
 and installed consumer tests. M12-E04 remains open.
+
+### Public tool operation and recovery facade
+
+Moved the existing request, descriptor, stream bounds and trusted policy
+types to the installed ToolRequest.hpp without changing their validation
+rules. Tool.hpp connects PreparedTool (move-only, consumed at start),
+ToolOperation (exclusive move-only native lease) and ToolRecovery
+(stationary single-slot host owner). All facade allocations precede
+native creation; a postcreation error is represented by the operation
+rather than losing the cleanup obligation. Snapshot and Poll expose
+redacted progress and separate native errors. WaitUntil distinguishes
+ready, wait timeout and exhausted cleanup budget. Collect uses the
+portable result adapter. Abandonment returns unfinished state to the
+host; Recover reacquires exclusive ownership for servicing and collection.
+The host must keep its recovery owner alive, serialize access, maintain
+trust and actively service operations. No autonomous deadline or
+host-crash recovery guarantee is claimed.
+
+Linux start requires explicit host provision of the exclusive leaf and
+attestation; Windows refuses an irrelevant Linux provision. Attestation
+is not positive evidence of migration prevention. No shell, late
+assignment or weaker fallback is added. The single-slot owner is an
+initial implementation detail of the approved host-owned recovery model;
+multiple owners may be used, with distinct host-exclusive resources.
+
+GCC 14.2 C++23 Release (-O2 -DNDEBUG, -Wall -Wextra -Wpedantic
+-Wconversion -Wsign-conversion -Werror) compiled Tool.cpp,
+LinuxToolOperation.cpp and ToolApiTests.cpp as objects against the
+reconstructed repository headers. Nine affected standalone suites
+passed in the same configuration: ToolOutput, ToolRequestValidation,
+ToolAdmission, ToolCompletion, ToolRecoverySlot, ToolCollection,
+LinuxToolCgroup, LinuxToolLaunch and LinuxToolCollection. The public
+fixture checks real preparation and precreation refusal through only
+installed headers; it is added to the configured build and relocated
+Development-only SDK consumer. It has not been linked or executed
+locally: the complete checkout and exact dependencies are unavailable.
+Exact new and changed source/fixture blobs:
+
+- ToolRequest.hpp: `67a73c38cb50708a62590e32afd1971aee488914`
+- Tool.hpp: `e692ed1be2045d8ff76122d8eef23a55b97457c2`
+- Tool.cpp: `63c7cb7ac70c35f4de84d882e83c5c82074ff88a`
+- ToolAdmission.hpp: `e9c34799e4c5b73fd1b6f20625fd1ea4e47146f2`
+- ToolRequestValidation.hpp: `67735724b5b39894a24981d3e2fb171f425d7d7b`
+- ToolOutput.hpp: `7d4b4b2ab2b4c4aa6eee54833421b5a391cdae5a`
+- ToolNativeAdmission.hpp: `058f89afb64a5abd4a3c98b6be651b4599403202`
+- ToolApiTests.cpp: `31b70cd4d346f002f189f690f0984a98d8d1c208`
+
+No Windows compilation, positive Linux supervision, installed consumer
+execution or full integration evidence is asserted. Public positive
+operation/recovery, allocation-failure coverage, deadline/cancellation,
+host shutdown and resource measurements remain required. M12-E04
+remains open.

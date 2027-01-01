@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ue/development/ToolRequest.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -9,8 +11,8 @@
 
 namespace ue::development::detail
 {
-    inline constexpr std::size_t MaximumRetainedOutput = 1024 * 1024;
-    inline constexpr std::size_t MaximumObservedOutput = 16 * 1024 * 1024;
+    using ue::development::MaximumObservedOutput;
+    using ue::development::MaximumRetainedOutput;
 
     enum class EOutputObservation
     {
