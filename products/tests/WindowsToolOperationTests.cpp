@@ -403,7 +403,7 @@ namespace
                 return false;
             }
             const auto result = operation->Collect();
-            ok &= Check(result && result->ExitCode == 23 &&
+            ok &= Check(result && result->ExitCode == 23U &&
                             result->StopCause == EToolStopCause::None && !recovery.Occupied(),
                         "native one-process limit refuses child creation");
             if (operation->HasValue())
@@ -472,7 +472,7 @@ namespace
             }
             const std::array out{std::byte{'a'}, std::byte{0}, std::byte{'b'}};
             const std::array err{std::byte{'x'}, std::byte{0}, std::byte{'y'}};
-            return result->ExitCode == 17 && result->StopCause == EToolStopCause::None &&
+            return result->ExitCode == 17U && result->StopCause == EToolStopCause::None &&
                    !result->LaunchError && !result->StopError && !result->ObservationError &&
                    !result->Stdout.Truncated && !result->Stderr.Truncated &&
                    !result->Stdout.Incomplete && !result->Stderr.Incomplete &&
@@ -583,7 +583,7 @@ int main(int argc, char** argv)
             auto& state = *lease->Get();
             const bool finished = Finish(*lease);
             ok &= Check(finished && state.Created() && state.MayHaveRun() && !state.LaunchError() &&
-                            !state.ObservationError() && state.ExitCode() == 17 &&
+                            !state.ObservationError() && state.ExitCode() == 17U &&
                             state.RootExited() && state.TreeEmpty() && state.Stdout().Eof &&
                             state.Stderr().Eof &&
                             Retained(state.Stdout()) == std::string_view("a\0b", 3) &&
@@ -602,7 +602,7 @@ int main(int argc, char** argv)
             auto& state = *lease->Get();
             const bool finished = Finish(*lease);
             ok &= Check(
-                finished && state.ExitCode() == 0 && state.StopCause() == EWindowsToolStop::None &&
+                finished && state.ExitCode() == 0U && state.StopCause() == EWindowsToolStop::None &&
                     state.Stdout().Capture.Observed() == 65536 &&
                     state.Stderr().Capture.Observed() == 65536 &&
                     state.Stdout().Capture.Truncated() && state.Stderr().Capture.Truncated() &&
@@ -657,7 +657,7 @@ int main(int argc, char** argv)
             }
             if (parsed && pid != 0)
                 descendant.Adopt(::OpenProcess(SYNCHRONIZE, FALSE, pid));
-            ok &= Check(state.RootExited() && state.ExitCode() == 17 && !state.TreeEmpty() &&
+            ok &= Check(state.RootExited() && state.ExitCode() == 17U && !state.TreeEmpty() &&
                             !state.CanRelease() && descendant.Valid() &&
                             ::WaitForSingleObject(descendant.Get(), 0) == WAIT_TIMEOUT,
                         "root exit does not collect living descendant");

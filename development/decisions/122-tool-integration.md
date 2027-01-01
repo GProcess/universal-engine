@@ -794,3 +794,14 @@ resulting blob prefixes to match. No formatting policy or native test
 expectation was changed. The new candidate must still pass the actual
 formatter and full qualification; native jobs on the previous candidate
 were not yet complete when the patch was collected.
+
+### MSVC signedness correction
+
+The [MSVC optional-products build](https://github.com/GProcess/universal-engine/actions/runs/53198808239/job/164741047206)
+for candidate `5116905d071e25fc300a169e05efe3d24faaf303` reached the
+WindowsToolOperationTests.cpp compilation and failed on C4389,
+promoted to C2220 by /WX, when comparing std::optional<uint32_t>
+with an int literal. Changed all five exit-code comparisons in
+that fixture to unsigned literals, preserving expected values
+and warnings-as-errors. The new candidate requires hosted
+recompilation and execution; no successful native result is claimed.
