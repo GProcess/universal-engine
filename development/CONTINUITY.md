@@ -182,7 +182,11 @@ The [M11 documentation closure](https://github.com/GProcess/universal-engine/pul
 is integrated at `2815beb0c558769a06c2ef3907bfdd25e74d287d`.
 On 2027-01-01 the maintainer approved [M12-P01–P06](decisions/m12-task-plan.md),
 [Tasks 119–130 and M12-E01–E14](../docs/roadmap.md#185-m12---universal-development-and-toolkit).
-After planning-gate qualification and integration, resume Task 119.
+The [planning gate](https://github.com/GProcess/universal-engine/pull/173#issuecomment-8281389981)
+is qualified and integrated at `bb60449f74566b5c792977e4d379b39991af5b5d`.
+[Task 119 preflight](decisions/119-development-toolkit-preflight.md) maps
+reuse, security gaps and retained measurements. Review its PR for
+qualification and the approval status of the proposed 120/121 decisions.
 M13–M15 remain prospective. No future publication is authorized.
 
 ## Next material decision
