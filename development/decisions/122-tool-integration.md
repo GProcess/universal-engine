@@ -267,3 +267,24 @@ The supervisor still needs to call this bridge at both admission stages,
 wire the approved hash provider, implement Windows executable evidence,
 and establish native process-tree ownership, stream draining and recovery.
 M12-E04 remains open. No tool has been launched.
+
+### Windows executable evidence
+
+Added an internal Windows evidence helper parallel to Linux. It requires a
+fixed local drive and exact absolute path spelling, refuses final reparse
+points and non-disk or directory handles, uses the native volume/file ID,
+checks approved size, and reads only the approved byte count with a
+non-inheritable handle denying ordinary write/delete sharing. It checks
+metadata and independently reopens the exact name before returning the
+observed digest. Stable trusted ancestry, drive mapping, loader and
+namespace remain host prerequisites, and there is no hard native I/O
+timeout or proof of arbitrary external filesystem race resistance.
+
+The Windows fixture uses the existing Toolkit CNG SHA-256 API as its
+test provider, obtains the expected native file ID separately, and
+exercises exact digest, altered same-size bytes, replaced file identity,
+directory and alias refusal, wrong size and deadline. This is a prepared
+fixture only: no Windows compiler, configured test execution or formatting
+is available here. Production provider wiring, standalone Development
+installation without Toolkit, workspace gate wiring, native launch and
+recovery remain outstanding. M12-E04 remains open.
