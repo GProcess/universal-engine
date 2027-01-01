@@ -184,9 +184,14 @@ On 2027-01-01 the maintainer approved [M12-P01–P06](decisions/m12-task-plan.md
 [Tasks 119–130 and M12-E01–E14](../docs/roadmap.md#185-m12---universal-development-and-toolkit).
 The [planning gate](https://github.com/GProcess/universal-engine/pull/173#issuecomment-8281389981)
 is qualified and integrated at `bb60449f74566b5c792977e4d379b39991af5b5d`.
-[Task 119 preflight](decisions/119-development-toolkit-preflight.md) maps
-reuse, security gaps and retained measurements. Review its PR for
-qualification and the approval status of the proposed 120/121 decisions.
+[Task 119 preflight](decisions/119-development-toolkit-preflight.md)
+[closed](https://github.com/GProcess/universal-engine/pull/174#issuecomment-8281488503)
+at `43245ce860ff19b637e7ddf3af2cbf4f0e0191a4`.
+On 2027-01-01 the maintainer approved PW-120-01/02 A and TK-121-01/02 A.
+See the [Task 120](decisions/120-project-workspace-contracts.md) and
+[Task 121](decisions/121-toolkit-foundation.md) contract proposals.
+PW-120-03/04 and TK-121-03/04 remain pending material decisions;
+no product implementation before the applicable approvals.
 M13–M15 remain prospective. No future publication is authorized.
 
 ## Next material decision
