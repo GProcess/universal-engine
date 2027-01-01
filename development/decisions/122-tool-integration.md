@@ -805,3 +805,25 @@ with an int literal. Changed all five exit-code comparisons in
 that fixture to unsigned literals, preserving expected values
 and warnings-as-errors. The new candidate requires hosted
 recompilation and execution; no successful native result is claimed.
+
+### Native static-analysis inventory correction
+
+For candidate `e45911b75b45b7de8d0f56d191f11d8cf2e9ef84`, the
+[Clang analysis shard 0](https://github.com/GProcess/universal-engine/actions/runs/53199269973/job/164742509410)
+successfully provisioned authenticated OpenSSL 3.5.10 and configured
+the optional products, then refused the unconfigured source inventory:
+the three previously recognized Windows-only sources plus four new
+Windows-only Development translation units. The strict equality check
+is correct. Extend its exact platform inventory by precisely those four
+files, and expand the actual MSVC /analyze build targets to include
+every new Windows and common tool test, including the independent
+allocation-failure and native allocation measurement roles.
+WindowsToolOperation.cpp is compiled by ue_development through these
+targets. No source is exempted from both analyzers. The receipt test
+now checks one fewer and one more excluded source relative to the
+current exact inventory rather than historical fixed counts.
+
+This is a platform routing correction, not a diagnostic suppression
+or a native analysis receipt. The corrected candidate must pass all
+four Clang shards, the MSVC analysis build and the exact receipt
+checks. Hosted verification remains outstanding. M12-E04 remains open.
