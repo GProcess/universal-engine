@@ -674,11 +674,21 @@ int main(int argc, char** argv)
                 std::abort();
             auto& state = *lease->Get();
             const bool finished = Finish(*lease);
-            ok &=
-                Check(finished && state.TreeEmpty() &&
-                          state.StopCause() == EWindowsToolStop::Abandoned && descendant.Valid() &&
-                          ::WaitForSingleObject(descendant.Get(), 0) == WAIT_OBJECT_0,
-                      "recovery observes independent descendant exit");
+            // Job accounting and the independent process object's signaled
+            // state need not become observable in the same scheduler turn.
+            // Require both within finite waits; neither substitutes for the other.
+            const auto descendantWait = finished && descendant.Valid()
+                                            ? ::WaitForSingleObject(descendant.Get(), 5000)
+                                            : WAIT_FAILED;
+            ok &= Check(finished && state.TreeEmpty() &&
+                            state.StopCause() == EWindowsToolStop::Abandoned &&
+                            descendantWait == WAIT_OBJECT_0,
+                        "recovery observes independent descendant exit");
+            if (!finished || descendantWait != WAIT_OBJECT_0)
+                std::cerr << "Recovery readiness=" << finished
+                          << " tree_empty=" << state.TreeEmpty()
+                          << " stop_cause=" << static_cast<int>(state.StopCause())
+                          << " independent_wait=" << descendantWait << '\n';
             Settle(*lease);
         }
         ok &= PublicCases(*workspace, request, policy);

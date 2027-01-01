@@ -860,3 +860,37 @@ test expectation or native launch policy change. The loader hypothesis
 is not a proven root cause until the unchanged instrumented fixture
 passes. Requalify all applicable gates, including ASan. M12-E04 remains
 open.
+
+### Native fixture and exact analyzer diagnostic corrections
+
+Candidate `89cdf507bd9348af1b843bc82a948c8bd4723676` staged the imported x64 ASan runtime
+successfully (SHA-256
+`32063918c019be4da8708b77d9af4f8f898e2ab60fe5e10b477ce262e2daf208`).
+The [MSVC optional-products log](https://github.com/GProcess/universal-engine/actions/runs/53200515830/job/164747290545)
+shows Debug/Release and relocated consumers passed again. ASan no longer
+reported the earlier argument/environment, backpressure, output-budget
+and live-descendant failures; one independent descendant-exit assertion
+remained. Replace its instantaneous post-collection process-handle
+observation with a bounded independent wait. Still require successful
+collection, confirmed job emptiness, abandonment cause and a signaled
+descendant handle. Distinct scheduler observations need not coincide.
+Failure diagnostics are redacted; the cause is a hypothesis pending
+requalification, not a proven production defect.
+
+The [MSVC native analysis job](https://github.com/GProcess/universal-engine/actions/runs/53200515723/job/164750542168)
+reported C6335 on the suspended-job fixture primary thread handle.
+Close it explicitly immediately after creation, retain the independent
+cleanup owner for failure paths, and fail if the explicit close fails.
+No analyzer warning is disabled or newly waived for MSVC.
+
+Downloaded the [Clang shard 1 artifact](https://github.com/GProcess/universal-engine/actions/runs/53200515723/artifacts/18426745138)
+and independently matched outer SHA-256
+`7b2139c718ef85fb75712334fd7d7516513f709d348a7031514bdc52e6483247`.
+Its diagnostic-review.json contains precisely one unexpected finding:
+cplusplus.Move at ToolApiTests.cpp:189:34. The approved moved-from
+negative control deliberately checks HasValue after consuming the
+preparation; defaulted unique_ptr move empties State_ and HasValue
+short-circuits before dereference. Preserve the test and record one
+exact bounded source/blob/compiler/location disposition under the
+existing review policy. No checker is disabled. Hosted requalification
+of all corrections remains required; no M12-E04 closure.

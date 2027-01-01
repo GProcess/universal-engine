@@ -102,6 +102,11 @@ int main()
         std::cerr << "Suspended job fixture creation failed: " << ::GetLastError() << '\n';
         return EXIT_FAILURE;
     }
+    // Close the primary thread handle explicitly at the creation boundary.
+    // The independent cleanup owner retains it if CloseHandle fails.
+    if (!::CloseHandle(child.Info.hThread))
+        return EXIT_FAILURE;
+    child.Info.hThread = nullptr;
     ok &= Check(job.VerifyInitialProcess(child.Info.hProcess).has_value(),
                 "membership verified before resume");
     const auto active = job.ActiveProcesses();

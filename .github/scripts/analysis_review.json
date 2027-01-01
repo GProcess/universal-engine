@@ -13,6 +13,12 @@
       "head": "c013155c3368f10aa02a82d48be098402d1db3f1",
       "log": "analyzer-0244.log"
     },
+    "task_122_follow_up": {
+      "head": "89cdf507bd9348af1b843bc82a948c8bd4723676",
+      "artifact": 18426745138,
+      "sha256": "7b2139c718ef85fb75712334fd7d7516513f709d348a7031514bdc52e6483247",
+      "rationale": "Independently inspected shard 1 diagnostic-review.json; one intentional moved-from PreparedTool observer. No checker or unreviewed warning is suppressed."
+    },
     "windows_follow_up": {
       "head": "c0015615b535da947bd999d133569c8d6addcb0b",
       "job": 159624236483,
@@ -24,6 +30,7 @@
     }
   },
   "blobs": {
+    "products/tests/ToolApiTests.cpp": "e8647e55559b7225051732b603a3b25eb665b645",
     "benchmarks/CancellationTemporalBenchmarkOperations.cpp": "04c5b908469d4559f4fa00ea30a89e9b9a11f707",
     "benchmarks/CompletionBenchmarkOperations.cpp": "14659bf8e27e40dfa45cfee77a6710f34edff568",
     "benchmarks/DeferredBenchmarkOperations.cpp": "74353bdd05a13868f5212d73e96becf6ec980aa6",
@@ -57,6 +64,17 @@
     "tests/ResultTests.cpp": "a784765b54e7570530b4c1ed2462cd6ffeafc603"
   },
   "entries": [
+    {
+      "path": "products/tests/ToolApiTests.cpp",
+      "line": 189,
+      "column": 34,
+      "message": "Method called on moved-from object 'moved'",
+      "checker": "cplusplus.Move",
+      "sources": {
+        "products/tests/ToolApiTests.cpp": 1
+      },
+      "rationale": "The negative control consumes a move-only PreparedTool via ToolRecovery::Start, expects refusal before creation, and deliberately observes the moved-from preparation. Its defaulted unique_ptr move leaves State_ null; HasValue short-circuits on State_ and is safe on the empty source. Removing the observer would weaken the approved ownership test. Exact compiler, source blob, location and single occurrence only."
+    },
     {
       "path": "examples/sdk-consumer/NativePublicationConsumer.cpp",
       "line": 127,
