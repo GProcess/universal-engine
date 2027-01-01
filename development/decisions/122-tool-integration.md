@@ -164,3 +164,28 @@ workspace/executable evidence, native supervised creation and recovery,
 stream draining and operation collection. Connect the helper and fixture
 to the complete candidate and its exact hosted qualification inventory.
 Do not publish an intermediate PR solely to qualify this isolated primitive.
+
+### Invocation text precondition
+
+Added the internal `ToolRequestValidation.hpp` and standalone
+`ToolRequestValidationTests.cpp`. The precondition bounds exact argument
+and environment counts and combined UTF-8 text including path and string
+separators. Empty arguments/values are preserved; embedded NUL, malformed
+UTF-8, relative paths and ASCII-case-folded duplicate environment names
+are rejected. Windows lexical rules match the existing local-drive
+profile. No filesystem access, admission proof, native argument conversion,
+launch, authority or workspace revalidation is implemented by this helper.
+
+Targeted GNU 14.2.0 C++23 Release (-O2) and ASan/UBSan (-O1) standalone
+test executions exited successfully with -Wall -Wextra -Wpedantic
+-Wconversion -Wsign-conversion -Werror. Exact tested Git blobs:
+`8bbdc0da53c9844442caf07c32ead08b580acdaf` (helper),
+`515bedbffdc5416becf1083f2ece8714b676c321` (test),
+`45b99d7957809a9298569032e4e72b1a251f26be` (unchanged PortableText).
+Only the Linux branch of the fixture ran. No clang-format executable or
+full checkout was available (GitHub DNS failed in the local environment).
+The Windows branch and configured test inventory remain unqualified.
+
+Next: bind the validated input to a move-only descriptor/request and
+verify the executable identity/digest and current workspace evidence with
+explicit host policy. Do not equate lexical validation with admission.
