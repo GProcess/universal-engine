@@ -30,10 +30,15 @@ JSON_WARNING = (
     r"D:\a\universal-engine\universal-engine\build\assurance-windows\host-json\json.hpp(12612)"
     " : warning C6294: Ill-defined for-loop.  Loop body not executed."
 )
+# Job 164650049948: the Development copy has the same verified 3.12.0
+# bytes (Products.cmake checks both digests) and byte_swap diagnostic.
+# Only JSON text is parsed. Keep the two location budgets independent.
+DEVELOPMENT_JSON_WARNING = JSON_WARNING.replace("host-json", "development-json")
 EXTERNAL_REVIEWS = {
     SDK_WARNING.casefold(): 1,
     SDK_ENABLED_WARNING.casefold(): 1,
     JSON_WARNING.casefold(): 2,
+    DEVELOPMENT_JSON_WARNING.casefold(): 2,
 }
 
 

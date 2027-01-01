@@ -45,6 +45,8 @@ EXPECTED = {
 OPENSSL_PRODUCER = 'openssl / Build authenticated OpenSSL'
 for names in EXPECTED.values():
     names.add(OPENSSL_PRODUCER)
+EXPECTED['optional-products.yml'] = {IMPACT, *(f'Optional products / {c}'
+                                               for c in ('MSVC', 'GCC', 'Clang'))}
 MAX_ZIP = 512 * 1024 * 1024
 
 
@@ -182,7 +184,7 @@ def main():
     parser.add_argument('--receipt-output', required=True, type=Path)
     args = parser.parse_args()
     try:
-        runs = {w: getattr(args, w.removesuffix('.yml')) for w in EXPECTED}
+        runs = {w: getattr(args, w.removesuffix('.yml').replace('-', '_')) for w in EXPECTED}
         result = collect(args.repository, args.head, args.revision, args.event, runs, args.download)
         for path, obj in ((args.provider_output, result['artifacts']), (args.receipt_output, result)):
             with path.open('x', encoding='utf-8') as output:

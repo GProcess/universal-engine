@@ -10,7 +10,7 @@ staging and refusal when required guarantees are unavailable.
 [Task 119 closed](https://github.com/GProcess/universal-engine/pull/174#issuecomment-8281488503)
 at `43245ce860ff19b637e7ddf3af2cbf4f0e0191a4`. The [M12 plan](m12-task-plan.md) remains unchanged.
 
-## PW-120-03 — Proposed schema and native contract (approval pending)
+## PW-120-03 — Approved schema and native contract
 
 Option A: generic, deliberately small schema 1 with exact fields:
 schema (unsigned integer 1), id (qualified ASCII project identity),
@@ -77,7 +77,7 @@ a minimal identity/version-only schema with path declarations deferred;
 simpler but insufficient for the planned initial input/output journey
 until a reviewed follow-up. A is recommended.
 
-## PW-120-04 — Proposed native workspace boundary (approval pending)
+## PW-120-04 — Approved native workspace boundary
 
 Option A: trusted local workspace profile, explicit host-selected three
 existing absolute directories with distinct native identities and
@@ -153,3 +153,37 @@ timing/allocation measurements against equivalent reference logic,
 positive tracking controls, installed independent consumer and existing
 full regression/distribution gates as applicable. E02 remains open
 until actual qualification; no tool launch or untrusted build in 120.
+
+The maintainer approved PW-120-03 A and PW-120-04 A on 2027-01-01.
+The first implementation increment provides the project model, strict JSON
+parser and portable path rules. Native Workspace ownership, operations and
+native refusal evidence remain outstanding; E02 stays open. Do not treat
+manifest acceptance as filesystem admission.
+
+## Native Workspace implementation candidate
+
+The optional Development library now provides move-only Workspace ownership
+with selected absolute root chains, distinct native identities, explicit host
+attestation and per-effect authorization. Linux walks directory descriptors
+without following links, rechecks identities and private staging ownership;
+Windows holds directory handles without delete sharing, checks fixed local
+drive, final long paths, case-sensitive directory state, identities and
+reparse attributes. Both verify regular single-link files, separate declared
+source/output roles from host-authorized work, and refuse overwrite. Reads
+check native size before reading and never consume data above the authorized
+byte budget. Creation owns a receipt before any effect; partial/uncertain
+files remain for explicit host review, with no automatic deletion or retry.
+The host must attest a stable namespace, trusted ACLs/ancestors and absence
+of untrusted concurrent mutation; no general sandbox or durability claim.
+Tests cover admission, revocation, outside markers, exact/oversize reads,
+exclusive creation, partial-write receipts, moved state, links, Linux FIFO
+and stale-root controls. Installed consumer, all-platform native evidence,
+allocation/performance and complete regression qualification remain open.
+
+The subsequent candidate refuses further operations on an incarnation after
+an incomplete creation; the host reviews the preserved staging receipt and
+explicitly admits a fresh workspace. Added exact manifest and path limits,
+missing/duplicate field and malformed input cases. Paired valid-input SAX
+and DOM reference workloads use identical generated schemas and typed
+validation, at 1, 64 and 256 input paths; the DOM reference is not an
+alternate security parser. Timing and allocation executables are separate.

@@ -1,5 +1,14 @@
 # Development workflow changelog
 
+## 2027-01-01 — Optional Development and Toolkit qualification
+
+- [Tasks 120 and 121](https://github.com/GProcess/universal-engine/pull/176)
+  add a sixth workflow for MSVC, GCC and Clang. Check the two optional
+  products together and separately, relocated consumers, minimal Engine,
+  configuration refusals, sanitizer runs and paired measurements. Extend
+  the analysis, prior-base and full qualification inventories. Keep the
+  existing protected checks, distribution profiles and independent audits.
+
 ## 2026-12-31 — M11 integrated qualification
 
 - [Task 118](https://github.com/GProcess/universal-engine/issues/170#issuecomment-8259342414)

@@ -106,6 +106,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Benchmarks.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Tests.cmake")
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Install.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Products.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Distribution.cmake")
 
 if(BUILD_TESTING)

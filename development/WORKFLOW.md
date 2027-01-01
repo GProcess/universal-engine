@@ -76,7 +76,7 @@ Measure performance and allocations with equivalent standard/reference workloads
 
 ## 5. Existing coverage and transition safeguards
 
-Repository-native development changes ownership and scheduling of work, not the technical quality bar. Existing CI files, protection settings and required checks remain unchanged at migration. The existing per-candidate baseline is six full MSVC/GCC/Clang Debug/Release builds; nine optional builds (without-app, without-tests, library-only on all three); three sanitizer builds, three benchmark configurations, installed SDK tests, five package operations (three normal Release plus MSVC/GCC library-only), eleven profiles/archives in total. Distinguish this overall coverage from the current native/format/package/assurance job inventory and five lightweight impact assessments in a full PR/main phase. Use actual matrices rather than hardcoded historic test counts.
+Repository-native development changes ownership and scheduling of work, not the technical quality bar. Existing CI files, protection settings and required checks remain unchanged at migration. The existing per-candidate baseline is six full MSVC/GCC/Clang Debug/Release builds; nine optional builds (without-app, without-tests, library-only on all three); three sanitizer builds, three benchmark configurations, installed SDK tests, five package operations (three normal Release plus MSVC/GCC library-only), eleven profiles/archives in total. Distinguish this overall coverage from the current native/format/package/assurance job inventory and six lightweight impact assessments in a full PR/main phase after the M12 optional-products gate is integrated. Use actual matrices rather than hardcoded historic test counts.
 
 Remote coverage includes six normal builds, all three without-tests/without-app/library-only and benchmark gates, sanitizers, three complete distribution builds and MSVC/GCC library-only packaging with extracted SDK qualification. Task 045 adds the previously local-only configuration and library-only archive gates to existing remote jobs. Relevant new timing paths run on remote runners with separate allocation instrumentation; these measurements are not controlled local timing evidence. For changes requiring local environment-specific or controlled timing guarantees, obtain that evidence through a necessary consolidated local handoff. Do not silently drop required evidence. For governance-only changes, justify which unchanged product/configuration proofs remain valid and check that operational files do not enter runtime or SDK packaging.
 
@@ -104,7 +104,7 @@ reviewed. Any new code that consumes documentation must extend the impact
 policy and controls before claiming lightweight reuse. Mermaid changes still
 require applicable visual/semantic review; no rendering proof follows from
 skipped compilation. This is not a generic Markdown waiver. It requires
-successful push runs of all five workflows for the exact preceding main
+successful push runs of all six workflows for the exact preceding main
 revision. Unknown events, manual dispatch, absent baseline evidence,
 source/build/CI changes, package membership changes, changed examples,
 removals, ambiguous inputs and mixed native changes retain full qualification.
@@ -137,8 +137,8 @@ source stay on one worker, preserving exact per-source diagnostic limits.
 Each worker retains positive/negative controls and raw logs. The aggregate
 requires the same exact checkout, compiler identity and complete command-plan
 digest, all four disjoint partitions and matching provider job receipts.
-Unknown, failed, missing or inconsistent receipts cannot pass. All five
-workflows, including assurance, participate in prior-base and exact-tree
+Unknown, failed, missing or inconsistent receipts cannot pass. All six
+workflows, including assurance and Optional products, participate in prior-base and exact-tree
 proof. See [parallel qualification experiment](decisions/ci-critical-path-optimization.md).
 
 The hosted MSVC benchmark qualification may distribute exact default-build
@@ -200,7 +200,7 @@ contract permits; do not rerun other successful workflows.
 Different source trees require the current full integration policy
 until a conservative per-job input/provenance proof has itself been
 qualified. Do not equate an old green job with a new protected check.
-Development receipts never satisfy protected integration. All five
+Development receipts never satisfy protected integration. All six
 full workflows and independent distribution audits remain mandatory
 where applicable. Keep the existing exact-tree main equivalence gate,
 preserve original archive identities, and batch reads once per
@@ -366,3 +366,16 @@ Keep operational documents outside docs/ so they are not automatically collected
 ## 8. Historical repository retirement
 
 The earlier continuity and legacy repositories are no longer intended operational dependencies after this migration is integrated and verified. Retirement is a separate irreversible action: inventory unique information, verify canonical decisions and required evidence are retained, prepare a private recoverable backup if needed, test restoration, and obtain explicit deletion authorization for each repository. Never import legacy history or private conversations wholesale into public Git. See MIGRATION.md for the retirement checklist.
+
+### Optional product qualification (M12)
+
+The `Optional products` workflow adds MSVC, GCC and Clang workers for
+explicitly enabled Development/Toolkit configurations. Preserve the existing
+five workflows, their named required checks and original distribution
+inventory. The additional exact-candidate workflow participates in the
+prior-base and full provider receipt inventories (62 full jobs total).
+Missing optional-product evidence cannot qualify a documentation-only
+successor or an integration transfer. Products remain default-off in the
+existing Engine build and distribution roles. The new source and workflow
+inputs do not meet the old exact-tree transfer eligibility policy; require
+full main qualification for this integration. No protection change.

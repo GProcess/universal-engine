@@ -339,8 +339,11 @@ class CurrentTreeTests(unittest.TestCase):
             build(rev, providers[:-1], reference)
 
     def test_provider_guards(self):
-        self.assertEqual(sum(map(len, EXPECTED.values())), 58)
+        self.assertEqual(sum(map(len, EXPECTED.values())), 62)
         self.assertIn('assurance.yml', EXPECTED)
+        self.assertEqual(EXPECTED['optional-products.yml'], {
+            'impact / Classify and validate changes', 'Optional products / MSVC',
+            'Optional products / GCC', 'Optional products / Clang'})
         self.assertEqual(complete_list({'total_count': 1, 'jobs': [1]}, 'jobs'), [1])
         with self.assertRaises(ValueError):
             complete_list({'total_count': 2, 'jobs': [1]}, 'jobs')

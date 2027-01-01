@@ -190,8 +190,17 @@ at `43245ce860ff19b637e7ddf3af2cbf4f0e0191a4`.
 On 2027-01-01 the maintainer approved PW-120-01/02 A and TK-121-01/02 A.
 See the [Task 120](decisions/120-project-workspace-contracts.md) and
 [Task 121](decisions/121-toolkit-foundation.md) contract proposals.
-PW-120-03/04 and TK-121-03/04 remain pending material decisions;
-no product implementation before the applicable approvals.
+On 2027-01-01 the maintainer approved PW-120-03/04 A and TK-121-03/04 A.
+Tasks 120/121 implementation is in [PR 176](https://github.com/GProcess/universal-engine/pull/176).
+The candidate adds native Workspace ownership, mediated bounded reads,
+exclusive creation receipts, product tests and measurements. At head
+578ef3cc11e729478095c0dcffbf43dcbea12717 the [optional products matrix](https://github.com/GProcess/universal-engine/actions/runs/53165679867)
+passed 22 CTest executions per compiler, allocation injection and paired
+measurements. The [formatter](https://github.com/GProcess/universal-engine/actions/runs/53165679870/job/164636110664)
+reported five files. The correction includes additional path, diagnostic
+and workspace refusal controls. Consult the PR for exact current evidence.
+Require all six workflows and the independent archive audits before
+closure. No Task 122 or release authorized.
 M13–M15 remain prospective. No future publication is authorized.
 
 ## Next material decision

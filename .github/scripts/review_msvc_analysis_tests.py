@@ -58,6 +58,25 @@ class WindowsReviewTests(unittest.TestCase):
     def test_other_json_warning(self):
         self.assertTrue(classify([JSON_WARNING.replace("C6294", "C4702")])["unexpected"])
 
+    def test_independent_development_json_budget(self):
+        development = JSON_WARNING.replace("host-json", "development-json")
+        for first, second in ((JSON_WARNING, development), (development, JSON_WARNING)):
+            result = classify([first, second, first, second])
+            self.assertEqual(len(result["reviewed_external"]), 4)
+            self.assertFalse(result["unexpected"])
+            self.assertEqual(classify([first] * 3)["unexpected"], [first])
+
+    def test_development_json_requires_exact_identity(self):
+        development = JSON_WARNING.replace("host-json", "development-json")
+        for old, new in (("development-json", "other"), ("12612", "12613"),
+                         ("C6294", "C4702"), ("Loop body", "Body")):
+            changed = development.replace(old, new)
+            self.assertEqual(classify([changed])["unexpected"], [changed])
+
+    def test_allocation_annotations_must_match(self):
+        warning = r"benchmarks\AllocationTracking.cpp(87) : warning C28251: Inconsistent annotation"
+        self.assertEqual(classify([warning])["unexpected"], [warning])
+
     def test_no_diagnostics(self):
         self.assertFalse(classify(["Successful build"])["unexpected"])
 

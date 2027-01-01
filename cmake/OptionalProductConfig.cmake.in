@@ -1,0 +1,14 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(UniversalEngine @PROJECT_VERSION@ EXACT CONFIG)
+if(NOT UniversalEngine_RELEASE_VERSION STREQUAL "@UE_RELEASE_VERSION@")
+    set(@product_package@_FOUND FALSE)
+    set(@product_package@_NOT_FOUND_MESSAGE "The selected core release identity differs")
+    return()
+endif()
+if(@product_crypto@)
+    find_dependency(OpenSSL 3.5.10 EXACT COMPONENTS Crypto)
+endif()
+include("${CMAKE_CURRENT_LIST_DIR}/@product_package@Targets.cmake")
+check_required_components(@product_package@)
