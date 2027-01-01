@@ -2,6 +2,11 @@
 
 #if defined(_WIN32)
 #include "NativeSha256.hpp"
+#include <ue/development/Tool.hpp>
+
+#if defined(UE_PRODUCT_ALLOCATION_BENCHMARK)
+#include "AllocationTracking.hpp"
+#endif
 
 #include <charconv>
 #include <cstdlib>
@@ -189,7 +194,7 @@ namespace
             ::Sleep(INFINITE);
             return 99;
         }
-        if (mode == "--ue-descendant")
+        if (mode == "--ue-descendant" || mode == "--ue-process-limit")
         {
             const auto self = Self();
             std::wstring command = L"\"" + self.native() + L"\" --ue-hold";
@@ -202,7 +207,16 @@ namespace
             PROCESS_INFORMATION child{};
             if (!::CreateProcessW(self.c_str(), command.data(), nullptr, nullptr, TRUE,
                                   CREATE_NO_WINDOW, nullptr, nullptr, &startup, &child))
-                return 100;
+                return mode == "--ue-process-limit" ? 23 : 100;
+            if (mode == "--ue-process-limit")
+            {
+                // Unexpected successful creation must fail the fixture.
+                (void)::TerminateProcess(child.hProcess, 1);
+                (void)::WaitForSingleObject(child.hProcess, 5000);
+                (void)::CloseHandle(child.hThread);
+                (void)::CloseHandle(child.hProcess);
+                return 103;
+            }
             const auto pid = std::to_string(child.dwProcessId);
             const BOOL threadClosed = ::CloseHandle(child.hThread);
             const BOOL processClosed = ::CloseHandle(child.hProcess);
@@ -289,11 +303,224 @@ namespace
         const auto waited = lease.Get()->WaitUntil(ue::execution::MonotonicClock::now() + 5s);
         return waited && *waited;
     }
+
+    bool SettlePublic(ToolOperation& operation)
+    {
+        if (!operation.RequestStop())
+            return false;
+        const auto deadline = ue::execution::MonotonicClock::now() + 5s;
+        for (;;)
+        {
+            const auto observed = operation.Poll();
+            if (!observed)
+                std::abort();
+            if (observed->ReadyToCollect)
+                return operation.Collect().has_value();
+            if (ue::execution::IsExpired(deadline, ue::execution::MonotonicClock::now()))
+                std::abort();
+            ::Sleep(1);
+        }
+    }
+
+    bool PublicCases(Workspace& workspace, SToolRequest request, SToolPolicy policy)
+    {
+        ToolRecovery recovery;
+        bool ok = true;
+        request.Arguments = {"--ue-hold"};
+        request.ProcessLimit = 1;
+        request.Deadline = ue::execution::MonotonicClock::now() + 10s;
+        auto prepared = PreparedTool::Prepare(request, workspace, policy);
+        if (!prepared)
+            return false;
+        {
+            auto operation = recovery.Start(std::move(*prepared), workspace, policy);
+            if (!operation)
+                return false;
+            auto live = std::move(*operation);
+            const auto timeout = live.WaitUntil(ue::execution::MonotonicClock::now());
+            ok &= Check(!operation->HasValue() && live.HasValue() && timeout &&
+                            *timeout == EToolWaitOutcome::WaitTimeout &&
+                            !live.Collect() && recovery.Occupied() && !recovery.Recover(),
+                        "public exclusive lease and premature collection refusal");
+            const auto second = live.RequestStop();
+            ok &= Check(second.has_value() && live.RequestStop().has_value(),
+                        "repeated explicit stop request accepted");
+            const auto waited = live.WaitUntil(ue::execution::MonotonicClock::now() + 5s);
+            if (!waited || *waited != EToolWaitOutcome::Ready)
+            {
+                (void)SettlePublic(live);
+                return false;
+            }
+            const auto result = live.Collect();
+            ok &= Check(result && result->StopCause == EToolStopCause::Requested &&
+                            result->MayHaveRun && !live.HasValue() && !recovery.Occupied() &&
+                            !live.Collect(), "public requested stop and single collection");
+            if (live.HasValue())
+                (void)SettlePublic(live);
+        }
+
+        // Expire the original execution deadline, not a short wait deadline.
+        // Leave time for the approved executable to be hashed twice.
+        request.Deadline = ue::execution::MonotonicClock::now() + 3s;
+        prepared = PreparedTool::Prepare(request, workspace, policy);
+        if (!prepared)
+            return false;
+        {
+            auto operation = recovery.Start(std::move(*prepared), workspace, policy);
+            if (!operation)
+                return false;
+            const auto waited = operation->WaitUntil(ue::execution::MonotonicClock::now() + 8s);
+            if (!waited || *waited != EToolWaitOutcome::Ready)
+            {
+                (void)SettlePublic(*operation);
+                return false;
+            }
+            const auto result = operation->Collect();
+            ok &= Check(result && result->StopCause == EToolStopCause::Deadline &&
+                            result->MayHaveRun && !result->LaunchError && !recovery.Occupied(),
+                        "execution deadline stops live tool");
+            if (operation->HasValue())
+                (void)SettlePublic(*operation);
+        }
+
+        request.Arguments = {"--ue-process-limit"};
+        request.Deadline = ue::execution::MonotonicClock::now() + 10s;
+        prepared = PreparedTool::Prepare(request, workspace, policy);
+        if (!prepared)
+            return false;
+        {
+            auto operation = recovery.Start(std::move(*prepared), workspace, policy);
+            if (!operation)
+                return false;
+            const auto waited = operation->WaitUntil(ue::execution::MonotonicClock::now() + 5s);
+            if (!waited || *waited != EToolWaitOutcome::Ready)
+            {
+                (void)SettlePublic(*operation);
+                return false;
+            }
+            const auto result = operation->Collect();
+            ok &= Check(result && result->ExitCode == 23 &&
+                            result->StopCause == EToolStopCause::None && !recovery.Occupied(),
+                        "native one-process limit refuses child creation");
+            if (operation->HasValue())
+                (void)SettlePublic(*operation);
+        }
+
+        request.Arguments = {"--ue-hold"};
+        request.Deadline = ue::execution::MonotonicClock::now() + 10s;
+        prepared = PreparedTool::Prepare(request, workspace, policy);
+        if (!prepared)
+            return false;
+        {
+            auto operation = recovery.Start(std::move(*prepared), workspace, policy);
+            if (!operation)
+                return false;
+            // Deliberately abandon a live operation without collecting.
+        }
+        ok &= Check(recovery.HasPendingRecovery(), "public unfinished recovery available");
+        auto recovered = recovery.Recover();
+        if (!recovered)
+            return false;
+        const auto waited = recovered->WaitUntil(ue::execution::MonotonicClock::now() + 5s);
+        if (!waited || *waited != EToolWaitOutcome::Ready)
+        {
+            (void)SettlePublic(*recovered);
+            return false;
+        }
+        const auto result = recovered->Collect();
+        ok &= Check(result && result->StopCause == EToolStopCause::Abandoned &&
+                        !recovery.Occupied(), "public recovered operation collected");
+        if (recovered->HasValue())
+            (void)SettlePublic(*recovered);
+        return ok;
+    }
+
+    // Same native fixture, request, retention and verification in separately
+    // compiled timing and allocation binaries. No raw child output is logged.
+    bool MeasurePublic(Workspace& workspace, SToolRequest request, SToolPolicy policy)
+    {
+        request.Arguments = {"--ue-normal", "", "a b", "a\"b", "ends\\"};
+        request.ProcessLimit = 1;
+        request.Stdout = {32, 65536};
+        request.Stderr = {32, 65536};
+        const auto run = [&]()
+        {
+            ToolRecovery recovery;
+            request.Deadline = ue::execution::MonotonicClock::now() + 10s;
+            auto prepared = PreparedTool::Prepare(request, workspace, policy);
+            if (!prepared)
+                return false;
+            auto operation = recovery.Start(std::move(*prepared), workspace, policy);
+            if (!operation)
+                return false;
+            const auto waited = operation->WaitUntil(ue::execution::MonotonicClock::now() + 5s);
+            if (!waited || *waited != EToolWaitOutcome::Ready)
+            {
+                (void)SettlePublic(*operation);
+                return false;
+            }
+            const auto result = operation->Collect();
+            if (!result)
+            {
+                (void)SettlePublic(*operation);
+                return false;
+            }
+            const std::array out{std::byte{'a'}, std::byte{0}, std::byte{'b'}};
+            const std::array err{std::byte{'x'}, std::byte{0}, std::byte{'y'}};
+            return result->ExitCode == 17 && result->StopCause == EToolStopCause::None &&
+                   !result->LaunchError && !result->StopError && !result->ObservationError &&
+                   !result->Stdout.Truncated && !result->Stderr.Truncated &&
+                   !result->Stdout.Incomplete && !result->Stderr.Incomplete &&
+                   std::ranges::equal(result->Stdout.Retained, out) &&
+                   std::ranges::equal(result->Stderr.Retained, err) && !recovery.Occupied();
+        };
+        if (!run())
+            return false;
+        DWORD before = 0;
+        DWORD after = 0;
+        if (!::GetProcessHandleCount(::GetCurrentProcess(), &before))
+            return false;
+        constexpr unsigned iterations = 8;
+#if defined(UE_PRODUCT_ALLOCATION_BENCHMARK)
+        ue::benchmarks::SAllocationStats stats{};
+        {
+            const ue::benchmarks::AllocationScope scope{stats};
+            for (unsigned index = 0; index < iterations; ++index)
+                if (!run())
+                    return false;
+        }
+        std::cout << "Windows supervised fixture operations=" << iterations
+                  << " cpp_allocations=" << stats.Allocations
+                  << " cpp_requested_bytes=" << stats.RequestedBytes
+                  << " cpp_deallocations=" << stats.Deallocations << '\n';
+        if (stats.Allocations == 0 || stats.Allocations != stats.Deallocations)
+            return false;
+#else
+        using Clock = ue::execution::MonotonicClock;
+        std::array<double, iterations> samples{};
+        for (auto& sample : samples)
+        {
+            const auto start = Clock::now();
+            if (!run())
+                return false;
+            sample = std::chrono::duration<double, std::micro>(Clock::now() - start).count();
+        }
+        std::sort(samples.begin(), samples.end());
+        std::cout << "Windows supervised fixture operations=" << iterations
+                  << " min/median/max_us=" << samples.front() << '/'
+                  << (samples[3] + samples[4]) / 2.0 << '/' << samples.back() << '\n';
+#endif
+        if (!::GetProcessHandleCount(::GetCurrentProcess(), &after))
+            return false;
+        std::cout << "Windows host handle count before=" << before << " after=" << after << '\n';
+        return before == after;
+    }
 } // namespace
 
 int main(int argc, char** argv)
 {
-    if (argc > 1)
+    const bool measure = argc == 2 && std::string_view(argv[1]) == "--ue-measure";
+    if (argc > 1 && !measure)
         return Child(argc, argv);
     try
     {
@@ -319,6 +546,8 @@ int main(int argc, char** argv)
                 (void)::SetEnvironmentVariableW(L"UE_TOOL_FIXTURE_PARENT_ONLY", nullptr);
             }
         } reset;
+        if (measure)
+            return MeasurePublic(*workspace, request, policy) ? EXIT_SUCCESS : EXIT_FAILURE;
         WindowsToolRecovery recovery;
         const auto prepare = [&](SToolRequest input)
         {
@@ -439,6 +668,7 @@ int main(int argc, char** argv)
                         "recovery observes independent descendant exit");
             Settle(*lease);
         }
+        ok &= PublicCases(*workspace, request, policy);
         return ok && !recovery.Occupied() ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     catch (const std::exception& error)

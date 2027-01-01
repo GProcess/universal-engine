@@ -77,6 +77,11 @@ foreach ($configuration in @("Debug", "Release")) {
         }
     }
     if ($configuration -eq "Release") {
+        if ($IsWindows) {
+            cmake --build $build --target ue_windows_tool_measure_allocation --parallel 2 --verbose
+            & (Join-Path $build "ue_windows_tool_operation_tests.exe") --ue-measure
+            & (Join-Path $build "ue_windows_tool_measure_allocation.exe") --ue-measure
+        }
         cmake --build $build --target ue_product_allocation_tests ue_tool_collection_failure_tests ue_toolkit_measure_timing ue_toolkit_measure_allocation ue_project_measure_timing ue_project_measure_allocation --parallel 2 --verbose
         $suffix = if ($IsWindows) { ".exe" } else { "" }
         foreach ($target in @("ue_product_allocation_tests", "ue_tool_collection_failure_tests", "ue_toolkit_measure_timing", "ue_toolkit_measure_allocation", "ue_project_measure_timing", "ue_project_measure_allocation")) {

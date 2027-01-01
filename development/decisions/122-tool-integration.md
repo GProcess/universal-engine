@@ -719,3 +719,32 @@ The changed fixture blob is
 `5b01f89ea6f96cf154a01bfa7a80e0083a8cef59`.
 No configured build, native operation allocation coverage or installed
 consumer execution is claimed. M12-E04 remains open.
+
+### Native public lifecycle and resource qualification fixtures
+
+Extended the Windows operation fixture to exercise the installed public
+facade with an owned live operation: move-only lease, immediate wait
+timeout distinct from cancellation, premature collection refusal,
+explicit repeated stop, execution deadline, a one-process job limit
+against a child creation attempt, abandonment, recovery and one-time
+collection. The tests use trusted self-fixture modes only. The existing
+independent descendant synchronization handle test remains in place.
+
+Added paired Windows native timing and C++ allocation measurements
+over eight equivalent public prepare/start/wait/collect operations with
+the same argument and binary-output verification. The timing binary is
+not allocation-instrumented; the separate allocation binary uses the
+existing tracker. Both warm up once and independently compare native
+host handle counts before and after the repeated workload. Counts are
+host-process handles and C++ allocations only, not a complete native
+memory or child resource profile. The native timing includes real
+process startup, hashing and cleanup, not just an isolated CPU loop.
+The paired fixture binaries run in the hosted Release optional-product
+qualification. Their execution, measurements and all Windows compiler
+results are still outstanding; no new local native evidence is claimed.
+
+Linux positive native supervision and migration-prevention qualification
+remain blocked by lack of a qualified delegated leaf. No weaker
+fallback or elevation is authorized. Linux native paired measurements,
+failure-after-creation controls, complete host shutdown/servicing
+evidence and full integration remain open. M12-E04 remains open.
