@@ -177,7 +177,7 @@ Following specific maintainer approval, [v1.3.0](https://github.com/GProcess/uni
 was published as the latest stable release on 2026-12-31.
 The [publication receipt](https://github.com/GProcess/universal-engine/pull/171#issuecomment-8262505110)
 verifies the exact tag and all 22 uploaded assets against the approved manifest.
-Preserve the four audit refs with unique history.
+The four M11 audit refs were retained until the verified cleanup below.
 The [M11 documentation closure](https://github.com/GProcess/universal-engine/pull/172#issuecomment-8281277627)
 is integrated at `2815beb0c558769a06c2ef3907bfdd25e74d287d`.
 On 2027-01-01 the maintainer approved [M12-P01–P06](decisions/m12-task-plan.md),
@@ -188,22 +188,29 @@ is qualified and integrated at `bb60449f74566b5c792977e4d379b39991af5b5d`.
 [closed](https://github.com/GProcess/universal-engine/pull/174#issuecomment-8281488503)
 at `43245ce860ff19b637e7ddf3af2cbf4f0e0191a4`.
 On 2027-01-01 the maintainer approved PW-120-01/02 A and TK-121-01/02 A.
-See the [Task 120](decisions/120-project-workspace-contracts.md) and
-[Task 121](decisions/121-toolkit-foundation.md) contract proposals.
 On 2027-01-01 the maintainer approved PW-120-03/04 A and TK-121-03/04 A.
-Tasks 120/121 implementation is in [PR 176](https://github.com/GProcess/universal-engine/pull/176).
-The candidate adds native Workspace ownership, mediated bounded reads,
-exclusive creation receipts, product tests and measurements. At head
-578ef3cc11e729478095c0dcffbf43dcbea12717 the [optional products matrix](https://github.com/GProcess/universal-engine/actions/runs/53165679867)
-passed 22 CTest executions per compiler, allocation injection and paired
-measurements. The [formatter](https://github.com/GProcess/universal-engine/actions/runs/53165679870/job/164636110664)
-reported five files. The correction includes additional path, diagnostic
-and workspace refusal controls. Consult the PR for exact current evidence.
-Require all six workflows and the independent archive audits before
-closure. No Task 122 or release authorized.
+[Task 120](decisions/120-project-workspace-contracts.md) and
+[Task 121](decisions/121-toolkit-foundation.md) closed with M12-E02 and
+M12-E03 at `1e34c3532aa4fdec9312d15a0a81c946121f0278`.
+[PR qualification](https://github.com/GProcess/universal-engine/pull/176#issuecomment-8287012826)
+and [main closure](https://github.com/GProcess/universal-engine/pull/176#issuecomment-8287538397)
+each verified six full workflows, 62 jobs and thirteen inner archives.
+The maintainer authorized retirement of all non-main branches on 2027-01-01.
+The [full-history backup](https://github.com/GProcess/universal-engine/actions/runs/53178700790)
+restored all six original heads and preserved ten commits unique to the
+five audit branches. Bundle SHA-256
+`1162881fece5a8e444d02c284e1e8d03b322f8de948c2da8e8dbeeb499c70067`.
+The [guarded cleanup](https://github.com/GProcess/universal-engine/actions/runs/53178858766)
+retired the five audit branches and the temporary maintenance ref atomically.
+Only protected main remained at the same commit.
+
+On 2027-01-01 the maintainer approved TI-122-01 A and TI-122-02 A.
+[Task 122](decisions/122-tool-integration.md) proposes TI-122-03 through
+TI-122-05 for review. Admission evidence, operation lifetime and output
+limits remain pending. M12-E04 is open.
 M13–M15 remain prospective. No future publication is authorized.
 
-## Next material decision
+## Earlier milestones and historical decisions
 
 [Round 46 — Flow Control and Failure Semantics](decisions/049-flow-control.md)
 was approved and qualified. [Task 050](https://github.com/GProcess/universal-engine/pull/39)
