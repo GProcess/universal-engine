@@ -90,8 +90,8 @@ namespace
         return result && *result == expected;
     }
 
-    bool Compare(std::string_view name, std::span<const std::byte> bytes,
-                 std::size_t chunkSize, std::string_view hex)
+    bool Compare(std::string_view name, std::span<const std::byte> bytes, std::size_t chunkSize,
+                 std::string_view hex)
     {
         const auto digest = ParseSha256(hex);
         if (!digest)
@@ -139,11 +139,10 @@ namespace
         std::array<double, 7> reference{}, toolkit{};
         for (std::size_t index = 0; index < reference.size(); ++index)
         {
-            const bool ok = index % 2 == 0
-                                ? measure(direct, reference[index]) &&
-                                      measure(wrapped, toolkit[index])
-                                : measure(wrapped, toolkit[index]) &&
-                                      measure(direct, reference[index]);
+            const bool ok =
+                index % 2 == 0
+                    ? measure(direct, reference[index]) && measure(wrapped, toolkit[index])
+                    : measure(wrapped, toolkit[index]) && measure(direct, reference[index]);
             if (!ok)
                 return false;
             std::cout << name << " sample=" << index + 1 << " direct_us=" << reference[index]
@@ -152,8 +151,9 @@ namespace
         std::sort(reference.begin(), reference.end());
         std::sort(toolkit.begin(), toolkit.end());
         std::cout << name << " direct_min/median/max_us=" << reference.front() << '/'
-                  << reference[3] << '/' << reference.back() << " toolkit_min/median/max_us="
-                  << toolkit.front() << '/' << toolkit[3] << '/' << toolkit.back() << '\n';
+                  << reference[3] << '/' << reference.back()
+                  << " toolkit_min/median/max_us=" << toolkit.front() << '/' << toolkit[3] << '/'
+                  << toolkit.back() << '\n';
 #endif
         return true;
     }

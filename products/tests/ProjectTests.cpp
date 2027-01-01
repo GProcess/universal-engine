@@ -1,5 +1,6 @@
 #include <ue/development/Project.hpp>
 
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -75,5 +76,60 @@ int main()
     ok &= Check(!ProjectDefinition::Create(std::move(*id), {}, {}, {}), "moved ID refused");
     for (const auto name : {"../a", "C:/file", "a/COM1", "a/../b", "/a", "a\\b", ".a"})
         ok &= Check(!ProjectRelativePath::Parse(name), name);
+    const std::string prefix =
+        R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[)";
+    const std::string suffix = R"(],"outputs":[]})";
+    std::string maximum = prefix;
+    for (std::size_t index = 0; index < MaximumProjectPaths; ++index)
+    {
+        if (index != 0)
+            maximum += ',';
+        maximum += "\"file" + std::to_string(index) + "\"";
+    }
+    const auto full = ParseProject(maximum + suffix);
+    ok &= Check(full && full->Inputs().size() == MaximumProjectPaths, "path count boundary");
+    const auto excess = ParseProject(maximum + ",\"extra\"" + suffix);
+    ok &= Check(!excess && excess.error() == std::errc::value_too_large, "path count excess");
+    std::string padded{valid};
+    padded.resize(MaximumProjectBytes, ' ');
+    ok &= Check(ParseProject(padded).has_value(), "exact document byte budget");
+    padded += ' ';
+    ok &= Check(!ParseProject(padded), "document byte budget exceeded");
+    ok &= Check(ProjectId::Parse("a." + std::string(125, 'b')).has_value() &&
+                    !ProjectId::Parse("a." + std::string(126, 'b')),
+                "identity length boundary");
+    ok &= Check(ProjectRelativePath::Parse(std::string(127, 'a')).has_value() &&
+                    !ProjectRelativePath::Parse(std::string(128, 'a')),
+                "component length boundary");
+    std::string depth = "a";
+    for (unsigned index = 1; index < 32; ++index)
+        depth += "/a";
+    ok &= Check(ProjectRelativePath::Parse(depth).has_value() &&
+                    !ProjectRelativePath::Parse(depth + "/a"),
+                "path depth boundary");
+    const auto largestVersion = ParseProject(
+        R"({"schema":1,"id":"demo.extension","version":"4294967295.4294967295.4294967295","inputs":[],"outputs":[]})");
+    ok &= Check(largestVersion && largestVersion->Version().Major == UINT32_MAX,
+                "maximum version");
+    for (const auto text :
+         {R"({"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]})",
+          R"({"schema":1,"version":"1.0.0","inputs":[],"outputs":[]})",
+          R"({"schema":1,"id":"demo.extension","inputs":[],"outputs":[]})",
+          R"({"schema":1,"id":"demo.extension","version":"1.0.0","outputs":[]})",
+          R"({"schema":1,"id":"demo.extension","id":"demo.other","version":"1.0.0","inputs":[],"outputs":[]})",
+          R"({"schema":1,"id":"demo.extension","version":"1.0.0","version":"2.0.0","inputs":[],"outputs":[]})",
+          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"inputs":[],"outputs":[]})",
+          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[],"outputs":[]})",
+          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":["a","A/b"]})",
+          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":{}})",
+          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":["a",],"outputs":[]})",
+          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]}/* comment */)"})
+        ok &= Check(!ParseProject(text), text);
+    std::string malformed{valid};
+    malformed += '\0';
+    ok &= Check(!ParseProject(malformed), "raw embedded NUL");
+    malformed = std::string{valid};
+    malformed += "\xc0\x80";
+    ok &= Check(!ParseProject(malformed), "invalid UTF-8");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

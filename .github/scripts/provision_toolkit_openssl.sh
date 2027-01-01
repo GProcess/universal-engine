@@ -28,8 +28,17 @@ python3 -B "$script/openssl_artifact.py" signature signature-status.txt
 tar -xf "$archive"
 cd "openssl-$version"
 perl Configure linux-x86_64 shared no-tests --release --prefix="$work/installed" --openssldir="$work/installed/ssl" --libdir=lib
-make -j2 build_sw
-make install_sw install_ssldirs
+# Preserve verbose provider build output separately, keeping analyzer job
+# receipts within the existing bounded provider-log reader.
+if ! make -j2 build_sw > "$work/build.log" 2>&1; then
+    tail -n 100 "$work/build.log" >&2
+    exit 1
+fi
+if ! make install_sw install_ssldirs > "$work/install.log" 2>&1; then
+    tail -n 100 "$work/install.log" >&2
+    exit 1
+fi
+printf 'Authenticated OpenSSL build and installation succeeded.\n'
 cp LICENSE.txt "$work/installed/LICENSE.txt"
 LD_LIBRARY_PATH="$work/installed/lib" "$work/installed/bin/openssl" version -a
 sha256sum "$work/installed/lib/libcrypto.so.3"

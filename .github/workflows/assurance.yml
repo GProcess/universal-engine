@@ -69,6 +69,15 @@ jobs:
         run: python3 -B .github/scripts/review_analysis_tests.py
       - name: Analyze distinct compilation commands
         run: python3 -B .github/scripts/quality_assurance.py analyze build/assurance-analysis build/assurance-results/analysis --products-build build/assurance-products --shard ${{ matrix.shard }}
+      - name: Preserve provider build logs
+        if: always()
+        run: |
+          mkdir -p build/assurance-results/analysis
+          for name in build.log install.log signature-status.raw signature-status.txt; do
+            if test -f "build/assurance-toolkit-provider/$name"; then
+              cp "build/assurance-toolkit-provider/$name" "build/assurance-results/analysis/provider-$name"
+            fi
+          done
       - name: Preserve static analysis evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -155,7 +164,8 @@ jobs:
                        "ue_external_session_tests", "ue_local_instance_tests",
                        "ue_remote_tls_tests", "ue_remote_instance_tests", "ue_toolkit_tests",
                        "ue_development_tests", "ue_workspace_tests", "ue_product_allocation_tests",
-                       "ue_toolkit_measure_timing", "ue_toolkit_measure_allocation")
+                       "ue_toolkit_measure_timing", "ue_toolkit_measure_allocation", "ue_toolkit_failure_tests",
+                       "ue_project_measure_timing", "ue_project_measure_allocation")
           Invoke-Cmake --build build/assurance-windows --parallel 2 --verbose --target @targets
           Invoke-Cmake -S probes/isolation -B build/assurance-windows-probe -G Ninja -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Release
           $probeFlags = Get-AnalysisFlags "build/assurance-windows-probe" "CXX"

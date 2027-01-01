@@ -196,7 +196,12 @@ The candidate adds native Workspace ownership, mediated bounded reads,
 exclusive creation receipts, product tests and measurements. The first
 candidate's GCC/Clang optional-product checks passed; Windows include-order
 and analyzer configuration defects have been corrected in the next candidate.
-Exact native, sanitizer, allocation, timing, installed and distribution
+At candidate a3e418d381caf7e96dca60bd182c4622a3121695 the three compilers
+passed 12 product/installed CTest executions each and SHA-256/allocator
+probes before a common script error. The next candidate corrects that
+error, preserves analyzer log bounds, adds manifest boundary tests,
+provider boundary failure tests and matched valid-input project measurements.
+Exact full native, sanitizer, allocation, timing, installed and distribution
 evidence remain required. No Task 122 or release authorized.
 M13–M15 remain prospective. No future publication is authorized.
 

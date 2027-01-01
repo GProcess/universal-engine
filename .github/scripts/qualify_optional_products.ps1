@@ -43,8 +43,8 @@ foreach ($configuration in @("Debug", "Release")) {
     $build = Join-Path $work "both-$configuration"
     $stage = Join-Path $work "stage-$configuration"
     cmake -S . -B $build -G Ninja @common "-DCMAKE_BUILD_TYPE=$configuration" -DBUILD_TESTING=ON -DUE_BUILD_TOOLKIT=ON -DUE_BUILD_DEVELOPMENT=ON "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto
-    cmake --build $build --target ue_toolkit_tests ue_development_tests ue_workspace_tests --parallel 2 --verbose
-    Invoke-ExactTests $build @("ue.toolkit.foundation", "ue.development.project", "ue.development.workspace")
+    cmake --build $build --target ue_toolkit_tests ue_toolkit_failure_tests ue_development_tests ue_workspace_tests --parallel 2 --verbose
+    Invoke-ExactTests $build @("ue.toolkit.foundation", "ue.toolkit.provider_failure", "ue.development.project", "ue.development.workspace")
     if ($IsLinux) {
         $resolved = @((ldd (Join-Path $build "ue_toolkit_tests")) | Where-Object { $_ -match '^\s*libcrypto\.so\.3\s+=>' })
         if ($resolved.Count -ne 1 -or $resolved[0] -notmatch '=>\s+(\S+)\s+\(') {
@@ -57,9 +57,9 @@ foreach ($configuration in @("Debug", "Release")) {
         sha256sum $loaded
     }
     if ($configuration -eq "Release") {
-        cmake --build $build --target ue_product_allocation_tests ue_toolkit_measure_timing ue_toolkit_measure_allocation --parallel 2 --verbose
+        cmake --build $build --target ue_product_allocation_tests ue_toolkit_measure_timing ue_toolkit_measure_allocation ue_project_measure_timing ue_project_measure_allocation --parallel 2 --verbose
         $suffix = if ($IsWindows) { ".exe" } else { "" }
-        foreach ($target in @("ue_product_allocation_tests", "ue_toolkit_measure_timing", "ue_toolkit_measure_allocation")) {
+        foreach ($target in @("ue_product_allocation_tests", "ue_toolkit_measure_timing", "ue_toolkit_measure_allocation", "ue_project_measure_timing", "ue_project_measure_allocation")) {
             & (Join-Path $build ($target + $suffix))
         }
     }
@@ -84,10 +84,13 @@ foreach ($configuration in @("Debug", "Release")) {
 }
 foreach ($product in @("TOOLKIT", "DEVELOPMENT")) {
     $build = Join-Path $work "only-$product"
-    $targets = if ($product -eq "TOOLKIT") { @("ue_toolkit_tests") } else { @("ue_development_tests", "ue_workspace_tests") }
-    $names = if ($product -eq "TOOLKIT") { @("ue.toolkit.foundation") } else { @("ue.development.project", "ue.development.workspace") }
+    [string[]]$targets = if ($product -eq "TOOLKIT") { @("ue_toolkit_tests", "ue_toolkit_failure_tests") } else { @("ue_development_tests", "ue_workspace_tests") }
+    $names = if ($product -eq "TOOLKIT") { @("ue.toolkit.foundation", "ue.toolkit.provider_failure") } else { @("ue.development.project", "ue.development.workspace") }
     cmake -S . -B $build -G Ninja @common -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON "-DUE_BUILD_$product=ON" "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto
-    cmake --build $build --target @targets --parallel 2 --verbose
+    # Explicit target arguments avoid PowerShell's single-string splat behavior.
+    foreach ($targetName in $targets) {
+        cmake --build $build --target $targetName --parallel 2 --verbose
+    }
     Invoke-ExactTests $build $names
 }
 $minimal = Join-Path $work "minimal"
@@ -106,8 +109,8 @@ if ($IsWindows) {
         "-DCMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO=-fsanitize=address,undefined")
 }
 cmake -S . -B $sanitized -G Ninja @common -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON -DUE_BUILD_TOOLKIT=ON -DUE_BUILD_DEVELOPMENT=ON "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto @sanFlags
-cmake --build $sanitized --target ue_toolkit_tests ue_development_tests ue_workspace_tests --parallel 2 --verbose
-Invoke-ExactTests $sanitized @("ue.toolkit.foundation", "ue.development.project", "ue.development.workspace")
+cmake --build $sanitized --target ue_toolkit_tests ue_toolkit_failure_tests ue_development_tests ue_workspace_tests --parallel 2 --verbose
+Invoke-ExactTests $sanitized @("ue.toolkit.foundation", "ue.toolkit.provider_failure", "ue.development.project", "ue.development.workspace")
 # Negative configuration controls, with exact diagnostic checks.
 function Require-ConfigureRefusal([string]$reason, [string[]]$arguments) {
     $PSNativeCommandUseErrorActionPreference = $false

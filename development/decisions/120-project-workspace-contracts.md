@@ -179,3 +179,11 @@ Tests cover admission, revocation, outside markers, exact/oversize reads,
 exclusive creation, partial-write receipts, moved state, links, Linux FIFO
 and stale-root controls. Installed consumer, all-platform native evidence,
 allocation/performance and complete regression qualification remain open.
+
+The subsequent candidate refuses further operations on an incarnation after
+an incomplete creation; the host reviews the preserved staging receipt and
+explicitly admits a fresh workspace. Added exact manifest and path limits,
+missing/duplicate field and malformed input cases. Paired valid-input SAX
+and DOM reference workloads use identical generated schemas and typed
+validation, at 1, 64 and 256 input paths; the DOM reference is not an
+alternate security parser. Timing and allocation executables are separate.

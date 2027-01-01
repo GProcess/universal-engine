@@ -26,6 +26,25 @@ static_assert(OPENSSL_VERSION_MAJOR == 3 && OPENSSL_VERSION_MINOR == 5 &&
 #error Unsupported Toolkit integrity provider
 #endif
 
+#if defined(UE_TOOLKIT_PROVIDER_FAILURE_TEST)
+#include "IntegrityFailureControl.hpp"
+#if defined(_WIN32)
+#define BCryptOpenAlgorithmProvider ue::product_test::Open
+#define BCryptCloseAlgorithmProvider ue::product_test::Close
+#define BCryptCreateHash ue::product_test::Create
+#define BCryptDestroyHash ue::product_test::Destroy
+#define BCryptHashData ue::product_test::Update
+#define BCryptFinishHash ue::product_test::Finish
+#else
+#define OpenSSL_version_num ue::product_test::Version
+#define EVP_MD_CTX_new ue::product_test::Create
+#define EVP_MD_CTX_free ue::product_test::Destroy
+#define EVP_DigestInit_ex ue::product_test::Initialize
+#define EVP_DigestUpdate ue::product_test::Update
+#define EVP_DigestFinal_ex ue::product_test::Finish
+#endif
+#endif
+
 namespace ue::toolkit
 {
     namespace

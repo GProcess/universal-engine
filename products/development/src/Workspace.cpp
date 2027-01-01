@@ -17,8 +17,8 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
-#include <windows.h>
 #include <cstring>
+#include <windows.h>
 #elif defined(__linux__)
 #include <cerrno>
 #include <fcntl.h>
@@ -159,15 +159,13 @@ namespace ue::development
             // Fixed local drive and exact long spelling, not a short-name alias.
             std::wstring expected = L"\\\\?\\";
             expected += path.native();
-            const auto required =
-                GetFinalPathNameByHandleW(handle.Get(), nullptr, 0,
-                                         FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+            const auto required = GetFinalPathNameByHandleW(handle.Get(), nullptr, 0,
+                                                            FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
             if (required == 0 || required > 32768)
                 return false;
             std::wstring actual(required, L'\0');
-            const auto count =
-                GetFinalPathNameByHandleW(handle.Get(), actual.data(), required,
-                                         FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+            const auto count = GetFinalPathNameByHandleW(handle.Get(), actual.data(), required,
+                                                         FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
             if (count == 0 || count >= required)
                 return false;
             actual.resize(count);
@@ -185,11 +183,9 @@ namespace ue::development
 
         [[nodiscard]] TResult<SNode> OpenDirectory(const fs::path& path, const SNode*)
         {
-            NativeHandle handle{CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES,
-                                            FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
-                                            OPEN_EXISTING,
-                                            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
-                                            nullptr)};
+            NativeHandle handle{CreateFileW(
+                path.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
             if (!handle.Valid())
                 return std::unexpected(NativeError());
             BY_HANDLE_FILE_INFORMATION info{};
@@ -220,15 +216,16 @@ namespace ue::development
         [[nodiscard]] bool SafeNativeComponent(const fs::path& part) noexcept
         {
             const auto& text = part.native();
-            return !text.empty() && text != "." && text != ".." &&
-                   text.find('\0') == text.npos && text.find('/') == text.npos;
+            return !text.empty() && text != "." && text != ".." && text.find('\0') == text.npos &&
+                   text.find('/') == text.npos;
         }
 
         [[nodiscard]] TResult<SNode> OpenDirectory(const fs::path& path, const SNode* parent)
         {
             constexpr int flags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC;
-            NativeHandle handle{parent ? openat(parent->Handle.Get(), path.filename().c_str(), flags)
-                                       : open(path.c_str(), flags)};
+            NativeHandle handle{parent
+                                    ? openat(parent->Handle.Get(), path.filename().c_str(), flags)
+                                    : open(path.c_str(), flags)};
             if (!handle.Valid())
                 return std::unexpected(NativeError());
             struct stat info{};
@@ -244,15 +241,14 @@ namespace ue::development
 
         [[nodiscard]] TResult<Chain> OpenRoot(const fs::path& path)
         {
-            if (!path.is_absolute() || path.native().find(fs::path::value_type{}) !=
-                                           fs::path::string_type::npos)
+            if (!path.is_absolute() ||
+                path.native().find(fs::path::value_type{}) != fs::path::string_type::npos)
                 return std::unexpected(Invalid());
             const auto root = path.root_path();
 #if defined(_WIN32)
             const auto& name = root.native();
             if (name.size() != 3 || name[1] != L':' || name[2] != L'\\' ||
-                !((name[0] >= L'A' && name[0] <= L'Z') ||
-                  (name[0] >= L'a' && name[0] <= L'z')) ||
+                !((name[0] >= L'A' && name[0] <= L'Z') || (name[0] >= L'a' && name[0] <= L'z')) ||
                 GetDriveTypeW(root.c_str()) != DRIVE_FIXED)
                 return std::unexpected(Denied());
 #else
@@ -376,7 +372,8 @@ namespace ue::development
             if (!GetFileInformationByHandle(handle.Get(), &info))
                 return std::unexpected(NativeError());
             if (GetFileType(handle.Get()) != FILE_TYPE_DISK || info.nNumberOfLinks != 1 ||
-                (info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) ||
+                (info.dwFileAttributes &
+                 (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) ||
                 !IsExactPath(handle, parent.Directory().Path / parent.Leaf))
                 return std::unexpected(Denied());
 #else
@@ -433,8 +430,8 @@ namespace ue::development
         {
 #if defined(_WIN32)
             const auto path = parent.Directory().Path / parent.Leaf;
-            NativeHandle handle{CreateFileW(path.c_str(), GENERIC_WRITE | FILE_READ_ATTRIBUTES,
-                                            0, nullptr, CREATE_NEW, FILE_FLAG_OPEN_REPARSE_POINT,
+            NativeHandle handle{CreateFileW(path.c_str(), GENERIC_WRITE | FILE_READ_ATTRIBUTES, 0,
+                                            nullptr, CREATE_NEW, FILE_FLAG_OPEN_REPARSE_POINT,
                                             nullptr)};
 #else
             NativeHandle handle{openat(parent.Directory().Handle.Get(), parent.Leaf.c_str(),
@@ -447,7 +444,7 @@ namespace ue::development
         }
 
         [[nodiscard]] TResult<std::size_t> ReadChunk(const NativeHandle& handle,
-                                                    std::span<std::byte> bytes) noexcept
+                                                     std::span<std::byte> bytes) noexcept
         {
 #if defined(_WIN32)
             DWORD count = 0;
@@ -463,7 +460,7 @@ namespace ue::development
         }
 
         [[nodiscard]] TResult<std::size_t> WriteChunk(const NativeHandle& handle,
-                                                     std::span<const std::byte> bytes) noexcept
+                                                      std::span<const std::byte> bytes) noexcept
         {
 #if defined(_WIN32)
             DWORD count = 0;
@@ -504,8 +501,7 @@ namespace ue::development
         [[nodiscard]] bool Declared(std::span<const ProjectRelativePath> entries,
                                     std::string_view path) noexcept
         {
-            return std::any_of(entries.begin(), entries.end(),
-                               [&](const ProjectRelativePath& entry)
+            return std::any_of(entries.begin(), entries.end(), [&](const ProjectRelativePath& entry)
                                { return entry.Text() == path; });
         }
     } // namespace
@@ -517,11 +513,11 @@ namespace ue::development
         SWorkspacePolicy Policy;
         std::uint64_t Id;
         std::array<Chain, 3> Chains;
+        bool IncompleteWrite = false;
 
         [[nodiscard]] bool Allowed(const SWorkspaceRequest& request) const noexcept
         {
-            if (!ValidRole(request.Role) ||
-                !Policy.Environment(Policy.Context, Id, Roots) ||
+            if (!ValidRole(request.Role) || !Policy.Environment(Policy.Context, Id, Roots) ||
                 (request.Role == EWorkspaceRole::Source &&
                  (request.Effect != EWorkspaceEffect::Read ||
                   !Declared(Project.Inputs(), request.RelativePath))) ||
@@ -553,7 +549,7 @@ namespace ue::development
     Workspace::~Workspace() = default;
 
     TResult<Workspace> Workspace::Open(ProjectDefinition project, WorkspaceRoots roots,
-                                      SWorkspacePolicy policy) noexcept
+                                       SWorkspacePolicy policy) noexcept
     {
         if (!project.HasValue() || !policy.Environment || !policy.Authorize)
             return std::unexpected(Denied());
@@ -602,10 +598,10 @@ namespace ue::development
     }
 
     TResult<std::vector<std::byte>> Workspace::Read(EWorkspaceRole role,
-                                                   const ProjectRelativePath& path,
-                                                   std::size_t byteBudget) noexcept
+                                                    const ProjectRelativePath& path,
+                                                    std::size_t byteBudget) noexcept
     {
-        if (!State_ || !product_detail::ValidateRelativePath(path.Text()))
+        if (!State_ || State_->IncompleteWrite || !product_detail::ValidateRelativePath(path.Text()))
             return std::unexpected(Denied());
         const SWorkspaceRequest request{State_->Id, role, EWorkspaceEffect::Read, path.Text(),
                                         byteBudget};
@@ -683,7 +679,7 @@ namespace ue::development
         outcome.Incarnation = Incarnation();
         outcome.Role = role;
         outcome.Error = Denied();
-        if (!State_ || role == EWorkspaceRole::Source ||
+        if (!State_ || State_->IncompleteWrite || role == EWorkspaceRole::Source ||
             !product_detail::ValidateRelativePath(path.Text()))
             return outcome;
         if (bytes.size() > byteBudget)
@@ -719,6 +715,7 @@ namespace ue::development
                 outcome.Error = handle.error();
                 return outcome;
             }
+            State_->IncompleteWrite = true;
             outcome.Phase = ECreatePhase::Incomplete;
             outcome.Cleanup = ECleanupStatus::HostReviewRequired;
             auto raw = FileIdentity(*handle);
@@ -741,7 +738,8 @@ namespace ue::development
                 const auto count = WriteChunk(*handle, chunk);
                 if (!count || *count == 0 || *count > chunk.size())
                 {
-                    outcome.Error = count ? std::make_error_code(std::errc::io_error) : count.error();
+                    outcome.Error =
+                        count ? std::make_error_code(std::errc::io_error) : count.error();
                     return outcome;
                 }
                 outcome.BytesWritten += *count;
@@ -762,6 +760,7 @@ namespace ue::development
             outcome.Error = handle->Close();
             if (outcome.Error)
                 return outcome;
+            State_->IncompleteWrite = false;
             outcome.Phase = ECreatePhase::Completed;
             outcome.Cleanup = ECleanupStatus::NotNeeded;
             return outcome;

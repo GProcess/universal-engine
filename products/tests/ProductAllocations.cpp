@@ -76,8 +76,7 @@ int main()
                 return ue::development::ParseProject(
                     R"({"schema":1,"id":"example.project_with_owned_identity","version":"1.0.0","inputs":["src/long_project_filename.cpp"],"outputs":["build/long_project_filename.bin"]})");
             },
-            [](const auto& project)
-            { return project.HasValue() && project.Inputs().size() == 1; }))
+            [](const auto& project) { return project.HasValue() && project.Inputs().size() == 1; }))
         return EXIT_FAILURE;
     if (!Probe(
             "Diagnostic",

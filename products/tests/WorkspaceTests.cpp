@@ -149,8 +149,8 @@ int main()
         auto definition = Project();
         if (!definition)
             return EXIT_FAILURE;
-        bool ok = Check(!Workspace::Open(std::move(*definition), fixture.Roots, {}),
-                        "missing policy");
+        bool ok =
+            Check(!Workspace::Open(std::move(*definition), fixture.Roots, {}), "missing policy");
         definition = Project();
         if (!definition)
             return EXIT_FAILURE;
@@ -183,8 +183,7 @@ int main()
         const auto zero = workspace.Read(EWorkspaceRole::Source, empty, 0);
         ok &= Check(zero && zero->empty(), "empty read");
         ok &= Check(!workspace.Read(EWorkspaceRole::Source, input, 2), "read budget");
-        ok &= Check(!opened->Read(EWorkspaceRole::Source, input, 3) &&
-                        opened->Incarnation() == 0,
+        ok &= Check(!opened->Read(EWorkspaceRole::Source, input, 3) && opened->Incarnation() == 0,
                     "moved workspace refused");
         ok &= Check(!workspace.Read(EWorkspaceRole::Source, undeclared, 3),
                     "undeclared source refused");
@@ -192,25 +191,24 @@ int main()
 
         policy.Permit = false;
         ok &= Check(workspace.Create(EWorkspaceRole::Output, result, bytes, 3).Phase ==
-                        ECreatePhase::NotStarted &&
+                            ECreatePhase::NotStarted &&
                         !fs::exists(fixture.Roots[2] / "result.bin"),
                     "denied creation has no effect");
         policy.Permit = true;
         policy.Stable = false;
-        ok &= Check(!workspace.Read(EWorkspaceRole::Source, input, 3),
-                    "environment revocation");
+        ok &= Check(!workspace.Read(EWorkspaceRole::Source, input, 3), "environment revocation");
         policy.Stable = true;
 
         ok &= Check(workspace.Create(EWorkspaceRole::Source, input, bytes, 3).Phase ==
-                        ECreatePhase::NotStarted &&
+                            ECreatePhase::NotStarted &&
                         Unchanged(fixture.Roots[0] / "input.txt", "abc"),
                     "source immutable through workspace");
         ok &= Check(workspace.Create(EWorkspaceRole::Output, undeclared, bytes, 3).Phase ==
-                        ECreatePhase::NotStarted &&
+                            ECreatePhase::NotStarted &&
                         !fs::exists(fixture.Roots[2] / "undeclared.bin"),
                     "undeclared output refused");
         ok &= Check(workspace.Create(EWorkspaceRole::Output, result, bytes, 2).Phase ==
-                        ECreatePhase::NotStarted &&
+                            ECreatePhase::NotStarted &&
                         !fs::exists(fixture.Roots[2] / "result.bin"),
                     "creation byte budget");
         const auto created = workspace.Create(EWorkspaceRole::Output, result, bytes, 3);
@@ -229,30 +227,16 @@ int main()
                         ECreatePhase::Completed,
                     "work file with authorized existing parent");
         ok &= Check(workspace.Create(EWorkspaceRole::Work, Path("absent/file"), bytes, 3).Phase ==
-                        ECreatePhase::NotStarted &&
+                            ECreatePhase::NotStarted &&
                         !fs::exists(fixture.Roots[1] / "absent"),
                     "no implicit directory creation");
         ok &= Check(workspace.Create(EWorkspaceRole::Output, Path("empty.bin"), {}, 0).Phase ==
                         ECreatePhase::Completed,
                     "empty creation");
 
-        // Refuse the second write, after one chunk has actually been written.
-        policy.Requests = 0;
-        policy.RefuseAt = 4;
-        const std::vector<std::byte> large(65537, std::byte{7});
-        const auto incomplete = workspace.Create(EWorkspaceRole::Output, partial, large,
-                                                 large.size());
-        policy.RefuseAt = 0;
-        ok &= Check(incomplete.Phase == ECreatePhase::Incomplete && incomplete.IdentityKnown &&
-                        incomplete.Error && incomplete.Cleanup == ECleanupStatus::HostReviewRequired &&
-                        incomplete.RelativePath == "partial.bin" &&
-                        incomplete.BytesWritten == 65536 &&
-                        fs::file_size(fixture.Roots[2] / "partial.bin") == 65536,
-                    "partial write receipt without implicit cleanup");
-
         std::error_code linkError;
-        fs::create_hard_link(fixture.Root / "outside" / "marker.txt",
-                             fixture.Roots[0] / "hard.txt", linkError);
+        fs::create_hard_link(fixture.Root / "outside" / "marker.txt", fixture.Roots[0] / "hard.txt",
+                             linkError);
         if (linkError)
         {
             std::cerr << "Hardlink control unavailable: " << linkError.message() << '\n';
@@ -262,8 +246,8 @@ int main()
             ok &= Check(!workspace.Read(EWorkspaceRole::Source, Path("hard.txt"), 16),
                         "hardlink refused");
 
-        fs::create_symlink(fixture.Root / "outside" / "marker.txt",
-                           fixture.Roots[0] / "link.txt", linkError);
+        fs::create_symlink(fixture.Root / "outside" / "marker.txt", fixture.Roots[0] / "link.txt",
+                           linkError);
         if (linkError)
         {
             std::cerr << "File symlink control unavailable: " << linkError.message() << '\n';
@@ -299,6 +283,27 @@ int main()
         std::ofstream(fixture.Roots[0] / "input.txt", std::ios::binary) << "replacement";
         ok &= Check(!workspace.Read(EWorkspaceRole::Source, input, 16), "stale root refused");
 #endif
+
+        // Refuse the second write, after one chunk has actually been written.
+        policy.Requests = 0;
+        policy.RefuseAt = 4;
+        const std::vector<std::byte> large(65537, std::byte{7});
+        const auto incomplete =
+            workspace.Create(EWorkspaceRole::Output, partial, large, large.size());
+        policy.RefuseAt = 0;
+        ok &= Check(
+            incomplete.Phase == ECreatePhase::Incomplete && incomplete.IdentityKnown &&
+                incomplete.Error && incomplete.Cleanup == ECleanupStatus::HostReviewRequired &&
+                incomplete.RelativePath == "partial.bin" && incomplete.BytesWritten == 65536 &&
+                fs::file_size(fixture.Roots[2] / "partial.bin") == 65536,
+            "partial write receipt without implicit cleanup");
+
+        ok &= Check(!workspace.Read(EWorkspaceRole::Output, partial, 65536),
+                    "incomplete workspace refuses subsequent reads");
+        ok &= Check(workspace.Create(EWorkspaceRole::Work, Path("after-error"), bytes, 3).Phase ==
+                            ECreatePhase::NotStarted &&
+                        !fs::exists(fixture.Roots[1] / "after-error"),
+                    "incomplete workspace refuses subsequent writes");
 
         ok &= Check(Unchanged(fixture.Root / "outside" / "marker.txt", "outside"),
                     "outside marker unchanged");

@@ -77,6 +77,8 @@ namespace ue::development
 
     // Trusted-local profile, single-threaded or externally synchronized.
     // No sandbox, automatic deletion, overwrite or durability guarantee.
+    // An incomplete creation refuses further operations on this incarnation;
+    // the host must review staging and explicitly admit a fresh workspace.
     class Workspace final
     {
     public:
@@ -86,16 +88,14 @@ namespace ue::development
         Workspace& operator=(Workspace&&) noexcept;
         ~Workspace();
 
-        [[nodiscard]] static TResult<Workspace> Open(ProjectDefinition project,
-                                                    WorkspaceRoots roots,
-                                                    SWorkspacePolicy policy) noexcept;
+        [[nodiscard]] static TResult<Workspace>
+        Open(ProjectDefinition project, WorkspaceRoots roots, SWorkspacePolicy policy) noexcept;
         [[nodiscard]] std::uint64_t Incarnation() const noexcept;
-        [[nodiscard]] TResult<std::vector<std::byte>> Read(EWorkspaceRole role,
-                                                          const ProjectRelativePath& path,
-                                                          std::size_t byteBudget) noexcept;
+        [[nodiscard]] TResult<std::vector<std::byte>>
+        Read(EWorkspaceRole role, const ProjectRelativePath& path, std::size_t byteBudget) noexcept;
         [[nodiscard]] SCreateOutcome Create(EWorkspaceRole role, const ProjectRelativePath& path,
-                                           std::span<const std::byte> bytes,
-                                           std::size_t byteBudget) noexcept;
+                                            std::span<const std::byte> bytes,
+                                            std::size_t byteBudget) noexcept;
 
     private:
         struct SState;

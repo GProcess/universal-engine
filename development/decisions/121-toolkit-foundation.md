@@ -142,3 +142,10 @@ allocation workloads. Linux observes the actual resolved Crypto runtime
 path and digest against the authenticated local build. Native provider
 failure injection and full independent product evidence remain open.
 No claim that C++ allocation tracking counts provider-internal allocations.
+
+The subsequent candidate builds a test-only copy of Integrity.cpp with
+controlled native-call failures at provider/context acquisition,
+initialization (Linux), update and finalization boundaries. All uninjected
+calls use the actual provider; counters verify successful native cleanup.
+The installed Toolkit library has no hooks. This simulates provider return
+failures rather than claiming real provider malfunction or OOM.
