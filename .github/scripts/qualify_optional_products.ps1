@@ -88,11 +88,6 @@ foreach ($configuration in @("Debug", "Release")) {
             & (Join-Path $build ($target + $suffix))
         }
     }
-    cmake --install $build --prefix $stage --component SDK
-    cmake --install $build --prefix $stage --component ToolkitSDK
-    cmake --install $build --prefix $stage --component DevelopmentSDK
-    $relocated = Join-Path $work "relocated-$configuration"
-    Move-Item -LiteralPath $stage -Destination $relocated
     $consumer = Join-Path $work "consumer-$configuration"
     New-Item -ItemType Directory -Path $consumer | Out-Null
     Copy-Item products/tests/installed/CMakeLists.txt $consumer
@@ -101,6 +96,16 @@ foreach ($configuration in @("Debug", "Release")) {
     Copy-Item products/tests/WorkspaceTests.cpp $consumer
     Copy-Item products/tests/ToolApiTests.cpp $consumer
     foreach ($product in @("TOOLKIT", "DEVELOPMENT")) {
+        $productStage = Join-Path $stage $product
+        cmake --install $build --prefix $productStage --component SDK
+        $component = if ($product -eq "TOOLKIT") { "ToolkitSDK" } else { "DevelopmentSDK" }
+        cmake --install $build --prefix $productStage --component $component
+        $relocated = Join-Path $work "relocated-$configuration-$product"
+        Move-Item -LiteralPath $productStage -Destination $relocated
+        $other = if ($product -eq "TOOLKIT") { "development" } else { "toolkit" }
+        if (Test-Path (Join-Path $relocated "include/ue/$other")) {
+            throw "Independent installation contains the other optional SDK."
+        }
         $consumerBuild = Join-Path $work "consumer-$configuration-$product"
         cmake -S $consumer -B $consumerBuild -G Ninja "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" "-DCMAKE_BUILD_TYPE=$configuration" "-DCMAKE_PREFIX_PATH=$relocated" "-DUE_TEST_$product=ON" @crypto
         cmake --build $consumerBuild --parallel 2 --verbose

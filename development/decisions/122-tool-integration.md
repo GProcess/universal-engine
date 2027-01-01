@@ -748,3 +748,19 @@ remain blocked by lack of a qualified delegated leaf. No weaker
 fallback or elevation is authorized. Linux native paired measurements,
 failure-after-creation controls, complete host shutdown/servicing
 evidence and full integration remain open. M12-E04 remains open.
+
+### Candidate qualification preparation
+
+Both Windows measurement parents now launch the identical uninstrumented
+fixture binary, so executable size, digest and actual child workload are
+identical. The installed consumer matrix stages each optional SDK with
+only the core SDK in a distinct relocated prefix and explicitly rejects
+the other optional SDK header tree. This tests actual independent
+installation rather than only independent package selection in a
+combined prefix. Both adjustments require hosted execution.
+
+The candidate is ready for initial integrated diagnostics through a draft
+PR, not for integration. Positive Linux supervision and migration
+prevention, native failure/cleanup evidence and full qualification
+remain mandatory and outstanding. No release, merge, or M12-E04
+closure is authorized by opening the qualification PR.

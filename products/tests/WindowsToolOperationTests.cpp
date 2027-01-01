@@ -8,6 +8,7 @@
 #include "AllocationTracking.hpp"
 #endif
 
+#include <algorithm>
 #include <charconv>
 #include <cstdlib>
 #include <cstring>
@@ -534,7 +535,12 @@ int main(int argc, char** argv)
                                          {&host, WorkspaceEnvironment, WorkspaceAuthorize});
         if (!workspace)
             return EXIT_FAILURE;
-        const auto executable = Self();
+        const auto self = Self();
+        // Both measurement parents launch the exact same uninstrumented child,
+        // including identical executable bytes, size and digest.
+        const auto executable = measure
+                                    ? fs::canonical(self.parent_path() / "ue_windows_tool_operation_tests.exe")
+                                    : self;
         const SNativeToolPolicy policy{&host, Trust, Environment, Authorize};
         auto request = Request(*workspace, executable, fixture.Roots[1]);
         if (!::SetEnvironmentVariableW(L"UE_TOOL_FIXTURE_PARENT_ONLY", L"not inherited"))
