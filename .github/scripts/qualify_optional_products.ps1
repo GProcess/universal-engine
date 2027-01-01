@@ -51,6 +51,9 @@ $developmentNames = @("ue.development.project", "ue.development.workspace",
 if ($IsWindows) {
     $developmentTargets += @("ue_windows_tool_job_tests", "ue_windows_tool_operation_tests")
     $developmentNames += @("ue.development.windows_tool_job", "ue.development.windows_tool_operation")
+} else {
+    $developmentTargets += "ue_linux_tool_cgroup_tests"
+    $developmentNames += "ue.development.linux_tool_cgroup"
 }
 $allTargets = $toolkitTargets + $developmentTargets
 $allNames = $toolkitNames + $developmentNames

@@ -466,3 +466,40 @@ Windows optional-products inventory with a bounded CTest timeout. Explicit
 cancellation/deadline cases, process-limit and failure injection controls,
 native resource measurements, Linux supervision, public operation contract
 and installed consumption remain required. No M12-E04 closure claimed.
+
+### Linux cgroup v2 native admission
+
+Added the private LinuxToolCgroup owner for an explicitly pre-provisioned
+exclusive leaf. It requires a trusted host attestation for stable identity,
+exclusive membership, absence of migration/controller mutation authority
+for tools and descendants, and no external entrants. It validates the
+actual filesystem type, writable mount, device/inode, domain type, exact
+finite pids.max, empty/unfrozen state, zero descendants and an available
+cgroup.kill control. Opening does not create, migrate, reconfigure or
+delete any cgroup. No kill is permitted before a supervisor records
+native creation. Termination and observed populated=0 remain distinct.
+
+See the [kernel cgroup v2 documentation](https://docs.kernel.org/admin-guide/cgroup-v2.html).
+pids.max bounds kernel tasks (including threads), not only process leaders.
+The selected conservative leaf profile requires the exact host-provisioned
+limit. A caller-provided boolean is not evidence that migration is actually
+prevented; that host provisioning and positive platform proof remain
+indispensable. No production clone/exec path is connected in this increment.
+
+The standalone LinuxToolCgroupTests suite passed GNU 14.2 C++23 -O2,
+-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror, and
+-O1 -g ASan/UBSan with -fno-sanitize-recover=all -fno-omit-frame-pointer.
+It tests numeric/key parsing, missing or denied attestation, relative
+paths, zero limits, a real non-cgroup filesystem and actual read-only
+cgroup v2 refusal with matching identity. Exact tested blobs:
+`1d6711f6f96c2eab92e7954d79112ff239d7410e` (helper),
+`fa013aa8405515e7c0aceb1d664115b41321f93b` (test),
+`471126fccd1acaa1144d3c4d8881d91edb6aadd2` (Result).
+No writable delegated leaf is available in the local environment.
+No cgroup writes or process creation were performed. The Linux configured
+test inventory now includes this suite; full configured and positive
+native supervision qualification remain open.
+
+Next: connect atomic clone3 CLONE_INTO_CGROUP and pidfd ownership, native
+stdio and exec outcome, prove migration prevention with real host
+provisioning, and preserve the common recovery and completion obligations.
