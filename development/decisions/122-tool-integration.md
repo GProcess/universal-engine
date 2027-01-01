@@ -372,3 +372,40 @@ then integrate atomic supervised creation with final native admission,
 explicit arguments/environment and streams. The job owner's destructor
 alone is not the approved recovery contract. No production launch is
 connected, and M12-E04 remains open.
+
+### Host-reserved recovery storage
+
+Added a private, externally serialized ToolRecoverySlot. The host owns
+and reserves a stable state before any native creation. An exclusive,
+move-only lease permits operation access; a second reservation or
+recovery while borrowed is refused. Releasing an incomplete state is
+refused. Abandoning a lease requests the state's idempotent stop and
+retains the unfinished state at the same address for explicit recovery.
+This ownership handoff performs no allocation. Completed state can be
+released without issuing a new stop request.
+
+The host must keep the slot alive until every lease and unresolved
+recovery is settled; the debug assertion is only a contract check,
+not a shutdown/recovery implementation. The fixture uses simulated
+state and counters, not native processes. No claims of native cleanup
+follow from its result. Production native state must establish actual
+completion and record stop/cleanup errors, and host shutdown must
+settle recovery explicitly.
+
+Exact standalone GCC 14.2.0 C++23 test on Linux passed at -O2 with
+-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror.
+The same test passed at -O1 -g -fsanitize=address,undefined
+-fno-sanitize-recover=all -fno-omit-frame-pointer with the same warnings.
+Input blobs: ToolRecoverySlot.hpp
+`8f833d04043f3ed681f7b4d353a8f604ca360779`,
+ToolRecoverySlotTests.cpp
+`3fe788a7ef1140375b37a532f3fb58cdf7e4c230`, Result.hpp
+`471126fccd1acaa1144d3c4d8881d91edb6aadd2`.
+The suite is added to the configured Development qualification inventory;
+configured builds, Windows, formatting and native recovery are not
+qualified by this evidence.
+
+Next: connect the Windows job, explicit creation inputs and pipes to
+preallocated host-owned native state, then perform final admission and
+suspended atomic creation. Keep all post-creation failures recoverable.
+Linux native tree supervision and all integration gates remain open.
