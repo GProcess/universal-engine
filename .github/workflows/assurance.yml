@@ -54,10 +54,21 @@ jobs:
           cmake --preset qualification-benchmarks -B build/assurance-analysis \
             -DCMAKE_CXX_COMPILER=clang++-19 -DCMAKE_C_COMPILER=clang-19 \
             -DUE_BUILD_REMOTE_INTERACTION=ON -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp"
+      - name: Configure exact optional-product analysis roles
+        run: |
+          bash .github/scripts/provision_toolkit_openssl.sh "$PWD/build/assurance-toolkit-provider"
+          cmake -S . -B build/assurance-products -G Ninja \
+            -DCMAKE_CXX_COMPILER=clang++-19 -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DUE_BUILD_APP=OFF -DUE_BUILD_HOST=OFF \
+            -DUE_BUILD_REMOTE_INTERACTION=OFF -DUE_BUILD_BENCHMARKS=OFF -DBUILD_TESTING=ON \
+            -DUE_BUILD_TOOLKIT=ON -DUE_BUILD_DEVELOPMENT=ON \
+            -DUE_DEVELOPMENT_JSON_HEADER:FILEPATH="$PWD/build/dependencies/host-json/json.hpp" \
+            -DOPENSSL_ROOT_DIR:PATH="$PWD/build/assurance-toolkit-provider/installed" \
+            -DOPENSSL_USE_STATIC_LIBS=OFF -DUE_WARNINGS_AS_ERRORS=ON
       - name: Test exact diagnostic disposition policy
         run: python3 -B .github/scripts/review_analysis_tests.py
       - name: Analyze distinct compilation commands
-        run: python3 -B .github/scripts/quality_assurance.py analyze build/assurance-analysis build/assurance-results/analysis --shard ${{ matrix.shard }}
+        run: python3 -B .github/scripts/quality_assurance.py analyze build/assurance-analysis build/assurance-results/analysis --products-build build/assurance-products --shard ${{ matrix.shard }}
       - name: Preserve static analysis evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -132,7 +143,7 @@ jobs:
               if ($matches.Count -ne 1) { throw "Missing or ambiguous $prefix" }
               return ($matches[0].Substring($prefix.Length) + " /analyze /analyze:WX-").Trim()
           }
-          Invoke-Cmake --preset qualification-without-app -B build/assurance-windows -DCMAKE_CXX_COMPILER=cl -DUE_BUILD_APP=ON -DUE_BUILD_REMOTE_INTERACTION=ON -DUE_BUILD_HOST=ON "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp"
+          Invoke-Cmake --preset qualification-without-app -B build/assurance-windows -DCMAKE_CXX_COMPILER=cl -DUE_BUILD_APP=ON -DUE_BUILD_REMOTE_INTERACTION=ON -DUE_BUILD_HOST=ON -DUE_BUILD_TOOLKIT=ON -DUE_BUILD_DEVELOPMENT=ON "-DUE_DEVELOPMENT_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp" "-DUE_HOST_JSON_HEADER:FILEPATH=build/dependencies/host-json/json.hpp"
           $cxx = Get-AnalysisFlags "build/assurance-windows" "CXX"
           $c = Get-AnalysisFlags "build/assurance-windows" "C"
           Invoke-Cmake -S . -B build/assurance-windows "-DCMAKE_CXX_FLAGS=$cxx" "-DCMAKE_C_FLAGS=$c"
@@ -142,7 +153,9 @@ jobs:
                        "ue_extension_loading_tests", "ue_native_replacement_tests",
                        "ue_external_process_tests", "ue_local_transport_tests",
                        "ue_external_session_tests", "ue_local_instance_tests",
-                       "ue_remote_tls_tests", "ue_remote_instance_tests")
+                       "ue_remote_tls_tests", "ue_remote_instance_tests", "ue_toolkit_tests",
+                       "ue_development_tests", "ue_workspace_tests", "ue_product_allocation_tests",
+                       "ue_toolkit_measure_timing", "ue_toolkit_measure_allocation")
           Invoke-Cmake --build build/assurance-windows --parallel 2 --verbose --target @targets
           Invoke-Cmake -S probes/isolation -B build/assurance-windows-probe -G Ninja -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Release
           $probeFlags = Get-AnalysisFlags "build/assurance-windows-probe" "CXX"

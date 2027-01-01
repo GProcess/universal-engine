@@ -26,6 +26,16 @@ if ($IsLinux) {
     $env:OPENSSL_MODULES = Join-Path $prefix "lib/ossl-modules"
     $crypto = @("-DOPENSSL_ROOT_DIR=$prefix", "-DOPENSSL_USE_STATIC_LIBS=OFF")
 }
+function Invoke-ExactTests($build, [string[]]$names) {
+    $expression = "^(" + (($names | ForEach-Object { [regex]::Escape($_) }) -join "|") + ")$"
+    $inventory = ctest --test-dir $build -R $expression --show-only=json-v1 | ConvertFrom-Json
+    $actual = @($inventory.tests | ForEach-Object { $_.name })
+    if ($actual.Count -ne $names.Count -or (Compare-Object $actual $names)) {
+        throw "Unexpected optional-product CTest inventory."
+    }
+    ctest --test-dir $build -R $expression --verbose --no-tests=error
+}
+
 $common = @("-DCMAKE_CXX_COMPILER=$env:UE_COMPILER", "-DUE_BUILD_APP=OFF",
     "-DUE_BUILD_HOST=OFF", "-DUE_BUILD_REMOTE_INTERACTION=OFF", "-DUE_BUILD_BENCHMARKS=OFF",
     "-DUE_WARNINGS_AS_ERRORS=ON", "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF")
@@ -33,8 +43,26 @@ foreach ($configuration in @("Debug", "Release")) {
     $build = Join-Path $work "both-$configuration"
     $stage = Join-Path $work "stage-$configuration"
     cmake -S . -B $build -G Ninja @common "-DCMAKE_BUILD_TYPE=$configuration" -DBUILD_TESTING=ON -DUE_BUILD_TOOLKIT=ON -DUE_BUILD_DEVELOPMENT=ON "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto
-    cmake --build $build --target ue_toolkit_tests ue_development_tests --parallel 2 --verbose
-    ctest --test-dir $build -R "^ue[.](toolkit[.]foundation|development[.]project)$" --verbose --no-tests=error
+    cmake --build $build --target ue_toolkit_tests ue_development_tests ue_workspace_tests --parallel 2 --verbose
+    Invoke-ExactTests $build @("ue.toolkit.foundation", "ue.development.project", "ue.development.workspace")
+    if ($IsLinux) {
+        $resolved = @((ldd (Join-Path $build "ue_toolkit_tests")) | Where-Object { $_ -match '^\s*libcrypto\.so\.3\s+=>' })
+        if ($resolved.Count -ne 1 -or $resolved[0] -notmatch '=>\s+(\S+)\s+\(') {
+            throw "Missing or ambiguous Toolkit crypto runtime."
+        }
+        $loaded = readlink -f $Matches[1]
+        $expected = readlink -f (Join-Path $prefix "lib/libcrypto.so.3")
+        if ($loaded -ne $expected) { throw "Toolkit resolved the wrong Crypto provider." }
+        Write-Output "Toolkit exact runtime provider:"
+        sha256sum $loaded
+    }
+    if ($configuration -eq "Release") {
+        cmake --build $build --target ue_product_allocation_tests ue_toolkit_measure_timing ue_toolkit_measure_allocation --parallel 2 --verbose
+        $suffix = if ($IsWindows) { ".exe" } else { "" }
+        foreach ($target in @("ue_product_allocation_tests", "ue_toolkit_measure_timing", "ue_toolkit_measure_allocation")) {
+            & (Join-Path $build ($target + $suffix))
+        }
+    }
     cmake --install $build --prefix $stage --component SDK
     cmake --install $build --prefix $stage --component ToolkitSDK
     cmake --install $build --prefix $stage --component DevelopmentSDK
@@ -45,25 +73,59 @@ foreach ($configuration in @("Debug", "Release")) {
     Copy-Item products/tests/installed/CMakeLists.txt $consumer
     Copy-Item products/tests/ToolkitTests.cpp $consumer
     Copy-Item products/tests/ProjectTests.cpp $consumer
+    Copy-Item products/tests/WorkspaceTests.cpp $consumer
     foreach ($product in @("TOOLKIT", "DEVELOPMENT")) {
         $consumerBuild = Join-Path $work "consumer-$configuration-$product"
         cmake -S $consumer -B $consumerBuild -G Ninja "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" "-DCMAKE_BUILD_TYPE=$configuration" "-DCMAKE_PREFIX_PATH=$relocated" "-DUE_TEST_$product=ON" @crypto
         cmake --build $consumerBuild --parallel 2 --verbose
-        ctest --test-dir $consumerBuild --verbose --no-tests=error
+        $names = if ($product -eq "TOOLKIT") { @("installed.toolkit") } else { @("installed.development", "installed.workspace") }
+        Invoke-ExactTests $consumerBuild $names
     }
 }
 foreach ($product in @("TOOLKIT", "DEVELOPMENT")) {
     $build = Join-Path $work "only-$product"
-    $target = if ($product -eq "TOOLKIT") { "ue_toolkit_tests" } else { "ue_development_tests" }
-    $test = if ($product -eq "TOOLKIT") { "^ue[.]toolkit[.]foundation$" } else { "^ue[.]development[.]project$" }
+    $targets = if ($product -eq "TOOLKIT") { @("ue_toolkit_tests") } else { @("ue_development_tests", "ue_workspace_tests") }
+    $names = if ($product -eq "TOOLKIT") { @("ue.toolkit.foundation") } else { @("ue.development.project", "ue.development.workspace") }
     cmake -S . -B $build -G Ninja @common -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON "-DUE_BUILD_$product=ON" "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto
-    cmake --build $build --target $target --parallel 2 --verbose
-    ctest --test-dir $build -R $test --verbose --no-tests=error
+    cmake --build $build --target @targets --parallel 2 --verbose
+    Invoke-ExactTests $build $names
 }
 $minimal = Join-Path $work "minimal"
 cmake -S . -B $minimal -G Ninja @common -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE
 cmake --build $minimal --target ue_core --parallel 2
 if ((Get-Content (Join-Path $minimal "CMakeCache.txt")) -match '^UE_BUILD_(TOOLKIT|DEVELOPMENT):BOOL=ON$') {
     throw "Optional product enabled in the minimal build."
+}
+# Instrument the new product targets themselves, not just the old engine tests.
+$sanitized = Join-Path $work "sanitized"
+if ($IsWindows) {
+    $sanFlags = @("-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=/O2 /Ob2 /DNDEBUG /Zi /fsanitize=address",
+        "-DCMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO=/DEBUG /INCREMENTAL:NO")
+} else {
+    $sanFlags = @("-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O1 -g -DNDEBUG -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
+        "-DCMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO=-fsanitize=address,undefined")
+}
+cmake -S . -B $sanitized -G Ninja @common -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON -DUE_BUILD_TOOLKIT=ON -DUE_BUILD_DEVELOPMENT=ON "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto @sanFlags
+cmake --build $sanitized --target ue_toolkit_tests ue_development_tests ue_workspace_tests --parallel 2 --verbose
+Invoke-ExactTests $sanitized @("ue.toolkit.foundation", "ue.development.project", "ue.development.workspace")
+# Negative configuration controls, with exact diagnostic checks.
+function Require-ConfigureRefusal([string]$reason, [string[]]$arguments) {
+    $PSNativeCommandUseErrorActionPreference = $false
+    $output = @(& cmake @arguments 2>&1 | ForEach-Object { $_.ToString() })
+    $status = $LASTEXITCODE
+    $output | Write-Output
+    if ($status -eq 0 -or (($output -join " ") -notmatch $reason)) {
+        throw "Missing expected configuration refusal: $reason"
+    }
+}
+$invalidJson = Join-Path $work "invalid.json.hpp"
+Set-Content -LiteralPath $invalidJson -Value "not the pinned dependency"
+$badJson = @("-S", ".", "-B", (Join-Path $work "bad-json"), "-G", "Ninja") + $common +
+    @("-DBUILD_TESTING=OFF", "-DUE_BUILD_DEVELOPMENT=ON", "-DUE_DEVELOPMENT_JSON_HEADER=$invalidJson")
+Require-ConfigureRefusal "Unapproved Development JSON header" $badJson
+if ($IsLinux) {
+    $badCrypto = @("-S", ".", "-B", (Join-Path $work "bad-crypto"), "-G", "Ninja") + $common +
+        @("-DBUILD_TESTING=OFF", "-DUE_BUILD_TOOLKIT=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE")
+    Require-ConfigureRefusal "CMAKE_DISABLE_FIND_PACKAGE_OpenSSL" $badCrypto
 }
 if (git status --porcelain) { throw "Qualification modified the checkout." }

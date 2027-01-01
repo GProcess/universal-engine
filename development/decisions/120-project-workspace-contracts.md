@@ -159,3 +159,23 @@ The first implementation increment provides the project model, strict JSON
 parser and portable path rules. Native Workspace ownership, operations and
 native refusal evidence remain outstanding; E02 stays open. Do not treat
 manifest acceptance as filesystem admission.
+
+## Native Workspace implementation candidate
+
+The optional Development library now provides move-only Workspace ownership
+with selected absolute root chains, distinct native identities, explicit host
+attestation and per-effect authorization. Linux walks directory descriptors
+without following links, rechecks identities and private staging ownership;
+Windows holds directory handles without delete sharing, checks fixed local
+drive, final long paths, case-sensitive directory state, identities and
+reparse attributes. Both verify regular single-link files, separate declared
+source/output roles from host-authorized work, and refuse overwrite. Reads
+check native size before reading and never consume data above the authorized
+byte budget. Creation owns a receipt before any effect; partial/uncertain
+files remain for explicit host review, with no automatic deletion or retry.
+The host must attest a stable namespace, trusted ACLs/ancestors and absence
+of untrusted concurrent mutation; no general sandbox or durability claim.
+Tests cover admission, revocation, outside markers, exact/oversize reads,
+exclusive creation, partial-write receipts, moved state, links, Linux FIFO
+and stale-root controls. Installed consumer, all-platform native evidence,
+allocation/performance and complete regression qualification remain open.

@@ -50,7 +50,7 @@ jobs:
       - name: Install Clang toolchain
         if: matrix.toolchain == 'Clang'
         shell: bash
-        run: bash .github/scripts/setup_clang.sh compiler
+        run: bash .github/scripts/setup_clang.sh sanitizers
       - name: Qualify build and relocated installed consumers
         shell: pwsh
         env:

@@ -191,9 +191,13 @@ On 2027-01-01 the maintainer approved PW-120-01/02 A and TK-121-01/02 A.
 See the [Task 120](decisions/120-project-workspace-contracts.md) and
 [Task 121](decisions/121-toolkit-foundation.md) contract proposals.
 On 2027-01-01 the maintainer approved PW-120-03/04 A and TK-121-03/04 A.
-Tasks 120/121 implementation begins with the optional libraries, project
-model/parser and toolkit utilities. Native workspace implementation and
-full product qualification remain open. No Task 122 or release authorized.
+Tasks 120/121 implementation is in [PR 176](https://github.com/GProcess/universal-engine/pull/176).
+The candidate adds native Workspace ownership, mediated bounded reads,
+exclusive creation receipts, product tests and measurements. The first
+candidate's GCC/Clang optional-product checks passed; Windows include-order
+and analyzer configuration defects have been corrected in the next candidate.
+Exact native, sanitizer, allocation, timing, installed and distribution
+evidence remain required. No Task 122 or release authorized.
 M13–M15 remain prospective. No future publication is authorized.
 
 ## Next material decision

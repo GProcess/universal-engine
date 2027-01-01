@@ -82,8 +82,16 @@ def analyzer_args(entry):
     return tuple(filtered + ["--analyze", "-Xanalyzer", "-analyzer-output=text", "-o", os.devnull])
 
 
-def analyze(build, results, shard=None):
+def analyze(build, results, shard=None, products_build=None):
     database = json.loads((build / "compile_commands.json").read_text(encoding="utf-8"))
+    if products_build is not None:
+        extra = json.loads((products_build / "compile_commands.json").read_text(encoding="utf-8"))
+        # Preserve every existing compile role and add the actual optional-product roles.
+        for entry in extra:
+            source = (Path(entry["directory"]) / entry["file"]).resolve()
+            if (source.is_relative_to(ROOT / "products")
+                    or source == ROOT / "benchmarks/AllocationTracking.cpp"):
+                database.append(entry)
     tracked = tracked_sources()
     unique = {}
     configured = set()
@@ -232,12 +240,14 @@ def main():
     parser.add_argument("build", type=Path)
     parser.add_argument("results", type=Path)
     parser.add_argument("--shard", type=int, choices=range(SHARDS))
+    parser.add_argument("--products-build", type=Path)
     args = parser.parse_args()
-    if args.mode != "analyze" and args.shard is not None:
-        parser.error("--shard is only valid for analyze")
+    if args.mode != "analyze" and (args.shard is not None or args.products_build is not None):
+        parser.error("--shard and --products-build are only valid for analyze")
     args.results.mkdir(parents=True, exist_ok=False)
     if args.mode == "analyze":
-        analyze(args.build.resolve(), args.results.resolve(), args.shard)
+        analyze(args.build.resolve(), args.results.resolve(), args.shard,
+                args.products_build.resolve() if args.products_build else None)
     else:
         coverage(args.build.resolve(), args.results.resolve())
 

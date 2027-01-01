@@ -128,3 +128,17 @@ be separately provisioned; the existing Ubuntu provider qualification does
 not establish that version. No fallback to a different provider is approved.
 E03 remains open until the actual native, allocation, timing and installed
 qualification evidence is complete. No new distribution profile is published.
+
+## Expanded qualification candidate
+
+The initial Linux GCC and Clang optional-product runs passed after the
+GnuPG status encoding correction; Windows CNG requires Win32 base types
+before bcrypt declarations. The reference formatter's include-order change
+was corrected using the existing native loader's separated include pattern.
+The candidate adds exact CTest inventories, separate product sanitizer
+configurations, positive C++ allocation controls and injected allocation
+failure checks, and paired direct-provider versus Toolkit SHA-256 timing and
+allocation workloads. Linux observes the actual resolved Crypto runtime
+path and digest against the authenticated local build. Native provider
+failure injection and full independent product evidence remain open.
+No claim that C++ allocation tracking counts provider-internal allocations.
