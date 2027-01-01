@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdlib>
 #include <iostream>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -70,6 +71,11 @@ int main()
                         !IsValidUtf8("\xe2\x82"),
                     "strict UTF-8");
     ok &= Check(ValidateRelativeFilePath("src/Main.cpp").has_value(), "valid path");
+    ok &= Check(ValidatePathComponent("Main.cpp").has_value() &&
+                    !ValidatePathComponent("src/Main.cpp") && !ValidatePathComponent("NuL.log") &&
+                    ValidatePathComponent(std::string(127, 'x')).has_value() &&
+                    !ValidatePathComponent(std::string(128, 'x')),
+                "single component boundaries");
     for (const auto path : {"", "/", "../file", "a//b", "a/", "a\\b", "C:foo", "a/CON.txt",
                             "a/Lpt1", ".hidden", "a.", "a b", "a/\xc3\xa9"})
         ok &= Check(!ValidateRelativeFilePath(path), path);
@@ -88,6 +94,23 @@ int main()
     const auto denied = ReadBounded(Read, &reader, 3);
     ok &= Check(!denied && denied.error() == std::errc::permission_denied, "callback error");
     ok &= Check(!ReadBounded(nullptr, nullptr, 3), "missing callback");
+    reader = SReader{"x"};
+    const auto zero = ReadBounded(Read, &reader, 0);
+    ok &= Check(!zero && zero.error() == std::errc::file_too_large && reader.Calls == 1 &&
+                    reader.Offset == 1,
+                "zero limit probes exactly one byte");
+    std::string message(4096, 'm');
+    const auto code = std::make_error_code(std::errc::io_error);
+    const auto owned = MakeDiagnostic(EDiagnosticSeverity::Error, code, message, 4096);
+    message.clear();
+    ok &= Check(owned && owned->Message == std::string(4096, 'm') && !owned->Truncated &&
+                    owned->Error == code && owned->Severity == EDiagnosticSeverity::Error,
+                "owned diagnostic at maximum size");
+    const auto truncated = MakeDiagnostic(EDiagnosticSeverity::Information, {}, "text", 0);
+    ok &= Check(truncated && truncated->Message.empty() && truncated->Truncated &&
+                    !MakeDiagnostic(EDiagnosticSeverity::Warning, {}, "", 4097) &&
+                    !MakeDiagnostic(static_cast<EDiagnosticSeverity>(99), {}, "", 0),
+                "zero cap, excess cap and unknown severity");
     const auto diagnostic = MakeDiagnostic(EDiagnosticSeverity::Warning, {}, "a\xe2\x82\xac", 3);
     ok &= Check(diagnostic && diagnostic->Message == "a" && diagnostic->Truncated,
                 "UTF-8 truncation");

@@ -74,10 +74,18 @@ int main()
     ok &= Check(typed && typed->HasValue() && typed->Inputs().size() == 1 && path->Text().empty(),
                 "typed factory and ownership");
     ok &= Check(!ProjectDefinition::Create(std::move(*id), {}, {}, {}), "moved ID refused");
+    auto otherId = ProjectId::Parse("demo.extension");
+    auto parent = ProjectRelativePath::Parse("Src");
+    auto child = ProjectRelativePath::Parse("src/Main.cpp");
+    if (!otherId || !parent || !child)
+        return EXIT_FAILURE;
+    const auto collision =
+        ProjectDefinition::Create(std::move(*otherId), {1, 0, 0}, {}, {*child, *parent});
+    ok &= Check(!collision && collision.error() == std::errc::invalid_argument,
+                "typed output rejects folded directory collision in reverse order");
     for (const auto name : {"../a", "C:/file", "a/COM1", "a/../b", "/a", "a\\b", ".a"})
         ok &= Check(!ProjectRelativePath::Parse(name), name);
-    const std::string prefix =
-        R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[)";
+    const std::string prefix = R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[)";
     const std::string suffix = R"(],"outputs":[]})";
     std::string maximum = prefix;
     for (std::size_t index = 0; index < MaximumProjectPaths; ++index)
@@ -107,23 +115,33 @@ int main()
     ok &= Check(ProjectRelativePath::Parse(depth).has_value() &&
                     !ProjectRelativePath::Parse(depth + "/a"),
                 "path depth boundary");
+    std::string longest = "a";
+    for (unsigned index = 0; index < 7; ++index)
+        longest += "/" + std::string(127, 'b');
+    longest += "/" + std::string(126, 'c');
+    const auto exactPath = ParseProject(prefix + "\"" + longest + "\"" + suffix);
+    const auto overPath = ParseProject(prefix + "\"" + longest + "c\"" + suffix);
+    ok &= Check(longest.size() == 1024 && exactPath && exactPath->Inputs().size() == 1 &&
+                    exactPath->Inputs()[0].Text() == longest && !overPath &&
+                    overPath.error() == std::errc::filename_too_long,
+                "path byte limit independent of component length");
     const auto largestVersion = ParseProject(
         R"({"schema":1,"id":"demo.extension","version":"4294967295.4294967295.4294967295","inputs":[],"outputs":[]})");
-    ok &= Check(largestVersion && largestVersion->Version().Major == UINT32_MAX,
-                "maximum version");
-    for (const auto text :
-         {R"({"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]})",
-          R"({"schema":1,"version":"1.0.0","inputs":[],"outputs":[]})",
-          R"({"schema":1,"id":"demo.extension","inputs":[],"outputs":[]})",
-          R"({"schema":1,"id":"demo.extension","version":"1.0.0","outputs":[]})",
-          R"({"schema":1,"id":"demo.extension","id":"demo.other","version":"1.0.0","inputs":[],"outputs":[]})",
-          R"({"schema":1,"id":"demo.extension","version":"1.0.0","version":"2.0.0","inputs":[],"outputs":[]})",
-          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"inputs":[],"outputs":[]})",
-          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[],"outputs":[]})",
-          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":["a","A/b"]})",
-          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":{}})",
-          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":["a",],"outputs":[]})",
-          R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]}/* comment */)"})
+    ok &= Check(largestVersion && largestVersion->Version().Major == UINT32_MAX, "maximum version");
+    for (
+        const auto text :
+        {R"({"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]})",
+         R"({"schema":1,"version":"1.0.0","inputs":[],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","inputs":[],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","id":"demo.other","version":"1.0.0","inputs":[],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","version":"2.0.0","inputs":[],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"inputs":[],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":["a","A/b"]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":{}})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":["a",],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]}/* comment */)"})
         ok &= Check(!ParseProject(text), text);
     std::string malformed{valid};
     malformed += '\0';

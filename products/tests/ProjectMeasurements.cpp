@@ -66,10 +66,18 @@ namespace
         for (std::size_t index = 0; index < count; ++index)
         {
             // Fixed width input names avoid allocating while verifying output.
-            const std::array expected{'s', 'r', 'c', '/', 'f',
+            const std::array expected{'s',
+                                      'r',
+                                      'c',
+                                      '/',
+                                      'f',
                                       static_cast<char>('0' + index / 100),
                                       static_cast<char>('0' + index / 10 % 10),
-                                      static_cast<char>('0' + index % 10), '.', 'c', 'p', 'p'};
+                                      static_cast<char>('0' + index % 10),
+                                      '.',
+                                      'c',
+                                      'p',
+                                      'p'};
             if (project->Inputs()[index].Text() !=
                 std::string_view{expected.data(), expected.size()})
                 return false;
@@ -79,8 +87,7 @@ namespace
 
     bool Compare(std::size_t count)
     {
-        std::string document =
-            R"({"schema":1,"id":"example.project","version":"1.2.3","inputs":[)";
+        std::string document = R"({"schema":1,"id":"example.project","version":"1.2.3","inputs":[)";
         for (std::size_t index = 0; index < count; ++index)
         {
             if (index != 0)
@@ -113,8 +120,8 @@ namespace
                     return false;
         }
         if (baseline.Allocations != baseline.Deallocations ||
-            project.Allocations != project.Deallocations ||
-            baseline.Allocations == 0 || project.Allocations == 0)
+            project.Allocations != project.Deallocations || baseline.Allocations == 0 ||
+            project.Allocations == 0)
             return false;
         std::cout << "Project valid inputs=" << count << " operations=" << iterations
                   << " dom_allocations=" << baseline.Allocations
@@ -136,11 +143,10 @@ namespace
         std::array<double, 7> baseline{}, project{};
         for (std::size_t index = 0; index < baseline.size(); ++index)
         {
-            const bool ok = index % 2 == 0
-                                ? measure(reference, baseline[index]) &&
-                                      measure(actual, project[index])
-                                : measure(actual, project[index]) &&
-                                      measure(reference, baseline[index]);
+            const bool ok =
+                index % 2 == 0
+                    ? measure(reference, baseline[index]) && measure(actual, project[index])
+                    : measure(actual, project[index]) && measure(reference, baseline[index]);
             if (!ok)
                 return false;
             std::cout << "Project valid inputs=" << count << " sample=" << index + 1
@@ -149,9 +155,9 @@ namespace
         std::sort(baseline.begin(), baseline.end());
         std::sort(project.begin(), project.end());
         std::cout << "Project valid inputs=" << count
-                  << " dom_min/median/max_us=" << baseline.front() << '/' << baseline[3]
-                  << '/' << baseline.back() << " sax_min/median/max_us=" << project.front()
-                  << '/' << project[3] << '/' << project.back() << '\n';
+                  << " dom_min/median/max_us=" << baseline.front() << '/' << baseline[3] << '/'
+                  << baseline.back() << " sax_min/median/max_us=" << project.front() << '/'
+                  << project[3] << '/' << project.back() << '\n';
 #endif
         return true;
     }

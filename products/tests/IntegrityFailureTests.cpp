@@ -27,7 +27,7 @@ int main()
 #if !defined(_WIN32)
             stage == EFailure::Provider ? std::errc::operation_not_supported :
 #endif
-                                          std::errc::io_error;
+                                        std::errc::io_error;
         if (result.error() != expected)
             return EXIT_FAILURE;
     }

@@ -69,9 +69,8 @@ namespace ue::product_test
         return status;
     }
 
-    inline NTSTATUS Create(BCRYPT_ALG_HANDLE algorithm, BCRYPT_HASH_HANDLE* result,
-                           PUCHAR object, ULONG objectSize, PUCHAR secret, ULONG secretSize,
-                           ULONG flags) noexcept
+    inline NTSTATUS Create(BCRYPT_ALG_HANDLE algorithm, BCRYPT_HASH_HANDLE* result, PUCHAR object,
+                           ULONG objectSize, PUCHAR secret, ULONG secretSize, ULONG flags) noexcept
     {
         if (Fail(EFailure::Context))
             return static_cast<NTSTATUS>(-1);

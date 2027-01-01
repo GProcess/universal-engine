@@ -601,7 +601,8 @@ namespace ue::development
                                                     const ProjectRelativePath& path,
                                                     std::size_t byteBudget) noexcept
     {
-        if (!State_ || State_->IncompleteWrite || !product_detail::ValidateRelativePath(path.Text()))
+        if (!State_ || State_->IncompleteWrite ||
+            !product_detail::ValidateRelativePath(path.Text()))
             return std::unexpected(Denied());
         const SWorkspaceRequest request{State_->Id, role, EWorkspaceEffect::Read, path.Text(),
                                         byteBudget};

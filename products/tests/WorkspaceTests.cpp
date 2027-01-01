@@ -198,6 +198,19 @@ int main()
         policy.Stable = false;
         ok &= Check(!workspace.Read(EWorkspaceRole::Source, input, 3), "environment revocation");
         policy.Stable = true;
+        ++policy.ExpectedIncarnation;
+        ok &= Check(!workspace.Read(EWorkspaceRole::Source, input, 3),
+                    "wrong workspace incarnation refused");
+        policy.ExpectedIncarnation = workspace.Incarnation();
+        policy.Requests = 0;
+        policy.RefuseAt = 2;
+        const auto revoked = workspace.Create(EWorkspaceRole::Output, result, bytes, 3);
+        ok &= Check(policy.Requests == 2 && revoked.Phase == ECreatePhase::NotStarted &&
+                        revoked.Error == std::errc::permission_denied &&
+                        revoked.Cleanup == ECleanupStatus::NotNeeded &&
+                        !fs::exists(fixture.Roots[2] / "result.bin"),
+                    "revocation immediately before creation leaves no file");
+        policy.RefuseAt = 0;
 
         ok &= Check(workspace.Create(EWorkspaceRole::Source, input, bytes, 3).Phase ==
                             ECreatePhase::NotStarted &&
@@ -270,6 +283,22 @@ int main()
         else
             ok &= Check(!workspace.Read(EWorkspaceRole::Source, Path("linked/marker.txt"), 16),
                         "directory symlink refused");
+
+        fs::create_directory_symlink(fixture.Root / "outside", fixture.Roots[1] / "linked",
+                                     linkError);
+        if (linkError)
+        {
+            std::cerr << "Staging symlink control unavailable: " << linkError.message() << '\n';
+            ok = false;
+        }
+        else
+        {
+            const auto redirected =
+                workspace.Create(EWorkspaceRole::Work, Path("linked/new.bin"), bytes, 3);
+            ok &= Check(redirected.Phase == ECreatePhase::NotStarted &&
+                            !fs::exists(fixture.Root / "outside" / "new.bin"),
+                        "linked staging parent cannot redirect creation");
+        }
 
 #if defined(__linux__)
         if (mkfifo((fixture.Roots[0] / "fifo.txt").c_str(), S_IRUSR | S_IWUSR) != 0)
