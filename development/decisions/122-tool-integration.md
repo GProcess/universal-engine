@@ -189,3 +189,55 @@ The Windows branch and configured test inventory remain unqualified.
 Next: bind the validated input to a move-only descriptor/request and
 verify the executable identity/digest and current workspace evidence with
 explicit host policy. Do not equate lexical validation with admission.
+
+### Owned admission and Linux executable evidence
+
+Added an internal owned descriptor and move-only prepared request. The
+request binds executable identity, SHA-256, exact size, provenance,
+version, permissions, argument/environment values, working directory,
+workspace incarnation, effect, deadlines, process and output limits.
+Preparation and single-use final admission refuse missing policy,
+changed evidence, stale workspace, unstable environment, expired deadline
+or revoked authority. Authorization and trust are checked before and
+after inspection. The inspector and workspace callback are internal
+wiring points; they are not public caller-supplied proofs. No launch
+operation exists yet.
+
+The Linux evidence helper opens a regular file with close-on-exec and
+no final-symlink following, checks device/inode and exact approved size,
+streams the exact approved number of bytes through a supplied hasher,
+and compares file and path snapshots before returning observed evidence.
+The trusted stable namespace remains indispensable. No general
+race-proof filesystem guarantee or hard I/O timeout is claimed.
+The helper uses a template to accept the approved streaming provider;
+production provider wiring and Windows evidence remain outstanding.
+The internal descriptor additionally includes the exact executable size
+and reuses the project qualified-ID lexical grammar; these are internal
+implementation details, not a new public contract.
+
+Targeted local GNU 14.2.0 C++23 Release (-O2) and ASan/UBSan (-O1),
+with -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror,
+both standalone fixtures returned zero in both configurations.
+The reconstructed dependency blobs (PortableText, ToolRequestValidation,
+ToolOutput, Result and Temporal) matched Git. ToolAdmissionTests uses
+simulated policy and evidence; LinuxToolEvidenceTests reads real temporary
+files and checks a known SHA-256 using the local OpenSSL 3.5.5 fixture
+provider, same-size byte modification, inode substitution with identical
+bytes, final symlink and FIFO refusal, incorrect size and expired deadline.
+OpenSSL 3.5.5 is NOT the approved pinned production provider. No native
+launch, workspace root verification, Windows execution, hosted CI,
+official formatting, installed consumer or full configured build claimed.
+
+Exact new source/test Git blobs, in order (ToolAdmission.hpp,
+LinuxToolEvidence.hpp, ToolAdmissionTests.cpp, LinuxToolEvidenceTests.cpp):
+
+- `fe1de4648eea95d5418e2129f4c382645ec90402`
+- `e39b445723da7c72df8437f9a915a8bc36d1dc4e`
+- `6a3ac5ca912d6582c13dde574a745939b5d3617a`
+- `cd571b7df58b7c5dab3094c41dac53670d1c0f9c`
+
+Continue on this branch: wire fresh verification to Workspace's existing
+native root-chain checks, integrate the approved crypto provider without
+a mandatory core dependency, implement Windows executable evidence and
+native process-tree ownership, cancellation, draining and recovery.
+Do not start a tool or claim M12-E04 until those prerequisites are met.
