@@ -10,7 +10,7 @@ staging and refusal when required guarantees are unavailable.
 [Task 119 closed](https://github.com/GProcess/universal-engine/pull/174#issuecomment-8281488503)
 at `43245ce860ff19b637e7ddf3af2cbf4f0e0191a4`. The [M12 plan](m12-task-plan.md) remains unchanged.
 
-## PW-120-03 — Proposed schema and native contract (approval pending)
+## PW-120-03 — Approved schema and native contract
 
 Option A: generic, deliberately small schema 1 with exact fields:
 schema (unsigned integer 1), id (qualified ASCII project identity),
@@ -77,7 +77,7 @@ a minimal identity/version-only schema with path declarations deferred;
 simpler but insufficient for the planned initial input/output journey
 until a reviewed follow-up. A is recommended.
 
-## PW-120-04 — Proposed native workspace boundary (approval pending)
+## PW-120-04 — Approved native workspace boundary
 
 Option A: trusted local workspace profile, explicit host-selected three
 existing absolute directories with distinct native identities and
@@ -153,3 +153,9 @@ timing/allocation measurements against equivalent reference logic,
 positive tracking controls, installed independent consumer and existing
 full regression/distribution gates as applicable. E02 remains open
 until actual qualification; no tool launch or untrusted build in 120.
+
+The maintainer approved PW-120-03 A and PW-120-04 A on 2027-01-01.
+The first implementation increment provides the project model, strict JSON
+parser and portable path rules. Native Workspace ownership, operations and
+native refusal evidence remain outstanding; E02 stays open. Do not treat
+manifest acceptance as filesystem admission.

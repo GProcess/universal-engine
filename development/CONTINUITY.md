@@ -190,8 +190,10 @@ at `43245ce860ff19b637e7ddf3af2cbf4f0e0191a4`.
 On 2027-01-01 the maintainer approved PW-120-01/02 A and TK-121-01/02 A.
 See the [Task 120](decisions/120-project-workspace-contracts.md) and
 [Task 121](decisions/121-toolkit-foundation.md) contract proposals.
-PW-120-03/04 and TK-121-03/04 remain pending material decisions;
-no product implementation before the applicable approvals.
+On 2027-01-01 the maintainer approved PW-120-03/04 A and TK-121-03/04 A.
+Tasks 120/121 implementation begins with the optional libraries, project
+model/parser and toolkit utilities. Native workspace implementation and
+full product qualification remain open. No Task 122 or release authorized.
 M13–M15 remain prospective. No future publication is authorized.
 
 ## Next material decision

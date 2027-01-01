@@ -8,7 +8,7 @@ optional independently consumable C++23 library with no reverse Engine
 dependency, vetted provider-backed SHA-256 with explicit optional
 dependency. The [M12 plan](m12-task-plan.md) remains unchanged.
 
-## TK-121-03 — Proposed component and utility contract (approval pending)
+## TK-121-03 — Approved component and utility contract
 
 Option A: one optional static library target ue_toolkit, alias/export
 ue::toolkit; source and public headers under products/toolkit/src and
@@ -64,7 +64,7 @@ Option C splits independent utility targets, adding export/install
 coordination. A is recommended; future separation is possible without
 changing the existing mandatory Engine.
 
-## TK-121-04 — Proposed integrity API and provider (approval pending)
+## TK-121-04 — Approved integrity API and provider
 
 Option A: fixed 32-byte Sha256Digest value, strict lowercase 64-digit
 hex parse and formatting without dynamic allocation. Sha256Hasher is a
@@ -120,3 +120,11 @@ timing/allocation executables, multiple samples and positive tracking
 controls. Test installed consumer on MSVC/GCC/Clang, optional build
 matrix and existing full native/distribution gates. E03 remains open
 until actual qualification. No project execution, new CLI or publication.
+
+The maintainer approved TK-121-03 A and TK-121-04 A on 2027-01-01.
+The first implementation increment introduces optional library/package targets
+and utility/provider implementations. The exact Linux 3.5.10 provider must
+be separately provisioned; the existing Ubuntu provider qualification does
+not establish that version. No fallback to a different provider is approved.
+E03 remains open until the actual native, allocation, timing and installed
+qualification evidence is complete. No new distribution profile is published.
