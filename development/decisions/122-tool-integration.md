@@ -409,3 +409,36 @@ Next: connect the Windows job, explicit creation inputs and pipes to
 preallocated host-owned native state, then perform final admission and
 suspended atomic creation. Keep all post-creation failures recoverable.
 Linux native tree supervision and all integration gates remain open.
+
+### Windows supervised creation and collection
+
+Connected the Windows job to host-reserved stable recovery storage,
+preallocated retained stream buffers, exact CRT arguments and a sorted
+explicit Unicode environment (using the existing core conversion helpers),
+an explicit inherited standard-handle list, EOF stdin and independent
+output pipes. Native admission consumes the original immutable request
+after resource preparation. Creation uses the job-list attribute and a
+suspended initial thread; membership, limits and deadline are checked
+before attempting resume. No late assignment, shell, PATH search or
+fallback is used. Precreation failures return an error; after creation
+the caller receives the lease and separate launch/stop/observation state,
+including a conservative possible-effects flag. If membership cannot
+be established, stop also addresses the owned suspended root handle.
+
+Added bounded per-poll capture (one available chunk per stream), root exit
+and job active-count observations, deadline and output-budget stop
+requests, and explicit incomplete capture on cleanup expiry after the
+root and tree are observed gone. Unresolved native ownership remains
+in host storage on abandonment. This is a trusted-local, serialized
+implementation, not a sandbox or hard guarantee about kernel I/O
+latency. The host must prevent unrelated inheritable-handle races,
+maintain the trusted namespace, and drive polling and recovery. No
+background threads or implicit launch retry.
+
+This is unqualified implementation on the task branch: neither Windows
+compilation nor native execution occurred in this environment. A bounded
+wait interface, native positive and negative fixtures (including actual
+descendants, inherited writers and backpressure), explicit host shutdown
+recovery, public ownership/receipt API, Linux cgroup backend and full
+qualification remain outstanding. Review the complete lifecycle before
+any integration. M12-E04 remains open.

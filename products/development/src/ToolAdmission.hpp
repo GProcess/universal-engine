@@ -208,6 +208,14 @@ namespace ue::development::detail
             return Request_ != nullptr;
         }
 
+        // Borrow the immutable snapshot only to provision native resources.
+        // No authority to create a process follows from this view.
+        [[nodiscard]] const SToolRequest* View() const& noexcept
+        {
+            return Request_.get();
+        }
+        const SToolRequest* View() const&& = delete;
+
         [[nodiscard]] TResult<std::unique_ptr<const SToolRequest>>
         ConsumeForLaunch(SToolAdmissionPolicy policy) noexcept
         {

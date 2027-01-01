@@ -82,6 +82,7 @@ if(UE_BUILD_DEVELOPMENT)
         products/development/src/Workspace.cpp
         products/development/src/ToolNativeAdmission.cpp)
     if(WIN32)
+        target_sources(ue_development PRIVATE products/development/src/WindowsToolOperation.cpp)
         target_link_libraries(ue_development PRIVATE bcrypt)
     else()
         find_package(OpenSSL 3.5.10 EXACT REQUIRED COMPONENTS Crypto)
