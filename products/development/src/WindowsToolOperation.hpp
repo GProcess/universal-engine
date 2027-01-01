@@ -68,6 +68,8 @@ namespace ue::development::detail
         void OnAbandon() noexcept;
         void RequestStop() noexcept;
         void Poll() noexcept;
+        // False is a wait timeout or exhausted cleanup budget, not collection.
+        [[nodiscard]] TResult<bool> WaitUntil(execution::Deadline waitDeadline) noexcept;
 
         [[nodiscard]] bool Created() const noexcept { return Created_; }
         [[nodiscard]] bool MayHaveRun() const noexcept { return MayHaveRun_; }

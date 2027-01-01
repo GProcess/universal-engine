@@ -442,3 +442,27 @@ descendants, inherited writers and backpressure), explicit host shutdown
 recovery, public ownership/receipt API, Linux cgroup backend and full
 qualification remain outstanding. Review the complete lifecycle before
 any integration. M12-E04 remains open.
+
+### Windows bounded wait and integrated fixtures
+
+Added an internal finite WaitUntil operation. It returns false for a
+wait timeout or expired cleanup budget without treating that outcome as
+collection; the caller can continue explicit recovery polling. Execution
+deadlines are observed by the host-driven poll loop; a caller that
+stops servicing a live operation is not covered by a hard autonomous
+deadline guarantee. Host lifetime and service of live operations remain
+part of the trusted profile and need end-to-end qualification.
+
+Added the Windows-only configured operation fixture. It admits the test
+binary itself using independent file identity and a host-computed digest,
+then exercises live denial, exact CRT arguments, explicit environment,
+EOF stdin, independent binary streams, backpressure after retained-prefix
+truncation, output budget overflow, parent exit while a descendant retains
+pipe writers, wait timeout without cancellation and host recovery on
+abandonment. The descendant is independently observed through its owned
+synchronization handle. Native execution, compiler, sanitizer and timing
+results are not yet available. The fixture is included in the exact
+Windows optional-products inventory with a bounded CTest timeout. Explicit
+cancellation/deadline cases, process-limit and failure injection controls,
+native resource measurements, Linux supervision, public operation contract
+and installed consumption remain required. No M12-E04 closure claimed.

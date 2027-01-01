@@ -303,6 +303,22 @@ namespace ue::development::detail
         }
     }
 
+    TResult<bool> WindowsToolState::WaitUntil(execution::Deadline waitDeadline) noexcept
+    {
+        if (waitDeadline == execution::Deadline::max())
+            return std::unexpected(Invalid());
+        for (;;)
+        {
+            Poll();
+            if (CanRelease())
+                return true;
+            if (CleanupExpired_ ||
+                execution::IsExpired(waitDeadline, execution::MonotonicClock::now()))
+                return false;
+            ::Sleep(1);
+        }
+    }
+
     void WindowsToolState::Create(const SToolRequest& request, std::wstring& command,
                                   std::wstring& environment, STARTUPINFOEXW& startup,
                                   WindowsToolHandle& input, WindowsToolHandle& out,
