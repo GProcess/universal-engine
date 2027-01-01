@@ -18,12 +18,13 @@ The maintainer approved TI-122-01 A and TI-122-02 A on 2027-01-01.
   [ExternalProcess contract](../../docs/external-process.md) and mandatory
   core. No separate supervision service.
 
-These decisions establish direction. The public API, admission evidence,
-lifetime and output limits below are proposals. M12-E04 remains open.
+On 2027-01-01 the maintainer also approved TI-122-03 A, TI-122-04 A
+and TI-122-05 A. All five decisions are approved; the B alternatives
+below are retained for traceability. M12-E04 remains open.
 The trusted-local profile excludes untrusted builds. Process supervision
 alone cannot authorize filesystem or network access.
 
-## Proposed execution model
+## Approved execution model
 
 ```mermaid
 flowchart TD
@@ -45,7 +46,7 @@ whether code may have run. Never infer absence of effects from a timeout.
 
 ### TI-122-03 — Admission evidence and authority
 
-**A (recommended).** Use an owned, typed C++23 descriptor in
+**A (approved).** Use an owned, typed C++23 descriptor in
 `ue::development` with a qualified ID, absolute native executable path,
 opaque version text, expected SHA-256, provenance reference and requested
 permissions. The trusted host supplies and authenticates this evidence
@@ -75,7 +76,7 @@ earlier and requires its own supervision and effect receipt.
 
 ### TI-122-04 — Ownership and completion
 
-**A (recommended).** Return a move-only running operation with bounded
+**A (approved).** Return a move-only running operation with bounded
 wait, stop request and explicit collection. Reuse
 [monotonic deadlines](../../include/ue/execution/Temporal.hpp) and
 [TResult](../../include/ue/foundation/Result.hpp). Require a finite execution
@@ -106,8 +107,8 @@ needs an owner if native collection cannot finish within the deadline.
 
 ### TI-122-05 — Output and overflow
 
-**A (recommended).** Drain stdout and stderr independently, preserving
-stream identity and byte order per stream. Close ordinary stdin. Proposed
+**A (approved).** Drain stdout and stderr independently, preserving
+stream identity and byte order per stream. Close ordinary stdin. Approved
 per-stream limits are a caller-selected retained prefix up to 1 MiB and
 a separate observed-byte budget up to 16 MiB. Allow zero retention.
 Require retention at or below the observed budget. Continue draining
@@ -137,5 +138,29 @@ work earlier but a verbose successful tool can lose its chance to finish.
   and analysis coverage, allocation failures, handle counts and paired
   equivalent native timing and allocation workloads. Preserve the full
   applicable integration and distribution gates.
-- Real build and Git operations belong to Tasks 123 and 124. No tool
-  execution, version change or release follows from this planning record.
+- Real build and Git operations belong to Tasks 123 and 124. No version change or release is authorized.
+
+## In-flight implementation checkpoint
+
+The first internal increment implements per-stream retained-prefix and
+observed-byte accounting in `products/development/src/ToolOutput.hpp`.
+Storage is provisioned before launch, and the helper performs no native
+I/O, allocation, logging or process creation. Overflow is reported without
+wrapping the counter. This primitive is not a public API, not a drain loop,
+and not evidence of process-tree supervision.
+
+The standalone `products/tests/ToolOutputTests.cpp` fixture exercises
+binary prefix order, independent streams, zero retention, exact and
+exceeded budgets, invalid limits and continued accounting after overflow.
+Targeted GNU 14.2.0 C++23 Release warnings-as-errors and ASan/UBSan runs
+passed for blobs `2fcdca15e44eaef02ecd5a58f9c724ae42cd6075` and
+`b0495a3719b4499eaf9f9a9fa963522e64c88383`. This is subset evidence,
+not a configured repository build or hosted qualification. Formatter,
+MSVC, native backends, integration into the optional product test inventory,
+installed consumers and full qualification remain outstanding.
+
+Resume on the same task branch: implement owned admission and fresh
+workspace/executable evidence, native supervised creation and recovery,
+stream draining and operation collection. Connect the helper and fixture
+to the complete candidate and its exact hosted qualification inventory.
+Do not publish an intermediate PR solely to qualify this isolated primitive.
