@@ -1,0 +1,141 @@
+# Task 122 — Tool integration
+
+[Plan](m12-task-plan.md) · [Task 119 review](119-development-toolkit-preflight.md) · [Tasks 120 and 121 closure](https://github.com/GProcess/universal-engine/pull/176#issuecomment-8287538397)
+
+## Approved direction
+
+The maintainer approved TI-122-01 A and TI-122-02 A on 2027-01-01.
+
+- **TI-122-01 A.** Select each tool by an explicit validated descriptor
+  containing identity, executable location, version, provenance and
+  permissions. No implicit search, installation or shell. A central
+  catalog and tool-specific adapters were considered. Neither is needed
+  to select a tool in the initial generic contract.
+- **TI-122-02 A.** Keep a dedicated supervisor in optional Development.
+  Use Windows Job Objects and qualified Linux process-tree supervision,
+  considering delegated cgroup v2 where available. Refuse when required
+  guarantees cannot be established. Preserve the existing direct-child
+  [ExternalProcess contract](../../docs/external-process.md) and mandatory
+  core. No separate supervision service.
+
+These decisions establish direction. The public API, admission evidence,
+lifetime and output limits below are proposals. M12-E04 remains open.
+The trusted-local profile excludes untrusted builds. Process supervision
+alone cannot authorize filesystem or network access.
+
+## Proposed execution model
+
+```mermaid
+flowchart TD
+    A["Explicit tool and request"] --> B{"Validate and authorize"}
+    B -->|Denied| C["No launch"]
+    B -->|Allowed| D{"Prepare native ownership and recheck"}
+    D -->|Unavailable| C
+    D -->|Ready| E["Start under supervision"]
+    E --> F["Drain both streams and monitor the tree"]
+    F --> G["Collect exit and cleanup evidence"]
+    G --> H{"Tree empty and streams resolved?"}
+    H -->|Yes| I["Final receipt"]
+    H -->|No| J["Keep ownership and report uncertainty"]
+```
+
+Record any native creation separately from permission to run tool code.
+A failure after creation must retain a cleanup obligation and report
+whether code may have run. Never infer absence of effects from a timeout.
+
+### TI-122-03 — Admission evidence and authority
+
+**A (recommended).** Use an owned, typed C++23 descriptor in
+`ue::development` with a qualified ID, absolute native executable path,
+opaque version text, expected SHA-256, provenance reference and requested
+permissions. The trusted host supplies and authenticates this evidence
+out of band. Check actual identity and bytes against the approved record.
+Do not start a program to discover whether it may run. A later version
+probe would itself need an admitted invocation.
+
+Bind the exact argument vector, explicit environment, working directory,
+[Workspace](../../products/development/include/ue/development/Workspace.hpp)
+incarnation, effect and limits to one move-only prepared request. Recheck
+identity, host trust, current authority and workspace state immediately
+before launch. Reject missing policy, stale identities, changed bytes,
+untrusted loaders, helpers, project scripts or dependency resolution.
+Reusing a digest alone grants no permission. Preserve Development-only
+installation and avoid exposing native handles or vendor types.
+
+Use the existing initial process limits of 128 arguments, 128 environment
+entries and 16,384 combined text bytes with the same separator accounting.
+Apply native limits additionally. Preserve empty arguments, reject embedded
+NUL, malformed UTF-8 and duplicate environment names ignoring ASCII case.
+Keep the environment explicit. No secret inheritance or implicit PATH.
+The host must establish a stable trusted namespace for the entire operation.
+
+**B.** Add a separately authorized version-probe operation at admission.
+It can detect a mismatch in self-reported version but runs tool code
+earlier and requires its own supervision and effect receipt.
+
+### TI-122-04 — Ownership and completion
+
+**A (recommended).** Return a move-only running operation with bounded
+wait, stop request and explicit collection. Reuse
+[monotonic deadlines](../../include/ue/execution/Temporal.hpp) and
+[TResult](../../include/ue/foundation/Result.hpp). Require a finite execution
+deadline, positive host-selected process limit and bounded cleanup wait.
+Distinguish a wait timeout from the execution deadline. On cancellation,
+deadline or supervision failure, stop the owned tree and continue draining
+within the cleanup budget. Never retry a launch implicitly.
+
+Retain ownership if collection is incomplete. Report exit code or signal,
+stop cause, native errors, possible effects and cleanup status separately.
+Require a host-owned recovery lifetime before launch for unresolved cleanup.
+Destruction must transfer unfinished work to that owner without detached
+workers or silent abandonment. Release completed operations promptly.
+
+Qualify a private [Windows job](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
+without breakaway, with verified membership before user code and termination
+on last handle close. Evaluate a dedicated, already delegated
+[Linux cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+with creation directly in the group, enforced limits, subtree termination
+and observed emptiness. Check prevention of migration out of the group.
+A process group or direct-child exit alone cannot demonstrate tree cleanup.
+No elevation or system reconfiguration. Missing prerequisites require
+a refusal and an explicit gap in positive platform evidence.
+
+**B.** Provide only a synchronous run operation with cancellation.
+The simpler API can block the caller through final cleanup and still
+needs an owner if native collection cannot finish within the deadline.
+
+### TI-122-05 — Output and overflow
+
+**A (recommended).** Drain stdout and stderr independently, preserving
+stream identity and byte order per stream. Close ordinary stdin. Proposed
+per-stream limits are a caller-selected retained prefix up to 1 MiB and
+a separate observed-byte budget up to 16 MiB. Allow zero retention.
+Require retention at or below the observed budget. Continue draining
+after truncation. Exceeding the observed budget triggers termination and
+bounded cleanup. Report truncation, bytes observed and incomplete capture
+explicitly. Never treat a shortened machine-readable result as complete.
+
+Treat both streams as untrusted bytes. Restrict access to the authorized
+caller. Do not copy raw output, environment or arguments into logs or
+receipts. Keep redacted diagnostics separate from the captured bytes.
+
+**B.** Terminate on the first byte above the retention bound. It limits
+work earlier but a verbose successful tool can lose its chance to finish.
+
+## Evidence required before M12-E04 closure
+
+- Verify typed ownership, moved-from states, boundary sizes, changed
+  executable and workspace identity, policy revocation, exact argument
+  delivery, minimal environment and independent no-launch markers.
+- Exercise trusted test fixtures for both streams under backpressure,
+  nonzero exit, parent exit before descendants, inherited pipe writers,
+  cancellation, timeout, failure after creation and recovery. Use explicit
+  synchronization and independent checks of process and resource cleanup.
+- Test missing native facilities and obtain positive supervision evidence
+  separately on Windows and Linux. Record unsupported environments.
+- Check independent installed consumption, core-only builds, sanitizer
+  and analysis coverage, allocation failures, handle counts and paired
+  equivalent native timing and allocation workloads. Preserve the full
+  applicable integration and distribution gates.
+- Real build and Git operations belong to Tasks 123 and 124. No tool
+  execution, version change or release follows from this planning record.
