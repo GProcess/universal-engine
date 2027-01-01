@@ -46,8 +46,7 @@ namespace ue::product_detail
                     return false;
                 value = (value << 6U) | (next & 0x3fU);
             }
-            if (value < minimum || value > 0x10ffffU ||
-                (value >= 0xd800U && value <= 0xdfffU))
+            if (value < minimum || value > 0x10ffffU || (value >= 0xd800U && value <= 0xdfffU))
                 return false;
         }
         return true;

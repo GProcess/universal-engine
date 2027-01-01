@@ -28,8 +28,8 @@ namespace ue::toolkit
         return product_detail::ValidateRelativePath(text);
     }
 
-    TResult<std::vector<std::byte>>
-    ReadBounded(ReadCallback read, void* context, std::size_t limit) noexcept
+    TResult<std::vector<std::byte>> ReadBounded(ReadCallback read, void* context,
+                                                std::size_t limit) noexcept
     {
         if (!read)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
@@ -42,8 +42,8 @@ namespace ue::toolkit
             for (;;)
             {
                 const auto remaining = limit - bytes.size();
-                const auto offered = remaining == 0 ? std::size_t{1}
-                                                     : std::min(buffer.size(), remaining);
+                const auto offered =
+                    remaining == 0 ? std::size_t{1} : std::min(buffer.size(), remaining);
                 const auto result = read(context, std::span{buffer}.first(offered));
                 if (!result)
                     return std::unexpected(result.error());
@@ -71,8 +71,8 @@ namespace ue::toolkit
                                         std::string_view message, std::size_t limit) noexcept
     {
         if (limit > 4096 ||
-            (severity != EDiagnosticSeverity::Information && severity != EDiagnosticSeverity::Warning &&
-             severity != EDiagnosticSeverity::Error) ||
+            (severity != EDiagnosticSeverity::Information &&
+             severity != EDiagnosticSeverity::Warning && severity != EDiagnosticSeverity::Error) ||
             !IsValidUtf8(message))
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
 

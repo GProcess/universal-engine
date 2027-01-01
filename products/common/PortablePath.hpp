@@ -50,10 +50,10 @@ namespace ue::product_detail
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         }
         const auto stem = text.substr(0, text.find('.'));
-        if (EqualFolded(stem, "con") || EqualFolded(stem, "prn") ||
-            EqualFolded(stem, "aux") || EqualFolded(stem, "nul") ||
-            (stem.size() == 4 && (EqualFolded(stem.substr(0, 3), "com") ||
-                                  EqualFolded(stem.substr(0, 3), "lpt")) &&
+        if (EqualFolded(stem, "con") || EqualFolded(stem, "prn") || EqualFolded(stem, "aux") ||
+            EqualFolded(stem, "nul") ||
+            (stem.size() == 4 &&
+             (EqualFolded(stem.substr(0, 3), "com") || EqualFolded(stem.substr(0, 3), "lpt")) &&
              stem[3] >= '0' && stem[3] <= '9'))
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         return {};

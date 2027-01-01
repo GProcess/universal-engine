@@ -140,8 +140,8 @@ namespace ue::development
             {
                 if (!Event() || !Root_ || Array_ || Pending_ != EField::None)
                     return false;
-                constexpr std::array<std::string_view, 5> names{"schema", "id", "version",
-                                                               "inputs", "outputs"};
+                constexpr std::array<std::string_view, 5> names{"schema", "id", "version", "inputs",
+                                                                "outputs"};
                 for (unsigned index = 0; index < names.size(); ++index)
                 {
                     if (keyValue != names[index])
@@ -230,8 +230,8 @@ namespace ue::development
                 return true;
             }
 
-            bool parse_error(std::size_t, const std::string&, const nlohmann::detail::exception&)
-                override
+            bool parse_error(std::size_t, const std::string&,
+                             const nlohmann::detail::exception&) override
             {
                 return false;
             }
@@ -401,8 +401,8 @@ namespace ue::development
     {
         if (bytes.size() > MaximumProjectBytes)
             return std::unexpected(std::make_error_code(std::errc::value_too_large));
-        if (bytes.empty() || bytes.starts_with("\xef\xbb\xbf") ||
-            bytes.find('\0') != bytes.npos || !product_detail::ValidUtf8(bytes))
+        if (bytes.empty() || bytes.starts_with("\xef\xbb\xbf") || bytes.find('\0') != bytes.npos ||
+            !product_detail::ValidUtf8(bytes))
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         try
         {

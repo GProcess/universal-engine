@@ -12,8 +12,8 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
-#include <windows.h>
 #include <bcrypt.h>
+#include <windows.h>
 #elif defined(__linux__)
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
@@ -105,8 +105,8 @@ namespace ue::toolkit
         {
             auto state = std::make_unique<SState>();
 #if defined(_WIN32)
-            if (BCryptOpenAlgorithmProvider(&state->Algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) <
-                    0 ||
+            if (BCryptOpenAlgorithmProvider(&state->Algorithm, BCRYPT_SHA256_ALGORITHM, nullptr,
+                                            0) < 0 ||
                 BCryptCreateHash(state->Algorithm, &state->Hash, nullptr, 0, nullptr, 0, 0) < 0)
                 return std::unexpected(std::make_error_code(std::errc::io_error));
 #else
@@ -137,8 +137,8 @@ namespace ue::toolkit
 #if defined(_WIN32)
         while (!bytes.empty())
         {
-            const auto size = std::min(bytes.size(),
-                                       static_cast<std::size_t>(std::numeric_limits<ULONG>::max()));
+            const auto size =
+                std::min(bytes.size(), static_cast<std::size_t>(std::numeric_limits<ULONG>::max()));
             auto* data = reinterpret_cast<PUCHAR>(const_cast<std::byte*>(bytes.data()));
             if (BCryptHashData(State_->Hash, data, static_cast<ULONG>(size), 0) < 0)
             {

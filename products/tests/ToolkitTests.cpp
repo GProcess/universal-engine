@@ -65,9 +65,9 @@ int main()
 {
     using namespace ue::toolkit;
     bool ok = Check(IsValidUtf8("ascii") && IsValidUtf8("\xf0\x9f\x98\x80") &&
-                        IsValidUtf8(std::string_view{"\0", 1}) &&
-                        !IsValidUtf8("\xc0\x80") && !IsValidUtf8("\xed\xa0\x80") &&
-                        !IsValidUtf8("\xf4\x90\x80\x80") && !IsValidUtf8("\xe2\x82"),
+                        IsValidUtf8(std::string_view{"\0", 1}) && !IsValidUtf8("\xc0\x80") &&
+                        !IsValidUtf8("\xed\xa0\x80") && !IsValidUtf8("\xf4\x90\x80\x80") &&
+                        !IsValidUtf8("\xe2\x82"),
                     "strict UTF-8");
     ok &= Check(ValidateRelativeFilePath("src/Main.cpp").has_value(), "valid path");
     for (const auto path : {"", "/", "../file", "a//b", "a/", "a\\b", "C:foo", "a/CON.txt",
@@ -91,8 +91,8 @@ int main()
     const auto diagnostic = MakeDiagnostic(EDiagnosticSeverity::Warning, {}, "a\xe2\x82\xac", 3);
     ok &= Check(diagnostic && diagnostic->Message == "a" && diagnostic->Truncated,
                 "UTF-8 truncation");
-    ok &= Check(!MakeDiagnostic(EDiagnosticSeverity::Error, {}, "\xc0\x80", 4),
-                "invalid diagnostic");
+    ok &=
+        Check(!MakeDiagnostic(EDiagnosticSeverity::Error, {}, "\xc0\x80", 4), "invalid diagnostic");
     ok &= Check(Hash("", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
                 "empty SHA-256");
     ok &= Check(Hash("abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
@@ -100,9 +100,10 @@ int main()
     ok &= Check(Hash("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
                      "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"),
                 "multi-block SHA-256");
-    ok &= Check(!ParseSha256("A") &&
-                    !ParseSha256("Ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
-                "strict digest parse");
+    ok &=
+        Check(!ParseSha256("A") &&
+                  !ParseSha256("Ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+              "strict digest parse");
     auto hasher = Sha256Hasher::Create();
     if (!hasher)
         return EXIT_FAILURE;
@@ -117,8 +118,7 @@ int main()
     const auto digest = moved.Finish();
     const auto expected =
         ParseSha256("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-    ok &= Check(digest && expected && *digest == *expected && !moved.Finish() &&
-                    !moved.Update({}),
+    ok &= Check(digest && expected && *digest == *expected && !moved.Finish() && !moved.Update({}),
                 "finish consumes");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -18,7 +18,8 @@ namespace
         return value;
     }
 
-    template <typename T> concept CRvalueText = requires(T&& value) { std::move(value).Text(); };
+    template <typename T>
+    concept CRvalueText = requires(T&& value) { std::move(value).Text(); };
     static_assert(!CRvalueText<ProjectId>);
     static_assert(!CRvalueText<ProjectRelativePath>);
     static_assert(!std::is_copy_constructible_v<ProjectDefinition>);
@@ -31,31 +32,31 @@ int main()
     constexpr std::string_view valid =
         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":["src/Main.cpp"],"outputs":["extension.dll"]})";
     auto project = ParseProject(valid);
-    bool ok = Check(project && project->HasValue() && project->Id().Text() == "demo.extension" &&
-                        project->Version().Major == 1 && project->Inputs().size() == 1 &&
-                        project->Inputs()[0].Text() == "src/Main.cpp" &&
-                        project->Outputs().size() == 1,
-                    "parsed owned definition");
+    bool ok =
+        Check(project && project->HasValue() && project->Id().Text() == "demo.extension" &&
+                  project->Version().Major == 1 && project->Inputs().size() == 1 &&
+                  project->Inputs()[0].Text() == "src/Main.cpp" && project->Outputs().size() == 1,
+              "parsed owned definition");
     if (project)
     {
         auto moved = std::move(*project);
         ok &= Check(!project->HasValue() && moved.HasValue(), "move invalidates source");
     }
-    for (const auto text : {
-             R"({})",
-             R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[]})",
-             R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[],"extra":0})",
-             R"({"schema":1,"\u0073chema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]})",
-             R"({"schema":1.0,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]})",
-             R"({"schema":1,"id":"demo.extension","version":"01.0.0","inputs":[],"outputs":[]})",
-             R"({"schema":1,"id":"demo.extension","version":"4294967296.0.0","inputs":[],"outputs":[]})",
-             R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":["a","A"],"outputs":[]})",
-             R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":["a","A/b"],"outputs":[]})",
-             R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":["a\u0000b"],"outputs":[]})",
-             R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[[]],"outputs":[]})"})
+    for (
+        const auto text :
+        {R"({})", R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[],"extra":0})",
+         R"({"schema":1,"\u0073chema":1,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]})",
+         R"({"schema":1.0,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"01.0.0","inputs":[],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"4294967296.0.0","inputs":[],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":["a","A"],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":["a","A/b"],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":["a\u0000b"],"outputs":[]})",
+         R"({"schema":1,"id":"demo.extension","version":"1.0.0","inputs":[[]],"outputs":[]})"})
         ok &= Check(!ParseProject(text), text);
-    const auto unsupported =
-        ParseProject(R"({"schema":2,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]})");
+    const auto unsupported = ParseProject(
+        R"({"schema":2,"id":"demo.extension","version":"1.0.0","inputs":[],"outputs":[]})");
     ok &= Check(!unsupported && unsupported.error() == std::errc::operation_not_supported,
                 "unsupported schema");
     ok &= Check(!ParseProject(std::string{valid} + " true") &&

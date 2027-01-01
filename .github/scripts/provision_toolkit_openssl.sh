@@ -19,7 +19,11 @@ curl --fail --location --proto '=https' --proto-redir '=https' --max-time 30 --o
 python3 -B "$script/openssl_artifact.py" source "$archive" "$archive.asc"
 mkdir -m 700 gnupg
 gpg --no-options --homedir "$work/gnupg" --batch --no-auto-key-retrieve --import pubkeys.asc
-gpg --no-options --homedir "$work/gnupg" --batch --no-auto-key-retrieve --status-fd 1 --verify "$archive.asc" "$archive" > signature-status.txt
+LC_ALL=C.UTF-8 gpg --no-options --display-charset utf-8 --homedir "$work/gnupg" --batch --no-auto-key-retrieve --status-fd 1 --verify "$archive.asc" "$archive" > signature-status.raw
+# GnuPG status payloads may include non-UTF-8 user IDs. Preserve every status
+# record and represent non-UTF-8 bytes visibly; the existing verifier still
+# requires the exact ASCII VALIDSIG fingerprint and rejects failure statuses.
+python3 -c 'from pathlib import Path; Path("signature-status.txt").write_text(Path("signature-status.raw").read_bytes().decode("utf-8", "backslashreplace"), encoding="utf-8")'
 python3 -B "$script/openssl_artifact.py" signature signature-status.txt
 tar -xf "$archive"
 cd "openssl-$version"
