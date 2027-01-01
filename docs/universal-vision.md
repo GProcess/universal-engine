@@ -449,7 +449,10 @@ M09 is complete. On 2026-12-28 the maintainer approved the
 M10 closed with [v1.2.0](https://github.com/GProcess/universal-engine/releases/tag/v1.2.0)
 on 2026-12-30. The maintainer then approved the
 [M11 task plan](roadmap.md#184-m11---persistent-and-distributed-operation).
-M12–M15 retain their prospective status.
+M11 closed with [v1.3.0](https://github.com/GProcess/universal-engine/releases/tag/v1.3.0)
+on 2026-12-31. On 2027-01-01 the maintainer approved the
+[M12 task plan](roadmap.md#185-m12---universal-development-and-toolkit).
+M13–M15 retain their prospective status.
 On 2026-12-31 the maintainer approved [SEC-STRATEGY, option C](#6-security-and-governance-across-all-horizons)
 as a permanent direction across all horizons. Existing milestone plans
 and technical decisions remain in force.

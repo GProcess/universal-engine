@@ -116,6 +116,7 @@ verifies eleven archives and eleven SHA-256 sidecars.
 | M09 | Operational Software Platform | 1.1.0 | Completed |
 | M10 | Integration & Interoperability | 1.2.0 | Completed |
 | M11 | Persistent & Distributed Operation | 1.3.0 | Completed |
+| M12 | Universal Development & Toolkit | To be decided | Approved plan |
 
 ```mermaid
 flowchart TD
@@ -131,6 +132,7 @@ flowchart TD
     M09["M09 - Operational Software Platform - 1.1.0"]
     M10["M10 - Integration and Interoperability"]
     M11["M11 - Persistent and Distributed Operation"]
+    M12["M12 - Universal Development and Toolkit"]
 
     M00 --> M01
     M01 --> M02
@@ -143,6 +145,7 @@ flowchart TD
     M08 --> M09
     M09 --> M10
     M10 --> M11
+    M11 --> M12
 ```
 
 Target versions establish intended functional progression.
@@ -1194,7 +1197,8 @@ Approved as strategic direction on 2026-12-26, not as implementation
 plans, fixed release versions or delivery commitments. M09 and
 [M10](#183-m10---integration-and-interoperability) are complete.
 [M11](#184-m11---persistent-and-distributed-operation) is complete.
-M12–M15 remain prospective. The remaining order may
+The [M12 task plan](#185-m12---universal-development-and-toolkit) is approved.
+M13–M15 remain prospective. The remaining order may
 be revised with explicit approval as needs and dependencies emerge.
 
 | Milestone | Strategic objective | Representative scope |
@@ -1378,6 +1382,76 @@ Task 109 must flag unavailable test facilities. Keep the corresponding
 exits open until actual evidence is available. Approval of this plan
 does not authorize machine changes or release publication. Material
 changes to scope, dependencies or exit criteria require approval.
+
+### 18.5. M12 - Universal Development and Toolkit
+
+On 2027-01-01 the maintainer approved M12-P01–P06, Tasks 119–130 and
+M12-E01–E14. See the [planning record](https://github.com/GProcess/universal-engine/blob/main/development/decisions/m12-task-plan.md).
+The published baseline is v1.3.0. Keep that identity during development;
+a compatible minor release is a separate decision.
+
+Deliver optional development and reusable toolkit components in the
+existing repository, with distinct responsibilities and no reverse
+dependency from the mandatory engine. Reuse existing tools and engine
+contracts where sufficient. Focus on C++23, the native C ABI and existing
+interoperability, CLI and programmatic interfaces, Windows and Linux.
+
+Demonstrate the installed journey: select or explicitly generate an
+extension project, describe tools and authority, identify its Git
+revision, validate configuration, configure/build/test, collect results,
+generate metadata and package, verify integrity, admit the extension,
+discover and invoke a contribution, and reproduce the journey from a
+saved workflow. Show independent refusal controls for forbidden effects,
+unapproved tools, altered packages and incompatible extensions. A
+trusted build executable does not make project scripts trustworthy;
+untrusted execution requires qualified effective isolation or refusal.
+
+#### 18.5.1. Tasks and dependencies
+
+| ID | Task | Requires | Deliverable and checks |
+| --- | --- | --- | --- |
+| 119 | Development & Toolkit Preflight | Integrated approved plan and published 1.3.0 | Map reusable mechanisms, compare integration approaches, threats and platform constraints. Establish reference measurements and outstanding decisions; no product implementation. |
+| 120 | Project & Workspace Contracts | 119 | Define explicit versioned project identities, inputs, outputs and allowed directories. Validate paths, configurations, limits and ambiguous or out-of-scope access. |
+| 121 | Toolkit Foundation | 119 | Provide optional reusable validation, path, file, diagnostic, result and integrity helpers. Test failures, allocations, bounds and lifetimes without adding a mandatory core dependency. |
+| 122 | Tool Integration | 120, 121 | Explicitly identify, select and admit external tools. Bound arguments, environment, deadlines, cancellation and ownership. No implicit shell, installation or weaker fallback. |
+| 123 | Build & Test Integration | 122 | Configure, build and test a representative C++ project using CMake, Ninja, compilers and CTest; collect bounded diagnostics and exit status; exercise build, test and environment failures. |
+| 124 | Source Control & Diagnostics | 122 | Integrate read-only Git revision, status and diff inspection with bounded normalized diagnostics. No automatic commit, push, reset or remote changes. |
+| 125 | Extension Development & SDK | 123 | Explicitly generate a reference extension project, build against the installed SDK, produce metadata, check existing contracts, admit and invoke an independently built extension. |
+| 126 | Development Automation | 123–125 | Describe and compose saved development steps and dependencies using existing engine mechanisms. Handle limits, failure, cancellation and results without blind replay of uncertain effects. |
+| 127 | Packaging & Provenance | 125, 126 | Collect explicitly authorized outputs; produce and verify manifests and hashes; check paths, duplicates, links and unexpected content. Local packaging only; no automatic publication. |
+| 128 | Security & Resource Qualification | 122–127 | Exercise malformed inputs, denied authority and unadmitted tools; independently observe absent forbidden effects. Measure CPU, memory, storage, startup and invocation; verify bounded concurrency, process lifetime and cleanup. |
+| 129 | Installation & Compatibility | 127, 128 | Qualify optional installed components and SDK consumers on Windows/Linux, offline use, coexistence and rollback; preserve independent engine CLI and SDK. |
+| 130 | Integrated Qualification | 119–129 | Close all exits on one exact candidate with applicable full qualification and independent original archive audits. Prepare a dossier; publication remains separate. |
+
+Tasks 120 and 121 may proceed independently after 119, and 123 and 124
+after 122. Respect the remaining prerequisites and per-task material
+decisions. Use existing tools rather than replacing them without evidence.
+
+#### 18.5.2. Exit criteria and evidence
+
+| ID | Required observation | Tasks |
+| --- | --- | --- |
+| M12-E01 | Architecture, reuse and trust boundaries documented | 119 |
+| M12-E02 | Explicit validated projects and workspaces | 120 |
+| M12-E03 | Independent reusable toolkit | 121 |
+| M12-E04 | Explicitly authorized and supervised external execution | 122 |
+| M12-E05 | Real project build and tests | 123 |
+| M12-E06 | Verifiable Git information and diagnostics | 124 |
+| M12-E07 | Independent extension generated, built and invoked | 125 |
+| M12-E08 | Saved workflow reloaded and executed | 126 |
+| M12-E09 | Verified artifacts and provenance | 127 |
+| M12-E10 | Forbidden effects denied and independently observed absent | 128 |
+| M12-E11 | Measured justified costs and bounded resources | 119, 128 |
+| M12-E12 | Windows/Linux installation and compatibility | 129 |
+| M12-E13 | Existing core and SDK remain independent | 121–130 |
+| M12-E14 | Complete journey and original distributions qualified | 130 |
+
+Retain SEC-STRATEGY C and the existing qualification and versioning
+policies. No arbitrary numeric performance thresholds; justify any
+proposed budgets with measured references. No new platforms, distributed
+build orchestration, specific IDE integration, graphical IDE, new
+language-specific SDKs, separate product repositories or automatic
+release publication are approved by this plan.
 
 ## 19. Approved Decisions
 
