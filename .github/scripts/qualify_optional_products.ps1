@@ -151,33 +151,7 @@ if ($IsWindows) {
     $runtime = Join-Path $compilerBin $runtimeName
     $fixture = Join-Path $sanitized "ue_windows_tool_operation_tests.exe"
     $imports = @(& (Join-Path $compilerBin "dumpbin.exe") /DEPENDENTS $fixture)
-    if (@($imports | Where-Object { $_ -match '^\s*clang_rt\.asan_dynamic-x86_64\.dll\s*
-# Negative configuration controls, with exact diagnostic checks.
-function Require-ConfigureRefusal([string]$reason, [string[]]$arguments) {
-    $PSNativeCommandUseErrorActionPreference = $false
-    $output = @(& cmake @arguments 2>&1 | ForEach-Object { $_.ToString() })
-    $status = $LASTEXITCODE
-    $output | Write-Output
-    if ($status -eq 0 -or (($output -join " ") -notmatch $reason)) {
-        throw "Missing expected configuration refusal: $reason"
-    }
-}
-$invalidJson = Join-Path $work "invalid.json.hpp"
-Set-Content -LiteralPath $invalidJson -Value "not the pinned dependency"
-$badJson = @("-S", ".", "-B", (Join-Path $work "bad-json"), "-G", "Ninja") + $common +
-    @("-DBUILD_TESTING=OFF", "-DUE_BUILD_DEVELOPMENT=ON", "-DUE_DEVELOPMENT_JSON_HEADER=$invalidJson")
-Require-ConfigureRefusal "Unapproved Development JSON header" $badJson
-if ($IsLinux) {
-    $badCrypto = @("-S", ".", "-B", (Join-Path $work "bad-crypto"), "-G", "Ninja") + $common +
-        @("-DBUILD_TESTING=OFF", "-DUE_BUILD_TOOLKIT=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE")
-    Require-ConfigureRefusal "CMAKE_DISABLE_FIND_PACKAGE_OpenSSL" $badCrypto
-    $badDevelopmentCrypto = @("-S", ".", "-B", (Join-Path $work "bad-development-crypto"), "-G", "Ninja") + $common +
-        @("-DBUILD_TESTING=OFF", "-DUE_BUILD_DEVELOPMENT=ON", "-DUE_DEVELOPMENT_JSON_HEADER=$json",
-            "-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE")
-    Require-ConfigureRefusal "CMAKE_DISABLE_FIND_PACKAGE_OpenSSL" $badDevelopmentCrypto
-}
-if (git status --porcelain) { throw "Qualification modified the checkout." }
- }).Count -ne 1 -or
+    if (@($imports | Where-Object { $_ -match '^\s*clang_rt\.asan_dynamic-x86_64\.dll\s*$' }).Count -ne 1 -or
         -not (Test-Path -LiteralPath $runtime -PathType Leaf)) {
         throw "Expected the selected MSVC x64 dynamic ASan runtime."
     }
