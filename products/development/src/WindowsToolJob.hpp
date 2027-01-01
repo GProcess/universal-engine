@@ -156,8 +156,7 @@ namespace ue::development::detail
         static constexpr DWORD RequiredFlags =
             JOB_OBJECT_LIMIT_ACTIVE_PROCESS | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
 
-        WindowsToolJob(HANDLE handle, std::uint32_t limit) noexcept
-            : Handle_(handle), Limit_(limit)
+        WindowsToolJob(HANDLE handle, std::uint32_t limit) noexcept : Handle_(handle), Limit_(limit)
         {
         }
 

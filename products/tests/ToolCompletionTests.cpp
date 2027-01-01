@@ -22,8 +22,7 @@ int main()
     {
         const bool created = (bits & 1U) != 0;
         const bool result = ToolCollected(created, (bits & 2U) != 0, (bits & 4U) != 0,
-                                          (bits & 8U) != 0, (bits & 16U) != 0,
-                                          (bits & 32U) != 0);
+                                          (bits & 8U) != 0, (bits & 16U) != 0, (bits & 32U) != 0);
         if (result != (!created || bits == 63U))
             return EXIT_FAILURE;
     }

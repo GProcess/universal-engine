@@ -1,9 +1,9 @@
 #pragma once
 
 #include "LinuxToolLaunch.hpp"
+#include "ToolCompletion.hpp"
 #include "ToolNativeAdmission.hpp"
 #include "ToolRecoverySlot.hpp"
-#include "ToolCompletion.hpp"
 #include <ue/development/ToolResult.hpp>
 
 #if defined(__linux__)
@@ -26,8 +26,8 @@ namespace ue::development::detail
         };
 
         // Single nonblocking native read, never spin on an interrupted call.
-        [[nodiscard]] inline TResult<SReadChunk>
-        ReadChunk(const Descriptor& fd, std::span<std::byte> bytes) noexcept
+        [[nodiscard]] inline TResult<SReadChunk> ReadChunk(const Descriptor& fd,
+                                                           std::span<std::byte> bytes) noexcept
         {
             if (!fd.Valid() || bytes.empty())
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));
@@ -86,7 +86,10 @@ namespace ue::development::detail
         OutputCapture Capture;
         bool Eof = false;
         bool Incomplete = false;
-        [[nodiscard]] bool Resolved() const noexcept { return Eof || Incomplete; }
+        [[nodiscard]] bool Resolved() const noexcept
+        {
+            return Eof || Incomplete;
+        }
     };
 
     struct SLinuxCgroupProvision
@@ -109,20 +112,62 @@ namespace ue::development::detail
         void RequestStop() noexcept;
         void Poll() noexcept;
         [[nodiscard]] TResult<bool> WaitUntil(execution::Deadline waitDeadline) noexcept;
-        [[nodiscard]] bool Created() const noexcept { return Child_.Created(); }
-        [[nodiscard]] bool MayHaveRun() const noexcept { return Child_.MayHaveRun(); }
-        [[nodiscard]] bool RootExited() const noexcept { return Child_.Reaped(); }
-        [[nodiscard]] bool TreeEmpty() const noexcept { return Tree_.Empty(); }
-        [[nodiscard]] bool CleanupExpired() const noexcept { return CleanupExpired_; }
-        [[nodiscard]] std::optional<int> ExitCode() const noexcept { return Child_.ExitCode(); }
-        [[nodiscard]] std::optional<int> Signal() const noexcept { return Child_.Signal(); }
-        [[nodiscard]] ELinuxToolStop StopCause() const noexcept { return Stop_; }
-        [[nodiscard]] std::error_code LaunchError() const noexcept { return LaunchError_; }
-        [[nodiscard]] std::error_code StopError() const noexcept { return StopError_; }
-        [[nodiscard]] std::error_code ObservationError() const noexcept { return ObservationError_; }
-        [[nodiscard]] bool ExecStatusIncomplete() const noexcept { return StatusIncomplete_; }
-        [[nodiscard]] const SLinuxToolStream& Stdout() const& noexcept { return Stdout_; }
-        [[nodiscard]] const SLinuxToolStream& Stderr() const& noexcept { return Stderr_; }
+        [[nodiscard]] bool Created() const noexcept
+        {
+            return Child_.Created();
+        }
+        [[nodiscard]] bool MayHaveRun() const noexcept
+        {
+            return Child_.MayHaveRun();
+        }
+        [[nodiscard]] bool RootExited() const noexcept
+        {
+            return Child_.Reaped();
+        }
+        [[nodiscard]] bool TreeEmpty() const noexcept
+        {
+            return Tree_.Empty();
+        }
+        [[nodiscard]] bool CleanupExpired() const noexcept
+        {
+            return CleanupExpired_;
+        }
+        [[nodiscard]] std::optional<int> ExitCode() const noexcept
+        {
+            return Child_.ExitCode();
+        }
+        [[nodiscard]] std::optional<int> Signal() const noexcept
+        {
+            return Child_.Signal();
+        }
+        [[nodiscard]] ELinuxToolStop StopCause() const noexcept
+        {
+            return Stop_;
+        }
+        [[nodiscard]] std::error_code LaunchError() const noexcept
+        {
+            return LaunchError_;
+        }
+        [[nodiscard]] std::error_code StopError() const noexcept
+        {
+            return StopError_;
+        }
+        [[nodiscard]] std::error_code ObservationError() const noexcept
+        {
+            return ObservationError_;
+        }
+        [[nodiscard]] bool ExecStatusIncomplete() const noexcept
+        {
+            return StatusIncomplete_;
+        }
+        [[nodiscard]] const SLinuxToolStream& Stdout() const& noexcept
+        {
+            return Stdout_;
+        }
+        [[nodiscard]] const SLinuxToolStream& Stderr() const& noexcept
+        {
+            return Stderr_;
+        }
         [[nodiscard]] TResult<void> Prepare() noexcept;
         // Call after concrete native admission, with the original immutable inputs.
         void Create(const linux_tool::Invocation& inputs, SLinuxCgroupPolicy policy) noexcept;

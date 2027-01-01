@@ -26,9 +26,18 @@ namespace ue::development::detail
             Descriptor() = default;
             Descriptor(const Descriptor&) = delete;
             Descriptor& operator=(const Descriptor&) = delete;
-            ~Descriptor() { Reset(); }
-            [[nodiscard]] int Get() const noexcept { return Value_; }
-            [[nodiscard]] bool Valid() const noexcept { return Value_ >= 0; }
+            ~Descriptor()
+            {
+                Reset();
+            }
+            [[nodiscard]] int Get() const noexcept
+            {
+                return Value_;
+            }
+            [[nodiscard]] bool Valid() const noexcept
+            {
+                return Value_ >= 0;
+            }
             void Adopt(int value) noexcept
             {
                 Reset();
@@ -91,7 +100,8 @@ namespace ue::development::detail
             {
                 Arguments_.reserve(request.Arguments.size() + 1);
                 Arguments_.push_back(Executable_);
-                Arguments_.insert(Arguments_.end(), request.Arguments.begin(), request.Arguments.end());
+                Arguments_.insert(Arguments_.end(), request.Arguments.begin(),
+                                  request.Arguments.end());
                 Environment_.reserve(request.Environment.size());
                 for (const auto& entry : request.Environment)
                     Environment_.push_back(entry.Name + "=" + entry.Value);
@@ -104,10 +114,22 @@ namespace ue::development::detail
             }
             Invocation(const Invocation&) = delete;
             Invocation& operator=(const Invocation&) = delete;
-            [[nodiscard]] const char* Executable() const noexcept { return Executable_.c_str(); }
-            [[nodiscard]] const char* Directory() const noexcept { return Directory_.c_str(); }
-            [[nodiscard]] char* const* Argv() const noexcept { return Argv_.data(); }
-            [[nodiscard]] char* const* Envp() const noexcept { return Envp_.data(); }
+            [[nodiscard]] const char* Executable() const noexcept
+            {
+                return Executable_.c_str();
+            }
+            [[nodiscard]] const char* Directory() const noexcept
+            {
+                return Directory_.c_str();
+            }
+            [[nodiscard]] char* const* Argv() const noexcept
+            {
+                return Argv_.data();
+            }
+            [[nodiscard]] char* const* Envp() const noexcept
+            {
+                return Envp_.data();
+            }
 
         private:
             std::string Executable_;
@@ -194,7 +216,8 @@ namespace ue::development::detail
             [[nodiscard]] TResult<void> Prepare() noexcept
             {
                 if (Prepared_)
-                    return std::unexpected(std::make_error_code(std::errc::operation_not_permitted));
+                    return std::unexpected(
+                        std::make_error_code(std::errc::operation_not_permitted));
                 Prepared_ = true;
                 Descriptor inputWriter;
                 auto result = Pipe(Input_, inputWriter, false);
@@ -229,7 +252,8 @@ namespace ue::development::detail
             // or release of the child gate fails. Caller must retain ownership.
             // Host guarantees exclusive child collection and signal policy.
             [[nodiscard]] TResult<void> Create(LinuxToolCgroup& group, const Invocation& inputs,
-                                                execution::Deadline deadline, SLinuxCgroupPolicy policy) noexcept
+                                               execution::Deadline deadline,
+                                               SLinuxCgroupPolicy policy) noexcept
             {
                 if (!Ready_ || Created() || group.CreationFd() < 0)
                     return std::unexpected(std::make_error_code(std::errc::invalid_argument));
@@ -239,19 +263,23 @@ namespace ue::development::detail
                     return std::unexpected(groupReady.error());
                 if (execution::IsExpired(deadline, execution::MonotonicClock::now()))
                     return std::unexpected(std::make_error_code(std::errc::timed_out));
-#if defined(SYS_clone3) && defined(CLONE_INTO_CGROUP) && defined(CLONE_PIDFD) && defined(CLONE_CLEAR_SIGHAND)
+#if defined(SYS_clone3) && defined(CLONE_INTO_CGROUP) && defined(CLONE_PIDFD) &&                   \
+    defined(CLONE_CLEAR_SIGHAND)
                 struct sigaction previous{};
                 if (::sigaction(SIGCHLD, nullptr, &previous) != 0)
                     return std::unexpected(NativeError());
                 if (previous.sa_handler == SIG_IGN || (previous.sa_flags & SA_NOCLDWAIT) != 0)
-                    return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
+                    return std::unexpected(
+                        std::make_error_code(std::errc::operation_not_supported));
                 sigset_t blocked{};
                 sigset_t oldMask{};
-                if (::sigfillset(&blocked) != 0 || ::sigprocmask(SIG_SETMASK, &blocked, &oldMask) != 0)
+                if (::sigfillset(&blocked) != 0 ||
+                    ::sigprocmask(SIG_SETMASK, &blocked, &oldMask) != 0)
                     return std::unexpected(NativeError());
                 const SChildPlan plan{inputs.Executable(), inputs.Directory(), inputs.Argv(),
-                                      inputs.Envp(), Input_.Get(), Output_.Get(), Error_.Get(),
-                                      Gate_.Get(), ParentGate_.Get(), StatusWriter_.Get()};
+                                      inputs.Envp(),       Input_.Get(),       Output_.Get(),
+                                      Error_.Get(),        Gate_.Get(),        ParentGate_.Get(),
+                                      StatusWriter_.Get()};
                 int pidfd = -1;
                 struct clone_args args{};
                 args.flags = CLONE_INTO_CGROUP | CLONE_PIDFD | CLONE_CLEAR_SIGHAND;
@@ -292,7 +320,8 @@ namespace ue::development::detail
                 }
                 MayHaveRun_ = true;
                 const auto sent = ::send(ParentGate_.Get(), "1", 1, MSG_NOSIGNAL);
-                const auto error = sent < 0 ? NativeError() : std::make_error_code(std::errc::io_error);
+                const auto error =
+                    sent < 0 ? NativeError() : std::make_error_code(std::errc::io_error);
                 ParentGate_.Reset();
                 if (sent != 1)
                     return std::unexpected(error);
@@ -305,11 +334,26 @@ namespace ue::development::detail
 #endif
             }
 
-            [[nodiscard]] bool Created() const noexcept { return Pid_ > 0; }
-            [[nodiscard]] bool MayHaveRun() const noexcept { return MayHaveRun_; }
-            [[nodiscard]] bool Reaped() const noexcept { return Reaped_; }
-            [[nodiscard]] std::optional<int> ExitCode() const noexcept { return Exit_; }
-            [[nodiscard]] std::optional<int> Signal() const noexcept { return Signal_; }
+            [[nodiscard]] bool Created() const noexcept
+            {
+                return Pid_ > 0;
+            }
+            [[nodiscard]] bool MayHaveRun() const noexcept
+            {
+                return MayHaveRun_;
+            }
+            [[nodiscard]] bool Reaped() const noexcept
+            {
+                return Reaped_;
+            }
+            [[nodiscard]] std::optional<int> ExitCode() const noexcept
+            {
+                return Exit_;
+            }
+            [[nodiscard]] std::optional<int> Signal() const noexcept
+            {
+                return Signal_;
+            }
 
             // Wait only on the owned pidfd. The numeric PID is used solely to
             // reap a creation failure without a pidfd, under exclusive collection.

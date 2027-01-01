@@ -26,8 +26,8 @@ namespace ue::development::detail
     // workspace verification, not accept an untrusted caller's observations.
     // Host callbacks are synchronous, non-reentrant and must preserve the
     // stable trusted namespace. Neither a digest nor a request grants authority.
-    using ExecutableInspection =
-        TResult<SExecutableEvidence> (*)(void*, const SToolRequest&) noexcept;
+    using ExecutableInspection = TResult<SExecutableEvidence> (*)(void*,
+                                                                  const SToolRequest&) noexcept;
 
     struct SToolAdmissionPolicy
     {
@@ -88,8 +88,8 @@ namespace ue::development::detail
     }
 
     [[nodiscard]] inline TResult<void> CheckToolAdmission(const SToolRequest& request,
-                                                         SToolAdmissionPolicy policy,
-                                                         EToolAdmissionPhase phase) noexcept
+                                                          SToolAdmissionPolicy policy,
+                                                          EToolAdmissionPhase phase) noexcept
     {
         try
         {

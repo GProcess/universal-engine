@@ -44,10 +44,11 @@ namespace
         auto& fixture = *static_cast<SFixture*>(context);
         if (phase == EToolAdmissionPhase::Launch)
             ++fixture.LaunchChecks;
-        return fixture.Authorized && request.Arguments.size() == 1 && request.Arguments[0].empty() &&
-               request.Environment.size() == 1 && request.Environment[0].Name == "MODE" &&
-               request.Environment[0].Value == "safe" && request.Effect == "build" &&
-               request.Tool.Permissions.size() == 1 && request.Tool.Permissions[0] == "build.local";
+        return fixture.Authorized && request.Arguments.size() == 1 &&
+               request.Arguments[0].empty() && request.Environment.size() == 1 &&
+               request.Environment[0].Name == "MODE" && request.Environment[0].Value == "safe" &&
+               request.Effect == "build" && request.Tool.Permissions.size() == 1 &&
+               request.Tool.Permissions[0] == "build.local";
     }
     ue::TResult<SExecutableEvidence> Inspect(void* context, const SToolRequest& request) noexcept
     {

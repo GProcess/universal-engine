@@ -25,23 +25,61 @@ namespace
     struct SState
     {
         bool Complete = false;
-        bool CanRelease() const noexcept { return Complete; }
-        void OnAbandon() noexcept {}
-        bool Created() const noexcept { return true; }
-        bool MayHaveRun() const noexcept { return true; }
-        bool CleanupExpired() const noexcept { return true; }
-        bool ExecStatusIncomplete() const noexcept { return true; }
-        std::optional<int> ExitCode() const noexcept { return {}; }
-        std::optional<int> Signal() const noexcept { return 9; }
-        EToolStopCause StopCause() const noexcept { return EToolStopCause::Requested; }
-        std::error_code LaunchError() const noexcept { return {}; }
-        std::error_code StopError() const noexcept { return {}; }
+        bool CanRelease() const noexcept
+        {
+            return Complete;
+        }
+        void OnAbandon() noexcept
+        {
+        }
+        bool Created() const noexcept
+        {
+            return true;
+        }
+        bool MayHaveRun() const noexcept
+        {
+            return true;
+        }
+        bool CleanupExpired() const noexcept
+        {
+            return true;
+        }
+        bool ExecStatusIncomplete() const noexcept
+        {
+            return true;
+        }
+        std::optional<int> ExitCode() const noexcept
+        {
+            return {};
+        }
+        std::optional<int> Signal() const noexcept
+        {
+            return 9;
+        }
+        EToolStopCause StopCause() const noexcept
+        {
+            return EToolStopCause::Requested;
+        }
+        std::error_code LaunchError() const noexcept
+        {
+            return {};
+        }
+        std::error_code StopError() const noexcept
+        {
+            return {};
+        }
         std::error_code ObservationError() const noexcept
         {
             return std::make_error_code(std::errc::io_error);
         }
-        const SStream& Stdout() const noexcept { return Out; }
-        const SStream& Stderr() const noexcept { return Err; }
+        const SStream& Stdout() const noexcept
+        {
+            return Out;
+        }
+        const SStream& Stderr() const noexcept
+        {
+            return Err;
+        }
         SStream Out;
         SStream Err;
     };
@@ -81,16 +119,16 @@ int main()
               lease->Get() == original;
         if (!lease->Get())
             return EXIT_FAILURE;
-        ok &= lease->Get()->Out.Capture.Observed() == 3 &&
-              lease->Get()->Err.Capture.Observed() == 1;
+        ok &=
+            lease->Get()->Out.Capture.Observed() == 3 && lease->Get()->Err.Capture.Observed() == 1;
     }
 #endif
     const auto result = CollectToolResult(*lease);
-    ok &= result && !slot.Occupied() && !lease->Get() && !result->ExitCode &&
-          result->Signal == 9 && result->MayHaveRun && result->CleanupExpired &&
-          result->NativeStatusIncomplete && result->StopCause == EToolStopCause::Requested &&
-          result->ObservationError == std::errc::io_error &&
-          result->Stdout.Observed == 3 && result->Stdout.Truncated && !result->Stdout.Incomplete &&
+    ok &= result && !slot.Occupied() && !lease->Get() && !result->ExitCode && result->Signal == 9 &&
+          result->MayHaveRun && result->CleanupExpired && result->NativeStatusIncomplete &&
+          result->StopCause == EToolStopCause::Requested &&
+          result->ObservationError == std::errc::io_error && result->Stdout.Observed == 3 &&
+          result->Stdout.Truncated && !result->Stdout.Incomplete &&
           result->Stdout.Retained == std::vector<std::byte>{std::byte{1}, std::byte{0}} &&
           result->Stderr.Observed == 1 && !result->Stderr.Truncated && result->Stderr.Incomplete &&
           result->Stderr.Retained == std::vector<std::byte>{std::byte{1}};

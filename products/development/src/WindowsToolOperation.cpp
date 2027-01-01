@@ -66,7 +66,10 @@ namespace ue::development::detail
                 List_ = list;
                 return {};
             }
-            LPPROC_THREAD_ATTRIBUTE_LIST Get() const noexcept { return List_; }
+            LPPROC_THREAD_ATTRIBUTE_LIST Get() const noexcept
+            {
+                return List_;
+            }
 
         private:
             std::vector<std::max_align_t> Storage_;
@@ -288,7 +291,8 @@ namespace ue::development::detail
         Drain(Stderr_);
         ObserveRoot();
         ObserveTree();
-        if (!CanRelease() && execution::IsExpired(CleanupDeadline_, execution::MonotonicClock::now()))
+        if (!CanRelease() &&
+            execution::IsExpired(CleanupDeadline_, execution::MonotonicClock::now()))
         {
             CleanupExpired_ = true;
             // Do not discard tree ownership on timeout. Once all processes
@@ -324,8 +328,9 @@ namespace ue::development::detail
     {
         PROCESS_INFORMATION information{};
         if (!::CreateProcessW(request.Tool.Executable.c_str(), command.data(), nullptr, nullptr,
-                              TRUE, EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED |
-                                        CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW,
+                              TRUE,
+                              EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED |
+                                  CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW,
                               environment.data(), request.WorkingDirectory.c_str(),
                               &startup.StartupInfo, &information))
         {
@@ -365,9 +370,10 @@ namespace ue::development::detail
             FailObservation(closed);
     }
 
-    TResult<WindowsToolRecovery::Lease>
-    StartWindowsTool(PreparedToolRequest prepared, const Workspace& workspace,
-                     SNativeToolPolicy policy, WindowsToolRecovery& recovery) noexcept
+    TResult<WindowsToolRecovery::Lease> StartWindowsTool(PreparedToolRequest prepared,
+                                                         const Workspace& workspace,
+                                                         SNativeToolPolicy policy,
+                                                         WindowsToolRecovery& recovery) noexcept
     {
         try
         {

@@ -23,14 +23,15 @@ int main()
         return EXIT_FAILURE;
     std::array<std::byte, 4> bytes{};
     const auto pending = ReadChunk(reader, bytes);
-    bool ok = Check(pending && pending->State == EReadState::Pending,
-                    "empty live pipe remains pending");
+    bool ok =
+        Check(pending && pending->State == EReadState::Pending, "empty live pipe remains pending");
     const std::array data{std::byte{1}, std::byte{0}, std::byte{2}};
     if (::write(writer.Get(), data.data(), data.size()) != 3)
         return EXIT_FAILURE;
     const auto actual = ReadChunk(reader, bytes);
     ok &= Check(actual && actual->State == EReadState::Bytes && actual->Size == 3 &&
-                    std::equal(data.begin(), data.end(), bytes.begin()), "binary chunk read");
+                    std::equal(data.begin(), data.end(), bytes.begin()),
+                "binary chunk read");
     writer.Reset();
     const auto eof = ReadChunk(reader, bytes);
     ok &= Check(eof && eof->State == EReadState::Eof, "EOF reported separately");

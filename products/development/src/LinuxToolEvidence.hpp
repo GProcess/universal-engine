@@ -99,7 +99,8 @@ namespace ue::development::detail
         struct stat finalName{};
         if (::fstat(owner.Fd, &finalFile) != 0 || ::lstat(path.c_str(), &finalName) != 0)
             return std::unexpected(ToolNativeError());
-        if (!SameExecutableSnapshot(opened, finalFile) || !SameExecutableSnapshot(opened, finalName))
+        if (!SameExecutableSnapshot(opened, finalFile) ||
+            !SameExecutableSnapshot(opened, finalName))
             return std::unexpected(denied);
         if (expired())
             return std::unexpected(timeout);

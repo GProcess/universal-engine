@@ -71,9 +71,9 @@ int main()
         ok &= Check(!reserved->Get() && lease.Get() == identity, "move preserves identity");
         ok &= Check(!lease.ReleaseCollected(), "incomplete operation cannot release ownership");
     }
-    ok &= Check(slot.HasPendingRecovery() && observation.Abandoned == 1 &&
-                    observation.Destroyed == 1,
-                "abandonment retains unfinished native state at original address");
+    ok &=
+        Check(slot.HasPendingRecovery() && observation.Abandoned == 1 && observation.Destroyed == 1,
+              "abandonment retains unfinished native state at original address");
     {
         auto recovery = slot.Recover();
         if (!recovery)
@@ -87,8 +87,8 @@ int main()
     if (!recovery)
         return EXIT_FAILURE;
     recovery->Get()->Complete = true;
-    ok &= Check(recovery->ReleaseCollected().has_value() && !slot.Occupied() &&
-                    !recovery->Get() && observation.Destroyed == 2,
+    ok &= Check(recovery->ReleaseCollected().has_value() && !slot.Occupied() && !recovery->Get() &&
+                    observation.Destroyed == 2,
                 "confirmed collection releases ownership exactly once");
     {
         auto complete = std::make_unique<SState>(observation);
@@ -119,8 +119,8 @@ int main()
         ::_exit(44);
     }
     int status = 0;
-    ok &= Check(::waitpid(pid, &status, 0) == pid && WIFEXITED(status) &&
-                    WEXITSTATUS(status) == 42, "unresolved owner destruction fails closed");
+    ok &= Check(::waitpid(pid, &status, 0) == pid && WIFEXITED(status) && WEXITSTATUS(status) == 42,
+                "unresolved owner destruction fails closed");
 #endif
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -49,13 +49,15 @@ namespace ue::development
         NativeRecovery Native;
     };
 
-    PreparedTool::PreparedTool(std::unique_ptr<SState> state) noexcept : State_(std::move(state)) {}
+    PreparedTool::PreparedTool(std::unique_ptr<SState> state) noexcept : State_(std::move(state))
+    {
+    }
     PreparedTool::PreparedTool(PreparedTool&&) noexcept = default;
     PreparedTool& PreparedTool::operator=(PreparedTool&&) noexcept = default;
     PreparedTool::~PreparedTool() = default;
 
     TResult<PreparedTool> PreparedTool::Prepare(SToolRequest request, const Workspace& workspace,
-                                                 SToolPolicy policy) noexcept
+                                                SToolPolicy policy) noexcept
     {
         auto prepared = detail::PrepareNativeTool(std::move(request), workspace, policy);
         if (!prepared)
@@ -75,7 +77,9 @@ namespace ue::development
         return State_ && State_->Prepared.HasValue();
     }
 
-    ToolOperation::ToolOperation(std::unique_ptr<SState> state) noexcept : State_(std::move(state)) {}
+    ToolOperation::ToolOperation(std::unique_ptr<SState> state) noexcept : State_(std::move(state))
+    {
+    }
     ToolOperation::ToolOperation(ToolOperation&&) noexcept = default;
     ToolOperation::~ToolOperation() = default;
 
@@ -89,9 +93,9 @@ namespace ue::development
         if (!HasValue())
             return std::unexpected(Invalid());
         const auto& state = *State_->Lease->Get();
-        return SToolProgress{state.MayHaveRun(), state.RootExited(), state.TreeEmpty(),
-                             state.CanRelease(), state.CleanupExpired(), state.StopCause(),
-                             state.LaunchError(), state.StopError(), state.ObservationError()};
+        return SToolProgress{state.MayHaveRun(),  state.RootExited(),     state.TreeEmpty(),
+                             state.CanRelease(),  state.CleanupExpired(), state.StopCause(),
+                             state.LaunchError(), state.StopError(),      state.ObservationError()};
     }
 
     TResult<SToolProgress> ToolOperation::Poll() noexcept
@@ -149,8 +153,8 @@ namespace ue::development
     }
 
     TResult<ToolOperation> ToolRecovery::Start(PreparedTool prepared, const Workspace& workspace,
-                                                SToolPolicy policy,
-                                                const SLinuxToolProvision* provision) noexcept
+                                               SToolPolicy policy,
+                                               const SLinuxToolProvision* provision) noexcept
     {
         if (!prepared.HasValue())
             return std::unexpected(Invalid());
@@ -171,12 +175,12 @@ namespace ue::development
             auto operation = std::make_unique<ToolOperation::SState>();
 #if defined(_WIN32)
             auto lease = detail::StartWindowsTool(std::move(prepared.State_->Prepared), workspace,
-                                                   policy, State_->Native);
+                                                  policy, State_->Native);
 #else
-            const detail::SLinuxCgroupProvision native{provision->Path, provision->Identity,
-                                                       {provision->Context, provision->Attest}};
+            const detail::SLinuxCgroupProvision native{
+                provision->Path, provision->Identity, {provision->Context, provision->Attest}};
             auto lease = detail::StartLinuxTool(std::move(prepared.State_->Prepared), workspace,
-                                                 policy, native, State_->Native);
+                                                policy, native, State_->Native);
 #endif
             if (!lease)
                 return std::unexpected(lease.error());

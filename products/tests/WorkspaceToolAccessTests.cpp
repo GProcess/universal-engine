@@ -98,8 +98,8 @@ int main()
             R"({"schema":1,"id":"fixture.tool","version":"1.0.0","inputs":[],"outputs":[]})");
         if (!project)
             return EXIT_FAILURE;
-        auto opened = Workspace::Open(std::move(*project), fixture.Roots,
-                                      {&policy, Environment, Authorize});
+        auto opened =
+            Workspace::Open(std::move(*project), fixture.Roots, {&policy, Environment, Authorize});
         if (!opened)
             return EXIT_FAILURE;
         auto workspace = std::move(*opened);

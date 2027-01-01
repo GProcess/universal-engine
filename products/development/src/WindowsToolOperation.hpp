@@ -1,10 +1,10 @@
 #pragma once
 
+#include "ToolCompletion.hpp"
 #include "ToolNativeAdmission.hpp"
 #include "ToolRecoverySlot.hpp"
-#include "ToolCompletion.hpp"
-#include <ue/development/ToolResult.hpp>
 #include "WindowsToolJob.hpp"
+#include <ue/development/ToolResult.hpp>
 
 #if defined(_WIN32)
 namespace ue::development::detail
@@ -19,7 +19,10 @@ namespace ue::development::detail
         WindowsToolHandle(const WindowsToolHandle&) = delete;
         WindowsToolHandle& operator=(const WindowsToolHandle&) = delete;
         ~WindowsToolHandle();
-        [[nodiscard]] HANDLE Get() const noexcept { return Value_; }
+        [[nodiscard]] HANDLE Get() const noexcept
+        {
+            return Value_;
+        }
         [[nodiscard]] bool Valid() const noexcept
         {
             return Value_ && Value_ != INVALID_HANDLE_VALUE;
@@ -65,28 +68,72 @@ namespace ue::development::detail
         // False is a wait timeout or exhausted cleanup budget, not collection.
         [[nodiscard]] TResult<bool> WaitUntil(execution::Deadline waitDeadline) noexcept;
 
-        [[nodiscard]] bool Created() const noexcept { return Created_; }
-        [[nodiscard]] bool MayHaveRun() const noexcept { return MayHaveRun_; }
-        [[nodiscard]] bool RootExited() const noexcept { return RootExited_; }
-        [[nodiscard]] bool TreeEmpty() const noexcept { return Tree_.Empty(); }
-        [[nodiscard]] bool CleanupExpired() const noexcept { return CleanupExpired_; }
-        [[nodiscard]] std::optional<std::uint32_t> ExitCode() const noexcept { return Exit_; }
-        [[nodiscard]] EWindowsToolStop StopCause() const noexcept { return Stop_; }
-        [[nodiscard]] std::error_code LaunchError() const noexcept { return LaunchError_; }
-        [[nodiscard]] std::error_code StopError() const noexcept { return StopError_; }
-        [[nodiscard]] std::error_code ObservationError() const noexcept { return ObservationError_; }
-        [[nodiscard]] const SWindowsToolStream& Stdout() const& noexcept { return Stdout_; }
-        [[nodiscard]] const SWindowsToolStream& Stderr() const& noexcept { return Stderr_; }
+        [[nodiscard]] bool Created() const noexcept
+        {
+            return Created_;
+        }
+        [[nodiscard]] bool MayHaveRun() const noexcept
+        {
+            return MayHaveRun_;
+        }
+        [[nodiscard]] bool RootExited() const noexcept
+        {
+            return RootExited_;
+        }
+        [[nodiscard]] bool TreeEmpty() const noexcept
+        {
+            return Tree_.Empty();
+        }
+        [[nodiscard]] bool CleanupExpired() const noexcept
+        {
+            return CleanupExpired_;
+        }
+        [[nodiscard]] std::optional<std::uint32_t> ExitCode() const noexcept
+        {
+            return Exit_;
+        }
+        [[nodiscard]] EWindowsToolStop StopCause() const noexcept
+        {
+            return Stop_;
+        }
+        [[nodiscard]] std::error_code LaunchError() const noexcept
+        {
+            return LaunchError_;
+        }
+        [[nodiscard]] std::error_code StopError() const noexcept
+        {
+            return StopError_;
+        }
+        [[nodiscard]] std::error_code ObservationError() const noexcept
+        {
+            return ObservationError_;
+        }
+        [[nodiscard]] const SWindowsToolStream& Stdout() const& noexcept
+        {
+            return Stdout_;
+        }
+        [[nodiscard]] const SWindowsToolStream& Stderr() const& noexcept
+        {
+            return Stderr_;
+        }
 
         // Called only by the internal launch adapter, with prebuilt inputs and
         // live native admission. All subsequent errors are retained in state.
-        void Create(const SToolRequest& request, std::wstring& command,
-                    std::wstring& environment, STARTUPINFOEXW& startup,
-                    WindowsToolHandle& input, WindowsToolHandle& out,
+        void Create(const SToolRequest& request, std::wstring& command, std::wstring& environment,
+                    STARTUPINFOEXW& startup, WindowsToolHandle& input, WindowsToolHandle& out,
                     WindowsToolHandle& err) noexcept;
-        WindowsToolJob& Job() noexcept { return Job_; }
-        WindowsToolHandle& StdoutReader() noexcept { return Stdout_.Reader; }
-        WindowsToolHandle& StderrReader() noexcept { return Stderr_.Reader; }
+        WindowsToolJob& Job() noexcept
+        {
+            return Job_;
+        }
+        WindowsToolHandle& StdoutReader() noexcept
+        {
+            return Stdout_.Reader;
+        }
+        WindowsToolHandle& StderrReader() noexcept
+        {
+            return Stderr_.Reader;
+        }
 
     private:
         void Stop(EWindowsToolStop cause) noexcept;

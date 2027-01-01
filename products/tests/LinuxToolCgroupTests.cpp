@@ -27,8 +27,7 @@ namespace
 
 int main()
 {
-    bool ok = Check(Number("0\n") == 0 && Number("128\n") == 128,
-                    "exact unsigned control values");
+    bool ok = Check(Number("0\n") == 0 && Number("128\n") == 128, "exact unsigned control values");
     ok &= Check(!Number("max\n") && !Number("-1\n") && !Number("1 2\n") &&
                     !Number("18446744073709551616\n") && !Number("\n"),
                 "unbounded or malformed values refused");
@@ -37,7 +36,8 @@ int main()
                 "empty and populated observations");
     ok &= Check(!Field("populated 0\npopulated 1\n", "populated") &&
                     !Field("frozen 0\n", "populated") && !Field("populated 1", "populated") &&
-                    !Field("populated max\n", "populated"), "ambiguous or malformed events");
+                    !Field("populated max\n", "populated"),
+                "ambiguous or malformed events");
     bool permitted = true;
     const SLinuxCgroupPolicy policy{&permitted, Attest};
     ok &= Check(!LinuxToolCgroup::Open("/tmp", {}, 1, {}), "missing host attestation");
@@ -54,8 +54,8 @@ int main()
     ok &= Check(!LinuxToolCgroup::Open("/tmp", temp, 1, policy), "non-cgroup filesystem refused");
     ok &= Check(!LinuxToolCgroup::Open("/sys/fs/cgroup", {}, 1, policy), "wrong identity refused");
     struct statvfs mount{};
-    if (::stat("/sys/fs/cgroup", &identity) == 0 &&
-        ::statvfs("/sys/fs/cgroup", &mount) == 0 && (mount.f_flag & ST_RDONLY) != 0)
+    if (::stat("/sys/fs/cgroup", &identity) == 0 && ::statvfs("/sys/fs/cgroup", &mount) == 0 &&
+        (mount.f_flag & ST_RDONLY) != 0)
     {
         const LinuxCgroupIdentity actual{static_cast<std::uint64_t>(identity.st_dev),
                                          static_cast<std::uint64_t>(identity.st_ino)};

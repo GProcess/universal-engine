@@ -2,8 +2,8 @@
 
 #include <ue/foundation/Result.hpp>
 
-#include <exception>
 #include <concepts>
+#include <exception>
 #include <memory>
 #include <utility>
 
@@ -49,7 +49,8 @@ namespace ue::development::detail
                 if (!Owner_)
                     return std::unexpected(std::make_error_code(std::errc::invalid_argument));
                 if (!Owner_->State_->CanRelease())
-                    return std::unexpected(std::make_error_code(std::errc::device_or_resource_busy));
+                    return std::unexpected(
+                        std::make_error_code(std::errc::device_or_resource_busy));
                 auto* owner = std::exchange(Owner_, nullptr);
                 owner->State_.reset();
                 owner->Borrowed_ = false;

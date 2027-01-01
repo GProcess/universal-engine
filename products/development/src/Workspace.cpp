@@ -598,9 +598,9 @@ namespace ue::development
         return State_ ? State_->Id : 0;
     }
 
-    TResult<void> detail::WorkspaceToolAccess::Verify(
-        const Workspace& workspace, std::uint64_t incarnation,
-        const std::filesystem::path& workingDirectory) noexcept
+    TResult<void>
+    detail::WorkspaceToolAccess::Verify(const Workspace& workspace, std::uint64_t incarnation,
+                                        const std::filesystem::path& workingDirectory) noexcept
     {
         const auto* state = workspace.State_.get();
         if (!state || state->IncompleteWrite || incarnation == 0 || state->Id != incarnation ||

@@ -84,8 +84,14 @@ namespace
     {
         return incarnation != 0;
     }
-    bool WorkspaceAuthorize(void*, const SWorkspaceRequest&) noexcept { return false; }
-    bool Allow(void*, const SToolRequest&, EToolAdmissionPhase) noexcept { return true; }
+    bool WorkspaceAuthorize(void*, const SWorkspaceRequest&) noexcept
+    {
+        return false;
+    }
+    bool Allow(void*, const SToolRequest&, EToolAdmissionPhase) noexcept
+    {
+        return true;
+    }
     bool Authorize(void* raw, const SToolRequest&, EToolAdmissionPhase) noexcept
     {
         return *static_cast<const bool*>(raw);
@@ -123,8 +129,8 @@ namespace
             "e5c8309afda18ec4ec225ada92dab2d5768f7d845d8cebf2b9968392a6bfd6de";
         const auto digit = [](char value) { return value <= '9' ? value - '0' : value - 'a' + 10; };
         for (std::size_t index = 0; index < evidence.Digest.size(); ++index)
-            evidence.Digest[index] = static_cast<std::byte>(digit(hex[2 * index]) * 16 +
-                                                            digit(hex[2 * index + 1]));
+            evidence.Digest[index] =
+                static_cast<std::byte>(digit(hex[2 * index]) * 16 + digit(hex[2 * index + 1]));
         return true;
     }
 } // namespace
@@ -145,8 +151,9 @@ int main()
         if (!workspace)
             return EXIT_FAILURE;
         ToolRecovery recovery;
-        bool ok = Check(!recovery.Occupied() && !recovery.HasPendingRecovery() &&
-                            !recovery.Recover(), "empty recovery owner");
+        bool ok =
+            Check(!recovery.Occupied() && !recovery.HasPendingRecovery() && !recovery.Recover(),
+                  "empty recovery owner");
         SToolRequest request;
         request.Tool.Id = "tool.fixture";
         request.Tool.Executable = fixture.Root / "fixture.exe";
@@ -180,7 +187,8 @@ int main()
         const auto refused = recovery.Start(std::move(moved), *workspace, policy);
 #endif
         ok &= Check(!refused && !moved.HasValue() && !recovery.Occupied() &&
-                        !recovery.HasPendingRecovery(), "precreation refusal consumes preparation");
+                        !recovery.HasPendingRecovery(),
+                    "precreation refusal consumes preparation");
         return ok ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     catch (const std::exception& error)

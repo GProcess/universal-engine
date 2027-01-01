@@ -32,13 +32,15 @@ int main()
                         std::string_view(invocation.Directory()) == "/trusted/work",
                     "explicit paths");
     ok &= Check(std::string_view(invocation.Argv()[0]) == "/trusted/tool" &&
-                    invocation.Argv()[6] == nullptr, "exact argv0 and terminator");
+                    invocation.Argv()[6] == nullptr,
+                "exact argv0 and terminator");
     for (std::size_t index = 0; index < request.Arguments.size(); ++index)
         ok &= Check(std::string_view(invocation.Argv()[index + 1]) == request.Arguments[index],
                     "argument bytes preserved");
     ok &= Check(std::string_view(invocation.Envp()[0]) == "NAME=" &&
                     std::string_view(invocation.Envp()[1]) == "OTHER=a=b" &&
-                    invocation.Envp()[2] == nullptr, "explicit environment");
+                    invocation.Envp()[2] == nullptr,
+                "explicit environment");
     const SToolRequest empty;
     const Invocation noEnvironment{empty};
     ok &= Check(noEnvironment.Envp()[0] == nullptr, "empty environment is not inherited");
@@ -61,10 +63,12 @@ int main()
                     ::read(reader.Get(), buffer.data(), buffer.size()) == 3 && buffer == bytes,
                 "binary stream identity");
     writer.Reset();
-    ok &= Check(::read(reader.Get(), buffer.data(), buffer.size()) == 0, "EOF distinct from EAGAIN");
+    ok &=
+        Check(::read(reader.Get(), buffer.data(), buffer.size()) == 0, "EOF distinct from EAGAIN");
     Child child;
     ok &= Check(child.Prepare().has_value() && !child.Created() && !child.MayHaveRun() &&
-                    child.Observe().has_value(), "native resources prepared without creation");
+                    child.Observe().has_value(),
+                "native resources prepared without creation");
     ok &= Check(!child.Prepare(), "single-use native resource preparation");
     // No clone, cgroup mutation or execution occurs in this fixture.
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

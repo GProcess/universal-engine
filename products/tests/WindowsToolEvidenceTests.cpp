@@ -49,8 +49,8 @@ namespace
         const auto digit = [](char value) { return value <= '9' ? value - '0' : value - 'a' + 10; };
         std::array<std::byte, 32> result{};
         for (std::size_t index = 0; index < result.size(); ++index)
-            result[index] = static_cast<std::byte>(digit(hex[2 * index]) * 16 +
-                                                   digit(hex[2 * index + 1]));
+            result[index] =
+                static_cast<std::byte>(digit(hex[2 * index]) * 16 + digit(hex[2 * index + 1]));
         return result;
     }
 
@@ -148,7 +148,8 @@ int main()
         fs::rename(path, old);
         if (!prepared || !Write(path, bytes))
             return EXIT_FAILURE;
-        ok &= Check(!prepared->ConsumeForLaunch(policy), "same bytes at different identity refused");
+        ok &=
+            Check(!prepared->ConsumeForLaunch(policy), "same bytes at different identity refused");
         fs::remove(path);
         fs::create_directory(path);
         ok &= Check(!Inspect(nullptr, request), "directory refused");
@@ -163,7 +164,8 @@ int main()
         auto expired = request;
         expired.Deadline = ue::execution::MonotonicClock::now();
         const auto result = Inspect(nullptr, expired);
-        ok &= Check(!result && result.error() == std::errc::timed_out, "expired before native read");
+        ok &=
+            Check(!result && result.error() == std::errc::timed_out, "expired before native read");
         return ok ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     catch (const std::exception& error)

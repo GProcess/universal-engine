@@ -62,7 +62,7 @@ namespace ue::development::detail
     }
 
     void LinuxToolState::ResolveIncomplete(SLinuxToolStream& stream,
-                                            linux_tool::Descriptor& fd) noexcept
+                                           linux_tool::Descriptor& fd) noexcept
     {
         if (!stream.Eof)
             stream.Incomplete = true;
@@ -149,7 +149,8 @@ namespace ue::development::detail
         Tree_.Update(empty);
         if (!empty)
             FailObservation(empty.error());
-        if (!CanRelease() && execution::IsExpired(CleanupDeadline_, execution::MonotonicClock::now()))
+        if (!CanRelease() &&
+            execution::IsExpired(CleanupDeadline_, execution::MonotonicClock::now()))
         {
             CleanupExpired_ = true;
             if (RootExited() && TreeEmpty())
@@ -188,7 +189,8 @@ namespace ue::development::detail
         return Child_.Prepare();
     }
 
-    void LinuxToolState::Create(const linux_tool::Invocation& inputs, SLinuxCgroupPolicy policy) noexcept
+    void LinuxToolState::Create(const linux_tool::Invocation& inputs,
+                                SLinuxCgroupPolicy policy) noexcept
     {
         const auto created = Child_.Create(Group_, inputs, Deadline_, policy);
         if (!created)
@@ -199,10 +201,11 @@ namespace ue::development::detail
         }
     }
 
-    TResult<LinuxToolRecovery::Lease>
-    StartLinuxTool(PreparedToolRequest prepared, const Workspace& workspace,
-                   SNativeToolPolicy policy, const SLinuxCgroupProvision& provision,
-                   LinuxToolRecovery& recovery) noexcept
+    TResult<LinuxToolRecovery::Lease> StartLinuxTool(PreparedToolRequest prepared,
+                                                     const Workspace& workspace,
+                                                     SNativeToolPolicy policy,
+                                                     const SLinuxCgroupProvision& provision,
+                                                     LinuxToolRecovery& recovery) noexcept
     {
         try
         {
@@ -212,7 +215,7 @@ namespace ue::development::detail
             if (recovery.Occupied())
                 return std::unexpected(std::make_error_code(std::errc::device_or_resource_busy));
             auto group = LinuxToolCgroup::Open(provision.Path, provision.Identity,
-                                              request->ProcessLimit, provision.Policy);
+                                               request->ProcessLimit, provision.Policy);
             if (!group)
                 return std::unexpected(group.error());
             const linux_tool::Invocation inputs{*request};

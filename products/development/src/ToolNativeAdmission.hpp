@@ -10,9 +10,9 @@ namespace ue::development::detail
     // obtained internally from the actual workspace and approved provider.
     using SNativeToolPolicy = SToolPolicy;
 
-    [[nodiscard]] TResult<PreparedToolRequest>
-    PrepareNativeTool(SToolRequest request, const Workspace& workspace,
-                      SNativeToolPolicy policy) noexcept;
+    [[nodiscard]] TResult<PreparedToolRequest> PrepareNativeTool(SToolRequest request,
+                                                                 const Workspace& workspace,
+                                                                 SNativeToolPolicy policy) noexcept;
 
     // Consumes the preparation on success and failure. The supervisor must
     // complete its native resource preparation before invoking this gate,

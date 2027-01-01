@@ -63,13 +63,13 @@ namespace ue::development::detail
 
         [[nodiscard]] inline bool ExactPath(HANDLE handle, const std::filesystem::path& path)
         {
-            const auto required = GetFinalPathNameByHandleW(
-                handle, nullptr, 0, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+            const auto required = GetFinalPathNameByHandleW(handle, nullptr, 0,
+                                                            FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
             if (required == 0 || required > 32768)
                 return false;
             std::wstring actual(required, L'\0');
-            const auto count = GetFinalPathNameByHandleW(
-                handle, actual.data(), required, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+            const auto count = GetFinalPathNameByHandleW(handle, actual.data(), required,
+                                                         FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
             if (count == 0 || count >= required)
                 return false;
             actual.resize(count);
@@ -85,7 +85,8 @@ namespace ue::development::detail
             FILE_STANDARD_INFO standard{};
             if (!GetFileInformationByHandleEx(handle, FileIdInfo, &id, sizeof(id)) ||
                 !GetFileInformationByHandleEx(handle, FileBasicInfo, &basic, sizeof(basic)) ||
-                !GetFileInformationByHandleEx(handle, FileStandardInfo, &standard, sizeof(standard)))
+                !GetFileInformationByHandleEx(handle, FileStandardInfo, &standard,
+                                              sizeof(standard)))
                 return std::unexpected(NativeError());
             if (standard.Directory || standard.DeletePending || standard.EndOfFile.QuadPart <= 0 ||
                 standard.NumberOfLinks == 0 ||
@@ -172,8 +173,8 @@ namespace ue::development::detail
         {
             if (expired())
                 return std::unexpected(timeout);
-            const auto amount = static_cast<DWORD>(
-                std::min(remaining, static_cast<std::uint64_t>(buffer.size())));
+            const auto amount =
+                static_cast<DWORD>(std::min(remaining, static_cast<std::uint64_t>(buffer.size())));
             DWORD read = 0;
             if (!ReadFile(file.Get(), buffer.data(), amount, &read, nullptr))
                 return std::unexpected(NativeError());

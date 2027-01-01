@@ -35,13 +35,15 @@ namespace
             std::array<std::byte, 32> digest{};
             unsigned length = 0;
             if (EVP_DigestFinal_ex(Hash_.get(), reinterpret_cast<unsigned char*>(digest.data()),
-                                   &length) != 1 || length != digest.size())
+                                   &length) != 1 ||
+                length != digest.size())
                 return std::unexpected(std::make_error_code(std::errc::io_error));
             return digest;
         }
 
     private:
-        std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> Hash_{EVP_MD_CTX_new(), EVP_MD_CTX_free};
+        std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> Hash_{EVP_MD_CTX_new(),
+                                                                      EVP_MD_CTX_free};
     };
 
     struct SFixture
@@ -108,7 +110,8 @@ int main()
     request.Tool.Provenance = "host-record";
     request.Tool.Expected.Identity = {static_cast<std::uint64_t>(identity.st_dev),
                                       static_cast<std::uint64_t>(identity.st_ino), 0};
-    request.Tool.Expected.Digest = Digest("e5c8309afda18ec4ec225ada92dab2d5768f7d845d8cebf2b9968392a6bfd6de");
+    request.Tool.Expected.Digest =
+        Digest("e5c8309afda18ec4ec225ada92dab2d5768f7d845d8cebf2b9968392a6bfd6de");
     request.Tool.Expected.Size = bytes.size();
     request.WorkingDirectory = fixture.Root;
     request.WorkspaceIncarnation = 1;

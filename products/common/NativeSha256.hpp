@@ -109,7 +109,7 @@ namespace ue::product_detail
 
     template <typename State>
     [[nodiscard]] TResult<void> UpdateNativeSha256(std::unique_ptr<State>& state,
-                                                  std::span<const std::byte> bytes) noexcept
+                                                   std::span<const std::byte> bytes) noexcept
     {
         if (!state)
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));

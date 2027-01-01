@@ -782,3 +782,15 @@ documentation. No audit exception, impact-policy change or packaging
 expansion. Requalify the corrected candidate before drawing conclusions
 about native compilation, execution or distributions. M12-E04 remains
 open.
+
+### Reference formatting correction
+
+All six common impact jobs passed for candidate `5116905d071e25fc300a169e05efe3d24faaf303`.
+The [reference formatter job](https://github.com/GProcess/universal-engine/actions/runs/53198808197/job/164741035368)
+then failed and emitted the exact clang-format 19.1.7 patch. Applied all
+35 file patches (94 hunks), requiring the original Git blob prefixes,
+every original hunk context, both hunk line counts and the formatter's
+resulting blob prefixes to match. No formatting policy or native test
+expectation was changed. The new candidate must still pass the actual
+formatter and full qualification; native jobs on the previous candidate
+were not yet complete when the patch was collected.

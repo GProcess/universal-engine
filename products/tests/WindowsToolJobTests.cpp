@@ -65,8 +65,7 @@ int main()
         return EXIT_FAILURE;
     }
     auto job = std::move(*created);
-    ok &= Check(!created->VerifyLimits() && !created->ActiveProcesses(),
-                "moved job refused");
+    ok &= Check(!created->VerifyLimits() && !created->ActiveProcesses(), "moved job refused");
     ok &= Check(job.VerifyEmptyBeforeCreation().has_value(), "actual empty limited job");
     ok &= Check(!job.BindCreation(nullptr), "missing attribute list refused");
     ok &= Check(!job.VerifyInitialProcess(::GetCurrentProcess()), "unowned host refused");
@@ -76,7 +75,7 @@ int main()
     if (size == 0)
         return EXIT_FAILURE;
     std::vector<std::max_align_t> storage((size + sizeof(std::max_align_t) - 1) /
-                                         sizeof(std::max_align_t));
+                                          sizeof(std::max_align_t));
     auto* list = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
     if (!::InitializeProcThreadAttributeList(list, 1, 0, &size))
         return EXIT_FAILURE;
@@ -85,8 +84,8 @@ int main()
         return EXIT_FAILURE;
 
     std::wstring executable(32768, L'\0');
-    const DWORD length = ::GetModuleFileNameW(nullptr, executable.data(),
-                                              static_cast<DWORD>(executable.size()));
+    const DWORD length =
+        ::GetModuleFileNameW(nullptr, executable.data(), static_cast<DWORD>(executable.size()));
     if (length == 0 || length >= executable.size())
         return EXIT_FAILURE;
     executable.resize(length);

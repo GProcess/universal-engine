@@ -120,8 +120,8 @@ namespace
         const auto digit = [](char value) { return value <= '9' ? value - '0' : value - 'a' + 10; };
         std::array<std::byte, 32> result{};
         for (std::size_t index = 0; index < result.size(); ++index)
-            result[index] = static_cast<std::byte>(digit(hex[2 * index]) * 16 +
-                                                   digit(hex[2 * index + 1]));
+            result[index] =
+                static_cast<std::byte>(digit(hex[2 * index]) * 16 + digit(hex[2 * index + 1]));
         return result;
     }
 

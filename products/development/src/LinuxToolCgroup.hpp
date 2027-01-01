@@ -7,8 +7,8 @@
 #include <cerrno>
 #include <charconv>
 #include <cstdint>
-#include <filesystem>
 #include <fcntl.h>
+#include <filesystem>
 #include <linux/magic.h>
 #include <string_view>
 #include <sys/stat.h>
@@ -37,18 +37,28 @@ namespace ue::development::detail
         class Fd final
         {
         public:
-            explicit Fd(int fd = -1) noexcept : Value_(fd) {}
+            explicit Fd(int fd = -1) noexcept : Value_(fd)
+            {
+            }
             Fd(const Fd&) = delete;
             Fd& operator=(const Fd&) = delete;
-            Fd(Fd&& other) noexcept : Value_(std::exchange(other.Value_, -1)) {}
+            Fd(Fd&& other) noexcept : Value_(std::exchange(other.Value_, -1))
+            {
+            }
             Fd& operator=(Fd&&) = delete;
             ~Fd()
             {
                 if (Value_ >= 0)
                     (void)::close(Value_);
             }
-            [[nodiscard]] int Get() const noexcept { return Value_; }
-            [[nodiscard]] bool Valid() const noexcept { return Value_ >= 0; }
+            [[nodiscard]] int Get() const noexcept
+            {
+                return Value_;
+            }
+            [[nodiscard]] bool Valid() const noexcept
+            {
+                return Value_ >= 0;
+            }
 
         private:
             int Value_;
@@ -99,7 +109,7 @@ namespace ue::development::detail
 
         // Read one exact key, rejecting missing or ambiguous observations.
         [[nodiscard]] inline TResult<std::uint64_t> Field(std::string_view text,
-                                                         std::string_view key) noexcept
+                                                          std::string_view key) noexcept
         {
             bool found = false;
             std::uint64_t value = 0;
@@ -152,9 +162,10 @@ namespace ue::development::detail
         LinuxToolCgroup(LinuxToolCgroup&&) noexcept = default;
         LinuxToolCgroup& operator=(LinuxToolCgroup&&) = delete;
 
-        [[nodiscard]] static TResult<LinuxToolCgroup>
-        Open(const std::filesystem::path& path, LinuxCgroupIdentity expected,
-             std::uint32_t limit, SLinuxCgroupPolicy policy) noexcept
+        [[nodiscard]] static TResult<LinuxToolCgroup> Open(const std::filesystem::path& path,
+                                                           LinuxCgroupIdentity expected,
+                                                           std::uint32_t limit,
+                                                           SLinuxCgroupPolicy policy) noexcept
         {
             using namespace linux_cgroup;
             if (!policy.Attest || limit == 0 || !path.is_absolute() ||
@@ -245,11 +256,17 @@ namespace ue::development::detail
             return {};
         }
 
-        [[nodiscard]] int CreationFd() const noexcept { return Directory_.Get(); }
+        [[nodiscard]] int CreationFd() const noexcept
+        {
+            return Directory_.Get();
+        }
 
         // The supervisor marks successful native creation before allowing
         // termination. Never write cgroup.kill on a precreation refusal.
-        void MarkCreated() noexcept { Created_ = true; }
+        void MarkCreated() noexcept
+        {
+            Created_ = true;
+        }
         [[nodiscard]] TResult<void> Terminate() noexcept
         {
             using namespace linux_cgroup;

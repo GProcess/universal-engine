@@ -41,17 +41,17 @@ int main()
                     capture.Observed() == 10 && !capture.CountSaturated() &&
                     capture.Retained()[1] == bytes[1],
                 "continued accounting during cleanup without overwriting prefix");
-    ok &= Check(other.Observed() == 0 && !other.Truncated() &&
-                    other.Observe(std::span{bytes}.first(1)) == WithinBudget &&
-                    other.Retained().empty() && other.Truncated() &&
-                    other.Observe(bytes) == Exceeded,
-                "zero retention and independent stream");
+    ok &=
+        Check(other.Observed() == 0 && !other.Truncated() &&
+                  other.Observe(std::span{bytes}.first(1)) == WithinBudget &&
+                  other.Retained().empty() && other.Truncated() && other.Observe(bytes) == Exceeded,
+              "zero retention and independent stream");
     OutputCapture zero({}, 0);
     ok &= Check(zero.Observe({}) == WithinBudget && zero.Observe(bytes) == Exceeded,
                 "zero observed budget");
     OutputCapture invalid(storage, 1);
-    ok &= Check(!invalid.Valid() && invalid.Observe(bytes) == Invalid &&
-                    invalid.Observed() == 0 && invalid.Retained().empty(),
+    ok &= Check(!invalid.Valid() && invalid.Observe(bytes) == Invalid && invalid.Observed() == 0 &&
+                    invalid.Retained().empty(),
                 "retention above observed budget refused without mutation");
     std::vector<std::byte> maximum(MaximumRetainedOutput + 1);
     OutputCapture tooMuchRetention(maximum, MaximumObservedOutput);

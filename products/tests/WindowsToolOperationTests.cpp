@@ -128,7 +128,8 @@ namespace
     fs::path Self()
     {
         std::wstring path(32768, L'\0');
-        const auto size = ::GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+        const auto size =
+            ::GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
         if (size == 0 || size >= path.size())
             throw std::runtime_error("Cannot identify fixture executable");
         path.resize(size);
@@ -145,7 +146,8 @@ namespace
     {
         DWORD written = 0;
         return ::WriteFile(handle, bytes.data(), static_cast<DWORD>(bytes.size()), &written,
-                           nullptr) && written == bytes.size();
+                           nullptr) &&
+               written == bytes.size();
     }
 
     int Child(int argc, char** argv)
@@ -340,8 +342,8 @@ namespace
             auto live = std::move(*operation);
             const auto timeout = live.WaitUntil(ue::execution::MonotonicClock::now());
             ok &= Check(!operation->HasValue() && live.HasValue() && timeout &&
-                            *timeout == EToolWaitOutcome::WaitTimeout &&
-                            !live.Collect() && recovery.Occupied() && !recovery.Recover(),
+                            *timeout == EToolWaitOutcome::WaitTimeout && !live.Collect() &&
+                            recovery.Occupied() && !recovery.Recover(),
                         "public exclusive lease and premature collection refusal");
             const auto second = live.RequestStop();
             ok &= Check(second.has_value() && live.RequestStop().has_value(),
@@ -355,7 +357,8 @@ namespace
             const auto result = live.Collect();
             ok &= Check(result && result->StopCause == EToolStopCause::Requested &&
                             result->MayHaveRun && !live.HasValue() && !recovery.Occupied() &&
-                            !live.Collect(), "public requested stop and single collection");
+                            !live.Collect(),
+                        "public requested stop and single collection");
             if (live.HasValue())
                 (void)SettlePublic(live);
         }
@@ -429,8 +432,9 @@ namespace
             return false;
         }
         const auto result = recovered->Collect();
-        ok &= Check(result && result->StopCause == EToolStopCause::Abandoned &&
-                        !recovery.Occupied(), "public recovered operation collected");
+        ok &=
+            Check(result && result->StopCause == EToolStopCause::Abandoned && !recovery.Occupied(),
+                  "public recovered operation collected");
         if (recovered->HasValue())
             (void)SettlePublic(*recovered);
         return ok;
@@ -538,9 +542,9 @@ int main(int argc, char** argv)
         const auto self = Self();
         // Both measurement parents launch the exact same uninstrumented child,
         // including identical executable bytes, size and digest.
-        const auto executable = measure
-                                    ? fs::canonical(self.parent_path() / "ue_windows_tool_operation_tests.exe")
-                                    : self;
+        const auto executable =
+            measure ? fs::canonical(self.parent_path() / "ue_windows_tool_operation_tests.exe")
+                    : self;
         const SNativeToolPolicy policy{&host, Trust, Environment, Authorize};
         auto request = Request(*workspace, executable, fixture.Roots[1]);
         if (!::SetEnvironmentVariableW(L"UE_TOOL_FIXTURE_PARENT_ONLY", L"not inherited"))
@@ -566,7 +570,8 @@ int main(int argc, char** argv)
             return EXIT_FAILURE;
         host.Permit = false;
         bool ok = Check(!StartWindowsTool(std::move(*prepared), *workspace, policy, recovery) &&
-                            !recovery.Occupied(), "live denial leaves no native owner");
+                            !recovery.Occupied(),
+                        "live denial leaves no native owner");
         host.Permit = true;
         prepared = prepare(request);
         if (!prepared)
@@ -577,10 +582,10 @@ int main(int argc, char** argv)
                 return EXIT_FAILURE;
             auto& state = *lease->Get();
             const bool finished = Finish(*lease);
-            ok &= Check(finished && state.Created() && state.MayHaveRun() &&
-                            !state.LaunchError() && !state.ObservationError() &&
-                            state.ExitCode() == 17 && state.RootExited() && state.TreeEmpty() &&
-                            state.Stdout().Eof && state.Stderr().Eof &&
+            ok &= Check(finished && state.Created() && state.MayHaveRun() && !state.LaunchError() &&
+                            !state.ObservationError() && state.ExitCode() == 17 &&
+                            state.RootExited() && state.TreeEmpty() && state.Stdout().Eof &&
+                            state.Stderr().Eof &&
                             Retained(state.Stdout()) == std::string_view("a\0b", 3) &&
                             Retained(state.Stderr()) == std::string_view("x\0y", 3),
                         "exact argument/environment delivery, EOF stdin and binary output");
@@ -596,13 +601,13 @@ int main(int argc, char** argv)
                 return EXIT_FAILURE;
             auto& state = *lease->Get();
             const bool finished = Finish(*lease);
-            ok &= Check(finished && state.ExitCode() == 0 &&
-                            state.StopCause() == EWindowsToolStop::None &&
-                            state.Stdout().Capture.Observed() == 65536 &&
-                            state.Stderr().Capture.Observed() == 65536 &&
-                            state.Stdout().Capture.Truncated() &&
-                            state.Stderr().Capture.Truncated() && state.Stdout().Eof &&
-                            state.Stderr().Eof, "both streams drained beyond retention");
+            ok &= Check(
+                finished && state.ExitCode() == 0 && state.StopCause() == EWindowsToolStop::None &&
+                    state.Stdout().Capture.Observed() == 65536 &&
+                    state.Stderr().Capture.Observed() == 65536 &&
+                    state.Stdout().Capture.Truncated() && state.Stderr().Capture.Truncated() &&
+                    state.Stdout().Eof && state.Stderr().Eof,
+                "both streams drained beyond retention");
             Settle(*lease);
         }
         request.Arguments = {"--ue-overflow"};
@@ -618,7 +623,8 @@ int main(int argc, char** argv)
             const bool finished = Finish(*lease);
             ok &= Check(finished && state.StopCause() == EWindowsToolStop::OutputLimit &&
                             state.Stdout().Capture.Observed() > 8 &&
-                            Retained(state.Stdout()) == "zzzz", "output limit stops owned tree");
+                            Retained(state.Stdout()) == "zzzz",
+                        "output limit stops owned tree");
             Settle(*lease);
         }
         request.Arguments = {"--ue-descendant"};
@@ -645,7 +651,8 @@ int main(int argc, char** argv)
             bool parsed = false;
             if (!pidText.empty())
             {
-                const auto result = std::from_chars(pidText.data(), pidText.data() + pidText.size(), pid);
+                const auto result =
+                    std::from_chars(pidText.data(), pidText.data() + pidText.size(), pid);
                 parsed = result.ec == std::errc{} && result.ptr == pidText.data() + pidText.size();
             }
             if (parsed && pid != 0)
@@ -667,11 +674,11 @@ int main(int argc, char** argv)
                 std::abort();
             auto& state = *lease->Get();
             const bool finished = Finish(*lease);
-            ok &= Check(finished && state.TreeEmpty() &&
-                            state.StopCause() == EWindowsToolStop::Abandoned &&
-                            descendant.Valid() &&
-                            ::WaitForSingleObject(descendant.Get(), 0) == WAIT_OBJECT_0,
-                        "recovery observes independent descendant exit");
+            ok &=
+                Check(finished && state.TreeEmpty() &&
+                          state.StopCause() == EWindowsToolStop::Abandoned && descendant.Valid() &&
+                          ::WaitForSingleObject(descendant.Get(), 0) == WAIT_OBJECT_0,
+                      "recovery observes independent descendant exit");
             Settle(*lease);
         }
         ok &= PublicCases(*workspace, request, policy);

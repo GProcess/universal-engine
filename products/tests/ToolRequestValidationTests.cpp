@@ -65,8 +65,9 @@ int main()
     check(!ValidToolInvocationText(executable, "work", arguments, environment),
           "relative directory");
 #if defined(_WIN32)
-    check(!ValidToolInvocationText(L"\\\\server\\share\\tool.exe", directory, arguments, environment),
-          "UNC executable refused");
+    check(
+        !ValidToolInvocationText(L"\\\\server\\share\\tool.exe", directory, arguments, environment),
+        "UNC executable refused");
     check(!ValidToolInvocationText(L"C:\\tool.exe:stream", directory, arguments, environment),
           "alternate stream refused");
 #endif

@@ -22,8 +22,7 @@ namespace ue::development::detail
         bool Trust(void* raw, const SToolRequest& request, EToolAdmissionPhase phase) noexcept
         {
             const auto& context = *static_cast<const SAdmissionContext*>(raw);
-            return context.Host.Trust &&
-                   context.Host.Trust(context.Host.Context, request, phase);
+            return context.Host.Trust && context.Host.Trust(context.Host.Context, request, phase);
         }
 
         bool Environment(void* raw, const SToolRequest& request, EToolAdmissionPhase phase) noexcept
@@ -37,7 +36,8 @@ namespace ue::development::detail
         {
             const auto& context = *static_cast<const SAdmissionContext*>(raw);
             return WorkspaceToolAccess::Verify(context.Owner, request.WorkspaceIncarnation,
-                                               request.WorkingDirectory).has_value();
+                                               request.WorkingDirectory)
+                .has_value();
         }
 
         bool Authorize(void* raw, const SToolRequest& request, EToolAdmissionPhase phase) noexcept
@@ -80,7 +80,7 @@ namespace ue::development::detail
     } // namespace
 
     TResult<PreparedToolRequest> PrepareNativeTool(SToolRequest request, const Workspace& workspace,
-                                                  SNativeToolPolicy policy) noexcept
+                                                   SNativeToolPolicy policy) noexcept
     {
         SAdmissionContext context{workspace, policy};
         return PreparedToolRequest::Prepare(std::move(request), Bind(context));

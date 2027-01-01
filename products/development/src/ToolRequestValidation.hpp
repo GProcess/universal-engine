@@ -37,7 +37,7 @@ namespace ue::development::detail
     }
 
     [[nodiscard]] inline bool SameEnvironmentName(std::string_view left,
-                                                   std::string_view right) noexcept
+                                                  std::string_view right) noexcept
     {
         if (left.size() != right.size())
             return false;
@@ -55,8 +55,7 @@ namespace ue::development::detail
         const auto& text = path.native();
         return text.size() >= 3 && text[1] == L':' &&
                ((text[0] >= L'A' && text[0] <= L'Z') || (text[0] >= L'a' && text[0] <= L'z')) &&
-               text.find(L':', 2) == std::wstring::npos &&
-               text.find(L'"') == std::wstring::npos;
+               text.find(L':', 2) == std::wstring::npos && text.find(L'"') == std::wstring::npos;
 #else
         return true;
 #endif

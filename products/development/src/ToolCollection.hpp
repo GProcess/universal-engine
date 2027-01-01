@@ -8,8 +8,7 @@
 
 namespace ue::development::detail
 {
-    template <typename Stream>
-    [[nodiscard]] SToolStreamResult CopyToolStream(const Stream& stream)
+    template <typename Stream> [[nodiscard]] SToolStreamResult CopyToolStream(const Stream& stream)
     {
         const auto bytes = stream.Capture.Retained();
         SToolStreamResult result;
