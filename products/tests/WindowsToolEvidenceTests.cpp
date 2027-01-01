@@ -1,7 +1,7 @@
 #include "../development/src/WindowsToolEvidence.hpp"
 
 #if defined(_WIN32)
-#include <ue/toolkit/Integrity.hpp>
+#include "NativeSha256.hpp"
 
 #include <cstdlib>
 #include <fstream>
@@ -42,6 +42,18 @@ namespace
         }
     };
 
+    std::array<std::byte, 32> KnownDigest() noexcept
+    {
+        constexpr std::string_view hex =
+            "e5c8309afda18ec4ec225ada92dab2d5768f7d845d8cebf2b9968392a6bfd6de";
+        const auto digit = [](char value) { return value <= '9' ? value - '0' : value - 'a' + 10; };
+        std::array<std::byte, 32> result{};
+        for (std::size_t index = 0; index < result.size(); ++index)
+            result[index] = static_cast<std::byte>(digit(hex[2 * index]) * 16 +
+                                                   digit(hex[2 * index + 1]));
+        return result;
+    }
+
     bool Write(const fs::path& path, const std::string& bytes)
     {
         std::ofstream file(path, std::ios::binary | std::ios::trunc);
@@ -59,7 +71,7 @@ namespace
     {
         try
         {
-            return InspectWindowsExecutable<ue::toolkit::Sha256Hasher>(request);
+            return InspectWindowsExecutable<ue::product_detail::NativeSha256Hasher>(request);
         }
         catch (const std::bad_alloc&)
         {
@@ -105,10 +117,6 @@ int main()
             if (!known || !closed)
                 return EXIT_FAILURE;
         }
-        const auto digest = ue::toolkit::ParseSha256(
-            "e5c8309afda18ec4ec225ada92dab2d5768f7d845d8cebf2b9968392a6bfd6de");
-        if (!digest)
-            return EXIT_FAILURE;
         SToolRequest request;
         request.Tool.Id = "tool.fixture";
         request.Tool.Executable = path;
@@ -116,7 +124,7 @@ int main()
         request.Tool.Provenance = "host-record";
         request.Tool.Expected.Identity[0] = identity.VolumeSerialNumber;
         std::memcpy(request.Tool.Expected.Identity.data() + 1, identity.FileId.Identifier, 16);
-        request.Tool.Expected.Digest = *digest;
+        request.Tool.Expected.Digest = KnownDigest();
         request.Tool.Expected.Size = bytes.size();
         request.WorkingDirectory = fixture.Root;
         request.WorkspaceIncarnation = 1;

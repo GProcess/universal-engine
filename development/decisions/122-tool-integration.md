@@ -320,3 +320,24 @@ shared provider source requires requalification of affected Toolkit
 evidence as well as Development. Continue with targeted native admission
 and provider tests, then native supervisor and recovery. M12-E04 remains
 open.
+
+### Configured admission test inventory
+
+Connected the six new internal Development suites (output, request,
+admission, workspace evidence, native admission and platform executable
+evidence) to CTest and the hosted optional-products exact inventory for
+Debug, Release, Development-only and sanitizer configurations. Windows
+evidence now uses the shared private provider without requiring Toolkit.
+The cross-platform native admission fixture combines real workspace
+ownership, native file identity, independently fixed digest, the approved
+provider and live host checks; it does not execute the fixture. The
+qualification script checks the exact Linux runtime Crypto provider
+for both products and explicitly tests missing Development Crypto
+configuration refusal.
+
+This is test wiring, not a qualification receipt. The configured
+matrix has not been run, and the previous provider qualification cannot
+be applied to changed provider source without review and affected tests.
+The remaining supervisor, recovery, installed public API, installed
+consumer evidence, paired resource measurements and full integration
+gates remain open.

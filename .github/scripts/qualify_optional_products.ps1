@@ -39,22 +39,34 @@ function Invoke-ExactTests($build, [string[]]$names) {
 $common = @("-DCMAKE_CXX_COMPILER=$env:UE_COMPILER", "-DUE_BUILD_APP=OFF",
     "-DUE_BUILD_HOST=OFF", "-DUE_BUILD_REMOTE_INTERACTION=OFF", "-DUE_BUILD_BENCHMARKS=OFF",
     "-DUE_WARNINGS_AS_ERRORS=ON", "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF")
+$toolkitTargets = @("ue_toolkit_tests", "ue_toolkit_failure_tests")
+$toolkitNames = @("ue.toolkit.foundation", "ue.toolkit.provider_failure")
+$developmentTargets = @("ue_development_tests", "ue_workspace_tests", "ue_tool_output_tests",
+    "ue_tool_request_tests", "ue_tool_admission_tests", "ue_workspace_tool_tests",
+    "ue_native_tool_tests", "ue_tool_evidence_tests")
+$developmentNames = @("ue.development.project", "ue.development.workspace",
+    "ue.development.tool_output", "ue.development.tool_request", "ue.development.tool_admission",
+    "ue.development.workspace_tool", "ue.development.native_tool", "ue.development.tool_evidence")
+$allTargets = $toolkitTargets + $developmentTargets
+$allNames = $toolkitNames + $developmentNames
 foreach ($configuration in @("Debug", "Release")) {
     $build = Join-Path $work "both-$configuration"
     $stage = Join-Path $work "stage-$configuration"
     cmake -S . -B $build -G Ninja @common "-DCMAKE_BUILD_TYPE=$configuration" -DBUILD_TESTING=ON -DUE_BUILD_TOOLKIT=ON -DUE_BUILD_DEVELOPMENT=ON "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto
-    cmake --build $build --target ue_toolkit_tests ue_toolkit_failure_tests ue_development_tests ue_workspace_tests --parallel 2 --verbose
-    Invoke-ExactTests $build @("ue.toolkit.foundation", "ue.toolkit.provider_failure", "ue.development.project", "ue.development.workspace")
+    cmake --build $build --target @allTargets --parallel 2 --verbose
+    Invoke-ExactTests $build $allNames
     if ($IsLinux) {
-        $resolved = @((ldd (Join-Path $build "ue_toolkit_tests")) | Where-Object { $_ -match '^\s*libcrypto\.so\.3\s+=>' })
-        if ($resolved.Count -ne 1 -or $resolved[0] -notmatch '=>\s+(\S+)\s+\(') {
-            throw "Missing or ambiguous Toolkit crypto runtime."
+        foreach ($targetName in @("ue_toolkit_tests", "ue_native_tool_tests")) {
+            $resolved = @((ldd (Join-Path $build $targetName)) | Where-Object { $_ -match '^\s*libcrypto\.so\.3\s+=>' })
+            if ($resolved.Count -ne 1 -or $resolved[0] -notmatch '=>\s+(\S+)\s+\(') {
+                throw "Missing or ambiguous crypto runtime for $targetName."
+            }
+            $loaded = readlink -f $Matches[1]
+            $expected = readlink -f (Join-Path $prefix "lib/libcrypto.so.3")
+            if ($loaded -ne $expected) { throw "$targetName resolved the wrong Crypto provider." }
+            Write-Output "$targetName exact runtime provider:"
+            sha256sum $loaded
         }
-        $loaded = readlink -f $Matches[1]
-        $expected = readlink -f (Join-Path $prefix "lib/libcrypto.so.3")
-        if ($loaded -ne $expected) { throw "Toolkit resolved the wrong Crypto provider." }
-        Write-Output "Toolkit exact runtime provider:"
-        sha256sum $loaded
     }
     if ($configuration -eq "Release") {
         cmake --build $build --target ue_product_allocation_tests ue_toolkit_measure_timing ue_toolkit_measure_allocation ue_project_measure_timing ue_project_measure_allocation --parallel 2 --verbose
@@ -84,8 +96,8 @@ foreach ($configuration in @("Debug", "Release")) {
 }
 foreach ($product in @("TOOLKIT", "DEVELOPMENT")) {
     $build = Join-Path $work "only-$product"
-    [string[]]$targets = if ($product -eq "TOOLKIT") { @("ue_toolkit_tests", "ue_toolkit_failure_tests") } else { @("ue_development_tests", "ue_workspace_tests") }
-    $names = if ($product -eq "TOOLKIT") { @("ue.toolkit.foundation", "ue.toolkit.provider_failure") } else { @("ue.development.project", "ue.development.workspace") }
+    [string[]]$targets = if ($product -eq "TOOLKIT") { $toolkitTargets } else { $developmentTargets }
+    $names = if ($product -eq "TOOLKIT") { $toolkitNames } else { $developmentNames }
     cmake -S . -B $build -G Ninja @common -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON "-DUE_BUILD_$product=ON" "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto
     # Explicit target arguments avoid PowerShell's single-string splat behavior.
     foreach ($targetName in $targets) {
@@ -109,8 +121,8 @@ if ($IsWindows) {
         "-DCMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO=-fsanitize=address,undefined")
 }
 cmake -S . -B $sanitized -G Ninja @common -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON -DUE_BUILD_TOOLKIT=ON -DUE_BUILD_DEVELOPMENT=ON "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto @sanFlags
-cmake --build $sanitized --target ue_toolkit_tests ue_toolkit_failure_tests ue_development_tests ue_workspace_tests --parallel 2 --verbose
-Invoke-ExactTests $sanitized @("ue.toolkit.foundation", "ue.toolkit.provider_failure", "ue.development.project", "ue.development.workspace")
+cmake --build $sanitized --target @allTargets --parallel 2 --verbose
+Invoke-ExactTests $sanitized $allNames
 # Negative configuration controls, with exact diagnostic checks.
 function Require-ConfigureRefusal([string]$reason, [string[]]$arguments) {
     $PSNativeCommandUseErrorActionPreference = $false
@@ -130,5 +142,9 @@ if ($IsLinux) {
     $badCrypto = @("-S", ".", "-B", (Join-Path $work "bad-crypto"), "-G", "Ninja") + $common +
         @("-DBUILD_TESTING=OFF", "-DUE_BUILD_TOOLKIT=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE")
     Require-ConfigureRefusal "CMAKE_DISABLE_FIND_PACKAGE_OpenSSL" $badCrypto
+    $badDevelopmentCrypto = @("-S", ".", "-B", (Join-Path $work "bad-development-crypto"), "-G", "Ninja") + $common +
+        @("-DBUILD_TESTING=OFF", "-DUE_BUILD_DEVELOPMENT=ON", "-DUE_DEVELOPMENT_JSON_HEADER=$json",
+            "-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE")
+    Require-ConfigureRefusal "CMAKE_DISABLE_FIND_PACKAGE_OpenSSL" $badDevelopmentCrypto
 }
 if (git status --porcelain) { throw "Qualification modified the checkout." }
