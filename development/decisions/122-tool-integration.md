@@ -288,3 +288,35 @@ fixture only: no Windows compiler, configured test execution or formatting
 is available here. Production provider wiring, standalone Development
 installation without Toolkit, workspace gate wiring, native launch and
 recovery remain outstanding. M12-E04 remains open.
+
+### Shared native integrity and concrete admission wiring
+
+Factored the already approved CNG/EVP implementation into the private
+`products/common/NativeSha256.hpp` provider. Toolkit retains its public
+declarations, opaque owner, native error mapping, length bound and existing
+test-only failure hooks. Development uses the same provider without
+installing or linking the Toolkit SDK. Linux Development now explicitly
+requires the same exact OpenSSL 3.5.10 Crypto dependency and exports its
+link-only dependency; Windows links CNG. The minimal core does not discover
+Crypto when both optional products are disabled. No provider download,
+fallback, new algorithm, mandatory Engine dependency or archive membership
+change is introduced. This is the chosen private implementation reuse
+of the already approved provider and Development-only boundary.
+
+`ToolNativeAdmission` binds the real WorkspaceToolAccess and platform
+executable inspector at both gates; the host supplies only trust,
+environment and effect authority decisions. No native evidence callback
+is supplied by the caller to this adapter. The local callback context
+is not retained across preparation or consumption. This adapter does
+not create or supervise a process, and successful admission is not a
+claim that native creation or cleanup guarantees are available.
+
+No configured build or test is claimed for this increment. The local
+Git clone still fails DNS resolution and local OpenSSL 3.5.5 is not the
+approved provider. Windows and exact-provider testing, the integration
+fixture and complete optional-product test inventory, dependency refusal
+and independent installed consumer checks remain open. The change to
+shared provider source requires requalification of affected Toolkit
+evidence as well as Development. Continue with targeted native admission
+and provider tests, then native supervisor and recovery. M12-E04 remains
+open.

@@ -22,7 +22,7 @@ function(ue_add_optional_product target alias package component directory)
     set(package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/${package}")
     set(product_package "${package}")
     set(product_crypto FALSE)
-    if(target STREQUAL "ue_toolkit" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         set(product_crypto TRUE)
     endif()
     configure_package_config_file(
@@ -79,7 +79,14 @@ if(UE_BUILD_DEVELOPMENT)
     endif()
     add_library(ue_development STATIC
         products/development/src/Project.cpp
-        products/development/src/Workspace.cpp)
+        products/development/src/Workspace.cpp
+        products/development/src/ToolNativeAdmission.cpp)
+    if(WIN32)
+        target_link_libraries(ue_development PRIVATE bcrypt)
+    else()
+        find_package(OpenSSL 3.5.10 EXACT REQUIRED COMPONENTS Crypto)
+        target_link_libraries(ue_development PRIVATE OpenSSL::Crypto)
+    endif()
     target_include_directories(ue_development SYSTEM PRIVATE
         "${CMAKE_CURRENT_BINARY_DIR}/development-json")
     ue_add_optional_product(ue_development development UniversalDevelopment DevelopmentSDK
@@ -99,7 +106,7 @@ if(BUILD_TESTING)
         add_executable(ue_toolkit_failure_tests
             products/tests/IntegrityFailureTests.cpp products/toolkit/src/Integrity.cpp)
         target_include_directories(ue_toolkit_failure_tests PRIVATE
-            products/tests products/toolkit/include)
+            products/tests products/toolkit/include products/common)
         target_compile_definitions(ue_toolkit_failure_tests PRIVATE UE_TOOLKIT_PROVIDER_FAILURE_TEST=1)
         target_link_libraries(ue_toolkit_failure_tests PRIVATE ue::core)
         if(WIN32)
