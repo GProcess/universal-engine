@@ -559,3 +559,46 @@ Next: lifecycle and authority review on both platforms, fail-closed
 native integration fixtures, actual delegated Linux qualification,
 public typed ownership/collection API, host servicing and shutdown,
 paired resource evidence and full integration. M12-E04 remains open.
+
+### Common collection and recovery review
+
+Both native supervisors now share an explicit collection predicate.
+For a created operation, root exit, confirmed tree emptiness, both
+resolved streams and resolved native status/handle obligations are
+all required. Failed or missing tree observation invalidates a prior
+empty observation instead of allowing stale evidence to establish
+collection. This does not turn a failed observation into a successful
+stop, nor prove native cleanup.
+
+Recovery storage previously asserted its lifetime contract only in
+Debug builds. Destruction with an occupied or borrowed slot now
+requests best-effort abandonment for unfinished state and calls
+std::terminate in every configuration. The host must explicitly settle
+all recovery and leases before destruction. This is a fatal contract
+violation guard, not a shutdown protocol or a guarantee of cleanup
+on host crash. In particular Linux has no kill-on-host-close guarantee.
+
+Exact local GCC 14.2 C++23 Release (-O2 -DNDEBUG) and ASan/UBSan
+(-O1 -g, no recovery) standalone runs of ToolCompletionTests,
+ToolRecoverySlotTests and LinuxToolCollectionTests passed, with
+-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror.
+The completion test covers all 64 predicate combinations and
+invalidation after an observation error. The recovery test adds a
+Linux-only isolated child with a terminate handler to verify fatal
+lifetime refusal in Release and sanitizer configurations. No tool
+launch or cgroup mutation occurs. LinuxToolOperation.cpp compiled as
+an object in Release against the exact reconstructed headers.
+Tested new/changed blobs:
+
+- ToolCompletion.hpp: `d26a932a57cd047763ca013472a308284e8aa6d4`
+- ToolCompletionTests.cpp: `c2cd1b243fd7fe7802e1a3ff8dcbccc8f044e7c0`
+- ToolRecoverySlot.hpp: `1f26bb3658031edca8116e2a332855d6893b247f`
+- ToolRecoverySlotTests.cpp: `84a6805bd066fd999d06fbdc5b1817dae4e6d003`
+- LinuxToolOperation.hpp: `daf2fd362c1e7c8756ebb0e98752c04b11e33701`
+- LinuxToolOperation.cpp: `9033beab9d5891fec7bba3adca221ede37c46df9`
+
+The new common test is included in the configured qualification
+inventory. Windows changes are uncompiled here. Positive native
+Linux supervision, Windows qualification, explicit host servicing
+and shutdown, typed public API, resource evidence and full integration
+remain open. M12-E04 remains open.

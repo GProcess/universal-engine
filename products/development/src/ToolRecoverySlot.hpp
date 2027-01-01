@@ -2,7 +2,7 @@
 
 #include <ue/foundation/Result.hpp>
 
-#include <cassert>
+#include <exception>
 #include <concepts>
 #include <memory>
 #include <utility>
@@ -72,7 +72,12 @@ namespace ue::development::detail
         ~ToolRecoverySlot()
         {
             // Host shutdown must explicitly settle recovery before destruction.
-            assert(!State_ && !Borrowed_);
+            if (State_ || Borrowed_)
+            {
+                if (State_ && !State_->CanRelease())
+                    State_->OnAbandon();
+                std::terminate();
+            }
         }
 
         // The incoming state is allocated and has no native execution effects

@@ -2,6 +2,7 @@
 
 #include "ToolNativeAdmission.hpp"
 #include "ToolRecoverySlot.hpp"
+#include "ToolCompletion.hpp"
 #include "WindowsToolJob.hpp"
 
 #if defined(_WIN32)
@@ -74,7 +75,7 @@ namespace ue::development::detail
         [[nodiscard]] bool Created() const noexcept { return Created_; }
         [[nodiscard]] bool MayHaveRun() const noexcept { return MayHaveRun_; }
         [[nodiscard]] bool RootExited() const noexcept { return RootExited_; }
-        [[nodiscard]] bool TreeEmpty() const noexcept { return TreeEmpty_; }
+        [[nodiscard]] bool TreeEmpty() const noexcept { return Tree_.Empty(); }
         [[nodiscard]] bool CleanupExpired() const noexcept { return CleanupExpired_; }
         [[nodiscard]] std::optional<std::uint32_t> ExitCode() const noexcept { return Exit_; }
         [[nodiscard]] EWindowsToolStop StopCause() const noexcept { return Stop_; }
@@ -119,7 +120,7 @@ namespace ue::development::detail
         bool VerifiedMember_ = false;
         bool MayHaveRun_ = false;
         bool RootExited_ = false;
-        bool TreeEmpty_ = false;
+        ToolTreeObservation Tree_;
         bool CleanupExpired_ = false;
     };
 

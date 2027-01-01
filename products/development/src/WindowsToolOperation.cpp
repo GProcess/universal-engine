@@ -133,9 +133,8 @@ namespace ue::development::detail
 
     bool WindowsToolState::CanRelease() const noexcept
     {
-        return !Created_ ||
-               (RootExited_ && TreeEmpty_ && Stdout_.Resolved() && Stderr_.Resolved() &&
-                !Thread_.Valid());
+        return ToolCollected(Created_, RootExited_, TreeEmpty(), Stdout_.Resolved(),
+                             Stderr_.Resolved(), !Thread_.Valid());
     }
 
     void WindowsToolState::OnAbandon() noexcept
@@ -270,10 +269,9 @@ namespace ue::development::detail
     void WindowsToolState::ObserveTree() noexcept
     {
         const auto count = Job_.ActiveProcesses();
+        Tree_.Update(count.transform([](std::uint32_t active) { return active == 0; }));
         if (!count)
             FailObservation(count.error());
-        else
-            TreeEmpty_ = *count == 0;
     }
 
     void WindowsToolState::Poll() noexcept
@@ -295,7 +293,7 @@ namespace ue::development::detail
             CleanupExpired_ = true;
             // Do not discard tree ownership on timeout. Once all processes
             // are known gone, unresolved capture can be explicitly incomplete.
-            if (RootExited_ && TreeEmpty_)
+            if (RootExited_ && TreeEmpty())
             {
                 ResolveIncomplete(Stdout_);
                 ResolveIncomplete(Stderr_);

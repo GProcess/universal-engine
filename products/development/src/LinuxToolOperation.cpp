@@ -22,8 +22,8 @@ namespace ue::development::detail
 
     bool LinuxToolState::CanRelease() const noexcept
     {
-        return !Created() || (RootExited() && TreeEmpty_ && Stdout_.Resolved() &&
-                              Stderr_.Resolved() && StatusResolved_);
+        return ToolCollected(Created(), RootExited(), TreeEmpty(), Stdout_.Resolved(),
+                             Stderr_.Resolved(), StatusResolved_);
     }
 
     void LinuxToolState::OnAbandon() noexcept
@@ -146,14 +146,13 @@ namespace ue::development::detail
         if (!root)
             FailObservation(root.error());
         const auto empty = Group_.Empty();
+        Tree_.Update(empty);
         if (!empty)
             FailObservation(empty.error());
-        else
-            TreeEmpty_ = *empty;
         if (!CanRelease() && execution::IsExpired(CleanupDeadline_, execution::MonotonicClock::now()))
         {
             CleanupExpired_ = true;
-            if (RootExited() && TreeEmpty_)
+            if (RootExited() && TreeEmpty())
             {
                 ResolveIncomplete(Stdout_, Child_.Stdout);
                 ResolveIncomplete(Stderr_, Child_.Stderr);

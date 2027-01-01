@@ -3,6 +3,7 @@
 #include "LinuxToolLaunch.hpp"
 #include "ToolNativeAdmission.hpp"
 #include "ToolRecoverySlot.hpp"
+#include "ToolCompletion.hpp"
 
 #if defined(__linux__)
 namespace ue::development::detail
@@ -118,7 +119,7 @@ namespace ue::development::detail
         [[nodiscard]] bool Created() const noexcept { return Child_.Created(); }
         [[nodiscard]] bool MayHaveRun() const noexcept { return Child_.MayHaveRun(); }
         [[nodiscard]] bool RootExited() const noexcept { return Child_.Reaped(); }
-        [[nodiscard]] bool TreeEmpty() const noexcept { return TreeEmpty_; }
+        [[nodiscard]] bool TreeEmpty() const noexcept { return Tree_.Empty(); }
         [[nodiscard]] bool CleanupExpired() const noexcept { return CleanupExpired_; }
         [[nodiscard]] std::optional<int> ExitCode() const noexcept { return Child_.ExitCode(); }
         [[nodiscard]] std::optional<int> Signal() const noexcept { return Child_.Signal(); }
@@ -152,7 +153,7 @@ namespace ue::development::detail
         std::error_code StopError_;
         std::error_code ObservationError_;
         ELinuxToolStop Stop_ = ELinuxToolStop::None;
-        bool TreeEmpty_ = false;
+        ToolTreeObservation Tree_;
         bool StatusResolved_ = false;
         bool StatusIncomplete_ = false;
         bool CleanupExpired_ = false;

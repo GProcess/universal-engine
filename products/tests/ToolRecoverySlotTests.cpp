@@ -4,6 +4,11 @@
 #include <iostream>
 #include <type_traits>
 
+#if defined(__linux__)
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+
 namespace
 {
     struct SObservation
@@ -94,5 +99,28 @@ int main()
     }
     ok &= Check(!slot.Occupied() && observation.Destroyed == 3 && observation.Abandoned == 2,
                 "already complete abandonment releases without stop request");
+#if defined(__linux__)
+    // Exercise the fatal host lifetime violation in an isolated child, also
+    // in Release where assertions are disabled. No native tool is launched.
+    const auto pid = ::fork();
+    if (pid < 0)
+        return EXIT_FAILURE;
+    if (pid == 0)
+    {
+        std::set_terminate([] { ::_exit(42); });
+        SObservation childObservation;
+        {
+            Slot invalidOwner;
+            auto unfinished = std::make_unique<SState>(childObservation);
+            auto borrowed = invalidOwner.Reserve(std::move(unfinished));
+            if (!borrowed)
+                ::_exit(43);
+        }
+        ::_exit(44);
+    }
+    int status = 0;
+    ok &= Check(::waitpid(pid, &status, 0) == pid && WIFEXITED(status) &&
+                    WEXITSTATUS(status) == 42, "unresolved owner destruction fails closed");
+#endif
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
