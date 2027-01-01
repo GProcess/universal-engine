@@ -503,3 +503,59 @@ native supervision qualification remain open.
 Next: connect atomic clone3 CLONE_INTO_CGROUP and pidfd ownership, native
 stdio and exec outcome, prove migration prevention with real host
 provisioning, and preserve the common recovery and completion obligations.
+
+### Linux atomic creation and collection
+
+Added private single-use LinuxToolLaunch and LinuxToolOperation.
+Provision immutable argv/envp, distinct EOF stdin and nonblocking
+parent readers, fixed retained storage, a CLOEXEC setup-status pipe,
+a private start gate, and host recovery state before native creation.
+After concrete admission, revalidate the dedicated leaf and use clone3
+with CLONE_INTO_CGROUP, CLONE_PIDFD and CLONE_CLEAR_SIGHAND. No fork,
+late assignment or weaker supervision fallback. The child waits on the
+gate; the parent verifies the actual leader, one initial task, exact
+limit, populated state and deadline before releasing it. The pre-exec
+path uses explicit stdio, close_range CLOEXEC, working directory,
+signal state and execve. Child setup errors use a bounded native errno
+report rather than raw invocation text. EOF without a report is not
+proof of successful exec. Host-exclusive child collection and a stable
+trusted environment are required.
+
+LinuxToolState retains the group, pidfd, capture and status state in the
+preallocated host recovery owner. It observes root collection separately
+from cgroup emptiness, captures both streams with bounded per-poll work,
+requests cgroup.kill on stop/deadline/overflow/failure, and retains
+unresolved ownership on abandonment and cleanup expiry. Wait timeouts
+do not by themselves request stop. Servicing is host-driven; no
+autonomous deadline, hard kernel I/O latency bound or positive isolation
+guarantee is claimed. The host must actually establish migration and
+controller mutation prevention, not merely return an attestation.
+The conservative pids.max counts tasks including threads.
+
+Targeted local GNU 14.2 C++23 Release and ASan/UBSan standalone execution
+of LinuxToolCgroupTests, LinuxToolLaunchTests and LinuxToolCollectionTests
+passed (six executions), with -Wall -Wextra -Wpedantic -Wconversion
+-Wsign-conversion -Werror, -O2 or -O1 -g with address/undefined
+sanitizers and no recovery. LinuxToolOperation.cpp compiled as an
+object in both configurations against reconstructed exact repository
+headers; no link against the configured product or native supervisor
+execution was performed. Exact new or changed code and fixture blobs:
+
+- LinuxToolCgroup.hpp: `6b46ded17c56a890e8096c963ca2b006b349cc95`
+- LinuxToolLaunch.hpp: `17aab9dd6340829a13a62bd4974413074f0311a3`
+- LinuxToolOperation.hpp: `bb02f70c01390e5fedfd710f15cf4e40580fb5a7`
+- LinuxToolOperation.cpp: `4e3116d0b443c7322bb506d8f415c6394edea1c2`
+- LinuxToolLaunchTests.cpp: `68bdfbdd8e5c93cad1da2da033385b94899e2598`
+- LinuxToolCollectionTests.cpp: `614815fa52569c2af330951c74303bc44232d7a4`
+- unchanged LinuxToolCgroupTests.cpp: `fa013aa8405515e7c0aceb1d664115b41321f93b`
+
+The tests cover resource preparation without launch, exact argv/envp,
+CLOEXEC descriptors, binary data, nonblocking pending versus EOF,
+malformed or partial setup-status reports, and native cgroup refusals.
+Local cgroup v2 is read-only. No positive clone, exec, process-tree
+termination, migration-prevention or descendant collection evidence
+exists. The Linux configured test inventory includes both new suites.
+Next: lifecycle and authority review on both platforms, fail-closed
+native integration fixtures, actual delegated Linux qualification,
+public typed ownership/collection API, host servicing and shutdown,
+paired resource evidence and full integration. M12-E04 remains open.

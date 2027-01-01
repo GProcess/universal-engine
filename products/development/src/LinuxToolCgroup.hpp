@@ -201,7 +201,7 @@ namespace ue::development::detail
         [[nodiscard]] TResult<void> VerifyEmpty(SLinuxCgroupPolicy policy) const noexcept
         {
             using namespace linux_cgroup;
-            if (!Directory_.Valid() || !Kill_.Valid() || !policy.Attest ||
+            if (Created_ || !Directory_.Valid() || !Kill_.Valid() || !policy.Attest ||
                 !policy.Attest(policy.Context, Identity_))
                 return std::unexpected(Refused());
             const auto type = Read(Directory_.Get(), "cgroup.type");
@@ -219,6 +219,28 @@ namespace ue::development::detail
             if (type->View() != "domain\n" || !maximum || *maximum != Limit_ || !count ||
                 *count != 0 || !populated || *populated != 0 || !frozen || *frozen != 0 ||
                 !descendants || *descendants != 0 || !policy.Attest(policy.Context, Identity_))
+                return std::unexpected(Refused());
+            return {};
+        }
+
+        // The atomic clone has returned, but the child is still waiting on its
+        // private gate. Verify the actual leader and single task before release.
+        [[nodiscard]] TResult<void> VerifyInitialProcess(std::uint32_t pid) const noexcept
+        {
+            using namespace linux_cgroup;
+            if (!Created_ || pid == 0)
+                return std::unexpected(Refused());
+            const auto leaders = Read(Directory_.Get(), "cgroup.procs");
+            const auto current = Read(Directory_.Get(), "pids.current");
+            const auto limit = Read(Directory_.Get(), "pids.max");
+            const auto empty = Empty();
+            if (!leaders || !current || !limit || !empty)
+                return std::unexpected(Refused());
+            const auto leader = Number(leaders->View());
+            const auto count = Number(current->View());
+            const auto maximum = Number(limit->View());
+            if (!leader || *leader != pid || !count || *count != 1 || !maximum ||
+                *maximum != Limit_ || *empty)
                 return std::unexpected(Refused());
             return {};
         }
