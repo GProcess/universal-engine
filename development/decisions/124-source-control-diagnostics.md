@@ -34,13 +34,13 @@ guide fixture design. They do not qualify the adapter.
 
 ## GD-124-04 — Consistency across commands
 
-**Pending.** A [disposable Git 2.56.1 experiment](https://github.com/GProcess/universal-engine/pull/179#issuecomment-8304342225)
+**[A approved](https://github.com/GProcess/universal-engine/pull/180#issuecomment-8305004964) on 2027-01-02.** A [disposable Git 2.56.1 experiment](https://github.com/GProcess/universal-engine/pull/179#issuecomment-8304342225)
 kept HEAD and the index digest unchanged. A controlled writer changed
 and restored a tracked file. Status was clean at both endpoints while
 an intermediate raw diff was nonempty. Checking the endpoints cannot
 establish one coherent snapshot.
 
-- **A (recommended).** Return separate observations. Require independently
+- **A (approved).** Return separate observations. Require independently
   established host stability throughout the read window before combining
   them into a coherent state. This permits individual queries while an
   editor is open without promising an atomic cross-command result.
@@ -50,3 +50,31 @@ establish one coherent snapshot.
 Both choices retain the existing namespace, trust, authority and
 read-only requirements. Neither permits taking an implicit repository
 lock or copying the repository. M12-E06 remains open.
+
+## Independent observations and continuous stability
+
+[GitObservation](../../products/development/src/GitObservation.hpp)
+owns each collected native result. A single query needs no cross-command
+reservation. GitReadWindow requires a trusted host to reserve stability
+before reading and attest the entire interval on release. The reader
+is bound to one admitted repository and workspace. Its callbacks are
+synchronous, externally serialized, non-reentrant and non-throwing.
+A refused reservation starts no reads. On the first incomplete result
+the window stops and releases the reservation. Loss of stability preserves
+individual results without declaring coherence. Matching endpoints or
+a caller-provided revision do not constitute a reservation.
+
+The [private record scanner](../../products/development/src/GitRecords.hpp)
+accepts a verified lowercase 40- or 64-digit revision with LF, ordinary
+porcelain-v2 and untracked status records, and full-width raw staged and
+unstaged changes. Use NUL framing, no rename detection and no submodules.
+Reject unsupported forms such as unmerged entries. Check the entire
+capture before visiting any change. Paths are borrowed opaque bytes.
+Keep the observation alive and unmoved during visits. This check validates
+structure, not repository provenance or authorization to use paths.
+
+The [paired measurement](../../products/tests/AdapterMeasurements.cpp)
+compares a single scan against direct matching of generated untracked
+records. It excludes process execution and capture. The actual admitted
+Git reader, host stability policy, independent unchanged-state and
+denial controls, installed demonstration and M12-E06 remain open.

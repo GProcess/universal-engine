@@ -41,12 +41,12 @@ role. Working-directory membership alone does not establish that role.
 
 ## BT-123-05 — What does a successful test stage prove?
 
-**Pending.** In an [isolated CTest 3.31.6 experiment](https://github.com/GProcess/universal-engine/pull/179#issuecomment-8304342225),
+**[A approved](https://github.com/GProcess/universal-engine/pull/180#issuecomment-8305004964) on 2027-01-02.** In an [isolated CTest 3.31.6 experiment](https://github.com/GProcess/universal-engine/pull/179#issuecomment-8304342225),
 an empty suite and a disabled-only suite returned 8 with
 `--no-tests=error`. A skipped-only suite and a mixed pass/skip suite
 both returned zero. Exit status cannot establish mandatory test coverage.
 
-- **A (recommended).** Distinguish command completion from validation.
+- **A (approved).** Distinguish command completion from validation.
   Require bounded evidence covering every expected mandatory test.
   Block validation and progression on missing, skipped or uncertain
   mandatory results. This needs an explicit evidence contract.
@@ -54,5 +54,28 @@ both returned zero. Exit status cannot establish mandatory test coverage.
   the caller. This keeps the adapter smaller but requires every consuming
   workflow to provide its own check.
 
-No report format, parser dependency or new public signature is approved
-by this proposal. M12-E05 remains open.
+## Bounded result validation
+
+The [private validator](../../products/development/src/TestEvidence.hpp)
+compares a nonempty mandatory inventory with a complete typed report.
+Both lists must be in strict UTF-8 byte order with unique, nonempty
+names. Each list has a combined name budget of MaximumRetainedOutput
+including one separator per entry. Validation borrows both lists for
+one linear scan after checking their structure. Optional skipped or
+disabled tests are allowed. Unknown outcomes and any failure block
+progression. Only Validated permits advancement.
+
+The host must independently bind the required list, collected command
+and fresh report to the same workspace incarnation and unique invocation.
+The IDs are correlation data, never proof supplied by test code.
+[Shared command checks](../../products/development/src/ToolResultChecks.hpp)
+require a zero exit and complete captures, with no uncertainty or errors.
+The original native result remains available to the owner.
+
+[Tests](../../products/tests/AdapterEvidenceTests.cpp) and
+[paired measurements](../../products/tests/AdapterMeasurements.cpp)
+cover the result layer. The measurement compares valid ordered data
+against direct name/outcome matching, excluding setup, extraction and
+process costs. The independent evidence source, admitted build stages,
+installed consumption and matched supervised workloads remain open.
+M12-E05 is not closed.

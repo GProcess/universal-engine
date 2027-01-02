@@ -217,9 +217,12 @@ leaf reuse after cgroup.kill.
 On 2027-01-02 the maintainer approved [BT-123-01–04 A and GD-124-01–03 A](https://github.com/GProcess/universal-engine/pull/178#issuecomment-8303532029).
 [Task 123](decisions/123-build-test-integration.md) and
 [Task 124](decisions/124-source-control-diagnostics.md) may proceed
-independently. Resolve the new result guarantees BT-123-05 and GD-124-04
-before implementing the affected public contracts. M12-E05 and M12-E06
-remain open. Keep the 1.3.0 identity.
+independently. On 2027-01-02 the maintainer also
+[approved BT-123-05 A and GD-124-04 A](https://github.com/GProcess/universal-engine/pull/180#issuecomment-8305004964).
+The first joint increment covers private result validation and Git
+observation consistency. Continue with the trusted evidence source and
+admitted adapters, then supervised qualification and installed consumers.
+M12-E05 and M12-E06 remain open. Keep the 1.3.0 identity.
 M13–M15 remain prospective. No future publication is authorized.
 
 ## Earlier milestones and historical decisions
