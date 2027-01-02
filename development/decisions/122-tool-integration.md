@@ -1053,3 +1053,34 @@ Reference clang-format 19.1.7 is unavailable in this container.
 No production source, installed contract, protection or security policy
 changes. Full PR and main qualification and archive audits remain
 mandatory before closing M12-E04 and starting Tasks 123/124.
+
+### PR 179 — collect the adopted descendant before leaf reuse
+
+On the first corrective merge candidate `f48fed78538b1ea5e49a250e9e1c781cf2df0937`,
+[GCC](https://github.com/GProcess/universal-engine/actions/runs/53277916511/job/164993726933)
+and [Clang](https://github.com/GProcess/universal-engine/actions/runs/53277916511/job/164993726856)
+on 7.0.0-1020-azure passed requested stop. Both then reported launch
+error 1, MayHaveRun false, signal 9, no observation or stop error and
+an empty leaf in the deadline case. The new child was stopped before
+gate release. Parsing membership after root exit cannot correct that
+refusal. The specific failed kernel observation is still unproven.
+
+The standalone tree fixture previously left reaping of each orphan to
+an external process. Neither a readable pidfd nor an empty cgroup proves
+that the orphan has been reaped. Make the test process a
+[child subreaper](https://man7.org/linux/man-pages/man2/pr_set_child_subreaper.2const.html)
+before the tree cases. After supervisor collection, require the original
+bounded pidfd exit observation and a successful nonblocking
+[waitid on that pidfd](https://man7.org/linux/man-pages/man2/waitpid.2.html)
+with SIGKILL before the independent empty-leaf checks and next launch.
+No wildcard wait, new process, retry, limit change, product modification
+or relaxation of initial membership checks. This removes an uncontrolled
+lifetime from the test. It does not establish that a zombie appeared in
+cgroup.procs or that delayed reaping caused the refusal.
+
+A non-root, strict-warning GCC 14.2 C++23 harness exercised the extracted
+reaping helper on 32 adopted descendants from joined worker threads.
+It accepted 16 SIGKILL exits, rejected 16 normal exits and rejected
+second collection in every case, with no remaining children. This is
+a targeted lifecycle check only. Both hosted native jobs, the full
+matrix and applicable archive audits remain required.

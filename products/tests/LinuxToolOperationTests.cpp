@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <climits>
+#include <csignal>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -16,6 +17,7 @@
 #include <poll.h>
 #include <sys/prctl.h>
 #include <sys/syscall.h>
+#include <sys/wait.h>
 #include <thread>
 
 namespace
@@ -175,6 +177,18 @@ namespace
         return true;
     }
 
+    // The fixture owns the orphan after the root exits. A readable pidfd
+    // proves exit, not reaping. Collect only this descendant, never the root.
+    bool ReapDescendant(int descriptor) noexcept
+    {
+        pollfd check{descriptor, POLLIN, 0};
+        if (::poll(&check, 1, 2000) != 1 || (check.revents & POLLIN) == 0)
+            return false;
+        siginfo_t info{};
+        return ::waitid(P_PIDFD, static_cast<id_t>(descriptor), &info, WEXITED | WNOHANG) == 0 &&
+               info.si_pid > 0 && info.si_code == CLD_KILLED && info.si_status == SIGKILL;
+    }
+
     struct Host
     {
         Workspace& Owner;
@@ -247,7 +261,7 @@ namespace
             return false;
         }
 
-        ue::TResult<SToolResult> Finish(ToolOperation& operation)
+        ue::TResult<SToolResult> Finish(ToolOperation& operation, int descendant = -1)
         {
             const auto waited = operation.WaitUntil(Clock::now() + 12s);
             if (waited != EToolWaitOutcome::Ready)
@@ -269,11 +283,13 @@ namespace
             const auto state = operation.Snapshot();
             auto result = operation.Collect();
             const bool secondRefused = result && !operation.Collect();
+            const bool reaped = descendant < 0 || ReapDescendant(descendant);
             const bool empty = result && Empty();
             if (!state || !state->RootExited || !state->TreeEmpty || !state->ReadyToCollect ||
                 !result || result->CleanupExpired || result->NativeStatusIncomplete ||
                 result->ObservationError || result->StopError || result->Stdout.Incomplete ||
-                result->Stderr.Incomplete || !result->MayHaveRun || !secondRefused || !empty)
+                result->Stderr.Incomplete || !result->MayHaveRun || !secondRefused || !reaped ||
+                !empty)
             {
                 std::cerr << "Collection failed, error=" << (result ? 0 : result.error().value())
                           << " observation=" << (state ? state->ObservationError.value() : 0)
@@ -290,7 +306,8 @@ namespace
                           << " stdout_incomplete=" << (result && result->Stdout.Incomplete)
                           << " stderr_incomplete=" << (result && result->Stderr.Incomplete)
                           << " may_have_run=" << (result && result->MayHaveRun)
-                          << " second_refused=" << secondRefused << " empty_leaf=" << empty << '\n';
+                          << " descendant_settled=" << reaped << " second_refused=" << secondRefused
+                          << " empty_leaf=" << empty << '\n';
                 return std::unexpected(std::make_error_code(std::errc::io_error));
             }
             return result;
@@ -319,7 +336,7 @@ namespace
         bool observed = false;
         const auto settled = [&](ToolOperation& active)
         {
-            const auto result = host.Finish(active);
+            const auto result = host.Finish(active, descendant ? descendant->Get() : -1);
             if (result && !result->LaunchError && result->ExitCode == 23U &&
                 result->StopCause == cause)
                 return true;
@@ -375,8 +392,7 @@ namespace
                     }
                     if (*pid)
                     {
-                        cg::Fd candidate{
-                            static_cast<int>(::syscall(SYS_pidfd_open, **pid, 0U))};
+                        cg::Fd candidate{static_cast<int>(::syscall(SYS_pidfd_open, **pid, 0U))};
                         if (!candidate.Valid())
                         {
                             const int error = errno;
@@ -389,14 +405,14 @@ namespace
                         else
                         {
                             const auto confirmed = cg::Read(dir.Get(), "cgroup.procs");
-                            const auto same = confirmed
-                                                  ? SingleLeader(confirmed->View())
-                                                  : ue::TResult<std::optional<int>>{
-                                                        std::unexpected(confirmed.error())};
+                            const auto same = confirmed ? SingleLeader(confirmed->View())
+                                                        : ue::TResult<std::optional<int>>{
+                                                              std::unexpected(confirmed.error())};
                             if (!same)
                             {
-                                std::cerr << "Membership confirmation error=" << same.error().value()
-                                          << '\n';
+                                std::cerr
+                                    << "Membership confirmation error=" << same.error().value()
+                                    << '\n';
                                 break;
                             }
                             pollfd check{candidate.Get(), POLLIN, 0};
@@ -409,9 +425,9 @@ namespace
                             if (*same && **same == **pid && ready == 0)
                             {
                                 descendant.emplace(std::move(candidate));
-                                observed = !operation->Collect() &&
-                                           operation->WaitUntil(Clock::now()) ==
-                                               EToolWaitOutcome::WaitTimeout;
+                                observed =
+                                    !operation->Collect() && operation->WaitUntil(Clock::now()) ==
+                                                                 EToolWaitOutcome::WaitTimeout;
                                 break;
                             }
                         }
@@ -439,9 +455,7 @@ namespace
                 return false;
             collected = settled(*recovered);
         }
-        pollfd check{descendant ? descendant->Get() : -1, POLLIN, 0};
-        return observed && collected && ::poll(&check, 1, 2000) == 1 &&
-               (check.revents & POLLIN) != 0;
+        return observed && descendant && collected;
     }
 
     bool Overflow(Host& host)
@@ -627,7 +641,10 @@ namespace
         if (!check(host.Empty(), "initial leaf") || !check(Measure(host), "paired workload"))
             return false;
 #if !defined(UE_PRODUCT_ALLOCATION_BENCHMARK)
-        if (!check(host.RunCase([&] { return Tree(host, EToolStopCause::Requested); }),
+        // This standalone process owns every fixture child. Adopt and reap
+        // each orphan before the next case reuses the same exclusive leaf.
+        if (!check(::prctl(PR_SET_CHILD_SUBREAPER, 1UL, 0UL, 0UL, 0UL) == 0, "subreaper") ||
+            !check(host.RunCase([&] { return Tree(host, EToolStopCause::Requested); }),
                    "requested stop") ||
             !check(host.RunCase([&] { return Tree(host, EToolStopCause::Deadline); }),
                    "execution deadline") ||
