@@ -989,3 +989,28 @@ The ordinary hosted refusal controls remain separate. A missing facility
 or failed control must fail the hosted test. No skip, privileged retry,
 new mandatory dependency or change to the installed SDK is authorized.
 Record exact hosted results and limitations in PR 178 before closure.
+
+### First hosted execution and terminal failure correction
+
+At `66de409a2938cbca744626957182d2130b82c4f5` (tested merge
+`e654268a67faf5e4066ad5d038f9bf3c1cec2058`), both hosted Linux jobs
+verified the restricted identity, positive native execution and eight
+timed operations with 16 host descriptors before and after.
+[GCC](https://github.com/GProcess/universal-engine/actions/runs/53224691348/job/164823465107)
+passed requested stop but failed the deadline case before the three
+second deadline elapsed. The precise failed observation is unknown.
+[Clang](https://github.com/GProcess/universal-engine/actions/runs/53224691348/job/164823465113)
+also passed the deadline, abandonment/recovery and overflow cases, then
+failed exec refusal. Neither run reached native allocation measurements.
+
+Inspection identified an ordering defect. If the root, tree and both
+streams are already resolved when the setup pipe reaches EOF, the final
+error report itself makes the operation collectible. Stop previously
+returned before recording the failure cause. Preserve that first failure
+without writing to an already settled group. Keep the real EACCES check.
+This is a demonstrated control-flow defect, not conclusive attribution
+of either job failure. Add redacted stage evidence and allow a transient
+empty membership read to settle only while the tree remains populated
+and the original observation deadline has not expired. Still require
+one pinned live descendant, premature collection refusal, exact stop
+cause, root code 23 and independent descendant exit. No launch retry.

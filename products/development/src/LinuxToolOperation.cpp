@@ -40,8 +40,17 @@ namespace ue::development::detail
 
     void LinuxToolState::Stop(ELinuxToolStop cause) noexcept
     {
-        if (!Created() || CanRelease())
+        if (!Created())
             return;
+        // The last status EOF can resolve every remaining obligation while
+        // also reporting an exec failure. Preserve that first failure even
+        // when there is no longer a tree to terminate.
+        if (CanRelease())
+        {
+            if (cause == ELinuxToolStop::Failure && Stop_ == ELinuxToolStop::None)
+                Stop_ = cause;
+            return;
+        }
         if (Stop_ == ELinuxToolStop::None)
         {
             Stop_ = cause;

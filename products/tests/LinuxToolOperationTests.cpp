@@ -179,7 +179,11 @@ namespace
             auto prepared = PreparedTool::Prepare(Request, Owner, policy);
             if (!prepared)
                 return std::unexpected(prepared.error());
-            return Recovery.Start(std::move(*prepared), Owner, policy, &Leaf);
+            auto operation = Recovery.Start(std::move(*prepared), Owner, policy, &Leaf);
+            if (Hosted && !operation)
+                std::cerr << "Native start refused, error=" << operation.error().value()
+                          << " restricted=" << launch.Restricted << '\n';
+            return operation;
         }
 
         bool Empty() const
@@ -232,7 +236,12 @@ namespace
                 !result || result->CleanupExpired || result->NativeStatusIncomplete ||
                 result->ObservationError || result->StopError || result->Stdout.Incomplete ||
                 result->Stderr.Incomplete || !result->MayHaveRun || operation.Collect() || !Empty())
+            {
+                std::cerr << "Collection failed, error=" << (result ? 0 : result.error().value())
+                          << " observation=" << (state ? state->ObservationError.value() : 0)
+                          << " stop=" << (state ? state->StopError.value() : 0) << '\n';
                 return std::unexpected(std::make_error_code(std::errc::io_error));
+            }
             return result;
         }
     };
@@ -260,8 +269,15 @@ namespace
         const auto settled = [&](ToolOperation& active)
         {
             const auto result = host.Finish(active);
-            return result && !result->LaunchError && result->ExitCode == 23U &&
-                   result->StopCause == cause;
+            if (result && !result->LaunchError && result->ExitCode == 23U &&
+                result->StopCause == cause)
+                return true;
+            if (result)
+                std::cerr << "Tree receipt exit=" << result->ExitCode.value_or(256U)
+                          << " signal=" << result->Signal.value_or(0)
+                          << " launch=" << result->LaunchError.value()
+                          << " cause=" << static_cast<int>(result->StopCause) << '\n';
+            return false;
         };
         bool collected = false;
         {
@@ -276,13 +292,22 @@ namespace
                     break;
                 if (state->RootExited)
                 {
-                    // Exactly one inherited writer remains. Pin it independently
-                    // before asking the supervisor to terminate the tree.
+                    // Reaping the root and reading membership are separate
+                    // observations. Require a live, single remaining writer
+                    // within the original bound. Never retry a launch.
                     const cg::Fd dir{
                         ::open(host.Leaf.Path.c_str(), O_DIRECTORY | O_RDONLY | O_CLOEXEC)};
                     const auto leaders = cg::Read(dir.Get(), "cgroup.procs");
                     if (!leaders)
+                    {
+                        std::cerr << "Membership read error=" << leaders.error().value() << '\n';
                         break;
+                    }
+                    if (leaders->View().empty() && !state->TreeEmpty)
+                    {
+                        (void)::poll(nullptr, 0, 1);
+                        continue;
+                    }
                     const auto pid = cg::Number(leaders->View());
                     if (!pid || *pid == 0 || *pid > static_cast<std::uint64_t>(INT_MAX))
                         break;
@@ -296,6 +321,8 @@ namespace
                 }
                 (void)::poll(nullptr, 0, 1);
             }
+            if (!observed)
+                std::cerr << "Live descendant not confirmed, pinned=" << (descriptor >= 0) << '\n';
             if (!observed || cause == EToolStopCause::Requested)
             {
                 const auto first = operation->RequestStop();
@@ -347,9 +374,15 @@ namespace
         if (!operation)
             return false;
         const auto result = host.Finish(*operation);
-        return result && result->LaunchError == std::errc::permission_denied &&
-               result->StopCause == EToolStopCause::Failure && result->Stdout.Observed == 0 &&
-               result->Stderr.Observed == 0;
+        if (!result)
+            return false;
+        if (result->LaunchError == std::errc::permission_denied &&
+            result->StopCause == EToolStopCause::Failure && result->Stdout.Observed == 0 &&
+            result->Stderr.Observed == 0)
+            return true;
+        std::cerr << "Exec refusal error=" << result->LaunchError.value()
+                  << " cause=" << static_cast<int>(result->StopCause) << '\n';
+        return false;
     }
 
 #endif
