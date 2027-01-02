@@ -3,6 +3,7 @@
 
 #if defined(UE_PRODUCT_ALLOCATION_BENCHMARK)
 #include "AllocationTracking.hpp"
+#include <new>
 #endif
 
 #include <chrono>
@@ -54,11 +55,13 @@ namespace
         SAllocationStats control{}, baseline{}, stats{};
         {
             const AllocationScope scope{control};
-            const std::string copy(Count, 'v');
-            if (copy.size() != Count)
-                return false;
+            // Indirect calls keep the control allocation observable under optimization.
+            void* (*volatile allocate)(std::size_t) = ::operator new;
+            void (*volatile release)(void*) noexcept = ::operator delete;
+            release(allocate(Count));
         }
-        if (!control.Allocations || control.Allocations != control.Deallocations)
+        if (control.Allocations != 1 || control.Deallocations != 1 ||
+            control.RequestedBytes != Count)
             return false;
         const auto track = [](auto& operation, SAllocationStats& counts)
         {
