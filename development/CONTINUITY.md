@@ -204,10 +204,15 @@ The [guarded cleanup](https://github.com/GProcess/universal-engine/actions/runs/
 retired the five audit branches and the temporary maintenance ref atomically.
 Only protected main remained at the same commit.
 
-On 2027-01-01 the maintainer approved TI-122-01 A and TI-122-02 A.
-[Task 122](decisions/122-tool-integration.md) proposes TI-122-03 through
-TI-122-05 for review. Admission evidence, operation lifetime and output
-limits remain pending. M12-E04 is open.
+On 2027-01-01 the maintainer approved TI-122-01 through TI-122-05 A.
+[Task 122](decisions/122-tool-integration.md) is authorized for implementation.
+The task branch implements the portable request/result contracts, concrete
+admission, both native supervision backends and the public operation/recovery
+facade. See the [tool integration contract](../docs/tool-integration.md)
+and the exact in-flight evidence in the Task 122 decision record.
+Positive native Linux evidence, Windows qualification, public operation
+and installed consumer tests, servicing/shutdown and resource qualification
+remain open. M12-E04 is open; Tasks 123 and 124 remain dependent on closure.
 M13–M15 remain prospective. No future publication is authorized.
 
 ## Earlier milestones and historical decisions

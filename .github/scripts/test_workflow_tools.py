@@ -382,7 +382,9 @@ class AnalysisShardTests(unittest.TestCase):
         self.assertEqual(validate_receipts(self.receipts, "a" * 40)["commands"], len(self.tasks))
         for field, value in (("index", 1), ("plan", "b" * 64), ("commands", 99),
                              ("compiler", "different"), ("revision", "b" * 40),
-                             ("counts", [1, 2, 3, 4]), ("excluded", 2), ("excluded", 4)):
+                             ("counts", [1, 2, 3, 4]),
+                             ("excluded", len(WINDOWS_ONLY_SOURCES) - 1),
+                             ("excluded", len(WINDOWS_ONLY_SOURCES) + 1)):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 validate_receipts([dict(self.receipts[0], **{field: value}), *self.receipts[1:]], "a" * 40)
         with self.assertRaises(ValueError):

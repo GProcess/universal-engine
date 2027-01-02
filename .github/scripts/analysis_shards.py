@@ -11,6 +11,10 @@ WINDOWS_ONLY_SOURCES = frozenset({
     ".github/scripts/openssl-probe/main.cpp",
     "examples/sdk-consumer/resource-windows-fixture/Main.cpp",
     "examples/sdk-consumer/windows-lpac-fixture/Main.cpp",
+    "products/development/src/WindowsToolOperation.cpp",
+    "products/tests/WindowsToolEvidenceTests.cpp",
+    "products/tests/WindowsToolJobTests.cpp",
+    "products/tests/WindowsToolOperationTests.cpp",
 })
 RECEIPT = "Analyzer shard receipt: "
 SHA = re.compile(r"[0-9a-f]{40}\Z")

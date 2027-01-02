@@ -164,6 +164,11 @@ jobs:
                        "ue_external_session_tests", "ue_local_instance_tests",
                        "ue_remote_tls_tests", "ue_remote_instance_tests", "ue_toolkit_tests",
                        "ue_development_tests", "ue_workspace_tests", "ue_product_allocation_tests",
+                       "ue_tool_output_tests", "ue_tool_request_tests", "ue_tool_admission_tests",
+                       "ue_tool_recovery_tests", "ue_tool_completion_tests", "ue_tool_collection_tests",
+                       "ue_tool_collection_failure_tests", "ue_tool_api_tests", "ue_workspace_tool_tests",
+                       "ue_native_tool_tests", "ue_tool_evidence_tests", "ue_windows_tool_job_tests",
+                       "ue_windows_tool_operation_tests", "ue_windows_tool_measure_allocation",
                        "ue_toolkit_measure_timing", "ue_toolkit_measure_allocation", "ue_toolkit_failure_tests",
                        "ue_project_measure_timing", "ue_project_measure_allocation")
           Invoke-Cmake --build build/assurance-windows --parallel 2 --verbose --target @targets

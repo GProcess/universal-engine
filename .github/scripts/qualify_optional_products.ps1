@@ -39,53 +39,90 @@ function Invoke-ExactTests($build, [string[]]$names) {
 $common = @("-DCMAKE_CXX_COMPILER=$env:UE_COMPILER", "-DUE_BUILD_APP=OFF",
     "-DUE_BUILD_HOST=OFF", "-DUE_BUILD_REMOTE_INTERACTION=OFF", "-DUE_BUILD_BENCHMARKS=OFF",
     "-DUE_WARNINGS_AS_ERRORS=ON", "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF")
+$toolkitTargets = @("ue_toolkit_tests", "ue_toolkit_failure_tests")
+$toolkitNames = @("ue.toolkit.foundation", "ue.toolkit.provider_failure")
+$developmentTargets = @("ue_development_tests", "ue_workspace_tests", "ue_tool_output_tests",
+    "ue_tool_request_tests", "ue_tool_admission_tests", "ue_tool_recovery_tests", "ue_tool_completion_tests", "ue_tool_collection_tests", "ue_tool_api_tests", "ue_workspace_tool_tests",
+    "ue_native_tool_tests", "ue_tool_evidence_tests")
+$developmentNames = @("ue.development.project", "ue.development.workspace",
+    "ue.development.tool_output", "ue.development.tool_request", "ue.development.tool_admission",
+    "ue.development.tool_recovery", "ue.development.tool_completion", "ue.development.tool_collection", "ue.development.tool_api",
+    "ue.development.workspace_tool", "ue.development.native_tool", "ue.development.tool_evidence")
+if ($IsWindows) {
+    $developmentTargets += @("ue_windows_tool_job_tests", "ue_windows_tool_operation_tests")
+    $developmentNames += @("ue.development.windows_tool_job", "ue.development.windows_tool_operation")
+} else {
+    $developmentTargets += @("ue_linux_tool_cgroup_tests", "ue_linux_tool_launch_tests", "ue_linux_tool_collection_tests")
+    $developmentNames += @("ue.development.linux_tool_cgroup", "ue.development.linux_tool_launch", "ue.development.linux_tool_collection")
+    $developmentTargets += "ue_linux_tool_operation_tests"
+    $developmentNames += "ue.development.linux_tool_controls"
+}
+$allTargets = $toolkitTargets + $developmentTargets
+$allNames = $toolkitNames + $developmentNames
 foreach ($configuration in @("Debug", "Release")) {
     $build = Join-Path $work "both-$configuration"
     $stage = Join-Path $work "stage-$configuration"
     cmake -S . -B $build -G Ninja @common "-DCMAKE_BUILD_TYPE=$configuration" -DBUILD_TESTING=ON -DUE_BUILD_TOOLKIT=ON -DUE_BUILD_DEVELOPMENT=ON "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto
-    cmake --build $build --target ue_toolkit_tests ue_toolkit_failure_tests ue_development_tests ue_workspace_tests --parallel 2 --verbose
-    Invoke-ExactTests $build @("ue.toolkit.foundation", "ue.toolkit.provider_failure", "ue.development.project", "ue.development.workspace")
+    cmake --build $build --target @allTargets --parallel 2 --verbose
+    Invoke-ExactTests $build $allNames
     if ($IsLinux) {
-        $resolved = @((ldd (Join-Path $build "ue_toolkit_tests")) | Where-Object { $_ -match '^\s*libcrypto\.so\.3\s+=>' })
-        if ($resolved.Count -ne 1 -or $resolved[0] -notmatch '=>\s+(\S+)\s+\(') {
-            throw "Missing or ambiguous Toolkit crypto runtime."
+        foreach ($targetName in @("ue_toolkit_tests", "ue_native_tool_tests", "ue_linux_tool_operation_tests")) {
+            $resolved = @((ldd (Join-Path $build $targetName)) | Where-Object { $_ -match '^\s*libcrypto\.so\.3\s+=>' })
+            if ($resolved.Count -ne 1 -or $resolved[0] -notmatch '=>\s+(\S+)\s+\(') {
+                throw "Missing or ambiguous crypto runtime for $targetName."
+            }
+            $loaded = readlink -f $Matches[1]
+            $expected = readlink -f (Join-Path $prefix "lib/libcrypto.so.3")
+            if ($loaded -ne $expected) { throw "$targetName resolved the wrong Crypto provider." }
+            Write-Output "$targetName exact runtime provider:"
+            sha256sum $loaded
         }
-        $loaded = readlink -f $Matches[1]
-        $expected = readlink -f (Join-Path $prefix "lib/libcrypto.so.3")
-        if ($loaded -ne $expected) { throw "Toolkit resolved the wrong Crypto provider." }
-        Write-Output "Toolkit exact runtime provider:"
-        sha256sum $loaded
     }
     if ($configuration -eq "Release") {
-        cmake --build $build --target ue_product_allocation_tests ue_toolkit_measure_timing ue_toolkit_measure_allocation ue_project_measure_timing ue_project_measure_allocation --parallel 2 --verbose
+        if ($IsWindows) {
+            cmake --build $build --target ue_windows_tool_measure_allocation --parallel 2 --verbose
+            & (Join-Path $build "ue_windows_tool_operation_tests.exe") --ue-measure
+            & (Join-Path $build "ue_windows_tool_measure_allocation.exe") --ue-measure
+        } else {
+            cmake --build $build --target ue_linux_tool_measure_allocation --parallel 2 --verbose
+            & (Join-Path $build "ue_linux_tool_measure_allocation") --controls
+            bash .github/scripts/qualify_linux_tool.sh $build $prefix
+        }
+        cmake --build $build --target ue_product_allocation_tests ue_tool_collection_failure_tests ue_toolkit_measure_timing ue_toolkit_measure_allocation ue_project_measure_timing ue_project_measure_allocation --parallel 2 --verbose
         $suffix = if ($IsWindows) { ".exe" } else { "" }
-        foreach ($target in @("ue_product_allocation_tests", "ue_toolkit_measure_timing", "ue_toolkit_measure_allocation", "ue_project_measure_timing", "ue_project_measure_allocation")) {
+        foreach ($target in @("ue_product_allocation_tests", "ue_tool_collection_failure_tests", "ue_toolkit_measure_timing", "ue_toolkit_measure_allocation", "ue_project_measure_timing", "ue_project_measure_allocation")) {
             & (Join-Path $build ($target + $suffix))
         }
     }
-    cmake --install $build --prefix $stage --component SDK
-    cmake --install $build --prefix $stage --component ToolkitSDK
-    cmake --install $build --prefix $stage --component DevelopmentSDK
-    $relocated = Join-Path $work "relocated-$configuration"
-    Move-Item -LiteralPath $stage -Destination $relocated
     $consumer = Join-Path $work "consumer-$configuration"
     New-Item -ItemType Directory -Path $consumer | Out-Null
     Copy-Item products/tests/installed/CMakeLists.txt $consumer
     Copy-Item products/tests/ToolkitTests.cpp $consumer
     Copy-Item products/tests/ProjectTests.cpp $consumer
     Copy-Item products/tests/WorkspaceTests.cpp $consumer
+    Copy-Item products/tests/ToolApiTests.cpp $consumer
     foreach ($product in @("TOOLKIT", "DEVELOPMENT")) {
+        $productStage = Join-Path $stage $product
+        cmake --install $build --prefix $productStage --component SDK
+        $component = if ($product -eq "TOOLKIT") { "ToolkitSDK" } else { "DevelopmentSDK" }
+        cmake --install $build --prefix $productStage --component $component
+        $relocated = Join-Path $work "relocated-$configuration-$product"
+        Move-Item -LiteralPath $productStage -Destination $relocated
+        $other = if ($product -eq "TOOLKIT") { "development" } else { "toolkit" }
+        if (Test-Path (Join-Path $relocated "include/ue/$other")) {
+            throw "Independent installation contains the other optional SDK."
+        }
         $consumerBuild = Join-Path $work "consumer-$configuration-$product"
         cmake -S $consumer -B $consumerBuild -G Ninja "-DCMAKE_CXX_COMPILER=$env:UE_COMPILER" "-DCMAKE_BUILD_TYPE=$configuration" "-DCMAKE_PREFIX_PATH=$relocated" "-DUE_TEST_$product=ON" @crypto
         cmake --build $consumerBuild --parallel 2 --verbose
-        $names = if ($product -eq "TOOLKIT") { @("installed.toolkit") } else { @("installed.development", "installed.workspace") }
+        $names = if ($product -eq "TOOLKIT") { @("installed.toolkit") } else { @("installed.development", "installed.workspace", "installed.tool_api") }
         Invoke-ExactTests $consumerBuild $names
     }
 }
 foreach ($product in @("TOOLKIT", "DEVELOPMENT")) {
     $build = Join-Path $work "only-$product"
-    [string[]]$targets = if ($product -eq "TOOLKIT") { @("ue_toolkit_tests", "ue_toolkit_failure_tests") } else { @("ue_development_tests", "ue_workspace_tests") }
-    $names = if ($product -eq "TOOLKIT") { @("ue.toolkit.foundation", "ue.toolkit.provider_failure") } else { @("ue.development.project", "ue.development.workspace") }
+    [string[]]$targets = if ($product -eq "TOOLKIT") { $toolkitTargets } else { $developmentTargets }
+    $names = if ($product -eq "TOOLKIT") { $toolkitNames } else { $developmentNames }
     cmake -S . -B $build -G Ninja @common -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON "-DUE_BUILD_$product=ON" "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto
     # Explicit target arguments avoid PowerShell's single-string splat behavior.
     foreach ($targetName in $targets) {
@@ -109,8 +146,34 @@ if ($IsWindows) {
         "-DCMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO=-fsanitize=address,undefined")
 }
 cmake -S . -B $sanitized -G Ninja @common -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON -DUE_BUILD_TOOLKIT=ON -DUE_BUILD_DEVELOPMENT=ON "-DUE_DEVELOPMENT_JSON_HEADER=$json" @crypto @sanFlags
-cmake --build $sanitized --target ue_toolkit_tests ue_toolkit_failure_tests ue_development_tests ue_workspace_tests --parallel 2 --verbose
-Invoke-ExactTests $sanitized @("ue.toolkit.foundation", "ue.toolkit.provider_failure", "ue.development.project", "ue.development.workspace")
+cmake --build $sanitized --target @allTargets --parallel 2 --verbose
+if ($IsWindows) {
+    # The supervised child receives no ambient PATH. Keep it instrumented
+    # and provision the exact selected compiler's dynamic ASan runtime
+    # beside the fixture in this disposable, non-installed build only.
+    $compiler = (Get-Command cl.exe -CommandType Application -ErrorAction Stop).Source
+    $compilerBin = Split-Path -Parent $compiler
+    $runtimeName = "clang_rt.asan_dynamic-x86_64.dll"
+    $runtime = Join-Path $compilerBin $runtimeName
+    $fixture = Join-Path $sanitized "ue_windows_tool_operation_tests.exe"
+    $imports = @(& (Join-Path $compilerBin "dumpbin.exe") /DEPENDENTS $fixture)
+    if (@($imports | Where-Object { $_ -match '^\s*clang_rt\.asan_dynamic-x86_64\.dll\s*$' }).Count -ne 1 -or
+        -not (Test-Path -LiteralPath $runtime -PathType Leaf)) {
+        throw "Expected the selected MSVC x64 dynamic ASan runtime."
+    }
+    $stagedRuntime = Join-Path $sanitized $runtimeName
+    if (Test-Path -LiteralPath $stagedRuntime) {
+        throw "Unexpected preexisting ASan runtime in fresh build."
+    }
+    Copy-Item -LiteralPath $runtime -Destination $stagedRuntime
+    $expectedDigest = (Get-FileHash -LiteralPath $runtime -Algorithm SHA256).Hash
+    $stagedDigest = (Get-FileHash -LiteralPath $stagedRuntime -Algorithm SHA256).Hash
+    if ($stagedDigest -ne $expectedDigest) {
+        throw "Staged ASan runtime bytes differ from selected compiler runtime."
+    }
+    Write-Output "Supervised ASan fixture runtime $runtimeName SHA256=$stagedDigest"
+}
+Invoke-ExactTests $sanitized $allNames
 # Negative configuration controls, with exact diagnostic checks.
 function Require-ConfigureRefusal([string]$reason, [string[]]$arguments) {
     $PSNativeCommandUseErrorActionPreference = $false
@@ -130,5 +193,9 @@ if ($IsLinux) {
     $badCrypto = @("-S", ".", "-B", (Join-Path $work "bad-crypto"), "-G", "Ninja") + $common +
         @("-DBUILD_TESTING=OFF", "-DUE_BUILD_TOOLKIT=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE")
     Require-ConfigureRefusal "CMAKE_DISABLE_FIND_PACKAGE_OpenSSL" $badCrypto
+    $badDevelopmentCrypto = @("-S", ".", "-B", (Join-Path $work "bad-development-crypto"), "-G", "Ninja") + $common +
+        @("-DBUILD_TESTING=OFF", "-DUE_BUILD_DEVELOPMENT=ON", "-DUE_DEVELOPMENT_JSON_HEADER=$json",
+            "-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE")
+    Require-ConfigureRefusal "CMAKE_DISABLE_FIND_PACKAGE_OpenSSL" $badDevelopmentCrypto
 }
 if (git status --porcelain) { throw "Qualification modified the checkout." }
