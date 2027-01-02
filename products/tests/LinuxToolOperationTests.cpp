@@ -12,6 +12,7 @@
 #include <fstream>
 #include <iostream>
 #include <linux/landlock.h>
+#include <optional>
 #include <poll.h>
 #include <sys/prctl.h>
 #include <sys/syscall.h>
@@ -25,6 +26,41 @@ namespace
     namespace cg = ue::development::detail::linux_cgroup;
     using Clock = ue::execution::MonotonicClock;
     using Identity = std::array<std::uint64_t, 2>;
+
+    // cgroup.procs is a list, not an atomic single-PID receipt. Empty or
+    // multiple records are inconclusive; malformed records remain failures.
+    ue::TResult<std::optional<int>> SingleLeader(std::string_view text) noexcept
+    {
+        std::optional<int> leader;
+        bool ambiguous = false;
+        while (!text.empty())
+        {
+            const auto end = text.find('\n');
+            if (end == text.npos)
+                return std::unexpected(cg::Invalid());
+            const auto value = cg::Number(text.substr(0, end));
+            if (!value || *value == 0 || *value > static_cast<std::uint64_t>(INT_MAX))
+                return std::unexpected(cg::Invalid());
+            if (leader)
+                ambiguous = true;
+            else
+                leader = static_cast<int>(*value);
+            text.remove_prefix(end + 1);
+        }
+        return ambiguous ? std::optional<int>{} : leader;
+    }
+
+    bool MembershipControls() noexcept
+    {
+        const auto matches = [](std::string_view text, std::optional<int> expected)
+        {
+            const auto result = SingleLeader(text);
+            return result && *result == expected;
+        };
+        return matches("", {}) && matches("42\n", 42) && matches("42\n42\n", {}) &&
+               matches("42\n43\n", {}) && !SingleLeader("0\n") && !SingleLeader("42") &&
+               !SingleLeader("42\n43\nx\n") && !SingleLeader("99999999999999999999\n");
+    }
 
     struct Fixture
     {
@@ -232,14 +268,29 @@ namespace
             }
             const auto state = operation.Snapshot();
             auto result = operation.Collect();
+            const bool secondRefused = result && !operation.Collect();
+            const bool empty = result && Empty();
             if (!state || !state->RootExited || !state->TreeEmpty || !state->ReadyToCollect ||
                 !result || result->CleanupExpired || result->NativeStatusIncomplete ||
                 result->ObservationError || result->StopError || result->Stdout.Incomplete ||
-                result->Stderr.Incomplete || !result->MayHaveRun || operation.Collect() || !Empty())
+                result->Stderr.Incomplete || !result->MayHaveRun || !secondRefused || !empty)
             {
                 std::cerr << "Collection failed, error=" << (result ? 0 : result.error().value())
                           << " observation=" << (state ? state->ObservationError.value() : 0)
-                          << " stop=" << (state ? state->StopError.value() : 0) << '\n';
+                          << " stop=" << (state ? state->StopError.value() : 0)
+                          << " root=" << (state && state->RootExited)
+                          << " tree=" << (state && state->TreeEmpty)
+                          << " ready=" << (state && state->ReadyToCollect)
+                          << " exit=" << (result ? result->ExitCode.value_or(256U) : 256U)
+                          << " signal=" << (result ? result->Signal.value_or(0) : 0)
+                          << " launch=" << (result ? result->LaunchError.value() : 0)
+                          << " cause=" << (result ? static_cast<int>(result->StopCause) : -1)
+                          << " cleanup_expired=" << (result && result->CleanupExpired)
+                          << " status_incomplete=" << (result && result->NativeStatusIncomplete)
+                          << " stdout_incomplete=" << (result && result->Stdout.Incomplete)
+                          << " stderr_incomplete=" << (result && result->Stderr.Incomplete)
+                          << " may_have_run=" << (result && result->MayHaveRun)
+                          << " second_refused=" << secondRefused << " empty_leaf=" << empty << '\n';
                 return std::unexpected(std::make_error_code(std::errc::io_error));
             }
             return result;
@@ -264,7 +315,7 @@ namespace
 #if !defined(UE_PRODUCT_ALLOCATION_BENCHMARK)
     bool Tree(Host& host, EToolStopCause cause)
     {
-        int descriptor = -1;
+        std::optional<cg::Fd> descendant;
         bool observed = false;
         const auto settled = [&](ToolOperation& active)
         {
@@ -288,41 +339,89 @@ namespace
             while (Clock::now() < deadline)
             {
                 const auto state = operation->Poll();
-                if (!state || state->ReadyToCollect || state->LaunchError)
-                    break;
-                if (state->RootExited)
+                if (!state)
                 {
-                    // Reaping the root and reading membership are separate
-                    // observations. Require a live, single remaining writer
-                    // within the original bound. Never retry a launch.
-                    const cg::Fd dir{
-                        ::open(host.Leaf.Path.c_str(), O_DIRECTORY | O_RDONLY | O_CLOEXEC)};
+                    std::cerr << "Tree poll error=" << state.error().value() << '\n';
+                    break;
+                }
+                if (state->ReadyToCollect || state->LaunchError || state->ObservationError ||
+                    state->StopError || state->StopCause != EToolStopCause::None)
+                {
+                    std::cerr << "Tree ended before live observation, root=" << state->RootExited
+                              << " tree=" << state->TreeEmpty << " ready=" << state->ReadyToCollect
+                              << " launch=" << state->LaunchError.value()
+                              << " observation=" << state->ObservationError.value()
+                              << " stop=" << state->StopError.value()
+                              << " cause=" << static_cast<int>(state->StopCause) << '\n';
+                    break;
+                }
+                if (state->RootExited && !state->TreeEmpty)
+                {
+                    // Reaping and membership are separate native observations.
+                    // Retry only inconclusive snapshots, not the operation.
+                    const cg::Fd dir{::open(host.Leaf.Path.c_str(),
+                                            O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW)};
                     const auto leaders = cg::Read(dir.Get(), "cgroup.procs");
                     if (!leaders)
                     {
                         std::cerr << "Membership read error=" << leaders.error().value() << '\n';
                         break;
                     }
-                    if (leaders->View().empty() && !state->TreeEmpty)
+                    const auto pid = SingleLeader(leaders->View());
+                    if (!pid)
                     {
-                        (void)::poll(nullptr, 0, 1);
-                        continue;
-                    }
-                    const auto pid = cg::Number(leaders->View());
-                    if (!pid || *pid == 0 || *pid > static_cast<std::uint64_t>(INT_MAX))
+                        std::cerr << "Malformed membership observation\n";
                         break;
-                    descriptor =
-                        static_cast<int>(::syscall(SYS_pidfd_open, static_cast<int>(*pid), 0U));
-                    pollfd check{descriptor, POLLIN, 0};
-                    observed = descriptor >= 0 && ::poll(&check, 1, 0) == 0 && !state->TreeEmpty &&
-                               !state->ReadyToCollect && !operation->Collect() &&
-                               operation->WaitUntil(Clock::now()) == EToolWaitOutcome::WaitTimeout;
-                    break;
+                    }
+                    if (*pid)
+                    {
+                        cg::Fd candidate{
+                            static_cast<int>(::syscall(SYS_pidfd_open, **pid, 0U))};
+                        if (!candidate.Valid())
+                        {
+                            const int error = errno;
+                            if (error != ESRCH && error != EINTR)
+                            {
+                                std::cerr << "Descendant pin error=" << error << '\n';
+                                break;
+                            }
+                        }
+                        else
+                        {
+                            const auto confirmed = cg::Read(dir.Get(), "cgroup.procs");
+                            const auto same = confirmed
+                                                  ? SingleLeader(confirmed->View())
+                                                  : ue::TResult<std::optional<int>>{
+                                                        std::unexpected(confirmed.error())};
+                            if (!same)
+                            {
+                                std::cerr << "Membership confirmation error=" << same.error().value()
+                                          << '\n';
+                                break;
+                            }
+                            pollfd check{candidate.Get(), POLLIN, 0};
+                            const int ready = ::poll(&check, 1, 0);
+                            if (ready < 0 && errno != EINTR)
+                            {
+                                std::cerr << "Descendant poll error=" << errno << '\n';
+                                break;
+                            }
+                            if (*same && **same == **pid && ready == 0)
+                            {
+                                descendant.emplace(std::move(candidate));
+                                observed = !operation->Collect() &&
+                                           operation->WaitUntil(Clock::now()) ==
+                                               EToolWaitOutcome::WaitTimeout;
+                                break;
+                            }
+                        }
+                    }
                 }
                 (void)::poll(nullptr, 0, 1);
             }
             if (!observed)
-                std::cerr << "Live descendant not confirmed, pinned=" << (descriptor >= 0) << '\n';
+                std::cerr << "Live descendant not confirmed, pinned=" << descendant.has_value()
+                          << '\n';
             if (!observed || cause == EToolStopCause::Requested)
             {
                 const auto first = operation->RequestStop();
@@ -332,7 +431,6 @@ namespace
             if (cause != EToolStopCause::Abandoned)
                 collected = settled(*operation);
         }
-        const cg::Fd descendant{descriptor};
         if (cause == EToolStopCause::Abandoned)
         {
             observed = observed && host.Recovery.HasPendingRecovery();
@@ -341,7 +439,7 @@ namespace
                 return false;
             collected = settled(*recovered);
         }
-        pollfd check{descendant.Get(), POLLIN, 0};
+        pollfd check{descendant ? descendant->Get() : -1, POLLIN, 0};
         return observed && collected && ::poll(&check, 1, 2000) == 1 &&
                (check.revents & POLLIN) != 0;
     }
@@ -445,6 +543,8 @@ namespace
              ::geteuid() == 0))
             return false;
 
+        if (!MembershipControls())
+            return false;
         Fixture fixture;
         fixture.Initialize();
         SLinuxToolProvision leaf;

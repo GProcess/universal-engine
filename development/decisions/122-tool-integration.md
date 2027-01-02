@@ -1014,3 +1014,42 @@ empty membership read to settle only while the tree remains populated
 and the original observation deadline has not expired. Still require
 one pinned live descendant, premature collection refusal, exact stop
 cause, root code 23 and independent descendant exit. No launch retry.
+
+
+### Main qualification anomaly — bounded native observation correction
+
+The independently audited PR 178 candidate passed both positive Linux
+jobs on kernel 7.0.0-1018-aws and was integrated at
+`701f5073c12f82b866fa488a7249f82d65488458`. All six main impact checks selected
+full qualification. On kernel 7.0.0-1020-azure, the
+[GCC](https://github.com/GProcess/universal-engine/actions/runs/53276762561/job/164989988779)
+and [Clang](https://github.com/GProcess/universal-engine/actions/runs/53276762561/job/164989989121)
+jobs passed 18/18 Debug and Release tests and the eight-operation timing
+workload, with 16/16 descriptors. Both then failed the execution-deadline
+tree fixture: live descendant not confirmed (pinned=0) and collection
+failure with zero reported observation and stop errors. The logs do not
+establish the exact native cause. The Windows job passed. Do not waive
+this failure or equate the previous PR evidence with these new runs.
+
+The independent observation fixture previously parsed cgroup.procs as a
+single integer and stopped on any nonempty ambiguous snapshot. The
+[Linux cgroup v2 documentation](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html)
+specifies a list rather than an ordered atomic single-PID result. The
+correction parses complete records, refuses malformed/invalid values,
+and treats empty or multiple records as inconclusive within the
+unchanged two-second observation deadline. It requires a single positive
+PID, a live pidfd and a second matching membership observation before
+the existing premature-collection and immediate-wait refusals.
+Never accept a repeated or ambiguous identity, retry creation, widen the
+deadline or alter process limits. The existing final root exit code,
+stop cause, independently signalled descendant, empty leaf and ownership
+assertions remain mandatory. Additional redacted progress and collection
+fields distinguish early termination, native observation errors and
+unresolved cleanup. The corrected test is not a proven attribution of
+the main failure. Eight parser controls passed in an extracted GCC 14.2
+C++23 strict-warning harness; no native delegated execution or full
+fixture qualification is claimed locally (cgroup v2 read-only).
+Reference clang-format 19.1.7 is unavailable in this container.
+No production source, installed contract, protection or security policy
+changes. Full PR and main qualification and archive audits remain
+mandatory before closing M12-E04 and starting Tasks 123/124.
