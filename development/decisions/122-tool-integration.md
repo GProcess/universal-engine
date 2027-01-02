@@ -894,3 +894,55 @@ short-circuits before dereference. Preserve the test and record one
 exact bounded source/blob/compiler/location disposition under the
 existing review policy. No checker is disabled. Hosted requalification
 of all corrections remains required; no M12-E04 closure.
+
+### Linux delegated execution qualification
+
+The [previous receipt](https://github.com/GProcess/universal-engine/pull/178#issuecomment-8294117086)
+covers head `7d3cffc2e167f1175ff6a5372884034c182e638b` only. Keep the
+PR in draft. The new tests do not change production code or the SDK.
+
+The Linux optional-product CTest `ue.development.linux_tool_controls`
+uses the public API with a real workspace and the built fixture. It
+requires refusal of an ordinary directory and a stale identity without
+occupying recovery. The hosted Release allocation executable also runs
+these controls. Neither command supplies positive execution evidence.
+
+**Separate mandatory native run.** Use a trusted, non-root Linux host with
+a prequalified exclusive cgroup v2 domain leaf under the canonical unified
+mount, visible with the same path in procfs. Require an empty, unfrozen
+leaf, no subgroups, pids.max of 2, the approved native launch facilities,
+and a supervisor authorized to create there and terminate its tree.
+The host must independently enforce and document no external entrants,
+no tool migration or controller mutation, including descendants, alternate
+paths and inherited authority. Ordinary writable delegation alone is
+insufficient. Do not grant privileges, change the host or infer policy
+from the callback. Keep the trusted build directory and loader stable.
+
+Build `ue_linux_tool_operation_tests` and `ue_linux_tool_measure_allocation`
+together in the same Development Release build with testing enabled,
+IPO off and the approved dependencies. Both depend on the same standalone
+`ue_linux_tool_child`. Supply the canonical leaf path and decimal device
+and inode from the trusted provision record. Run in the build directory.
+
+```sh
+./ue_linux_tool_operation_tests --qualified-leaf "$leaf" "$device" "$inode" &&
+./ue_linux_tool_measure_allocation --qualified-leaf "$leaf" "$device" "$inode"
+```
+
+Record the exact revision, build and child hashes, toolchain, host policy
+evidence, exit statuses and redacted measurements. Each parent warms up
+once, then checks eight identical prepare/start/wait/collect operations,
+including binary output and descriptor balance. The timed scope includes
+verification. The tracker covers host C++ allocations only. The first
+parent also requires a live inherited writer after root exit, independent
+pidfd exit observation, stop, deadline, abandonment and serviced recovery,
+output overflow and a real postcreation exec refusal. A failed stage or
+missing provision cannot count as success.
+
+Root and descendant check their actual membership and require denied
+write opens on selected migration and controller files. They never write
+those files. These probes are necessary observations for this fixture.
+They cannot establish system-wide confinement or replace independent host
+policy evidence. No delegated host was available for this increment.
+M12-E04, fresh candidate qualification and the independent archive audit
+remain open.

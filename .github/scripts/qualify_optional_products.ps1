@@ -54,6 +54,8 @@ if ($IsWindows) {
 } else {
     $developmentTargets += @("ue_linux_tool_cgroup_tests", "ue_linux_tool_launch_tests", "ue_linux_tool_collection_tests")
     $developmentNames += @("ue.development.linux_tool_cgroup", "ue.development.linux_tool_launch", "ue.development.linux_tool_collection")
+    $developmentTargets += "ue_linux_tool_operation_tests"
+    $developmentNames += "ue.development.linux_tool_controls"
 }
 $allTargets = $toolkitTargets + $developmentTargets
 $allNames = $toolkitNames + $developmentNames
@@ -64,7 +66,7 @@ foreach ($configuration in @("Debug", "Release")) {
     cmake --build $build --target @allTargets --parallel 2 --verbose
     Invoke-ExactTests $build $allNames
     if ($IsLinux) {
-        foreach ($targetName in @("ue_toolkit_tests", "ue_native_tool_tests")) {
+        foreach ($targetName in @("ue_toolkit_tests", "ue_native_tool_tests", "ue_linux_tool_operation_tests")) {
             $resolved = @((ldd (Join-Path $build $targetName)) | Where-Object { $_ -match '^\s*libcrypto\.so\.3\s+=>' })
             if ($resolved.Count -ne 1 -or $resolved[0] -notmatch '=>\s+(\S+)\s+\(') {
                 throw "Missing or ambiguous crypto runtime for $targetName."
@@ -81,6 +83,9 @@ foreach ($configuration in @("Debug", "Release")) {
             cmake --build $build --target ue_windows_tool_measure_allocation --parallel 2 --verbose
             & (Join-Path $build "ue_windows_tool_operation_tests.exe") --ue-measure
             & (Join-Path $build "ue_windows_tool_measure_allocation.exe") --ue-measure
+        } else {
+            cmake --build $build --target ue_linux_tool_measure_allocation --parallel 2 --verbose
+            & (Join-Path $build "ue_linux_tool_measure_allocation") --controls
         }
         cmake --build $build --target ue_product_allocation_tests ue_tool_collection_failure_tests ue_toolkit_measure_timing ue_toolkit_measure_allocation ue_project_measure_timing ue_project_measure_allocation --parallel 2 --verbose
         $suffix = if ($IsWindows) { ".exe" } else { "" }
