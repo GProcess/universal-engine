@@ -11,8 +11,11 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <linux/landlock.h>
 #include <poll.h>
+#include <sys/prctl.h>
 #include <sys/syscall.h>
+#include <thread>
 
 namespace
 {
@@ -64,6 +67,51 @@ namespace
         return request.Tool.Id == "fixture.linux" && request.Effect == "native-test";
     }
 
+    // Hosted qualification only. The supervisor already owns its CLOEXEC
+    // termination descriptor at final admission. Restrict the launching
+    // thread before clone so the tool and every descendant inherit denial
+    // of new file writes, including cgroup controls reached through aliases.
+    struct LaunchPolicy
+    {
+        const fs::path& Leaf;
+        bool Restricted = false;
+    };
+
+    bool Authorize(void* raw, const SToolRequest& request, EToolAdmissionPhase phase) noexcept
+    {
+        if (!Allow(nullptr, request, phase))
+            return false;
+        if (!raw || phase == EToolAdmissionPhase::Preparation)
+            return true;
+        auto& policy = *static_cast<LaunchPolicy*>(raw);
+        if (policy.Restricted)
+            return true;
+        if (::getuid() == 0 || ::geteuid() != ::getuid() ||
+            ::prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1)
+            return false;
+        const cg::Fd dir{
+            ::open(policy.Leaf.c_str(), O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW)};
+        if (!dir.Valid())
+            return false;
+        const auto control = [&](const char* name, bool denied)
+        {
+            const cg::Fd fd{::openat(dir.Get(), name, O_WRONLY | O_CLOEXEC | O_NOFOLLOW)};
+            return denied ? !fd.Valid() && errno == EACCES : fd.Valid();
+        };
+        if (!control("cgroup.kill", false) || !control("cgroup.procs", false))
+            return false;
+        struct landlock_ruleset_attr rules{};
+        rules.handled_access_fs = LANDLOCK_ACCESS_FS_WRITE_FILE;
+        const cg::Fd restriction{
+            static_cast<int>(::syscall(SYS_landlock_create_ruleset, &rules, sizeof(rules), 0U))};
+        if (!restriction.Valid() ||
+            ::syscall(SYS_landlock_restrict_self, restriction.Get(), 0U) != 0 ||
+            !control("cgroup.kill", true) || !control("cgroup.procs", true))
+            return false;
+        policy.Restricted = true;
+        return true;
+    }
+
     bool Identify(SToolDescriptor& tool)
     {
         struct stat info{};
@@ -97,12 +145,37 @@ namespace
         SLinuxToolProvision& Leaf;
         SToolRequest Request;
         ToolRecovery Recovery;
+        bool Hosted;
+
+        // A Landlock domain cannot be relaxed. Use one joined thread per
+        // operation. Thread setup stays outside both measurement scopes.
+        template <typename Work> bool RunCase(Work work)
+        {
+            if (!Hosted)
+                return work();
+            bool passed = false;
+            std::thread worker(
+                [&]
+                {
+                    try
+                    {
+                        passed = work();
+                    }
+                    catch (const std::exception&)
+                    {
+                        passed = false;
+                    }
+                });
+            worker.join();
+            return passed;
+        }
 
         ue::TResult<ToolOperation> Start(std::string_view mode, Clock::duration budget = 10s)
         {
             Request.Arguments.front() = mode;
             Request.Deadline = Clock::now() + budget;
-            const SToolPolicy policy{nullptr, Allow, Allow, Allow};
+            LaunchPolicy launch{Leaf.Path};
+            const SToolPolicy policy{Hosted ? &launch : nullptr, Allow, Allow, Authorize};
             auto prepared = PreparedTool::Prepare(Request, Owner, policy);
             if (!prepared)
                 return std::unexpected(prepared.error());
@@ -287,18 +360,20 @@ namespace
 
     bool Measure(Host& host)
     {
-        if (!Sample(host))
+        if (!host.RunCase([&] { return Sample(host); }))
             return false;
         const auto before = DescriptorCount();
         constexpr unsigned count = 8;
 #if defined(UE_PRODUCT_ALLOCATION_BENCHMARK)
         ue::benchmarks::SAllocationStats stats{};
-        {
-            const ue::benchmarks::AllocationScope scope{stats};
-            for (unsigned index = 0; index < count; ++index)
-                if (!Sample(host))
-                    return false;
-        }
+        for (unsigned index = 0; index < count; ++index)
+            if (!host.RunCase(
+                    [&]
+                    {
+                        const ue::benchmarks::AllocationScope scope{stats};
+                        return Sample(host);
+                    }))
+                return false;
         if (!stats.Allocations || stats.Allocations != stats.Deallocations)
             return false;
         std::cout << "cpp_allocations=" << stats.Allocations
@@ -308,10 +383,16 @@ namespace
         std::array<double, count> samples{};
         for (auto& sample : samples)
         {
-            const auto start = Clock::now();
-            if (!Sample(host))
+            if (!host.RunCase(
+                    [&]
+                    {
+                        const auto start = Clock::now();
+                        const bool ok = Sample(host);
+                        sample =
+                            std::chrono::duration<double, std::micro>(Clock::now() - start).count();
+                        return ok;
+                    }))
                 return false;
-            sample = std::chrono::duration<double, std::micro>(Clock::now() - start).count();
         }
         std::sort(samples.begin(), samples.end());
         std::cout << "min/median/max_us=" << samples.front() << '/'
@@ -325,8 +406,10 @@ namespace
     bool Run(int argc, char** argv)
     {
         const bool controls = argc == 2 && std::string_view(argv[1]) == "--controls";
+        const bool hosted = argc == 5 && std::string_view(argv[1]) == "--hosted-leaf";
         if (!controls &&
-            (argc != 5 || std::string_view(argv[1]) != "--qualified-leaf" || ::geteuid() == 0))
+            (argc != 5 || (!hosted && std::string_view(argv[1]) != "--qualified-leaf") ||
+             ::geteuid() == 0))
             return false;
 
         Fixture fixture;
@@ -366,7 +449,7 @@ namespace
         auto workspace = Workspace::Open(std::move(*project), fixture.Roots, policy);
         if (!workspace)
             return false;
-        Host host{*workspace, leaf, {}, {}};
+        Host host{*workspace, leaf, {}, {}, hosted};
         auto& request = host.Request;
         request.Tool.Id = "fixture.linux";
         request.Tool.Executable =
@@ -411,10 +494,14 @@ namespace
         if (!check(host.Empty(), "initial leaf") || !check(Measure(host), "paired workload"))
             return false;
 #if !defined(UE_PRODUCT_ALLOCATION_BENCHMARK)
-        if (!check(Tree(host, EToolStopCause::Requested), "requested stop") ||
-            !check(Tree(host, EToolStopCause::Deadline), "execution deadline") ||
-            !check(Tree(host, EToolStopCause::Abandoned), "host recovery") ||
-            !check(Overflow(host), "output budget") || !check(ExecFailure(host), "exec refusal"))
+        if (!check(host.RunCase([&] { return Tree(host, EToolStopCause::Requested); }),
+                   "requested stop") ||
+            !check(host.RunCase([&] { return Tree(host, EToolStopCause::Deadline); }),
+                   "execution deadline") ||
+            !check(host.RunCase([&] { return Tree(host, EToolStopCause::Abandoned); }),
+                   "host recovery") ||
+            !check(host.RunCase([&] { return Overflow(host); }), "output budget") ||
+            !check(host.RunCase([&] { return ExecFailure(host); }), "exec refusal"))
             return false;
         std::cout << "Linux tree, denial probes, recovery, output and exec failure passed.\n";
 #endif

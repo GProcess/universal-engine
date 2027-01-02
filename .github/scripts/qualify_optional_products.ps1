@@ -86,6 +86,7 @@ foreach ($configuration in @("Debug", "Release")) {
         } else {
             cmake --build $build --target ue_linux_tool_measure_allocation --parallel 2 --verbose
             & (Join-Path $build "ue_linux_tool_measure_allocation") --controls
+            bash .github/scripts/qualify_linux_tool.sh $build $prefix
         }
         cmake --build $build --target ue_product_allocation_tests ue_tool_collection_failure_tests ue_toolkit_measure_timing ue_toolkit_measure_allocation ue_project_measure_timing ue_project_measure_allocation --parallel 2 --verbose
         $suffix = if ($IsWindows) { ".exe" } else { "" }

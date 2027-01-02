@@ -946,3 +946,46 @@ They cannot establish system-wide confinement or replace independent host
 policy evidence. No delegated host was available for this increment.
 M12-E04, fresh candidate qualification and the independent archive audit
 remain open.
+
+### TI-122-06 — Disposable hosted test preparation
+
+On 2027-01-02 the maintainer authorized an exception to TI-122-04 only
+for administrative preparation of the disposable Linux test VM in GitHub
+Actions. No execution on the maintainer's PC. No administrative product,
+test or tool execution, persistent runner changes, release or weaker
+production fallback. A separately prequalified external host was considered.
+No such host was available to the project during this qualification.
+
+Use the existing same-repository Ubuntu optional-product jobs. The
+[preparation script](../../.github/scripts/qualify_linux_tool.sh) stages
+the Release executables and exact Crypto runtime as the ordinary runner.
+In a clean environment a bootstrap creates a dedicated cgroup v2 domain
+with separate host and tool leaves, sets the tool task limit to two and
+moves only itself to the host leaf. It assigns an unused numeric group
+write access only to the common and destination membership files and
+the tool termination file. Directory creation, the host destination,
+higher ancestors and controller configuration stay outside that grant.
+The bootstrap drops its UID, GID, supplementary groups and capability
+sets and sets no-new-privileges before entering the staged directory.
+The test VM and its dedicated hierarchy are discarded at job end.
+
+The fixture's hosted mode performs final admission on a fresh joined
+thread per operation. Before clone, after the supervisor has opened its
+close-on-exec termination descriptor, the host checks positive write
+opens, installs an unprivileged Landlock domain denying new file write
+opens and requires EACCES on both controls. No file contents are written
+by these probes. The child and descendant inherit the restriction and
+independently probe actual membership and denied controller access.
+The ordinary process limit, status, output and recovery checks still
+apply. The parent checks empty membership and unchanged limits outside
+each executable. These controls assume the trusted isolated VM, stable
+fixture binaries and no competing privileged actor. They do not prove
+confinement of arbitrary untrusted builds.
+
+Thread creation and join are outside the paired measurement scopes.
+Final policy installation, probes and result verification are inside
+both. Allocation tracking remains on the thread doing the work.
+The ordinary hosted refusal controls remain separate. A missing facility
+or failed control must fail the hosted test. No skip, privileged retry,
+new mandatory dependency or change to the installed SDK is authorized.
+Record exact hosted results and limitations in PR 178 before closure.
