@@ -204,15 +204,22 @@ The [guarded cleanup](https://github.com/GProcess/universal-engine/actions/runs/
 retired the five audit branches and the temporary maintenance ref atomically.
 Only protected main remained at the same commit.
 
-On 2027-01-01 the maintainer approved TI-122-01 through TI-122-05 A.
-[Task 122](decisions/122-tool-integration.md) is authorized for implementation.
-The task branch implements the portable request/result contracts, concrete
-admission, both native supervision backends and the public operation/recovery
-facade. See the [tool integration contract](../docs/tool-integration.md)
-and the exact in-flight evidence in the Task 122 decision record.
-Positive native Linux evidence, Windows qualification, public operation
-and installed consumer tests, servicing/shutdown and resource qualification
-remain open. M12-E04 is open; Tasks 123 and 124 remain dependent on closure.
+[Task 122](decisions/122-tool-integration.md) and M12-E04 closed at
+`46f5b71694ef7aa1f76045e2fc3b8766bc02103f` under TI-122-01–06.
+The [original integration](https://github.com/GProcess/universal-engine/pull/178#issuecomment-8303847780)
+failed two Linux jobs. The [correction](https://github.com/GProcess/universal-engine/pull/179#issuecomment-8304304418)
+and [main closure](https://github.com/GProcess/universal-engine/pull/179#issuecomment-8304839203)
+each passed six full workflows, 62 jobs and independent audits of seven
+original artifacts and thirteen inner archives. Hosted evidence covers
+fresh destinations for destructive cases. Do not infer universal Linux
+leaf reuse after cgroup.kill.
+
+On 2027-01-02 the maintainer approved [BT-123-01–04 A and GD-124-01–03 A](https://github.com/GProcess/universal-engine/pull/178#issuecomment-8303532029).
+[Task 123](decisions/123-build-test-integration.md) and
+[Task 124](decisions/124-source-control-diagnostics.md) may proceed
+independently. Resolve the new result guarantees BT-123-05 and GD-124-04
+before implementing the affected public contracts. M12-E05 and M12-E06
+remain open. Keep the 1.3.0 identity.
 M13–M15 remain prospective. No future publication is authorized.
 
 ## Earlier milestones and historical decisions
