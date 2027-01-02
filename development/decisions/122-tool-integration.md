@@ -1014,3 +1014,108 @@ empty membership read to settle only while the tree remains populated
 and the original observation deadline has not expired. Still require
 one pinned live descendant, premature collection refusal, exact stop
 cause, root code 23 and independent descendant exit. No launch retry.
+
+
+### Main qualification anomaly — bounded native observation correction
+
+The independently audited PR 178 candidate passed both positive Linux
+jobs on kernel 7.0.0-1018-aws and was integrated at
+`701f5073c12f82b866fa488a7249f82d65488458`. All six main impact checks selected
+full qualification. On kernel 7.0.0-1020-azure, the
+[GCC](https://github.com/GProcess/universal-engine/actions/runs/53276762561/job/164989988779)
+and [Clang](https://github.com/GProcess/universal-engine/actions/runs/53276762561/job/164989989121)
+jobs passed 18/18 Debug and Release tests and the eight-operation timing
+workload, with 16/16 descriptors. Both then failed the execution-deadline
+tree fixture: live descendant not confirmed (pinned=0) and collection
+failure with zero reported observation and stop errors. The logs do not
+establish the exact native cause. The Windows job passed. Do not waive
+this failure or equate the previous PR evidence with these new runs.
+
+The independent observation fixture previously parsed cgroup.procs as a
+single integer and stopped on any nonempty ambiguous snapshot. The
+[Linux cgroup v2 documentation](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html)
+specifies a list rather than an ordered atomic single-PID result. The
+correction parses complete records, refuses malformed/invalid values,
+and treats empty or multiple records as inconclusive within the
+unchanged two-second observation deadline. It requires a single positive
+PID, a live pidfd and a second matching membership observation before
+the existing premature-collection and immediate-wait refusals.
+Never accept a repeated or ambiguous identity, retry creation, widen the
+deadline or alter process limits. The existing final root exit code,
+stop cause, independently signalled descendant, empty leaf and ownership
+assertions remain mandatory. Additional redacted progress and collection
+fields distinguish early termination, native observation errors and
+unresolved cleanup. The corrected test is not a proven attribution of
+the main failure. Eight parser controls passed in an extracted GCC 14.2
+C++23 strict-warning harness; no native delegated execution or full
+fixture qualification is claimed locally (cgroup v2 read-only).
+Reference clang-format 19.1.7 is unavailable in this container.
+No production source, installed contract, protection or security policy
+changes. Full PR and main qualification and archive audits remain
+mandatory before closing M12-E04 and starting Tasks 123/124.
+
+### PR 179 — collect the adopted descendant before leaf reuse
+
+On the first corrective merge candidate `f48fed78538b1ea5e49a250e9e1c781cf2df0937`,
+[GCC](https://github.com/GProcess/universal-engine/actions/runs/53277916511/job/164993726933)
+and [Clang](https://github.com/GProcess/universal-engine/actions/runs/53277916511/job/164993726856)
+on 7.0.0-1020-azure passed requested stop. Both then reported launch
+error 1, MayHaveRun false, signal 9, no observation or stop error and
+an empty leaf in the deadline case. The new child was stopped before
+gate release. Parsing membership after root exit cannot correct that
+refusal. The specific failed kernel observation is still unproven.
+
+The standalone tree fixture previously left reaping of each orphan to
+an external process. Neither a readable pidfd nor an empty cgroup proves
+that the orphan has been reaped. Make the test process a
+[child subreaper](https://man7.org/linux/man-pages/man2/pr_set_child_subreaper.2const.html)
+before the tree cases. After supervisor collection, require the original
+bounded pidfd exit observation and a successful nonblocking
+[waitid on that pidfd](https://man7.org/linux/man-pages/man2/waitpid.2.html)
+with SIGKILL before the independent empty-leaf checks and next launch.
+No wildcard wait, new process, retry, limit change, product modification
+or relaxation of initial membership checks. This removes an uncontrolled
+lifetime from the test. It does not establish that a zombie appeared in
+cgroup.procs or that delayed reaping caused the refusal.
+
+A non-root, strict-warning GCC 14.2 C++23 harness exercised the extracted
+reaping helper on 32 adopted descendants from joined worker threads.
+It accepted 16 SIGKILL exits, rejected 16 normal exits and rejected
+second collection in every case, with no remaining children. This is
+a targeted lifecycle check only. Both hosted native jobs, the full
+matrix and applicable archive audits remain required.
+
+### PR 179 — isolate destructive hosted cases
+
+[Second GCC](https://github.com/GProcess/universal-engine/actions/runs/53278556270/job/164995801876)
+and [Clang](https://github.com/GProcess/universal-engine/actions/runs/53278556270/job/164995801937)
+runs at `8f4bb2c74c2445afaeb70b610b6d387d7f626a57` on 7.0.0-1020-azure
+reproduced the same pre-release refusal even after explicit descendant
+reaping. Both passed ordinary Debug and Release, the measurement series
+and the requested-stop case. The first launch after cgroup.kill failed.
+
+[Upstream Linux change 8e3599202166](https://github.com/torvalds/linux/commit/8e359920216689b3b79e0fe8961a77fe312a511f)
+describes spurious SIGKILL during CLONE_INTO_CGROUP after a destination
+has been killed. Empty membership and reaping cannot reset a cgroup's
+kill sequence. The pattern is consistent with that issue, without proof
+of the exact runner kernel patch set. Do not retry failed operations,
+relax initial-process validation, or assume a previously killed leaf is
+reusable on every host.
+
+Within TI-122-06 the disposable bootstrap now provisions six separate
+destination leaves up front in the same dedicated domain. One clean
+leaf serves both paired workloads, including repeated ordinary launches.
+Requested stop, deadline, abandonment/recovery, output limit and exec
+refusal each use one fresh leaf. Retain the same process, workspace and
+recovery owner across the five cases. Reject duplicate identities.
+The trusted supervisor has the same two file grants per destination
+and the common membership grant. No additional kind of authority, new
+privileged phase or product configuration. Each destination retains
+pids.max of two. Cases remain sequential. Each tool inherits the same
+write denial, including other destinations. Check all six identities,
+permissions, limits and empty states before and after each executable.
+No launch can be skipped on a passing hosted run.
+
+Keep the single-leaf qualified-host mode for environments that support
+reuse after termination. The hosted results do not qualify reuse after
+cgroup.kill, arbitrary untrusted tools, or a new production mechanism.
