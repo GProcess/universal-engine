@@ -1084,3 +1084,38 @@ It accepted 16 SIGKILL exits, rejected 16 normal exits and rejected
 second collection in every case, with no remaining children. This is
 a targeted lifecycle check only. Both hosted native jobs, the full
 matrix and applicable archive audits remain required.
+
+### PR 179 — isolate destructive hosted cases
+
+[Second GCC](https://github.com/GProcess/universal-engine/actions/runs/53278556270/job/164995801876)
+and [Clang](https://github.com/GProcess/universal-engine/actions/runs/53278556270/job/164995801937)
+runs at `8f4bb2c74c2445afaeb70b610b6d387d7f626a57` on 7.0.0-1020-azure
+reproduced the same pre-release refusal even after explicit descendant
+reaping. Both passed ordinary Debug and Release, the measurement series
+and the requested-stop case. The first launch after cgroup.kill failed.
+
+[Upstream Linux change 8e3599202166](https://github.com/torvalds/linux/commit/8e359920216689b3b79e0fe8961a77fe312a511f)
+describes spurious SIGKILL during CLONE_INTO_CGROUP after a destination
+has been killed. Empty membership and reaping cannot reset a cgroup's
+kill sequence. The pattern is consistent with that issue, without proof
+of the exact runner kernel patch set. Do not retry failed operations,
+relax initial-process validation, or assume a previously killed leaf is
+reusable on every host.
+
+Within TI-122-06 the disposable bootstrap now provisions six separate
+destination leaves up front in the same dedicated domain. One clean
+leaf serves both paired workloads, including repeated ordinary launches.
+Requested stop, deadline, abandonment/recovery, output limit and exec
+refusal each use one fresh leaf. Retain the same process, workspace and
+recovery owner across the five cases. Reject duplicate identities.
+The trusted supervisor has the same two file grants per destination
+and the common membership grant. No additional kind of authority, new
+privileged phase or product configuration. Each destination retains
+pids.max of two. Cases remain sequential. Each tool inherits the same
+write denial, including other destinations. Check all six identities,
+permissions, limits and empty states before and after each executable.
+No launch can be skipped on a passing hosted run.
+
+Keep the single-leaf qualified-host mode for environments that support
+reuse after termination. The hosted results do not qualify reuse after
+cgroup.kill, arbitrary untrusted tools, or a new production mechanism.

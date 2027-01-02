@@ -49,23 +49,30 @@ if getent passwd "$uid" || getent group "$uid" || pgrep -u "$uid" >/dev/null; th
     exit 1
 fi
 parent=/sys/fs/cgroup/ue-ti122
-leaf=$parent/tool
 grep -qw pids /sys/fs/cgroup/cgroup.subtree_control
 mkdir "$parent"
 echo +pids > "$parent/cgroup.subtree_control"
-mkdir "$parent/host" "$leaf"
-echo 2 > "$leaf/pids.max"
+mkdir "$parent/host"
 echo "$$" > "$parent/host/cgroup.procs"
-# The common ancestor needs migration permission for CLONE_INTO_CGROUP.
-# It cannot take processes with the domain controller enabled. The host
-# sibling stays root-only. No create permission or writable ancestor above.
-for f in "$parent/cgroup.procs" "$leaf/cgroup.procs" "$leaf/cgroup.kill"; do
-    chgrp "$uid" "$f"
-    chmod g+w "$f"
+[[ $(cat "$parent/cgroup.subtree_control") == pids ]]
+# One clean measurement leaf plus one exclusive destination per stop case.
+# Never clone back into a destination after cgroup.kill (Linux 8e3599202166).
+# The host sibling, directories and controller settings stay root-only.
+chgrp "$uid" "$parent/cgroup.procs"
+chmod g+w "$parent/cgroup.procs"
+provisions=()
+for name in measure requested deadline recovery output refusal; do
+    leaf=$parent/$name
+    mkdir "$leaf"
+    echo 2 > "$leaf/pids.max"
+    for f in "$leaf/cgroup.procs" "$leaf/cgroup.kill"; do
+        chgrp "$uid" "$f"
+        chmod g+w "$f"
+    done
+    device=$(stat -c %d "$leaf")
+    inode=$(stat -c %i "$leaf")
+    provisions+=("$leaf" "$device" "$inode")
 done
-[[ $(cat "$parent/cgroup.subtree_control") == pids && $(cat "$leaf/pids.max") == 2 ]]
-device=$(stat -c %d "$leaf")
-inode=$(stat -c %i "$leaf")
 # Drop all privilege before accessing anything from the staged build.
 exec /usr/bin/setpriv --reuid="$uid" --regid="$uid" --clear-groups --no-new-privs \
     --inh-caps=-all --ambient-caps=-all --bounding-set=-all -- \
@@ -77,22 +84,35 @@ exec /usr/bin/setpriv --reuid="$uid" --regid="$uid" --clear-groups --no-new-priv
         [[ $(cat /proc/self/cgroup) == 0::/ue-ti122/host ]]
         cd "$1" || exit 1
         export LD_LIBRARY_PATH=$PWD OPENSSL_CONF=$PWD/openssl.cnf OPENSSL_MODULES=$PWD/modules
-        leaf=$2
-        parent=${leaf%/*}
-        [[ -w $leaf/cgroup.procs && -w $leaf/cgroup.kill && -w $parent/cgroup.procs ]]
-        for path in /sys/fs/cgroup/cgroup.procs "$parent" "$parent/host/cgroup.procs" \
-                    "$leaf" "$leaf/pids.max" "$leaf/cgroup.subtree_control"; do
-            [[ ! -w $path ]]
-        done
+        shift
+        [[ $# == 18 ]]
+        verify_leaves() {
+            local name leaf parent path members
+            for name in measure requested deadline recovery output refusal; do
+                leaf=$1
+                parent=${leaf%/*}
+                [[ $leaf == "/sys/fs/cgroup/ue-ti122/$name" ]]
+                [[ $(stat -c %d "$leaf") == "$2" && $(stat -c %i "$leaf") == "$3" ]]
+                [[ -w $leaf/cgroup.procs && -w $leaf/cgroup.kill && -w $parent/cgroup.procs ]]
+                for path in /sys/fs/cgroup/cgroup.procs "$parent" "$parent/host/cgroup.procs" \
+                            "$leaf" "$leaf/pids.max" "$leaf/cgroup.subtree_control"; do
+                    [[ ! -w $path ]]
+                done
+                members=$(cat "$leaf/cgroup.procs")
+                [[ $(cat "$leaf/pids.current") == 0 && -z $members ]]
+                grep -qx "populated 0" "$leaf/cgroup.events"
+                [[ $(cat "$leaf/pids.max") == 2 ]]
+                shift 3
+            done
+            [[ $# == 0 ]]
+        }
+        verify_leaves "$@"
         echo "Dedicated UID, empty capability sets, no-new-privileges and sibling controls verified."
-        for role in ue_linux_tool_operation_tests ue_linux_tool_measure_allocation; do
-            [[ $(stat -c %d "$leaf") == "$3" && $(stat -c %i "$leaf") == "$4" ]]
-            [[ $(cat "$leaf/pids.current") == 0 ]]
-            "./$role" --hosted-leaf "$leaf" "$3" "$4"
-            [[ $(cat "$leaf/pids.current") == 0 && -z $(cat "$leaf/cgroup.procs") ]]
-            grep -qx "populated 0" "$leaf/cgroup.events"
-            [[ $(cat "$leaf/pids.max") == 2 ]]
-            echo "Verified empty leaf after $role."
-        done
-    ' ue-host "$1" "$leaf" "$device" "$inode"
+        ./ue_linux_tool_operation_tests --hosted-leaves "$@"
+        verify_leaves "$@"
+        echo "Verified six empty leaves after ue_linux_tool_operation_tests."
+        ./ue_linux_tool_measure_allocation --hosted-leaf "$1" "$2" "$3"
+        verify_leaves "$@"
+        echo "Verified six empty leaves after ue_linux_tool_measure_allocation."
+    ' ue-host "$1" "${provisions[@]}"
 PREPARE

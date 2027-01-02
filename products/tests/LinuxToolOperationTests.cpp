@@ -551,10 +551,13 @@ namespace
     bool Run(int argc, char** argv)
     {
         const bool controls = argc == 2 && std::string_view(argv[1]) == "--controls";
+#if defined(UE_PRODUCT_ALLOCATION_BENCHMARK)
         const bool hosted = argc == 5 && std::string_view(argv[1]) == "--hosted-leaf";
-        if (!controls &&
-            (argc != 5 || (!hosted && std::string_view(argv[1]) != "--qualified-leaf") ||
-             ::geteuid() == 0))
+#else
+        const bool hosted = argc == 20 && std::string_view(argv[1]) == "--hosted-leaves";
+#endif
+        const bool qualified = argc == 5 && std::string_view(argv[1]) == "--qualified-leaf";
+        if (!controls && ((!hosted && !qualified) || ::geteuid() == 0))
             return false;
 
         if (!MembershipControls())
@@ -564,6 +567,19 @@ namespace
         SLinuxToolProvision leaf;
         leaf.Context = &leaf;
         leaf.Attest = Attest;
+        const auto selectLeaf = [&](int offset)
+        {
+            if (offset < 2 || offset + 2 >= argc)
+                return false;
+            leaf.Path = argv[offset];
+            const auto device = cg::Number(argv[offset + 1]);
+            const auto inode = cg::Number(argv[offset + 2]);
+            if (!device || !inode || !leaf.Path.native().starts_with("/sys/fs/cgroup/") ||
+                fs::canonical(leaf.Path) != leaf.Path || leaf.Path.filename().empty())
+                return false;
+            leaf.Identity = {*device, *inode};
+            return Attest(&leaf, leaf.Identity);
+        };
         if (controls)
         {
             // A real directory with the correct identity is still not a cgroup.
@@ -573,18 +589,8 @@ namespace
                 return false;
             leaf.Identity = {info.st_dev, info.st_ino};
         }
-        else
-        {
-            leaf.Path = argv[2];
-            const auto device = cg::Number(argv[3]);
-            const auto inode = cg::Number(argv[4]);
-            if (!device || !inode || !leaf.Path.native().starts_with("/sys/fs/cgroup/") ||
-                fs::canonical(leaf.Path) != leaf.Path || leaf.Path.filename().empty())
-                return false;
-            leaf.Identity = {*device, *inode};
-            if (!Attest(&leaf, leaf.Identity))
-                return false;
-        }
+        else if (!selectLeaf(2))
+            return false;
         auto project = ParseProject(
             R"({"schema":1,"id":"fixture.linux","version":"1.0.0","inputs":[],"outputs":[]})");
         if (!project)
@@ -641,17 +647,33 @@ namespace
         if (!check(host.Empty(), "initial leaf") || !check(Measure(host), "paired workload"))
             return false;
 #if !defined(UE_PRODUCT_ALLOCATION_BENCHMARK)
-        // This standalone process owns every fixture child. Adopt and reap
-        // each orphan before the next case reuses the same exclusive leaf.
+        // Keep the same workspace and recovery owner. The hosted provision
+        // supplies a distinct, pre-attested leaf for every destructive case.
+        std::array<Identity, 6> used{leaf.Identity};
+        std::size_t next = 1;
+        const auto run = [&](auto work)
+        {
+            if (hosted)
+            {
+                if (host.Recovery.Occupied() || next >= used.size() ||
+                    !selectLeaf(2 + 3 * static_cast<int>(next)) ||
+                    std::ranges::find(used, leaf.Identity) != used.end() || !host.Empty())
+                    return false;
+                used[next++] = leaf.Identity;
+                request.Arguments[1] = leaf.Path.string();
+            }
+            return host.RunCase(work);
+        };
+        // Adopt each orphan and verify termination independently by pidfd.
         if (!check(::prctl(PR_SET_CHILD_SUBREAPER, 1UL, 0UL, 0UL, 0UL) == 0, "subreaper") ||
-            !check(host.RunCase([&] { return Tree(host, EToolStopCause::Requested); }),
-                   "requested stop") ||
-            !check(host.RunCase([&] { return Tree(host, EToolStopCause::Deadline); }),
+            !check(run([&] { return Tree(host, EToolStopCause::Requested); }), "requested stop") ||
+            !check(run([&] { return Tree(host, EToolStopCause::Deadline); }),
                    "execution deadline") ||
-            !check(host.RunCase([&] { return Tree(host, EToolStopCause::Abandoned); }),
-                   "host recovery") ||
-            !check(host.RunCase([&] { return Overflow(host); }), "output budget") ||
-            !check(host.RunCase([&] { return ExecFailure(host); }), "exec refusal"))
+            !check(run([&] { return Tree(host, EToolStopCause::Abandoned); }), "host recovery") ||
+            !check(run([&] { return Overflow(host); }), "output budget") ||
+            !check(run([&] { return ExecFailure(host); }), "exec refusal"))
+            return false;
+        if (hosted && next != used.size())
             return false;
         std::cout << "Linux tree, denial probes, recovery, output and exec failure passed.\n";
 #endif
